@@ -21,3 +21,6 @@ coverage/
 .vscode/
 .DS_Store
 Thumbs.db
+
+# Outro projeto (Muhsic): fica na pasta, mas não vai para o GitHub
+Muhsic/

@@ -760,6 +760,8 @@ const API = {
   // Contas e acesso
   login(email, senha) { return Banco.chamar('login', { email, senha }); },
   loginConfiado(email, senha) { return Banco.chamar('loginConfiado', { email, senha }); },
+  /** Várias gravações seguidas: com o banco online, puxa uma vez antes e envia uma vez no fim. */
+  emLote(fn) { return window.Nuvem?.lote ? Nuvem.lote(fn) : fn(); },
   emailDoUsuario(nome) { return Banco.chamar('emailDoUsuario', { nome }); },
   eu() { return Banco.chamar('eu'); },
   /** Com o banco online, a senha de verdade é a do Supabase: troca lá e aqui. */

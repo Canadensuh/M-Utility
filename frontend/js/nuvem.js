@@ -233,10 +233,25 @@ const Nuvem = (() => {
   }
 
   // ---------- ganchos do Banco (js/api.js) ----------
+  /**
+   * Várias gravações de uma vez (marcar vários e-mails, registrar uma sequência):
+   * puxa UMA vez antes, grava tudo e envia UMA vez no fim (em vez de uma ida e volta por volume).
+   */
+  let emLote = 0;
+  async function lote(fn) {
+    if (!ligado()) return fn();
+    try { await comLimite(puxar()); } catch (erro) { avisarOffline(erro); }
+    emLote += 1;
+    try { return await fn(); } finally {
+      emLote -= 1;
+      if (!emLote) depoisDeGravar('lote');
+    }
+  }
+
   async function antesDeGravar(rota) {
     if (!ligado()) return;
     try {
-      await comLimite(puxar());
+      if (!emLote) await comLimite(puxar());   // no lote, já puxou no começo
       if (CRIA_VOLUME.has(rota) || rota === 'novoPacote') {
         await comLimite(emFila(async () => {
           const db = Banco.ler();
@@ -255,6 +270,7 @@ const Nuvem = (() => {
 
   function depoisDeGravar(rota) {
     if (!ligado()) return;
+    if (emLote && !CRIA_VARIOS.has(rota) && rota !== 'definirProximoId' && rota !== 'fecharCiclo') return;   // o lote envia tudo no fim
     if (rota === 'fecharCiclo') window.__mutilityFechandoMes = true;   // o único caso em que muitos volumes saem de uma vez
     emFila(async () => {
       const db = Banco.ler();
@@ -375,7 +391,7 @@ const Nuvem = (() => {
   }
 
   const api = {
-    configurado: !!cliente, ligado, iniciar, entrar, sincronizar, trocarSenha,
+    configurado: !!cliente, ligado, iniciar, entrar, sincronizar, trocarSenha, lote,
     antesDeGravar, depoisDeGravar, enviarAnexo, baixarAnexo, apagarAnexos,
   };
   window.Nuvem = api;

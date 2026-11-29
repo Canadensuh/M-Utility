@@ -24,6 +24,7 @@ let cliente = new URLSearchParams(location.search).get('cliente');   // nome abe
 const marcados = new Set();
 let copiou = false;
 let falou = false;
+let marcando = false;   // gravando "E-mail enviado" (a tela de carregamento está aberta)
 
 const paraEmail = () => volumes.filter((v) => v.status === 'enviar-email' && !Catalogo.saiu(v));
 const nomeCliente = (v) => v.cliente_nome || 'Sem cliente';
@@ -130,11 +131,24 @@ elPainel.addEventListener('click', async (e) => {
     return;
   }
   if (e.target.closest('[data-enviado]')) {
+    if (marcando) return;   // um clique só: o segundo não faz nada enquanto grava
     const lista = selecionados();
+    if (!lista.length) return;
+    marcando = true;
     const nome = cliente;
     let n = 0;
-    for (const v of lista) { const { ok } = await API.atualizarVolume(v.numero, { status: 'email-enviado' }); if (ok) n += 1; }
-    API.registrarAcao('Marcou e-mail enviado', nome, lista.map((v) => v.codigo).join(', '));
+    const tela = Efeitos.carregando('Marcando como E-mail enviado', `${nome} · 0 de ${lista.length}`);
+    try {
+      await API.emLote(async () => {
+        for (const [i, v] of lista.entries()) {
+          tela.passo(i, lista.length, `${nome} · ${i + 1} de ${lista.length}`);
+          const { ok } = await API.atualizarVolume(v.numero, { status: 'email-enviado' });
+          if (ok) n += 1;
+        }
+        tela.passo(lista.length, lista.length, 'Salvando no banco online…');
+        await API.registrarAcao('Marcou e-mail enviado', nome, lista.map((v) => v.codigo).join(', '));
+      });
+    } finally { tela.fechar(); marcando = false; }
     Efeitos.toast(`${n} ticket${n > 1 ? 's' : ''} de <b>${esc(nome)}</b> em E-mail enviado.`, { icone: ic('enviar'), tipo: 'sucesso' });
     await carregar();
     cliente = null;

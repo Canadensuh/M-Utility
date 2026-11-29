@@ -112,6 +112,36 @@
 @keyframes toast-entra { from { opacity: 0; transform: translateX(40px); } }
 @keyframes toast-sai { to { opacity: 0; transform: translateX(40px); } }
 
+/* ---------- Tela de carregamento (Efeitos.carregando) ---------- */
+.carregando {
+  position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: 1.5rem;
+  background: rgba(10, 13, 7, .55); backdrop-filter: blur(3px); cursor: progress;
+  animation: carregando-entra .18s ease-out; outline: none;
+}
+.carregando.saindo { animation: carregando-sai .2s ease-in forwards; }
+.carregando-cartao {
+  display: grid; justify-items: center; gap: .55rem; width: min(360px, 100%); padding: 1.6rem 1.6rem 1.3rem; text-align: center;
+  font-family: var(--font, 'Nunito', system-ui, sans-serif);
+  border-radius: 16px; background: #FFFCF2; color: #23291B; outline: 2px solid #23291B; box-shadow: 6px 6px 0 #0A0D07;
+}
+.carregando-roda {
+  width: 52px; height: 52px; border-radius: 50%; margin-bottom: .2rem;
+  border: 6px solid #E6EDD3; border-top-color: #5E7A2E; border-right-color: #8FA858;
+  animation: carregando-gira .8s linear infinite;
+}
+.carregando-titulo { font: 800 1.12rem/1.2 var(--font-display, 'Bricolage Grotesque', sans-serif); }
+.carregando-texto { font-weight: 700; font-size: .92rem; color: #4F4B3B; min-height: 1.3em; }
+.carregando-barra { width: 100%; height: 10px; border-radius: 99px; background: #EFE8D2; outline: 1.5px solid #23291B; overflow: hidden; }
+.carregando-barra > span { display: block; height: 100%; width: 35%; border-radius: 99px; background: linear-gradient(90deg, #8FA858, #B4CD7C); animation: carregando-vai 1.1s ease-in-out infinite; }
+.carregando-barra.com-total > span { animation: none; transition: width .25s; }
+.carregando-cartao small { font-size: .76rem; color: #7A7560; }
+body.com-carregando { overflow: hidden; }
+@keyframes carregando-gira { to { transform: rotate(360deg); } }
+@keyframes carregando-vai { 0% { transform: translateX(-100%); } 100% { transform: translateX(290%); } }
+@keyframes carregando-entra { from { opacity: 0; } }
+@keyframes carregando-sai { to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .carregando-roda { animation-duration: 2.4s; } .carregando-barra > span { animation: none; width: 100%; opacity: .5; } }
+
 /* ---------- Confete ---------- */
 .confete {
   position: fixed; z-index: 999;
@@ -387,7 +417,18 @@
    ========================================================= */
 .helpy-avatar .sk { display: none; }
 .helpy-avatar.skin-natal .sk-natal, .helpy-avatar.skin-terno .sk-terno, .helpy-avatar.skin-verao .sk-verao,
-.helpy-avatar.skin-junino .sk-junino, .helpy-avatar.skin-copa .sk-copa { display: inline; }
+.helpy-avatar.skin-junino .sk-junino, .helpy-avatar.skin-copa .sk-copa, .helpy-avatar.skin-total .sk-total { display: inline; }
+/* Total Express: uniforme azul-escuro com mangas vermelhas, boné vermelho e a logo no peito */
+.helpy-avatar.skin-total .helpy-antena, .helpy-avatar.skin-total .helpy-luz, .helpy-avatar.skin-total .helpy-botao { display: none; }
+.helpy-avatar.skin-total .helpy-braco { stroke: #e11e25; }
+.sk-total-camisa { fill: #182140; stroke: #23291B; stroke-width: 2; }
+.sk-total-manga { fill: #e11e25; }
+.sk-total-gola { fill: none; stroke: #e11e25; stroke-width: 2.6; stroke-linecap: round; }
+.sk-total-selo { fill: #FFFFFF; stroke: #0E1430; stroke-width: .8; }
+.sk-total-bone { fill: #e11e25; stroke: #23291B; stroke-width: 2; }
+.sk-total-costura { fill: none; stroke: #B0141A; stroke-width: 1.1; stroke-linecap: round; }
+.sk-total-botao { fill: #B0141A; stroke: #23291B; stroke-width: 1.2; }
+.sk-total-aba { fill: #C4161D; stroke: #23291B; stroke-width: 2; }
 /* com chapéu, a antena fica escondida embaixo */
 .helpy-avatar.skin-natal .helpy-antena, .helpy-avatar.skin-natal .helpy-luz,
 .helpy-avatar.skin-junino .helpy-antena, .helpy-avatar.skin-junino .helpy-luz { display: none; }
@@ -482,7 +523,9 @@
 .sala-enfeites { position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; pointer-events: none; }
 .sala-enfeites .enf { display: none; }
 .escritorio.sala-natal .enf-natal, .escritorio.sala-terno .enf-terno, .escritorio.sala-verao .enf-verao,
-.escritorio.sala-junino .enf-junino, .escritorio.sala-copa .enf-copa { display: inline; }
+.escritorio.sala-junino .enf-junino, .escritorio.sala-copa .enf-copa, .escritorio.sala-total .enf-total { display: inline; }
+/* Total Express: parede azul-escura listrada, com a faixa vermelha no alto */
+.escritorio.sala-total { background: repeating-linear-gradient(90deg, rgba(255, 255, 255, .045) 0 14px, transparent 14px 28px), linear-gradient(180deg, #24305E, #182140); }
 .escritorio .escritorio-parede, .escritorio .quadro-aviso { z-index: 1; }
 /* a parede muda de cor com a skin */
 .escritorio.sala-natal { background: repeating-linear-gradient(90deg, rgba(255, 255, 255, .04) 0 14px, transparent 14px 28px), linear-gradient(180deg, #5A1F1A, #3A1612); }

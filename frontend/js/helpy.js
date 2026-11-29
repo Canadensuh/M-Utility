@@ -39,6 +39,7 @@ class Helpy {
     { id: 'verao', nome: 'Verão', reacao: 'Óculos escuros no visor e bora pra praia! 🏖️☀️' },
     { id: 'junino', nome: 'São João', reacao: 'Arraiá! 🌽🤠 Bora dançar quadrilha no setor?' },
     { id: 'copa', nome: 'Copa', reacao: 'É hexa! ⚽💚💛 Vestido pra torcer!' },
+    { id: 'total', nome: 'Total Express', reacao: 'Uniforme da Total Express no corpo! 🚚📦 Bora entregar tudo no prazo!' },
   ];
   static CHAVE_SKIN = 'mutility-helpy-skin';
   static skinAtual() {
@@ -95,6 +96,22 @@ class Helpy {
             <!-- skins: acessórios (só aparece o da skin escolhida) -->
             <g class="sk sk-terno"><path class="sk-paleto" d="M40 88h40a10 10 0 0 1 10 10v10H30v-10a10 10 0 0 1 10-10z"/><path class="sk-camisa" d="M51 88h18l-9 15z"/><path class="sk-lapela" d="M51 88l7 13-9-4zM69 88l-7 13 9-4z"/><path class="sk-gravata" d="M54 89.5l6 3.2 6-3.2v6.4l-6-3.2-6 3.2z"/><circle class="sk-botao-terno" cx="60" cy="104" r="1.6"/></g>
             <g class="sk sk-copa"><path class="sk-camisa-copa" d="M40 88h40a10 10 0 0 1 10 10v10H30v-10a10 10 0 0 1 10-10z"/><path class="sk-gola" d="M50 88q10 9 20 0"/><text class="sk-numero" x="60" y="106" text-anchor="middle">10</text></g>
+            <!-- Total Express: camiseta azul-escura, mangas e boné vermelhos, logo no peito direito do Helpy -->
+            <g class="sk sk-total">
+              <path class="sk-total-camisa" d="M40 88h40a10 10 0 0 1 10 10v10H30v-10a10 10 0 0 1 10-10z"/>
+              <path class="sk-total-manga" d="M30 98a10 10 0 0 1 10-10h1v9H30z"/><path class="sk-total-manga" d="M90 98a10 10 0 0 0-10-10h-1v9h11z"/>
+              <path class="sk-total-gola" d="M51 88q9 7 18 0"/>
+              <rect class="sk-total-selo" x="33.5" y="91" width="20" height="8.6" rx="2"/>
+              <image class="sk-total-logo" href="assets/total-express.png" x="34.6" y="91.9" width="17.8" height="6.8" preserveAspectRatio="xMidYMid meet"/>
+            </g>
+            <g class="sk sk-total sk-total-cabeca">
+              <path class="sk-total-bone" d="M27 31q1-23 33-23t33 23z"/>
+              <path class="sk-total-costura" d="M60 8.5v22.5M44 11q-3 9-3 20M76 11q3 9 3 20"/>
+              <rect class="sk-total-selo" x="49" y="17" width="22" height="9" rx="2"/>
+              <image class="sk-total-logo" href="assets/total-express.png" x="50" y="17.8" width="20" height="7.4" preserveAspectRatio="xMidYMid meet"/>
+              <circle class="sk-total-botao" cx="60" cy="8.5" r="2.6"/>
+              <ellipse class="sk-total-aba" cx="60" cy="32" rx="38" ry="4.6"/>
+            </g>
             <g class="sk sk-verao"><rect class="sk-lente" x="36.5" y="43" width="21" height="15" rx="6.5"/><rect class="sk-lente" x="62.5" y="43" width="21" height="15" rx="6.5"/><path class="sk-armacao" d="M57.5 49h5M36.5 47l-6-2M83.5 47l6-2"/><path class="sk-reflexo" d="M41 47l6 0M67 47l6 0"/></g>
             <g class="sk sk-natal"><path class="sk-gorro" d="M24 33q2-24 34-26q26-1 40 14q5 6 7 15l-9-4q-34-12-72 1z"/><rect class="sk-gorro-aba" x="19" y="26" width="82" height="11" rx="5.5"/><circle class="sk-pompom" cx="106" cy="38" r="6.5"/></g>
             <g class="sk sk-junino"><path class="sk-palha" d="M37 29q0-23 23-23t23 23z"/><rect class="sk-fita" x="37.5" y="21" width="45" height="5"/><ellipse class="sk-palha-aba" cx="60" cy="30" rx="47" ry="7.5"/><path class="sk-remendo" d="M45 11h7v7h-7z"/><path class="sk-palha-fio" d="M28 33l-6 6M92 33l6 6"/></g>
@@ -499,6 +516,52 @@ class Helpy {
 
 const Efeitos = {
   _toasts: null,
+
+  /**
+   * Tela de carregamento: cobre a página (nada recebe clique) enquanto grava.
+   * const c = Efeitos.carregando('Marcando como enviado', '0 de 12'); c.passo(3, 12); c.fechar();
+   */
+  carregando(titulo, texto = '') {
+    const ant = document.activeElement;
+    const el = document.createElement('div');
+    el.className = 'carregando';
+    el.setAttribute('role', 'alertdialog');
+    el.setAttribute('aria-modal', 'true');
+    el.setAttribute('aria-live', 'polite');
+    el.tabIndex = -1;
+    el.innerHTML = `
+      <div class="carregando-cartao">
+        <span class="carregando-roda" aria-hidden="true"></span>
+        <strong class="carregando-titulo"></strong>
+        <span class="carregando-texto"></span>
+        <span class="carregando-barra" aria-hidden="true"><span></span></span>
+        <small>Não feche nem recarregue a página.</small>
+      </div>`;
+    el.querySelector('.carregando-titulo').textContent = titulo;
+    el.querySelector('.carregando-texto').textContent = texto;
+    const travar = (e) => { e.stopPropagation(); e.preventDefault(); };
+    el.addEventListener('keydown', travar);
+    el.addEventListener('click', travar);
+    document.body.appendChild(el);
+    document.body.classList.add('com-carregando');
+    el.focus();
+    const barra = el.querySelector('.carregando-barra');
+    return {
+      texto(t) { el.querySelector('.carregando-texto').textContent = t; },
+      /** Progresso: "Marcando 3 de 12…" e a barrinha enchendo. */
+      passo(feitos, total, rotulo = '') {
+        if (rotulo) this.texto(rotulo);
+        barra.classList.add('com-total');
+        barra.firstElementChild.style.width = `${Math.round((feitos / Math.max(1, total)) * 100)}%`;
+      },
+      fechar() {
+        el.classList.add('saindo');
+        document.body.classList.remove('com-carregando');
+        setTimeout(() => el.remove(), 220);
+        try { ant?.focus?.(); } catch { /* o elemento sumiu */ }
+      },
+    };
+  },
 
   toast(html, { tipo = '', icone = '<i class="ic ic-sino" aria-hidden="true"></i>', duracao = 4200 } = {}) {
     if (!this._toasts) {

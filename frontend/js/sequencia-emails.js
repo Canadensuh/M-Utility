@@ -669,6 +669,7 @@ LIGAR_EXTRAS.bipagem = () => {
   helpy.dizer(`Pode bipar as peças ${de}! 🔫 ${modoSeq().awb ? `${oQue[0].toUpperCase() + oQue.slice(1)} e a AWB de cada peça.` : `Uma atrás da outra: ${oQue}.`} A impressora imprime o ticket de cada peça e joga pra mim, que eu guardo no <strong>pacote</strong> aqui da mesinha 📦 Clica nele pra ver. No fim, é só clicar em <strong>Registrar</strong>!`).then(() => sumirFalaSeq(12000));
 };
 
+let registrandoSeq = false;
 async function registrarSequencia() {
   const m = modoSeq();
   const d = destinoSeq();
@@ -684,24 +685,34 @@ async function registrarSequencia() {
     elSeq("seqDanfe")?.focus();
     return;
   }
+  if (registrandoSeq) return;   // um clique só: o segundo não faz nada enquanto grava
+  registrandoSeq = true;
   const botao = elSeq('seqRegistrar');
-  botao.disabled = true;
+  if (botao) botao.disabled = true;
   const feitos = []; const falhas = [];
-  // Toda a leva vai num "pacote de tickets": na mesa (e no Histórico) aparece como um cartão só
-  const np = await API.novoPacote();
-  const pacote = np.ok ? np.dados.id : `pac-${Date.now().toString(36)}`;
-  for (const [i, x] of pendentes.entries()) {
-    botao.innerHTML = `${ic('relogio')} Registrando ${i + 1} de ${pendentes.length}…`;
-    const r = await API.inserirVolume({
-      tipo: m.tipo, status: d.status, local: d.local, codigo_caixa: x.danfe, pacote,
-      // GERAL: sem cliente fixo (o sistema acha o cliente pelo CNPJ da DANFE)
-      ...(clienteSeq() && !clienteSeq().geral ? { cliente_nome: dadosClienteSeq(clienteSeq().nome)?.nome || clienteSeq().nome } : {}),
-      ...(m.awb ? { awb: x.awb } : {}),
+  let pacote = '';
+  // tela de carregamento: cobre tudo até a última peça entrar no banco
+  const tela = Efeitos.carregando(`Registrando ${pendentes.length} peça${pendentes.length > 1 ? 's' : ''}`, 'Preparando o pacote…');
+  try {
+    await API.emLote(async () => {
+      // Toda a leva vai num "pacote de tickets": na mesa (e no Histórico) aparece como um cartão só
+      const np = await API.novoPacote();
+      pacote = np.ok ? np.dados.id : `pac-${Date.now().toString(36)}`;
+      for (const [i, x] of pendentes.entries()) {
+        tela.passo(i, pendentes.length, `Peça ${i + 1} de ${pendentes.length}`);
+        const r = await API.inserirVolume({
+          tipo: m.tipo, status: d.status, local: d.local, codigo_caixa: x.danfe, pacote,
+          // GERAL: sem cliente fixo (o sistema acha o cliente pelo CNPJ da DANFE)
+          ...(clienteSeq() && !clienteSeq().geral ? { cliente_nome: dadosClienteSeq(clienteSeq().nome)?.nome || clienteSeq().nome } : {}),
+          ...(m.awb ? { awb: x.awb } : {}),
+        });
+        if (r.ok) { feitos.push(r.dados); x.estado = 'feito'; x.codigo = r.dados.codigo; }
+        else { falhas.push(r.dados.erro); x.estado = 'falha'; x.erro = r.dados.erro; }
+      }
+      tela.passo(pendentes.length, pendentes.length, 'Salvando no banco online…');
     });
-    if (r.ok) { feitos.push(r.dados); x.estado = 'feito'; x.codigo = r.dados.codigo; }
-    else { falhas.push(r.dados.erro); x.estado = 'falha'; x.erro = r.dados.erro; }
-  }
-  await atualizar(true);
+    await atualizar(true);
+  } finally { tela.fechar(); registrandoSeq = false; }
   renderizarSeq();
   if (!feitos.length) { helpy.dizer(`Não consegui registrar: ${esc(falhas[0] || 'erro')}`, { tipo: 'alerta', humor: 'alerta' }); return; }
   const codigos = `${feitos[0].codigo}${feitos.length > 1 ? ` a ${feitos[feitos.length - 1].codigo}` : ''}`;

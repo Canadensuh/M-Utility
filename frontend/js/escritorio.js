@@ -365,6 +365,23 @@ const Escritorio = {
             <rect x="166" y="88" width="12" height="6" fill="#8A5A2B" stroke="#23291B"/>
           </g>
         </g>
+        <g class="enf enf-total">
+          <!-- faixa vermelha no alto, placa com a logo e caixas da Total Express -->
+          <rect x="0" y="0" width="340" height="9" fill="#e11e25"/>
+          <rect x="0" y="9" width="340" height="3" fill="#0E1430"/>
+          <!-- a placa fica em cima do Helpy (o lado direito da parede é do quadro da palavra do dia) -->
+          <line x1="52" y1="12" x2="52" y2="20" stroke="#1D1E1A" stroke-width="1.5"/><line x1="112" y1="12" x2="112" y2="20" stroke="#1D1E1A" stroke-width="1.5"/>
+          <rect x="34" y="18" width="96" height="40" rx="5" fill="#FFFFFF" stroke="#23291B" stroke-width="2"/>
+          <rect x="34" y="51" width="96" height="7" fill="#e11e25"/>
+          <rect x="34" y="18" width="96" height="40" rx="5" fill="none" stroke="#23291B" stroke-width="2"/>
+          <image href="assets/total-express.png" x="41" y="21" width="82" height="28" preserveAspectRatio="xMidYMid meet"/>
+          <g transform="translate(206 128)">
+            <rect x="0" y="12" width="44" height="34" fill="#C99A5A" stroke="#23291B" stroke-width="1.6"/>
+            <rect x="18" y="12" width="8" height="34" fill="#e11e25"/>
+            <rect x="8" y="-14" width="34" height="26" fill="#D9AE70" stroke="#23291B" stroke-width="1.6"/>
+            <rect x="21" y="-14" width="7" height="26" fill="#182140"/>
+          </g>
+        </g>
         <g class="enf enf-copa">
           ${fio(4, ['#2E8B3E', '#F2C230'], true)}
           <rect x="146" y="44" width="52" height="36" rx="2" fill="#2E8B3E" stroke="#23291B" stroke-width="1.5"/>
