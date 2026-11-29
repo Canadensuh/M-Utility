@@ -25,22 +25,25 @@ const MODOS_SEQUENCIA = [
     destinos: [{ local: 'crossdocking', status: 'tratado' }, { local: 'setor-devolucao', status: 'devolucao' }],
   },
 ];
-// Clientes do Registro em sequência. pedido: aceita o nº do pedido no lugar da DANFE.
-// GERAL: serve para qualquer cliente; ao escolher, você diz se vale só DANFE ou DANFE e pedido.
-const CLIENTES_SEQUENCIA = [
-  { nome: 'MUNDIAL', pedido: false, regra: 'só DANFE' },
-  { nome: 'NEWELL BRANDS', pedido: true, regra: 'DANFE ou nº do pedido' },
-  { nome: 'FISIA STD', pedido: false, regra: 'só DANFE' },
-  { nome: 'GERAL', geral: true, regra: 'qualquer cliente' },
+// Registro em sequência:
+//   1) a regra de bipar: "Apenas DANFE" ou "DANFE e pedido" (aceita o nº do pedido no lugar da DANFE);
+//   2) o cliente: os cartões vêm do cadastro de Clientes (cliente novo já aparece aqui).
+//      "Qualquer cliente" (GERAL): o cliente de cada peça vem do CNPJ da DANFE.
+const SEQ_GERAL = '*GERAL*';
+const REGRAS_SEQUENCIA = [
+  { id: 'danfe', titulo: 'Apenas DANFE', sub: 'Bipa a chave de 44 dígitos', descricao: 'A NF, a série e o CNPJ saem da DANFE. Pedido não é aceito.', ic: 'codigo-barras' },
+  { id: 'pedido', titulo: 'DANFE e pedido', sub: 'DANFE ou o nº do pedido', descricao: 'Aceita a DANFE e também o número do pedido no lugar dela.', ic: 'documento' },
 ];
-let seq = { cliente: null, modo: null, local: null, geralPedido: false };
-/** O cliente escolhido. No GERAL, a regra (só DANFE ou DANFE e pedido) é a que você escolheu no cartão. */
+let seq = { regra: null, cliente: null, modo: null, local: null };
+const nomeSeq = (c) => String(c?.nome || '').trim().toUpperCase();
+/** O cliente escolhido, com a regra de bipar: { nome, pedido, regra, geral? }. */
 const clienteSeq = () => {
-  const c = CLIENTES_SEQUENCIA.find((x) => x.nome === seq.cliente) || null;
-  if (!c?.geral) return c;
-  return { ...c, pedido: !!seq.geralPedido, regra: seq.geralPedido ? 'DANFE ou nº do pedido' : 'só DANFE' };
+  if (!seq.cliente) return null;
+  const pedido = seq.regra === 'pedido';
+  const regra = pedido ? 'DANFE ou nº do pedido' : 'só DANFE';
+  return seq.cliente === SEQ_GERAL ? { nome: 'GERAL', geral: true, pedido, regra } : { nome: seq.cliente, pedido, regra };
 };
-const dadosClienteSeq = (nome) => clientes.find((c) => String(c.nome).trim().toUpperCase() === nome) || null;
+const dadosClienteSeq = (nome) => clientes.find((c) => nomeSeq(c) === nome) || null;
 /** O cliente cadastrado dono de um CNPJ (no GERAL o cliente de cada peça vem da DANFE). */
 const clientePorCnpjSeq = (cnpj) => (cnpj ? clientes.find((c) => Catalogo.somenteDigitos(c.cnpj) === cnpj) || null : null);
 const modoSeq = () => MODOS_SEQUENCIA.find((m) => m.id === seq.modo) || null;
@@ -58,65 +61,120 @@ function sumirFalaSeq(ms) {
   }, ms);
 }
 
-function iniciarSequencia() {
+async function iniciarSequencia() {
   seqExplicou = false;
-  seq = { cliente: null, modo: null, local: null, geralPedido: false };
+  seq = { regra: null, cliente: null, modo: null, local: null };
   seqItens = [];
-  irPara('seqcliente');
+  // os clientes mais recentes do cadastro (um cliente novo já aparece na escolha)
+  try { const r = await API.clientes(); if (r.ok) clientes = r.dados; } catch { /* segue com os que já estão na tela */ }
+  irPara('seqregra');
 }
 
-// Tela 0: o cliente (cartão igual ao da aba Clientes)
-function telaSeqCliente() {
+// Tela 0: como bipar (Apenas DANFE · DANFE e pedido)
+function telaSeqRegra() {
   return `
     <div class="etapa-cabeca">
-      <h1>De qual <span class="acento">cliente</span> são as peças?</h1>
-      <p>Escolha o cliente. Cada um aceita um jeito de bipar.</p>
+      <h1>Como vai ser a <span class="acento">bipagem</span>?</h1>
+      <p>Escolha o que as peças trazem. Depois você escolhe o cliente.</p>
     </div>
-    <div class="seq-clientes">
-      ${CLIENTES_SEQUENCIA.map((c, i) => {
-        if (c.geral) {
-          // GERAL: qualquer cliente. Os dois botões dizem como validar
-          const escolhido = seq.cliente === c.nome;
-          return `<div class="cli-card seq-cli-card seq-cli-geral ${escolhido ? 'selecionada' : ''}" style="--cor:#4F7FC0;--cor-tinta:#fff;--i:${i}">
-            <span class="cli-faixa" aria-hidden="true"></span>
-            <span class="cli-topo">
-              <span class="cli-inicial" aria-hidden="true">${ic('equipe')}</span>
-              <span class="cli-nome"><strong>GERAL</strong><span title="O cliente de cada peça vem do CNPJ da DANFE">Qualquer cliente</span></span>
-            </span>
-            <span class="seq-geral-opcoes" role="group" aria-label="Como validar no GERAL">
-              <button type="button" class="btn ${escolhido && !seq.geralPedido ? 'btn-primary' : ''}" data-cliente-seq="GERAL" data-geral-pedido="nao">${ic('codigo-barras')} Apenas DANFE</button>
-              <button type="button" class="btn ${escolhido && seq.geralPedido ? 'btn-primary' : ''}" data-cliente-seq="GERAL" data-geral-pedido="sim">${ic('documento')} DANFE e pedido</button>
-            </span>
-          </div>`;
-        }
-        const d = dadosClienteSeq(c.nome);
-        const cor = d?.cor || '#7FB069';
-        return `<button type="button" class="cli-card seq-cli-card ${seq.cliente === c.nome ? 'selecionada' : ''}" data-cliente-seq="${esc(c.nome)}" style="--cor:${esc(cor)};--cor-tinta:${Catalogo.tintaPara(cor)};--i:${i}">
-          <span class="cli-faixa" aria-hidden="true"></span>
-          <span class="cli-topo">
-            <span class="cli-inicial" aria-hidden="true">${esc(c.nome.charAt(0))}</span>
-            <span class="cli-nome"><strong>${esc(d?.nome || c.nome)}</strong><span class="tk-mono">${d?.cnpj ? esc(Catalogo.formatarCnpj(d.cnpj)) : 'Cliente'}</span></span>
-          </span>
-          <span class="seq-cli-regra">${ic('codigo-barras')} Aceita: ${esc(c.regra)}</span>
-        </button>`;
-      }).join('')}
+    <div class="opcoes seq-modos seq-regras">
+      ${REGRAS_SEQUENCIA.map((r, i) => `
+        <button type="button" class="opcao seq-modo ${seq.regra === r.id ? 'selecionada' : ''}" data-regra-seq="${r.id}" style="--i:${i}">
+          <span class="mini-ico">${ic(r.ic)}</span>
+          <span><strong>${r.titulo}</strong><small>${r.sub}</small><em>${r.descricao}</em></span>
+        </button>`).join('')}
     </div>`;
 }
-BARRAS_EXTRAS.seqcliente = ({ esq, dir, cancelar, tecla }) => {
+BARRAS_EXTRAS.seqregra = ({ esq, dir, cancelar, tecla }) => {
   esq.push(tecla('btn-voltar', 'data-seq-ir="tipo"', '← Voltar'));
+  dir.push(cancelar);
+};
+TITULOS_EXTRAS.seqregra = () => `${ic('codigo-barras')} Registro em sequência`;
+LIGAR_EXTRAS.seqregra = () => {
+  elPalco.querySelectorAll('[data-regra-seq]').forEach((b) => b.addEventListener('click', () => {
+    if (seq.regra !== b.dataset.regraSeq) seqItens = [];   // trocou a regra: a lista recomeça
+    seq.regra = b.dataset.regraSeq;
+    irPara('seqcliente');
+  }));
+  helpy.dizer('Bora registrar em sequência! 📦 As peças vêm só com <strong>DANFE</strong> ou também com o <strong>nº do pedido</strong>?');
+};
+
+// Tela 1: o cliente (cartões do cadastro de Clientes, com busca)
+const normalizarSeq = (t) => String(t ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+function cartaoClienteSeq(c, i) {
+  const cor = c.cor || '#7FB069';
+  const nome = nomeSeq(c);
+  const cnpj = c.cnpj ? Catalogo.formatarCnpj(c.cnpj) : '';
+  return `<button type="button" class="cli-card seq-cli-card ${seq.cliente === nome ? 'selecionada' : ''}" data-cliente-seq="${esc(nome)}"
+      data-busca="${esc(normalizarSeq(`${c.nome} ${c.cnpj || ''} ${cnpj}`))}" style="--cor:${esc(cor)};--cor-tinta:${Catalogo.tintaPara(cor)};--i:${Math.min(i, 12)}">
+    <span class="cli-faixa" aria-hidden="true"></span>
+    <span class="cli-topo">
+      <span class="cli-inicial" aria-hidden="true">${esc(String(c.nome).trim().charAt(0).toUpperCase())}</span>
+      <span class="cli-nome"><strong>${esc(c.nome)}</strong><span class="tk-mono">${cnpj ? esc(cnpj) : 'Sem CNPJ'}</span></span>
+    </span>
+  </button>`;
+}
+function telaSeqCliente() {
+  const regra = REGRAS_SEQUENCIA.find((r) => r.id === seq.regra);
+  const lista = [...clientes].sort((a, b) => String(a.nome).localeCompare(String(b.nome), 'pt-BR'));
+  return `
+    <div class="etapa-cabeca">
+      ${regra ? `<span class="seq-chip">${ic(regra.ic)} <b>${esc(regra.titulo)}</b></span>` : ''}
+      <h1>De qual <span class="acento">cliente</span> são as peças?</h1>
+      <p>Toque no cliente. Para peças de vários clientes, use <b>Qualquer cliente</b>.</p>
+    </div>
+    <div class="seq-cli-busca">
+      <label class="busca-campo">${ic('olho')}<input class="input" id="seqBuscaCliente" type="search" autocomplete="off" spellcheck="false"
+        placeholder="Buscar cliente por nome ou CNPJ…" aria-label="Buscar cliente" /></label>
+      <span class="seq-cli-total" id="seqCliTotal">${lista.length} cliente${lista.length === 1 ? '' : 's'}</span>
+    </div>
+    <div class="seq-clientes" id="seqClientes">
+      <button type="button" class="cli-card seq-cli-card seq-cli-geral ${seq.cliente === SEQ_GERAL ? 'selecionada' : ''}" data-cliente-seq="${SEQ_GERAL}"
+          data-busca="qualquer cliente geral varios" style="--cor:#4F7FC0;--cor-tinta:#fff;--i:0">
+        <span class="cli-faixa" aria-hidden="true"></span>
+        <span class="cli-topo">
+          <span class="cli-inicial" aria-hidden="true">${ic('equipe')}</span>
+          <span class="cli-nome"><strong>Qualquer cliente</strong><span>O cliente vem do CNPJ da DANFE</span></span>
+        </span>
+      </button>
+      ${lista.map((c, i) => cartaoClienteSeq(c, i + 1)).join('')}
+    </div>
+    <p class="seq-cli-vazio" id="seqCliVazio" hidden>Nenhum cliente encontrado. Cadastre em <b>Clientes</b> ou use <b>Qualquer cliente</b>.</p>`;
+}
+BARRAS_EXTRAS.seqcliente = ({ esq, dir, cancelar, tecla }) => {
+  esq.push(tecla('btn-voltar', 'data-seq-ir="seqregra"', '← Trocar a bipagem'));
   dir.push(cancelar);
 };
 TITULOS_EXTRAS.seqcliente = () => `${ic('codigo-barras')} Registro em sequência`;
 LIGAR_EXTRAS.seqcliente = () => {
   elPalco.querySelectorAll('[data-cliente-seq]').forEach((b) => b.addEventListener('click', () => {
-    const geralPedido = b.dataset.geralPedido === 'sim';
-    // trocou de cliente (ou de regra no GERAL): a lista recomeça
-    if (seq.cliente !== b.dataset.clienteSeq || (b.dataset.geralPedido && seq.geralPedido !== geralPedido)) seqItens = [];
+    if (seq.cliente !== b.dataset.clienteSeq) seqItens = [];   // trocou de cliente: a lista recomeça
     seq.cliente = b.dataset.clienteSeq;
-    seq.geralPedido = geralPedido;
     irPara('sequencia');
   }));
-  helpy.dizer('Bora registrar em sequência! 📦 Me fala de qual <strong>cliente</strong> são as peças: <strong>MUNDIAL</strong> e <strong>FISIA STD</strong> só aceitam DANFE; o <strong>NEWELL BRANDS</strong> aceita DANFE ou pedido. Peças de outro cliente? Vai no <strong>GERAL</strong> 😉');
+  // busca: filtra os cartões enquanto digita (nome ou CNPJ, sem ligar para acentos)
+  const campo = elPalco.querySelector('#seqBuscaCliente');
+  const cartoes = [...elPalco.querySelectorAll('#seqClientes [data-busca]')];
+  campo?.addEventListener('input', () => {
+    const termo = normalizarSeq(campo.value);
+    const digitos = termo.replace(/\D/g, '');
+    let n = 0;
+    cartoes.forEach((c) => {
+      const ok = !termo || c.dataset.busca.includes(termo) || (digitos.length >= 3 && c.dataset.busca.replace(/\D/g, '').includes(digitos));
+      c.hidden = !ok;
+      if (ok && c.dataset.clienteSeq !== SEQ_GERAL) n += 1;
+    });
+    elPalco.querySelector('#seqCliVazio').hidden = cartoes.some((c) => !c.hidden);
+    elPalco.querySelector('#seqCliTotal').textContent = termo ? `${n} encontrado${n === 1 ? '' : 's'}` : `${cartoes.length - 1} cliente${cartoes.length - 1 === 1 ? '' : 's'}`;
+  });
+  // Enter na busca com um cliente só na tela: escolhe ele
+  campo?.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter') return;
+    const visiveis = cartoes.filter((c) => !c.hidden && c.dataset.clienteSeq !== SEQ_GERAL);
+    if (visiveis.length === 1) { e.preventDefault(); visiveis[0].click(); }
+  });
+  setTimeout(() => campo?.focus(), 80);
+  helpy.dizer('Agora me fala de qual <strong>cliente</strong> são as peças 🔍 Dá pra buscar pelo nome ou pelo CNPJ.');
 };
 
 // Tela 1: o modo
@@ -144,9 +202,9 @@ BARRAS_EXTRAS.sequencia = ({ esq, dir, cancelar, tecla }) => {
 function chipClienteSeq() {
   const c = clienteSeq();
   if (!c) return '';
-  if (c.geral) return `<b class="cliente-ponto" style="--cor:#4F7FC0"></b> <b>GERAL</b> (${esc(c.regra)})`;
+  if (c.geral) return `<b class="cliente-ponto" style="--cor:#4F7FC0"></b> <b>Qualquer cliente</b> (${esc(c.regra)})`;
   const d = dadosClienteSeq(c.nome);
-  return `<b class="cliente-ponto" style="--cor:${esc(d?.cor || '#7FB069')}"></b> <b>${esc(d?.nome || c.nome)}</b>`;
+  return `<b class="cliente-ponto" style="--cor:${esc(d?.cor || '#7FB069')}"></b> <b>${esc(d?.nome || c.nome)}</b> (${esc(c.regra)})`;
 }
 TITULOS_EXTRAS.sequencia = () => `${ic('codigo-barras')} Registro em sequência`;
 LIGAR_EXTRAS.sequencia = () => {
@@ -445,9 +503,7 @@ function conferirDanfeSeq() {
   const pareceDanfe = bruto.length === 44 || (bruto.length >= 40 && bruto.length <= 48);
   if (!pareceDanfe && bruto.length >= 4 && /^[A-Z0-9][A-Z0-9_/.-]{2,29}$/i.test(texto)) {
     if (aceitaPedido) return { chave: texto.toUpperCase(), nf: '', cnpj: '', pedido: true };
-    leituraSeq('erro', cli?.geral
-      ? `${ic('alerta')} No <b>GERAL</b> você escolheu <b>apenas DANFE</b> (44 dígitos), não o nº do pedido.`
-      : `${ic('alerta')} O <b>${esc(cli?.nome || 'cliente')}</b> só aceita <b>DANFE</b> (44 dígitos), não o nº do pedido.`);
+    leituraSeq('erro', `${ic('alerta')} Você escolheu <b>Apenas DANFE</b> (44 dígitos): o nº do pedido não vale aqui. Para aceitar pedido, volte e escolha <b>DANFE e pedido</b>.`);
     return null;
   }
   const d = Catalogo.danfe(bruto);
@@ -771,6 +827,7 @@ document.addEventListener('click', async (e) => {
   }
 });
 
+RENDER.seqregra = telaSeqRegra;
 RENDER.seqcliente = telaSeqCliente;
 RENDER.sequencia = telaSequencia;
 RENDER.seqdestino = telaSeqDestino;

@@ -469,7 +469,7 @@ const escritorio = Escritorio.montar({ filtrar: () => oferecerFiltroTipo() });  
 
 function cancelarVolume() {
   // Registro em sequência: confirma antes de largar (as peças bipadas ainda não registradas se perdem)
-  if (['seqcliente', 'sequencia', 'seqdestino', 'bipagem'].includes(etapaAtual)) { confirmarCancelarSequencia(); return; }
+  if (['seqregra', 'seqcliente', 'sequencia', 'seqdestino', 'bipagem'].includes(etapaAtual)) { confirmarCancelarSequencia(); return; }
   const estavaInserindo = PASSOS.some((p) => p.id === etapaAtual);
   if (estado.anexos?.length) Anexos.apagar(estado.anexos.map((a) => a.id));   // fotos do rascunho descartado
   estado = novoEstado();

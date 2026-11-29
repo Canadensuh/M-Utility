@@ -1830,13 +1830,23 @@ body.seq-escuro .tampo {
 .h-aberto .desktop-acao .key--icon .ic { width: 1.25rem; height: 1.25rem; }
 
 /* Registro em sequência: escolha do cliente (cartão igual ao da aba Clientes, maior) */
-.seq-clientes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.2rem; max-width: 860px; margin: 0 auto; padding-top: .4rem; }
-.seq-cli-card { padding: 1.4rem 1.5rem 1.2rem 1.9rem; gap: 1.1rem; font: inherit; color: var(--text); text-align: left; cursor: pointer; border: 0; }
-.seq-cli-card .cli-faixa { width: 12px; }
-.seq-cli-card .cli-topo { gap: 1rem; }
-.seq-cli-card .cli-inicial { width: 60px; height: 60px; border-radius: 15px; font-size: 1.8rem; }
-.seq-cli-card .cli-nome strong { font-size: 1.4rem; }
-.seq-cli-card .cli-nome span { font-size: .86rem; }
+/* todos os clientes do cadastro (podem ser muitos): grade que se ajusta + busca em cima */
+.seq-cli-busca { display: flex; align-items: center; gap: 1rem; max-width: 1100px; margin: 0 auto 1.1rem; }
+.seq-cli-busca .busca-campo { flex: 1 1 auto; max-width: 520px; }
+.seq-cli-total { font-weight: 800; font-size: .88rem; color: var(--muted); white-space: nowrap; }
+.seq-clientes { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 1rem; max-width: 1100px; margin: 0 auto; padding: .4rem .3rem .8rem; }
+.seq-cli-card { padding: 1.05rem 1.2rem 1rem 1.6rem; gap: .8rem; font: inherit; color: var(--text); text-align: left; cursor: pointer; border: 0; }
+.seq-cli-card[hidden] { display: none !important; }
+.seq-cli-card .cli-faixa { width: 10px; }
+.seq-cli-card .cli-topo { gap: .85rem; }
+.seq-cli-card .cli-inicial { width: 50px; height: 50px; border-radius: 13px; font-size: 1.5rem; }
+.seq-cli-card .cli-nome { min-width: 0; }
+.seq-cli-card .cli-nome strong { font-size: 1.15rem; overflow-wrap: anywhere; }
+.seq-cli-card .cli-nome span { font-size: .8rem; }
+.seq-cli-vazio { max-width: 1100px; margin: .4rem auto 0; padding: 1rem 1.2rem; text-align: center; border: 2px dashed var(--border); border-radius: 12px; color: var(--muted); font-weight: 700; }
+/* as duas regras de bipar, lado a lado e do mesmo tamanho */
+.seq-regras { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 860px; margin-inline: auto; }
+@media (max-width: 640px) { .seq-regras { grid-template-columns: 1fr; } .seq-cli-busca { flex-wrap: wrap; } }
 .seq-cli-regra {
   display: flex; align-items: center; justify-content: center; gap: .4rem; padding: .6rem .8rem; border-radius: 11px;
   background: var(--surface-2); border: 2px dashed var(--border); font-weight: 800; font-size: .9rem; color: var(--primary-dark);
