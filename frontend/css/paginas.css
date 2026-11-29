@@ -590,6 +590,8 @@
 .rotulo-eixo { font-size: 11px; fill: #625E4A; font-weight: 600; }
 .rotulo-eixo.hoje { fill: #23291B; font-weight: 800; }
 .rotulo-eixo.fraco { font-size: 10px; fill: #8A8470; font-weight: 500; }
+/* Gráfico do dia: aviso quando ainda não houve movimento hoje */
+.grafico-vazio { margin: .2rem 0 -.2rem; font-size: .85rem; font-weight: 700; color: #625E4A; }
 .rotulo-valor { font-size: 12px; fill: #23291B; font-weight: 800; }
 .rotulo-linha { font-size: 12.5px; fill: #23291B; font-weight: 700; }
 .alvo-hover { cursor: default; }

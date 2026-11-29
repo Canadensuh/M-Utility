@@ -8,7 +8,7 @@
    - De manhã o Helpy pede para encher a garrafa e, ao longo do turno,
      aparece com ela na mão: "Bora?" (BORA = um gole).
    - MEDALHAS: os pontos da semana sobem de medalha. Toda segunda a
-     semana zera; a ideia é chegar na última até a sexta-feira.
+     semana zera; a ideia é chegar na última até o domingo (a semana vai de segunda a domingo).
    - A tela do jogo abre no lugar da mesa (título "Desafio da Água").
    Tudo fica neste navegador, separado por conta.
    Uso (feito pelo Helpy.viver): const agua = DesafioAgua.ligar(helpy, { nome, chave });
@@ -18,14 +18,14 @@ const DesafioAgua = {
   GOLES: 8,                     // goles numa garrafa (e a meta do dia)
   META: 8,
   PONTOS: { gole: 10, garrafa: 40, meta: 50 },
-  /** Medalhas da semana. 5 dias × (8 goles + garrafa + meta) = 850: a última sai na sexta. */
+  /** Medalhas da semana (segunda a domingo). 7 dias × (8 goles + garrafa + meta = 170) = 1190: a última sai no domingo. */
   MEDALHAS: [
     { de: 0, id: 'nenhuma', nome: 'Sem medalha' },
-    { de: 100, id: 'bronze', nome: 'Bronze' },
-    { de: 250, id: 'prata', nome: 'Prata' },
-    { de: 450, id: 'ouro', nome: 'Ouro' },
-    { de: 650, id: 'platina', nome: 'Platina' },
-    { de: 850, id: 'diamante', nome: 'Diamante' },
+    { de: 140, id: 'bronze', nome: 'Bronze' },
+    { de: 350, id: 'prata', nome: 'Prata' },
+    { de: 630, id: 'ouro', nome: 'Ouro' },
+    { de: 910, id: 'platina', nome: 'Platina' },
+    { de: 1190, id: 'diamante', nome: 'Diamante' },
   ],
 
   ligar(helpy, { nome = '', chave = 'anon' } = {}) {
@@ -327,9 +327,9 @@ const DesafioAgua = {
       const n = nivelGarrafa();
       const goles = Math.min(e.goles, eu.META);
       const acabou = e.bebidas >= eu.GOLES;
-      // segunda a sexta desta semana
+      // segunda a domingo desta semana
       const segunda = new Date(`${e.semana}T00:00:00`);
-      const semana = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex'].map((rotulo, k) => {
+      const semana = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'].map((rotulo, k) => {
         const d = new Date(segunda); d.setDate(d.getDate() + k);
         const t = txt(d);
         const g = t === e.dia ? e.goles : (e.historico[t] || 0);
@@ -372,7 +372,7 @@ const DesafioAgua = {
               <div class="ag-prox-barra"><span style="width:${m.pct}%"></span></div>
               <p>${m.prox ? `Faltam <b>${m.falta}</b> pontos para o <b>${m.prox.nome}</b>` : `<b>${m.nome}</b>! Chegou na última medalha da semana`}</p>
             </div>
-            <div class="ag-semana" aria-label="Goles de segunda a sexta">
+            <div class="ag-semana" aria-label="Goles de segunda a domingo">
               ${semana.map((d) => `<div class="ag-dia ${d.g >= eu.META ? 'bateu' : ''} ${d.hoje ? 'hoje' : ''} ${d.futuro ? 'futuro' : ''}"><span class="ag-dia-barra" style="--h:${Math.min(1, d.g / eu.META).toFixed(2)}"></span><small>${d.rotulo}</small></div>`).join('')}
             </div>
           </section>

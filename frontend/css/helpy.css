@@ -399,7 +399,7 @@ body.com-carregando { overflow: hidden; }
 .ag-prox p { margin: 0; font-size: .88rem; }
 .ag-prox-barra { height: 12px; border-radius: 99px; background: #DCE7EE; outline: 2px solid var(--ag-azul-esc); overflow: hidden; }
 .ag-prox-barra span { display: block; height: 100%; background: linear-gradient(90deg, #E3B341, #F2D46A); transition: width .4s; }
-.ag-semana { margin-top: auto; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .45rem; align-items: end; height: 92px; }
+.ag-semana { margin-top: auto; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .35rem; align-items: end; height: 92px; }
 .ag-dia { display: grid; grid-template-rows: 1fr auto; justify-items: center; gap: .2rem; height: 100%; }
 .ag-dia-barra { align-self: end; width: 70%; height: calc(6px + var(--h) * 64px); border-radius: 6px 6px 3px 3px; background: #3C93D6; outline: 2px solid var(--ag-azul-esc); }
 .ag-dia.bateu .ag-dia-barra { background: #F2C230; }
@@ -420,9 +420,11 @@ body.com-carregando { overflow: hidden; }
 .helpy-avatar.skin-junino .sk-junino, .helpy-avatar.skin-copa .sk-copa, .helpy-avatar.skin-total .sk-total { display: inline; }
 /* Total Express: uniforme azul-escuro com mangas vermelhas, boné vermelho e a logo no peito */
 .helpy-avatar.skin-total .helpy-antena, .helpy-avatar.skin-total .helpy-luz, .helpy-avatar.skin-total .helpy-botao { display: none; }
-.helpy-avatar.skin-total .helpy-braco { stroke: #e11e25; }
 .sk-total-camisa { fill: #182140; stroke: #23291B; stroke-width: 2; }
 .sk-total-manga { fill: #e11e25; }
+/* no boné vermelho a logo vermelha sumiria: ela vira branca (bordado), sem fundo */
+.sk-total-logo-bone { filter: brightness(0) invert(1); }
+.sk-total-manga-braco { fill: none; stroke: #e11e25; stroke-width: 7.5; stroke-linecap: round; }
 .sk-total-gola { fill: none; stroke: #e11e25; stroke-width: 2.6; stroke-linecap: round; }
 .sk-total-selo { fill: #FFFFFF; stroke: #0E1430; stroke-width: .8; }
 .sk-total-bone { fill: #e11e25; stroke: #23291B; stroke-width: 2; }

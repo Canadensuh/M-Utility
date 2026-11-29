@@ -1,7 +1,7 @@
 /* =========================================================
    estatisticas.js — Estatísticas do setor NC (administrador)
-   Só visualização: indicadores, entradas x saídas nos últimos
-   7 dias, volumes no setor por tipo, status, local e cliente,
+   Só visualização: indicadores, o gráfico do dia (hora a hora),
+   entradas x saídas da semana (segunda a domingo), volumes no setor por tipo, status, local e cliente,
    os mais antigos e as últimas ações (auditoria).
    Gráficos em SVG puro, com dica ao passar o mouse e a tabela
    de dados em cada um. Cores validadas sobre o papel #FFFCF2
@@ -93,22 +93,64 @@ function indicadores() {
   </section>`;
 }
 
-// ---------- Entradas x saídas nos últimos 7 dias ----------
+// ---------- Entradas x saídas na semana (segunda a domingo) ----------
+/** A segunda-feira desta semana (a semana do M-Utility vai de segunda a domingo). */
+function segundaDaSemana(d = new Date()) { const s = new Date(d); s.setHours(0, 0, 0, 0); s.setDate(s.getDate() - ((s.getDay() + 6) % 7)); return s; }
 function grafico7Dias() {
-  const dias = Array.from({ length: 7 }, (_, i) => { const d = new Date(); d.setDate(d.getDate() - (6 - i)); return d; });
+  const segunda = segundaDaSemana();
+  const hojeTxt = new Date().toDateString();
+  const dias = Array.from({ length: 7 }, (_, i) => { const d = new Date(segunda); d.setDate(d.getDate() + i); return d; });
   const dados = dias.map((d) => ({
     rotulo: d.toLocaleDateString('pt-BR', { weekday: 'short' }).replace('.', ''),
     data: d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }),
+    hoje: d.toDateString() === hojeTxt,
     entradas: volumes.filter((v) => mesmoDia(v.data_entrada, d)).length,
     saidas: volumes.filter((v) => mesmoDia(v.data_saida, d)).length,
   }));
+  return graficoEntradasSaidas({
+    id: 't7d', dados, titulo: 'Entradas e saídas da semana', sub: 'de segunda a domingo',
+    aria: 'por dia da semana, de segunda a domingo', tabelaTitulo: 'Entradas e saídas por dia', coluna: 'Dia',
+  });
+}
+
+// ---------- Gráfico do dia: o que aconteceu hoje, hora a hora ----------
+function graficoDoDia() {
+  const hoje = new Date();
+  const deHoje = (iso) => mesmoDia(iso, hoje);
+  const entraram = volumes.filter((v) => deHoje(v.data_entrada));
+  const sairam = volumes.filter((v) => deHoje(v.data_saida));
+  const hora = (iso) => new Date(iso).getHours();
+  // do começo do turno (ou da 1ª movimentação) até agora (ou a última movimentação)
+  const horas = [...entraram.map((v) => hora(v.data_entrada)), ...sairam.map((v) => hora(v.data_saida))];
+  const de = Math.min(7, ...horas);
+  const ate = Math.max(Math.min(23, Math.max(18, hoje.getHours())), ...horas);
+  const dados = Array.from({ length: ate - de + 1 }, (_, i) => {
+    const h = de + i;
+    return {
+      rotulo: `${String(h).padStart(2, '0')}h`, data: '', hoje: h === hoje.getHours(),
+      entradas: entraram.filter((v) => hora(v.data_entrada) === h).length,
+      saidas: sairam.filter((v) => hora(v.data_saida) === h).length,
+    };
+  });
+  const tipos = {};
+  entraram.forEach((v) => { tipos[v.tipo] = (tipos[v.tipo] || 0) + 1; });
+  const tipoTop = Object.entries(tipos).sort((a, b) => b[1] - a[1])[0];
+  const resumo = `${hoje.toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: '2-digit' })} · ${entraram.length} entrada${entraram.length === 1 ? '' : 's'} · ${sairam.length} saída${sairam.length === 1 ? '' : 's'}${tipoTop ? ` · mais comum: ${Catalogo.tipo(tipoTop[0])?.titulo || tipoTop[0]}` : ''}`;
+  return graficoEntradasSaidas({
+    id: 'tDia', dados, titulo: 'Gráfico do dia', sub: resumo, icone: 'relogio', marcarAgora: 'agora',
+    aria: 'por hora, só de hoje', tabelaTitulo: 'Entradas e saídas de hoje por hora', coluna: 'Hora', vazio: !entraram.length && !sairam.length,
+  });
+}
+
+/** Colunas (ou linhas) de entradas x saídas. dados: [{ rotulo, data, hoje, entradas, saidas }] */
+function graficoEntradasSaidas({ id, dados, titulo, sub = '', icone = 'grafico', aria, tabelaTitulo, coluna, marcarAgora = 'hoje', vazio = false }) {
   const W = larguraCartao(2); const H = 240; const m = { t: 16, r: 8, b: 40, l: 30 };
   const max = teto(Math.max(1, ...dados.flatMap((d) => [d.entradas, d.saidas])));
   const ih = H - m.t - m.b;
   const banda = (W - m.l - m.r) / dados.length;
-  const bw = Math.min(24, (banda - 18) / 2);
+  const bw = Math.max(5, Math.min(24, (banda - 14) / 2));
   const y = (v) => m.t + ih - (v / max) * ih;
-  const emLinhas = tipoDe('t7d', TIPOS_7DIAS) === 'linhas';
+  const emLinhas = tipoDe(id, TIPOS_7DIAS) === 'linhas';
   const cxDe = (i) => m.l + banda * i + banda / 2;
   const linha = (campo, cor) => `
     <polyline points="${dados.map((d, i) => `${cxDe(i)},${y(d[campo])}`).join(' ')}" fill="none" stroke="${cor}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
@@ -116,32 +158,33 @@ function grafico7Dias() {
   const marcas = dados.map((d, i) => {
     const cx = m.l + banda * i + banda / 2;
     const xa = cx - bw - 1; const xr = cx + 1;
-    const hoje = i === dados.length - 1;
+    const hoje = !!d.hoje;
+    const valor = (v, x, yy, anc = 'middle') => (v ? `<text class="rotulo-valor" x="${x}" y="${yy}" text-anchor="${anc}">${v}</text>` : '');
     return `
       <g class="grupo-dia">
         <rect class="alvo-hover" x="${m.l + banda * i}" y="${m.t}" width="${banda}" height="${ih}" fill="transparent"
           data-dica="<b>${esc(d.rotulo)} ${esc(d.data)}</b><br>${d.entradas} entrada${d.entradas === 1 ? '' : 's'} · ${d.saidas} saída${d.saidas === 1 ? '' : 's'}" />
+        ${hoje ? `<rect class="faixa-hoje" x="${m.l + banda * i + 2}" y="${m.t}" width="${banda - 4}" height="${ih}" rx="6" fill="#F1E8CF" />` : ''}
         ${emLinhas ? '' : `<path d="${barraVertical(xa, y(d.entradas), bw, y(0) - y(d.entradas))}" fill="${COR.entradas}" />
         <path d="${barraVertical(xr, y(d.saidas), bw, y(0) - y(d.saidas))}" fill="${COR.saidas}" />`}
-        ${hoje && !emLinhas ? `<text class="rotulo-valor" x="${xa + bw / 2}" y="${y(d.entradas) - 5}" text-anchor="middle">${d.entradas}</text>
-                  <text class="rotulo-valor" x="${xr + bw / 2}" y="${y(d.saidas) - 5}" text-anchor="middle">${d.saidas}</text>` : ''}
-        ${hoje && emLinhas ? `<text class="rotulo-valor" x="${cx - 8}" y="${Math.min(y(d.entradas), y(d.saidas)) - 9}" text-anchor="end">${d.entradas}</text>
-                  <text class="rotulo-valor" x="${cx + 8}" y="${Math.min(y(d.entradas), y(d.saidas)) - 9}">${d.saidas}</text>` : ''}
-        <text class="rotulo-eixo ${hoje ? 'hoje' : ''}" x="${cx}" y="${H - m.b + 16}" text-anchor="middle">${hoje ? 'hoje' : esc(d.rotulo)}</text>
-        <text class="rotulo-eixo fraco" x="${cx}" y="${H - m.b + 30}" text-anchor="middle">${esc(d.data)}</text>
+        ${!emLinhas ? valor(d.entradas, xa + bw / 2, y(d.entradas) - 5) + valor(d.saidas, xr + bw / 2, y(d.saidas) - 5) : ''}
+        ${emLinhas ? valor(d.entradas, cx - 6, Math.min(y(d.entradas), y(d.saidas)) - 9, 'end') + valor(d.saidas, cx + 6, Math.min(y(d.entradas), y(d.saidas)) - 9, 'start') : ''}
+        <text class="rotulo-eixo ${hoje ? 'hoje' : ''}" x="${cx}" y="${H - m.b + 16}" text-anchor="middle">${hoje ? marcarAgora : esc(d.rotulo)}</text>
+        ${d.data ? `<text class="rotulo-eixo fraco" x="${cx}" y="${H - m.b + 30}" text-anchor="middle">${esc(d.data)}</text>` : ''}
       </g>`;
   }).join('');
-  return `<section class="cartao-painel largo-2" aria-labelledby="t7d" data-cartao="t7d">
-    <header class="cartao-topo"><h3 id="t7d">${ic('grafico')} Entradas e saídas nos últimos 7 dias</h3>
+  return `<section class="cartao-painel largo-2" aria-labelledby="${id}" data-cartao="${id}">
+    <header class="cartao-topo"><h3 id="${id}">${ic(icone)} ${titulo}</h3>${sub ? `<span class="cartao-sub">${esc(sub)}</span>` : ''}
       <ul class="legenda"><li><i style="background:${COR.entradas}"></i>Entradas</li><li><i style="background:${COR.saidas}"></i>Saídas</li></ul>
-      <span class="cartao-ferramentas">${seletorTipo('t7d', TIPOS_7DIAS)}</span></header>
-    <svg class="grafico" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${emLinhas ? 'Linhas' : 'Colunas'} de volumes que entraram e saíram do NC por dia, nos últimos 7 dias">
+      <span class="cartao-ferramentas">${seletorTipo(id, TIPOS_7DIAS)}</span></header>
+    ${vazio ? '<p class="grafico-vazio">Nenhuma entrada ou saída hoje ainda.</p>' : ''}
+    <svg class="grafico" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${emLinhas ? 'Linhas' : 'Colunas'} de volumes que entraram e saíram do NC ${aria}">
       ${[0, max / 2, max].map((v) => `<line class="linha-grade" x1="${m.l}" x2="${W - m.r}" y1="${y(v)}" y2="${y(v)}" />
         <text class="rotulo-eixo" x="${m.l - 8}" y="${y(v) + 4}" text-anchor="end">${numero(v)}</text>`).join('')}
       ${emLinhas ? linha('entradas', COR.entradas) + linha('saidas', COR.saidas) : ''}
       ${marcas}
     </svg>
-    ${tabela('Entradas e saídas por dia', ['Dia', 'Entradas', 'Saídas'], dados.map((d) => [`${d.rotulo} ${d.data}`, d.entradas, d.saidas]))}
+    ${tabela(tabelaTitulo, [coluna, 'Entradas', 'Saídas'], dados.map((d) => [`${d.rotulo}${d.data ? ` ${d.data}` : ''}`, d.entradas, d.saidas]))}
   </section>`;
 }
 
@@ -177,7 +220,7 @@ const CHAVE_GRAFICOS = 'mutility-graficos';
 let tiposGrafico = (() => { try { return JSON.parse(localStorage.getItem(CHAVE_GRAFICOS)) || {}; } catch { return {}; } })();
 const tipoDe = (id, opcoes = TIPOS_GRAFICO) => (opcoes.some((t) => t.id === tiposGrafico[id]) ? tiposGrafico[id] : opcoes[0].id);
 function definirTipo(id, tipo) {
-  if (id === '*') document.querySelectorAll('[data-tipo-grafico]').forEach((s) => { if (s.dataset.tipoGrafico !== 't7d') tiposGrafico[s.dataset.tipoGrafico] = tipo; });
+  if (id === '*') document.querySelectorAll('[data-tipo-grafico]').forEach((s) => { if (!['t7d', 'tDia'].includes(s.dataset.tipoGrafico)) tiposGrafico[s.dataset.tipoGrafico] = tipo; });
   else tiposGrafico[id] = tipo;
   try { localStorage.setItem(CHAVE_GRAFICOS, JSON.stringify(tiposGrafico)); } catch { /* sem armazenamento: vale só agora */ }
   renderizar();
@@ -330,7 +373,8 @@ function ultimasAcoes() {
 
 // ---------- Montagem ----------
 function renderizar() {
-  elPainel.innerHTML = indicadores() + grafico7Dias() + porTipo() + porStatus() + porLocal() + porCliente() + maisAntigos() + ultimasAcoes();
+  // cada gráfico largo (2 colunas) ao lado de um cartão de 1 coluna: a grade fica sem buracos
+  elPainel.innerHTML = indicadores() + graficoDoDia() + porTipo() + grafico7Dias() + porStatus() + porLocal() + porCliente() + maisAntigos() + ultimasAcoes();
 }
 
 async function carregar() {

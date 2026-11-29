@@ -101,14 +101,14 @@ class Helpy {
               <path class="sk-total-camisa" d="M40 88h40a10 10 0 0 1 10 10v10H30v-10a10 10 0 0 1 10-10z"/>
               <path class="sk-total-manga" d="M30 98a10 10 0 0 1 10-10h1v9H30z"/><path class="sk-total-manga" d="M90 98a10 10 0 0 0-10-10h-1v9h11z"/>
               <path class="sk-total-gola" d="M51 88q9 7 18 0"/>
-              <rect class="sk-total-selo" x="33.5" y="91" width="20" height="8.6" rx="2"/>
-              <image class="sk-total-logo" href="assets/total-express.png" x="34.6" y="91.9" width="17.8" height="6.8" preserveAspectRatio="xMidYMid meet"/>
+              <!-- manga curta: só o começo do braço fica vermelho; o resto do braço é o do Helpy -->
+              <path class="sk-total-manga-braco" d="M32 96Q27.8 96.7 24.8 98.4"/><path class="sk-total-manga-braco" d="M88 96Q92.2 95.3 95.4 93.4"/>
+              <image class="sk-total-logo" href="assets/total-express.png" x="34" y="91.4" width="19" height="7.2" preserveAspectRatio="xMidYMid meet"/>
             </g>
             <g class="sk sk-total sk-total-cabeca">
               <path class="sk-total-bone" d="M27 31q1-23 33-23t33 23z"/>
               <path class="sk-total-costura" d="M60 8.5v22.5M44 11q-3 9-3 20M76 11q3 9 3 20"/>
-              <rect class="sk-total-selo" x="49" y="17" width="22" height="9" rx="2"/>
-              <image class="sk-total-logo" href="assets/total-express.png" x="50" y="17.8" width="20" height="7.4" preserveAspectRatio="xMidYMid meet"/>
+              <image class="sk-total-logo sk-total-logo-bone" href="assets/total-express.png" x="48.5" y="16.5" width="23" height="8.7" preserveAspectRatio="xMidYMid meet"/>
               <circle class="sk-total-botao" cx="60" cy="8.5" r="2.6"/>
               <ellipse class="sk-total-aba" cx="60" cy="32" rx="38" ry="4.6"/>
             </g>
@@ -339,7 +339,7 @@ class Helpy {
     const agoraMin = () => { const d = new Date(); return H(d.getHours(), d.getMinutes()); };
     const ALMOCO = H(12);
     const SAIDA = H(17, 48);
-    const diaUtil = () => [1, 2, 3, 4, 5].includes(new Date().getDay());
+    const diaUtil = () => true;   // a operação roda de segunda a domingo: os lembretes e o Desafio da Água valem todo dia
     const responder = (texto, humor = 'comemorando') => () => this.dizer(texto, { humor, atraso: 300 });
 
     const momentos = [
