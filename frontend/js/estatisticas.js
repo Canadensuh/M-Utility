@@ -142,50 +142,140 @@ function graficoDoDia() {
   });
 }
 
-/** Colunas (ou linhas) de entradas x saídas. dados: [{ rotulo, data, hoje, entradas, saidas }] */
-function graficoEntradasSaidas({ id, dados, titulo, sub = '', icone = 'grafico', aria, tabelaTitulo, coluna, marcarAgora = 'hoje', vazio = false }) {
-  const W = larguraCartao(2); const H = 240; const m = { t: 16, r: 8, b: 40, l: 30 };
-  const max = teto(Math.max(1, ...dados.flatMap((d) => [d.entradas, d.saidas])));
+/* Tipos dos gráficos de entradas x saídas (dia, semana e clientes do dia) */
+const TIPOS_ES = [
+  { id: 'colunas', rotulo: 'Colunas' }, { id: 'empilhadas', rotulo: 'Colunas empilhadas' },
+  { id: 'linhas', rotulo: 'Linhas' }, { id: 'area', rotulo: 'Área' }, { id: 'barras', rotulo: 'Barras' },
+  { id: 'pizza', rotulo: 'Pizza' }, { id: 'rosca', rotulo: 'Rosca' },
+];
+const dicaES = (d) => `data-dica="<b>${esc(d.rotulo)}${d.data ? ` ${esc(d.data)}` : ''}</b><br>${d.entradas} entrada${d.entradas === 1 ? '' : 's'} · ${d.saidas} saída${d.saidas === 1 ? '' : 's'}"`;
+const valorES = (v, x, y, anc = 'middle') => (v ? `<text class="rotulo-valor" x="${x}" y="${y}" text-anchor="${anc}">${v}</text>` : '');
+
+/** Colunas, empilhadas, linhas ou área no tempo (ou por categoria). Camadas: fundo → faixa de agora → marcas → valores → rótulos. */
+function svgEntradasSaidas(dados, W, tipo, marcarAgora) {
+  const H = 240; const m = { t: 18, r: 8, b: 40, l: 30 };
+  const empilha = tipo === 'empilhadas';
+  const max = teto(Math.max(1, ...dados.map((d) => (empilha ? d.entradas + d.saidas : Math.max(d.entradas, d.saidas)))));
   const ih = H - m.t - m.b;
   const banda = (W - m.l - m.r) / dados.length;
   const bw = Math.max(5, Math.min(24, (banda - 14) / 2));
+  const bwE = Math.max(8, Math.min(40, banda * .56));
   const y = (v) => m.t + ih - (v / max) * ih;
-  const emLinhas = tipoDe(id, TIPOS_7DIAS) === 'linhas';
-  const cxDe = (i) => m.l + banda * i + banda / 2;
-  const linha = (campo, cor) => `
-    <polyline points="${dados.map((d, i) => `${cxDe(i)},${y(d[campo])}`).join(' ')}" fill="none" stroke="${cor}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
-    ${dados.map((d, i) => `<circle cx="${cxDe(i)}" cy="${y(d[campo])}" r="4.5" fill="${cor}" stroke="#FFFCF2" stroke-width="2" />`).join('')}`;
-  const marcas = dados.map((d, i) => {
-    const cx = m.l + banda * i + banda / 2;
-    const xa = cx - bw - 1; const xr = cx + 1;
-    const hoje = !!d.hoje;
-    const valor = (v, x, yy, anc = 'middle') => (v ? `<text class="rotulo-valor" x="${x}" y="${yy}" text-anchor="${anc}">${v}</text>` : '');
-    return `
-      <g class="grupo-dia">
-        <rect class="alvo-hover" x="${m.l + banda * i}" y="${m.t}" width="${banda}" height="${ih}" fill="transparent"
-          data-dica="<b>${esc(d.rotulo)} ${esc(d.data)}</b><br>${d.entradas} entrada${d.entradas === 1 ? '' : 's'} · ${d.saidas} saída${d.saidas === 1 ? '' : 's'}" />
-        ${hoje ? `<rect class="faixa-hoje" x="${m.l + banda * i + 2}" y="${m.t}" width="${banda - 4}" height="${ih}" rx="6" fill="#F1E8CF" />` : ''}
-        ${emLinhas ? '' : `<path d="${barraVertical(xa, y(d.entradas), bw, y(0) - y(d.entradas))}" fill="${COR.entradas}" />
-        <path d="${barraVertical(xr, y(d.saidas), bw, y(0) - y(d.saidas))}" fill="${COR.saidas}" />`}
-        ${!emLinhas ? valor(d.entradas, xa + bw / 2, y(d.entradas) - 5) + valor(d.saidas, xr + bw / 2, y(d.saidas) - 5) : ''}
-        ${emLinhas ? valor(d.entradas, cx - 6, Math.min(y(d.entradas), y(d.saidas)) - 9, 'end') + valor(d.saidas, cx + 6, Math.min(y(d.entradas), y(d.saidas)) - 9, 'start') : ''}
-        <text class="rotulo-eixo ${hoje ? 'hoje' : ''}" x="${cx}" y="${H - m.b + 16}" text-anchor="middle">${hoje ? marcarAgora : esc(d.rotulo)}</text>
-        ${d.data ? `<text class="rotulo-eixo fraco" x="${cx}" y="${H - m.b + 30}" text-anchor="middle">${esc(d.data)}</text>` : ''}
-      </g>`;
+  const cx = (i) => m.l + banda * i + banda / 2;
+  const maxTexto = Math.max(3, Math.floor(banda / 6.2));
+  const emLinha = tipo === 'linhas' || tipo === 'area';
+  // 1) fundo: a faixa de "agora/hoje" fica ATRÁS de tudo
+  const faixas = dados.map((d, i) => (d.hoje ? `<rect class="faixa-hoje" x="${m.l + banda * i + 2}" y="${m.t}" width="${banda - 4}" height="${ih}" rx="6" fill="#F1E8CF" />` : '')).join('');
+  // 2) marcas
+  let marcas = '';
+  if (emLinha) {
+    const pontos = (campo) => dados.map((d, i) => `${cx(i)},${y(d[campo])}`).join(' ');
+    const area = (campo, cor) => `<polygon points="${cx(0)},${y(0)} ${pontos(campo)} ${cx(dados.length - 1)},${y(0)}" fill="${cor}" fill-opacity=".18" />`;
+    const linha = (campo, cor) => `<polyline points="${pontos(campo)}" fill="none" stroke="${cor}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
+      ${dados.map((d, i) => `<circle cx="${cx(i)}" cy="${y(d[campo])}" r="4.5" fill="${cor}" stroke="#FFFCF2" stroke-width="2" />`).join('')}`;
+    marcas = (tipo === 'area' ? area('entradas', COR.entradas) + area('saidas', COR.saidas) : '') + linha('entradas', COR.entradas) + linha('saidas', COR.saidas);
+  } else {
+    marcas = dados.map((d, i) => {
+      if (empilha) {
+        const x = cx(i) - bwE / 2;
+        return `<path d="${barraVertical(x, y(d.entradas), bwE, y(0) - y(d.entradas))}" fill="${COR.entradas}" />
+          <rect x="${x}" y="${y(d.entradas + d.saidas)}" width="${bwE}" height="${y(d.entradas) - y(d.entradas + d.saidas)}" fill="${COR.saidas}" />`;
+      }
+      return `<path d="${barraVertical(cx(i) - bw - 1, y(d.entradas), bw, y(0) - y(d.entradas))}" fill="${COR.entradas}" />
+        <path d="${barraVertical(cx(i) + 1, y(d.saidas), bw, y(0) - y(d.saidas))}" fill="${COR.saidas}" />`;
+    }).join('');
+  }
+  // 3) valores
+  const valores = dados.map((d, i) => {
+    if (empilha) return valorES(d.entradas + d.saidas, cx(i), y(d.entradas + d.saidas) - 6);
+    if (emLinha) { const yy = Math.min(y(d.entradas), y(d.saidas)) - 10; return valorES(d.entradas, cx(i) - 5, yy, 'end') + valorES(d.saidas, cx(i) + 5, yy, 'start'); }
+    return valorES(d.entradas, cx(i) - bw / 2 - 1, y(d.entradas) - 5) + valorES(d.saidas, cx(i) + bw / 2 + 1, y(d.saidas) - 5);
   }).join('');
-  return `<section class="cartao-painel largo-2" aria-labelledby="${id}" data-cartao="${id}">
+  // 4) rótulos do eixo e as áreas de dica (transparentes, por cima)
+  const rotulos = dados.map((d, i) => `
+    ${d.cor ? `<circle cx="${cx(i)}" cy="${H - m.b + 7}" r="3.5" fill="${esc(d.cor)}" stroke="#23291B" stroke-width=".8" />` : ''}
+    <text class="rotulo-eixo ${d.hoje ? 'hoje' : ''}" x="${cx(i)}" y="${H - m.b + (d.cor ? 21 : 16)}" text-anchor="middle"><title>${esc(d.rotulo)}</title>${d.hoje ? marcarAgora : esc(corta(d.rotulo, maxTexto + 1))}</text>
+    ${d.data ? `<text class="rotulo-eixo fraco" x="${cx(i)}" y="${H - m.b + 30}" text-anchor="middle">${esc(d.data)}</text>` : ''}
+    <rect class="alvo-hover" x="${m.l + banda * i}" y="${m.t}" width="${banda}" height="${ih}" fill="transparent" ${dicaES(d)} />`).join('');
+  return `<svg class="grafico" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img">
+    ${[0, max / 2, max].map((v) => `<line class="linha-grade" x1="${m.l}" x2="${W - m.r}" y1="${y(v)}" y2="${y(v)}" />
+      <text class="rotulo-eixo" x="${m.l - 8}" y="${y(v) + 4}" text-anchor="end">${numero(v)}</text>`).join('')}
+    ${faixas}${marcas}${valores}${rotulos}
+  </svg>`;
+}
+
+/** Barras deitadas: cada linha com a barra de entradas e a de saídas. */
+function svgEntradasSaidasDeitadas(dados, W) {
+  const linha = 36; const H = dados.length * linha + 12;
+  const rotW = Math.min(180, W * .42); const fim = W - 34;
+  const max = Math.max(1, ...dados.flatMap((d) => [d.entradas, d.saidas]));
+  const x = (v) => (v / max) * (fim - rotW - 8);
+  const maxTexto = Math.max(6, Math.floor((rotW - 16) / 7.6));   // o nome não passa da borda do cartão
+  return `<svg class="grafico" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img">
+    ${dados.map((d, i) => {
+      const y0 = i * linha + 8;
+      return `<g>
+        ${d.hoje ? `<rect x="0" y="${y0 - 3}" width="${W}" height="${linha - 2}" rx="6" fill="#F1E8CF" />` : ''}
+        ${d.cor ? `<circle cx="${rotW - 4}" cy="${y0 + 13}" r="4" fill="${esc(d.cor)}" stroke="#23291B" stroke-width=".8" />` : ''}
+        <text class="rotulo-linha" x="${rotW - (d.cor ? 14 : 4)}" y="${y0 + 17}" text-anchor="end"><title>${esc(d.rotulo)}</title>${esc(corta(d.rotulo, maxTexto))}</text>
+        <path d="${barraHorizontal(rotW + 4, y0 + 1, Math.max(d.entradas ? 3 : 0, x(d.entradas)), 11)}" fill="${COR.entradas}" />
+        <path d="${barraHorizontal(rotW + 4, y0 + 14, Math.max(d.saidas ? 3 : 0, x(d.saidas)), 11)}" fill="${COR.saidas}" />
+        <text class="rotulo-valor" x="${rotW + 10 + x(d.entradas)}" y="${y0 + 10}" style="font-size:10px">${d.entradas}</text>
+        <text class="rotulo-valor" x="${rotW + 10 + x(d.saidas)}" y="${y0 + 23}" style="font-size:10px">${d.saidas}</text>
+        <rect class="alvo-hover" x="0" y="${y0 - 3}" width="${W}" height="${linha - 2}" fill="transparent" ${dicaES(d)} />
+      </g>`;
+    }).join('')}
+  </svg>`;
+}
+
+/**
+ * Cartão de entradas x saídas. dados: [{ rotulo, data?, hoje?, cor?, entradas, saidas }]
+ * largo: ocupa 2 colunas. tipos: a ordem dá o padrão (o 1º).
+ */
+function graficoEntradasSaidas({ id, dados, titulo, sub = '', icone = 'grafico', tabelaTitulo, coluna, marcarAgora = 'hoje', vazio = false, textoVazio = 'Nenhuma entrada ou saída hoje ainda.', largo = true, tipos = TIPOS_ES }) {
+  const W = larguraCartao(largo ? 2 : 1);
+  const tipo = tipoDe(id, tipos);
+  const totalE = dados.reduce((s, d) => s + d.entradas, 0);
+  const totalS = dados.reduce((s, d) => s + d.saidas, 0);
+  let desenho;
+  if (tipo === 'pizza' || tipo === 'rosca') {
+    desenho = totalE + totalS
+      ? pizza([{ id: 'entradas', rotulo: 'Entradas', valor: totalE }, { id: 'saidas', rotulo: 'Saídas', valor: totalS }], { cor: (it) => COR[it.id], sufixo: ' volume(s)', rosca: tipo === 'rosca' })
+      : '';
+  } else if (tipo === 'barras') desenho = svgEntradasSaidasDeitadas(dados, W);
+  else desenho = svgEntradasSaidas(dados, W, tipo, marcarAgora);
+  return `<section class="cartao-painel ${largo ? 'largo-2' : ''}" aria-labelledby="${id}" data-cartao="${id}">
     <header class="cartao-topo"><h3 id="${id}">${ic(icone)} ${titulo}</h3>${sub ? `<span class="cartao-sub">${esc(sub)}</span>` : ''}
       <ul class="legenda"><li><i style="background:${COR.entradas}"></i>Entradas</li><li><i style="background:${COR.saidas}"></i>Saídas</li></ul>
-      <span class="cartao-ferramentas">${seletorTipo(id, TIPOS_7DIAS)}</span></header>
-    ${vazio ? '<p class="grafico-vazio">Nenhuma entrada ou saída hoje ainda.</p>' : ''}
-    <svg class="grafico" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${emLinhas ? 'Linhas' : 'Colunas'} de volumes que entraram e saíram do NC ${aria}">
-      ${[0, max / 2, max].map((v) => `<line class="linha-grade" x1="${m.l}" x2="${W - m.r}" y1="${y(v)}" y2="${y(v)}" />
-        <text class="rotulo-eixo" x="${m.l - 8}" y="${y(v) + 4}" text-anchor="end">${numero(v)}</text>`).join('')}
-      ${emLinhas ? linha('entradas', COR.entradas) + linha('saidas', COR.saidas) : ''}
-      ${marcas}
-    </svg>
+      <span class="cartao-ferramentas">${seletorTipo(id, tipos)}</span></header>
+    ${vazio ? `<p class="grafico-vazio">${esc(textoVazio)}</p>` : ''}
+    ${desenho}
     ${tabela(tabelaTitulo, [coluna, 'Entradas', 'Saídas'], dados.map((d) => [`${d.rotulo}${d.data ? ` ${d.data}` : ''}`, d.entradas, d.saidas]))}
   </section>`;
+}
+
+// ---------- Clientes do dia: quem entrou e quem saiu hoje ----------
+function clientesDoDia() {
+  const hoje = new Date();
+  const porCliente = {};
+  const conta = (v, campo) => {
+    const nome = v.cliente_nome || 'Sem cliente';
+    porCliente[nome] = porCliente[nome] || { rotulo: nome, cor: v.cliente_cor || '#A39A7C', entradas: 0, saidas: 0 };
+    porCliente[nome][campo] += 1;
+  };
+  volumes.forEach((v) => {
+    if (mesmoDia(v.data_entrada, hoje)) conta(v, 'entradas');
+    if (mesmoDia(v.data_saida, hoje)) conta(v, 'saidas');
+  });
+  const dados = Object.values(porCliente).sort((a, b) => (b.entradas + b.saidas) - (a.entradas + a.saidas) || a.rotulo.localeCompare(b.rotulo, 'pt-BR'));
+  const n = dados.length;
+  return graficoEntradasSaidas({
+    id: 'tDiaCli', dados, titulo: 'Clientes do dia', icone: 'predio', largo: false,
+    sub: n ? `${n} cliente${n === 1 ? '' : 's'} hoje` : 'hoje',
+    tabelaTitulo: 'Entradas e saídas de hoje por cliente', coluna: 'Cliente',
+    vazio: !n, textoVazio: 'Nenhum cliente entrou ou saiu hoje ainda.',
+    tipos: [TIPOS_ES[4], TIPOS_ES[0], TIPOS_ES[1], TIPOS_ES[5], TIPOS_ES[6]],   // padrão: barras deitadas (cabem os nomes)
+  });
 }
 
 // ---------- Barras horizontais ----------
@@ -215,12 +305,11 @@ const TIPOS_GRAFICO = [
   { id: 'barras', rotulo: 'Barras' }, { id: 'colunas', rotulo: 'Colunas' },
   { id: 'pizza', rotulo: 'Pizza' }, { id: 'rosca', rotulo: 'Rosca' },
 ];
-const TIPOS_7DIAS = [{ id: 'colunas', rotulo: 'Colunas' }, { id: 'linhas', rotulo: 'Linhas' }];
 const CHAVE_GRAFICOS = 'mutility-graficos';
 let tiposGrafico = (() => { try { return JSON.parse(localStorage.getItem(CHAVE_GRAFICOS)) || {}; } catch { return {}; } })();
 const tipoDe = (id, opcoes = TIPOS_GRAFICO) => (opcoes.some((t) => t.id === tiposGrafico[id]) ? tiposGrafico[id] : opcoes[0].id);
 function definirTipo(id, tipo) {
-  if (id === '*') document.querySelectorAll('[data-tipo-grafico]').forEach((s) => { if (!['t7d', 'tDia'].includes(s.dataset.tipoGrafico)) tiposGrafico[s.dataset.tipoGrafico] = tipo; });
+  if (id === '*') document.querySelectorAll('[data-tipo-grafico]').forEach((s) => { if (!['t7d', 'tDia', 'tDiaCli'].includes(s.dataset.tipoGrafico)) tiposGrafico[s.dataset.tipoGrafico] = tipo; });
   else tiposGrafico[id] = tipo;
   try { localStorage.setItem(CHAVE_GRAFICOS, JSON.stringify(tiposGrafico)); } catch { /* sem armazenamento: vale só agora */ }
   renderizar();
@@ -374,7 +463,7 @@ function ultimasAcoes() {
 // ---------- Montagem ----------
 function renderizar() {
   // cada gráfico largo (2 colunas) ao lado de um cartão de 1 coluna: a grade fica sem buracos
-  elPainel.innerHTML = indicadores() + graficoDoDia() + porTipo() + grafico7Dias() + porStatus() + porLocal() + porCliente() + maisAntigos() + ultimasAcoes();
+  elPainel.innerHTML = indicadores() + graficoDoDia() + porTipo() + grafico7Dias() + porStatus() + clientesDoDia() + porLocal() + porCliente() + maisAntigos() + ultimasAcoes();
 }
 
 async function carregar() {
