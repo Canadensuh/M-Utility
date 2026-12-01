@@ -607,7 +607,7 @@ body.com-carregando { overflow: hidden; }
   transform: translateY(var(--key-depth));
   box-shadow: 0 0 0 var(--k-side), 0 1px 0 var(--k-edge), inset 0 2px 4px rgba(0, 0, 0, .14);
 }
-.hcab-painel { min-height: 12.4rem; display: grid; align-content: center;   /* mesma altura em todas as abas: o balão não pula */ padding: .5rem .1rem .15rem; border-top: 1px dashed rgba(0, 0, 0, .18); }
+.hcab-painel { min-height: 0; display: grid; align-content: center;   /* a altura (a da aba mais alta) vem do JS: o balão não muda de tamanho entre as abas */ padding: .5rem .1rem .15rem; border-top: 1px dashed rgba(0, 0, 0, .18); }
 .hcab-painel .hcab-2 { grid-template-columns: repeat(2, minmax(0, 7rem)); justify-content: center; }
 .hcab-painel .helpy-nome-campo { margin-top: 0; }
 .hcab-dica { margin: .4rem 0 0; color: var(--muted); }

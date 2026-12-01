@@ -176,7 +176,18 @@ const Escritorio = {
         b.classList.toggle('ativo', ativa);
         b.setAttribute('aria-selected', String(ativa));
       });
-      msg.querySelector('.hcab-painel').innerHTML = painel();
+      const elPainel = msg.querySelector('.hcab-painel');
+      // mesmo tamanho de balão em todas as abas: mede a aba mais alta uma vez e fixa essa altura
+      if (!elPainel.dataset.altura) {
+        const atual = aba;
+        let maior = 0;
+        elPainel.style.height = 'auto';
+        ABAS_CABIDE.forEach((a) => { aba = a.id; elPainel.innerHTML = painel(); maior = Math.max(maior, elPainel.scrollHeight); });
+        aba = atual;
+        elPainel.dataset.altura = String(maior);
+        elPainel.style.height = `${maior}px`;
+      }
+      elPainel.innerHTML = painel();
       const salvar = msg.querySelector('.hcab-salvar');
       if (salvar) salvar.disabled = !mudou();
       const campo = msg.querySelector('.helpy-nome-campo input');

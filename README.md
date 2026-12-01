@@ -248,7 +248,8 @@ As colunas ficam em `js/planilha.js`, na ordem das colunas **B a L** da planilha
   clique na coluna **B** da primeira linha vazia da planilha online e cole (Ctrl+V). A DANFE vai como texto.
 - **Baixar** (ícone de download, na Minha Mesa entre o envelope e o X, e no Histórico): **Planilha** do Excel (.xlsx,
   com cabeçalho, bordas e filtro), **Imagem** (.png, cantos transparentes) ou **CSV** (Histórico). No modo Tickets,
-  ele troca sozinho para a Tabela, que é o que vai no arquivo.
+  ele troca sozinho para a Tabela, que é o que vai no arquivo. Dentro de um **pacote** (Minha Mesa e Histórico) também
+  tem o botão: baixa os tickets do pacote (ou só os marcados).
 - **#ID igual ao da planilha**: no Console, `nextid` mostra o próximo número e `nextid 250`
   faz a numeração continuar do 250 (precisa ser maior que o último #ID do sistema).
 - Sincronizar sozinho com o SharePoint exige Microsoft Graph (app registrado no Azure AD da empresa)

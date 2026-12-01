@@ -208,6 +208,7 @@ document.addEventListener('click', (e) => {
   else if (alvo('[data-fechar-pacote]')) fecharPacote();
   else if (alvo('[data-visao-pacote]')) alternarVisaoPacote(alvo('[data-visao-pacote]').dataset.visaoPacote);
   else if (alvo('[data-imprimir-pacote]')) reimprimirPacote(alvo('[data-imprimir-pacote]'));
+  else if (alvo('[data-baixar-pacote]')) baixarPacote();
   else if (alvo('[data-excluir-pacote]')) pedirExclusao(membrosDoPacote(pacoteAberto).map((v) => v.numero), 'mesa');
   else if (alvo('[data-excluir-no-pacote]')) pedirExclusao(membrosDoPacote(pacoteAberto).filter((v) => selecionados.has(v.numero)).map((v) => v.numero), 'mesa');
   else if (alvo('[data-editar]')) alternarEdicao();
@@ -343,6 +344,27 @@ function telaPacote() {
     </ul>`}`;
 }
 let visaoPacote = 'tickets';
+/** Baixar de dentro do pacote: planilha (.xlsx) ou imagem (.png). Com tickets marcados, vão só eles. */
+function baixarPacote() {
+  if (visaoPacote !== 'tabela') alternarVisaoPacote('tabela');
+  setTimeout(() => {
+    const botao = document.querySelector('[data-baixar-pacote]');
+    if (!botao || !pacoteAberto) return;
+    const id = pacoteAberto;
+    const baixar = async (tipo) => {
+      const todos = membrosDoPacote(id);
+      const marcados = todos.filter((v) => selecionados.has(v.numero));
+      const lista = marcados.length ? marcados : todos;
+      if (!lista.length) { Efeitos.toast('Nada para baixar.', { icone: ic('alerta') }); return; }
+      const codigo = TicketUI.codigoPacote(id);
+      const nome = await Planilha.exportar(tipo, { volumes: lista, prefixo: `mutility-${codigo.toLowerCase().replace(/ +/g, '-')}`, titulo: `M-Utility · ${codigo}`, aba: codigo });
+      API.registrarAcao(tipo === 'imagem' ? 'Baixou o pacote (imagem)' : 'Baixou o pacote (planilha)', codigo, `${lista.length} ticket(s)`);
+      Efeitos.toast(`${tipo === 'imagem' ? 'Imagem' : 'Planilha'} do <b>${esc(codigo)}</b> baixada: <b>${esc(nome)}</b> (${lista.length}${marcados.length ? ' marcado' + (lista.length > 1 ? 's' : '') : ''} ticket${lista.length > 1 ? 's' : ''})`, { icone: ic('download'), tipo: 'sucesso' });
+    };
+    Planilha.menuBaixar(botao, { planilha: () => baixar('planilha'), imagem: () => baixar('imagem') });
+  }, 60);
+}
+
 function alternarVisaoPacote(visao) {
   visaoPacote = visao;
   irPara('pacote', 'dir', { falar: false });
@@ -531,6 +553,7 @@ BARRAS_EXTRAS.pacote = ({ esq, dir, tecla }) => {
       ${tecla(`btn-sm ${visaoPacote === 'tabela' ? 'ativo' : ''}`, `data-visao-pacote="tabela" role="radio" aria-checked="${visaoPacote === 'tabela'}"`, `${ic('documento')} Tabela`)}
     </span>`,
     tecla('key--icon', 'data-imprimir-pacote title="Imprimir de novo a etiqueta do pacote" aria-label="Imprimir de novo a etiqueta do pacote"', ic('impressora')),
+    tecla('key--icon btn-baixar-mesa', `data-baixar-pacote aria-label="Baixar o pacote como planilha ou imagem" title="Baixar o pacote como planilha ou imagem${visaoPacote === 'tickets' ? ' (abre a Tabela)' : ''}"`, ic('baixar-planilha')),
   );
   // X: com tickets marcados, exclui só eles; sem marcação, o pacote inteiro
   const marcados = membrosDoPacote(pacoteAberto).filter((v) => selecionados.has(v.numero)).length;

@@ -183,6 +183,7 @@ function telaAberta() {
       ${teclaH(`btn-sm ${visaoPacote === 'tabela' ? 'ativo' : ''}`, `data-pac-visao="tabela" role="radio" aria-checked="${visaoPacote === 'tabela'}"`, `${ic('documento')} Tabela`)}
     </span>
     ${teclaH('key--icon', 'data-pac-imprimir title="Imprimir de novo a etiqueta do pacote" aria-label="Imprimir de novo a etiqueta do pacote"', ic('impressora'))}
+    ${teclaH('key--icon btn-baixar-mesa', `data-pac-baixar title="Baixar o pacote como planilha ou imagem${visaoPacote === 'tickets' ? ' (abre a Tabela)' : ''}" aria-label="Baixar o pacote como planilha ou imagem"`, ic('baixar-planilha'))}
     ${n
       ? teclaH('key--red btn-excluir-marcados com-marcados', `data-pac-excluir-marcados title="Excluir os tickets marcados" aria-label="Excluir ${n} ticket${n > 1 ? 's' : ''} marcado${n > 1 ? 's' : ''}"`, `${ic('x')}<span class="excluir-qtd">${n}</span>`)
       : teclaH('key--red key--icon', 'data-pac-excluir title="Excluir o pacote (todos os tickets de dentro)" aria-label="Excluir o pacote"', ic('x'))}`;
@@ -216,6 +217,23 @@ elArea.addEventListener('click', async (e) => {
   }
   const membros = membrosDe(aberto.id);
   if (alvo('[data-pac-visao]')) { visaoPacote = alvo('[data-pac-visao]').dataset.pacVisao; renderizar(); }
+  else if (alvo('[data-pac-baixar]')) {
+    // de dentro do pacote: planilha ou imagem (com tickets marcados, vão só eles)
+    if (visaoPacote !== 'tabela') { visaoPacote = 'tabela'; renderizar(); }
+    const id = aberto.id;
+    const codigo = TicketUI.codigoPacote(id);
+    const baixar = async (tipo) => {
+      const todosM = membrosDe(id);
+      const marc = todosM.filter((m) => marcadosPac.has(m.numero));
+      const lista = marc.length ? marc : todosM;
+      if (!lista.length) { Efeitos.toast('Nada para baixar.', { icone: ic('alerta') }); return; }
+      const nome = await Planilha.exportar(tipo, { volumes: lista, prefixo: `mutility-${codigo.toLowerCase().replace(/ +/g, '-')}`, titulo: `M-Utility · ${codigo}`, aba: codigo });
+      await API.registrarAcao(tipo === 'imagem' ? 'Baixou o pacote (imagem)' : 'Baixou o pacote (planilha)', codigo, `${lista.length} ticket(s)`);
+      Efeitos.toast(`${tipo === 'imagem' ? 'Imagem' : 'Planilha'} do <b>${esc(codigo)}</b> baixada: <b>${esc(nome)}</b> (${lista.length} ticket${lista.length > 1 ? 's' : ''})`, { icone: ic('download'), tipo: 'sucesso' });
+    };
+    const botao = elArea.querySelector('[data-pac-baixar]');
+    if (botao) Planilha.menuBaixar(botao, { planilha: () => baixar('planilha'), imagem: () => baixar('imagem') });
+  }
   else if (alvo('[data-pac-imprimir]')) {
     const b = alvo('[data-pac-imprimir]');
     b.disabled = true;
