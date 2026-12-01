@@ -418,11 +418,12 @@ const Banco = (() => {
     },
     eu(db, token) { return publico(contaDoToken(db, token)); },
     /** O Helpy de cada pessoa: nome (aparece no lugar de "Helpy BOT") e gênero (m | f). */
-    salvarHelpy(db, token, { nome = '', genero = 'm' }) {
+    salvarHelpy(db, token, { nome = '', genero = 'm', cor = '' }) {
       const conta = contaDoToken(db, token);
       const limpo = String(nome ?? '').replace(/[<>]/g, '').trim().slice(0, 24);
-      conta.helpy = { nome: limpo, genero: genero === 'f' ? 'f' : 'm' };
-      registrar(db, conta, 'Mudou o visual do Helpy', limpo || 'Helpy BOT', conta.helpy.genero === 'f' ? 'Feminino' : 'Masculino');
+      const corOk = /^[a-z]{2,16}$/.test(String(cor || '')) ? String(cor) : '';
+      conta.helpy = { nome: limpo, genero: genero === 'f' ? 'f' : 'm', cor: corOk };
+      registrar(db, conta, 'Mudou o visual do Helpy', limpo || 'Helpy BOT', `${conta.helpy.genero === 'f' ? 'Feminino' : 'Masculino'}${corOk ? ` · cor ${corOk}` : ''}`);
       return { ...conta.helpy };
     },
     trocarSenha(db, token, { atual, nova }) {
@@ -772,7 +773,7 @@ const API = {
   emLote(fn) { return window.Nuvem?.lote ? Nuvem.lote(fn) : fn(); },
   emailDoUsuario(nome) { return Banco.chamar('emailDoUsuario', { nome }); },
   eu() { return Banco.chamar('eu'); },
-  salvarHelpy(nome, genero) { return Banco.chamar('salvarHelpy', { nome, genero }); },
+  salvarHelpy(nome, genero, cor = '') { return Banco.chamar('salvarHelpy', { nome, genero, cor }); },
   /** Com o banco online, a senha de verdade é a do Supabase: troca lá e aqui. */
   async trocarSenha(atual, nova) {
     if (window.Nuvem?.ligado()) {

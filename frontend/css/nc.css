@@ -1725,6 +1725,47 @@ body.tela-mesa .mesa { column-gap: 1.9rem; }
   background: #B8452D; color: #fff; font: 800 .8rem var(--font-display); border: 2px solid #3B2A12; box-shadow: 0 2px 0 rgba(0, 0, 0, .25);
 }
 
+/* ---------- Pacote do MÊS ANTERIOR: kraft velho, manchado, desbotado e amassado ----------
+   (vem depois do .tkp-pacote para ganhar dele; o mês aparece num carimbo desbotado) */
+.tkp-antigo .tkp.tkp-pacote {
+  background:
+    radial-gradient(circle at 78% 30%, transparent 0 15px, rgba(96, 58, 18, .26) 16px 18px, rgba(96, 58, 18, .08) 19px 23px, transparent 24px),   /* marca de copo de café */
+    radial-gradient(ellipse 38% 26% at 14% 84%, rgba(92, 56, 18, .32), transparent 70%),                                                       /* mancha grande */
+    radial-gradient(ellipse 20% 14% at 46% 26%, rgba(110, 70, 26, .2), transparent 75%),
+    radial-gradient(ellipse 70% 50% at 50% 50%, transparent 55%, rgba(70, 42, 12, .3) 100%),                                                   /* bordas queimadas pelo tempo */
+    linear-gradient(104deg, transparent 0 31%, rgba(255, 248, 225, .22) 31.5%, rgba(60, 36, 10, .14) 32.5%, transparent 33.5%),            /* vinco do papel dobrado */
+    linear-gradient(8deg, transparent 0 63%, rgba(60, 36, 10, .12) 63.5%, rgba(255, 248, 225, .18) 64.5%, transparent 65.5%),               /* outro vinco */
+    repeating-linear-gradient(45deg, rgba(80, 50, 15, .07) 0 5px, transparent 5px 11px),
+    linear-gradient(180deg, #CDAE74, #B8935A);
+  color: #3A2810;
+}
+.tkp-antigo .tkp-pacote .tkp-faixa { filter: sepia(.75) saturate(.55) brightness(.82) contrast(.95); }
+.tkp-antigo .tkp-pacote .pacote-cliente { background: #EAD7AE; border-color: #4A3416; color: #4A3416; }
+.tkp-antigo .tkp-pacote .tkp-corpo .mini-ico { background: rgba(90, 60, 20, .2); filter: sepia(.8) brightness(.9); }
+.tkp-antigo .tkp-pacote .tkp-tipo strong { color: #3A2810; }
+.tkp-antigo .tkp-pacote .tkp-tipo span, .tkp-antigo .tkp-pacote .tkp-rodape { color: #553D1A; }
+.tkp-antigo .tkp-pacote .tkp-rodape .tag { filter: sepia(.7) saturate(.6) brightness(.9); }
+/* barbante velho: desbotado e meio frouxo; o nó perde a cor */
+.tkp-antigo .pacote-barbante { opacity: .55; filter: sepia(.8) saturate(.6); }
+.tkp-antigo .pacote-etiqueta { background: #8E5A3C; filter: sepia(.6); border-color: #4A3416; }
+/* beiradas roídas (em cima e embaixo, à esquerda) */
+.tkp-antigo .tkp.tkp-pacote::before {
+  content: ''; position: absolute; left: 10px; bottom: -1px; width: 46px; height: 6px; z-index: 3; pointer-events: none;
+  background: var(--tapete, #E9DFC4);
+  clip-path: polygon(0 100%, 8% 30%, 16% 80%, 26% 10%, 36% 70%, 47% 20%, 58% 85%, 70% 25%, 82% 75%, 92% 35%, 100% 100%);
+}
+/* o mês num carimbo desbotado, torto, no canto de baixo */
+.pacote-mes-velho {
+  position: absolute; right: 34px; bottom: 30px; z-index: 3; pointer-events: none;
+  padding: .12rem .5rem; border: 2px solid rgba(122, 38, 22, .72); border-radius: 5px;
+  color: rgba(122, 38, 22, .78); font: 900 .78rem var(--font-display, sans-serif); letter-spacing: .16em;
+  transform: rotate(-9deg); background: rgba(240, 222, 182, .35);
+  mix-blend-mode: multiply;
+  -webkit-mask-image: repeating-linear-gradient(115deg, #000 0 3px, rgba(0, 0, 0, .55) 3px 5px, #000 5px 9px);
+          mask-image: repeating-linear-gradient(115deg, #000 0 3px, rgba(0, 0, 0, .55) 3px 5px, #000 5px 9px);
+}
+td .pacote-mes-velho, .tk .pacote-mes-velho { position: static; display: inline-block; margin-left: .4rem; font-size: .6rem; transform: rotate(-4deg); }
+
 /* Tela do pacote (Controle NC) e pop-up do pacote (Histórico) */
 .pacote-cabeca { display: flex; align-items: center; gap: 1rem; text-align: left; }
 .pacote-cabeca-ico { display: grid; place-items: center; width: 54px; height: 54px; border-radius: 14px; background: #E9D3A6; border: 2px solid var(--tinta); color: #3B2A12; flex: none; }

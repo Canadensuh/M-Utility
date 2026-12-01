@@ -169,8 +169,9 @@ arquivos são baixados.
 **Fechar o ciclo** (Localizar, ou o aviso do Helpy quando o mês vira):
 1. salva a planilha e o backup do mês;
 2. o que já saiu do NC sai do banco online e do navegador (fica no arquivo, com as fotos);
-3. o que está no setor passa para o mês novo **com o mesmo #ID**, marcado "Do mês anterior · Out/2026", com o ticket
-   de visual antigo, e ganha um cartão próprio ("Mês de Outubro") na escolha da Minha Mesa;
+3. o que está no setor passa para o mês novo **com o mesmo #ID**, com o ticket de visual antigo (relógio no canto;
+   nos pacotes, o papel kraft envelhecido com o carimbo do mês, ex.: "OUTUBRO"), e ganha um cartão próprio
+   ("Mês de Outubro") na escolha da Minha Mesa;
 4. o #ID recomeça do **#001**.
 
 **Consultar meses anteriores**: em Localizar, **Importar planilhas** (.csv ou .backup.json, vários de uma vez) ou

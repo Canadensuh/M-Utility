@@ -25,7 +25,7 @@ const Vitrine = {
 
   skinDaPagina: null,
   temHelpy: () => typeof window.Helpy !== 'undefined',
-  comSkin(html, id) { return html.replace(/ skin-[a-z]+" aria-hidden/, ` skin-${id}" aria-hidden`); },
+  comSkin(html, id) { return html.replace(/ skin-[a-z]+" style=/, ` skin-${id}" style=`); },
 
   /** Palavra do dia (a mesma do app). */
   palavraDoDia() {

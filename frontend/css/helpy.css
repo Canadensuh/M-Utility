@@ -15,17 +15,22 @@
 .helpy-olho { fill: #A6F08A; animation: helpy-pisca 4.5s infinite; filter: drop-shadow(0 0 3px rgba(166, 240, 138, .9)); }
 .helpy-boca { fill: none; stroke: #A6F08A; stroke-width: 3; stroke-linecap: round; transition: d .3s; }
 .helpy-bochecha { fill: #E8735C; opacity: .55; }
-.helpy-tronco { fill: #6E8A3E; }
+/* cor do Helpy (cabide · aba Cor): variáveis no style do .helpy-avatar (Helpy.estiloCor) */
+.hp-grad-1 { stop-color: var(--hp-1, #EAD27F); }
+.hp-grad-2 { stop-color: var(--hp-2, #C9A94A); }
+.helpy-tronco { fill: var(--hp-tronco, #6E8A3E); }
 .helpy-botao { fill: var(--primary); animation: helpy-luz 2.4s ease-in-out infinite; }
 .helpy-braco { fill: none; stroke: #23291B; stroke-width: 6; stroke-linecap: round; }
 .helpy-braco-dir { transform-origin: 0% 100%; }
 
-/* Gênero: a versão feminina tem cílios e um laço rosa (os chapéus das roupas ficam por cima) */
+/* Gênero: a versão feminina tem cílios e um laço na cor do Helpy, sempre por cima das roupas */
 .hg-fem { display: none; }
 .helpy-avatar.genero-f .hg-fem { display: inline; }
 .hg-cilios { fill: none; stroke: #A6F08A; stroke-width: 1.7; stroke-linecap: round; filter: drop-shadow(0 0 2px rgba(166, 240, 138, .8)); }
-.hg-laco path { fill: #F06EA9; stroke: #23291B; stroke-width: 1.6; stroke-linejoin: round; }
-.hg-laco circle { fill: #D94D8C; stroke: #23291B; stroke-width: 1.6; }
+.hg-laco path { fill: var(--hp-laco, #E39A2E); stroke: #23291B; stroke-width: 1.6; stroke-linejoin: round; }
+.hg-laco circle { fill: var(--hp-laco-2, #B5761A); stroke: #23291B; stroke-width: 1.6; }
+/* com chapéu, gorro ou boné o laço sobe um pouquinho e fica preso em cima dele */
+.helpy-avatar.skin-natal .hg-laco, .helpy-avatar.skin-junino .hg-laco, .helpy-avatar.skin-total .hg-laco { transform: translate(-2px, -4px); }
 .helpy-avatar.genero-f .helpy-bochecha { fill: #F08CB0; opacity: .8; }
 
 /* Humores */
@@ -592,6 +597,26 @@ body.com-carregando { overflow: hidden; }
 .skin-mini .helpy-avatar *, .skin-mini .helpy-avatar *::before, .skin-mini .helpy-avatar *::after { animation-play-state: paused !important; }
 .skin-mini .helpy-zzz, .skin-mini .helpy-afk, .skin-mini .helpy-garrafa-mao { display: none !important; }
 
+/* Cabide em abas: Roupa · Gênero · Cor · Nome, e o "Salvar alterações" sempre embaixo */
+.hcab { display: grid; gap: .6rem; margin-top: .5rem; }
+.hcab-abas { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .4rem; }
+.hcab-aba.btn { width: 100%; min-width: 0; height: auto; min-height: 46px; padding: .3rem .2rem .35rem; display: grid; justify-items: center; align-content: center; gap: .1rem; }
+.hcab-aba svg { width: 20px; height: 20px; }
+.hcab-aba .ic { width: 20px; height: 20px; }
+.hcab-aba-nome { font-size: .66rem; font-weight: 800; line-height: 1; }
+.hcab-aba.btn.ativo {   /* a aba aberta fica "apertada", como as teclas Tickets | Tabela */
+  --k-top: #b4cd7c; --k-top-2: #8fa858; --k-side: #5f7536; --k-edge: #3d4c22; --k-text: #141a0d;
+  transform: translateY(var(--key-depth));
+  box-shadow: 0 0 0 var(--k-side), 0 1px 0 var(--k-edge), inset 0 2px 4px rgba(0, 0, 0, .14);
+}
+.hcab-painel { min-height: 16.6rem; display: grid; align-content: center;   /* mesma altura em todas as abas: o balão não pula */ padding: .55rem .1rem .15rem; border-top: 1px dashed rgba(0, 0, 0, .18); }
+.hcab-painel .hcab-2 { grid-template-columns: repeat(2, minmax(0, 7rem)); justify-content: center; }
+.hcab-painel .helpy-nome-campo { margin-top: 0; }
+.hcab-dica { margin: .4rem 0 0; color: var(--muted); }
+.hcab-rodape { display: flex; justify-content: center; padding-top: .55rem; border-top: 1px dashed rgba(0, 0, 0, .18); }
+.hcab-salvar.btn { min-width: 12rem; }
+.hcab-salvar.btn:not(:disabled) { --k-top: #b4cd7c; --k-top-2: #8fa858; --k-side: #5f7536; --k-edge: #3d4c22; --k-text: #141a0d; }
+
 /* Cabide: o cartão "Dar um nome" (ícone no lugar da miniatura) */
 .skin-mini-ico .ic { width: 26px; height: 26px; }
 /* Nome do Helpy: o campo no balão */
@@ -605,18 +630,31 @@ body.com-carregando { overflow: hidden; }
 .helpy-nome-campo input:disabled { opacity: .55; }
 
 /* PIN do ICS */
-.helpy-pin { display: flex; justify-content: center; margin-top: .5rem; }
+/* o texto do campo fica invisível; por cima, 4 bolinhas sempre centralizadas (acendem a cada dígito) */
+.helpy-pin { position: relative; display: flex; justify-content: center; width: fit-content; margin: .5rem auto 0; }
 .helpy-pin input {
-  width: 8.5rem; padding: .45rem .7rem;
+  width: 8.5rem; height: 2.6rem; padding: 0;
   border: 2px solid var(--tinta, #23291B); border-radius: 10px;
-  background: var(--surface); color: var(--text);
-  font: 700 1.1rem var(--font-mono, monospace); letter-spacing: .4em; text-align: center;
-  text-indent: .4em;   /* compensa o espaço que o letter-spacing deixa depois do último dígito: fica no centro */
+  background: var(--surface); color: transparent; caret-color: transparent;
+  font: 700 1.1rem var(--font-mono, monospace); text-align: center; letter-spacing: 0;
 }
-.helpy-pin input::placeholder { letter-spacing: .1em; font-size: .9rem; color: var(--muted); }
-.helpy-pin input:placeholder-shown { text-indent: .1em; }
+.helpy-pin input::selection { background: transparent; }
 .helpy-pin input:focus-visible { outline: 3px solid var(--primary); outline-offset: 1px; }
 .helpy-pin input:disabled { opacity: .55; }
+.pin-pontos {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: .6rem;
+  pointer-events: none;
+}
+.pin-pontos i {
+  width: .72rem; height: .72rem; border-radius: 50%;
+  border: 2px solid var(--muted, #8A8466); background: transparent;
+  transition: background .12s, border-color .12s, transform .12s;
+}
+.pin-pontos i.cheio { background: var(--text, #23291B); border-color: var(--text, #23291B); transform: scale(1.12); }
+/* o próximo dígito a digitar pisca de leve quando o campo está em foco */
+.helpy-pin input:focus ~ .pin-pontos i:not(.cheio):first-of-type,
+.helpy-pin input:focus ~ .pin-pontos i.cheio + i:not(.cheio) { border-color: var(--primary, #5B6B2E); }
+.helpy-pin input:disabled ~ .pin-pontos { opacity: .55; }
 
 /* Usuário e senha do ICS: censurados, com Copiar ao lado */
 .helpy-ics { display: grid; gap: .45rem; margin-top: .5rem; text-align: left; }

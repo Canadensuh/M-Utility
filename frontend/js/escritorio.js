@@ -109,86 +109,142 @@ const Escritorio = {
     });
   }
 
-  /** Cabide: as roupas (skins) do Helpy, com a miniatura de cada uma. */
+  /* ---------- Cabide: o visual do Helpy, separado em abas ----------
+     Roupa (cabide) · Gênero · Cor · Nome. A escolha aparece na hora no Helpy
+     (prévia) e só fica valendo no "Salvar alterações"; se o balão sumir sem
+     salvar, ele volta a ser como estava. Gênero, cor e nome ficam no crachá
+     de cada pessoa (banco online); a roupa fica neste computador. */
+  const SVG_GENERO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="11.5" r="4.5"/><path d="M10 16v6M7.2 19.2h5.6"/><path d="M13.2 8.3 19.5 2M15.5 2h4v4"/></svg>';
+  const SVG_COR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.4 0 2-1 2-2 0-1.4-1.2-1.6-1.2-3 0-1.1.9-2 2-2H17a4 4 0 0 0 4-4c0-3.9-4-7-9-7z"/><circle cx="7.5" cy="11" r="1.3" fill="currentColor"/><circle cx="10" cy="7" r="1.3" fill="currentColor"/><circle cx="15" cy="7.5" r="1.3" fill="currentColor"/></svg>';
+  const ABAS_CABIDE = [
+    { id: 'roupa', titulo: 'Roupa', ico: SVG_CABIDE },
+    { id: 'genero', titulo: 'Gênero', ico: SVG_GENERO },
+    { id: 'cor', titulo: 'Cor', ico: SVG_COR },
+    { id: 'nome', titulo: 'Nome', ico: icone('caneta') },
+  ];
+  const escH = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+
   function oferecerSkins() {
     if (!window.Helpy?.SKINS) return;
     calar();
-    const atual = Helpy.skinAtual();
-    const mini = (id, genero) => `<span class="skin-mini" data-genero-fixo>${Helpy.avatar('', genero ? { genero } : {}).replace(/ skin-[a-z]+" aria-hidden/, ` skin-${id}" aria-hidden`)}</span>`;
-    const { genero, nome } = Helpy.perfil();
-    falar('<p>Bora trocar de visual? 👕 Escolhe minha roupa, se eu sou menino ou menina, e até o meu nome:</p>', {
-      humor: 'piscando', atraso: 150, layout: 'skins',
-      acoes: [
-        ...Helpy.SKINS.map((s) => ({
-          rotulo: `${mini(s.id)}<span class="skin-nome">${s.nome}${s.id === atual ? ' ✓' : ''}</span>`,
-          destaque: s.id === atual,
-          fn: () => trocarSkin(s.id),
-        })),
-        // gênero e nome: cada pessoa tem o seu Helpy (fica salvo no crachá)
-        { rotulo: `${mini(atual, 'm')}<span class="skin-nome">Masculino${genero === 'm' ? ' ✓' : ''}</span>`, destaque: genero === 'm', fn: () => trocarGenero('m') },
-        { rotulo: `${mini(atual, 'f')}<span class="skin-nome">Feminino${genero === 'f' ? ' ✓' : ''}</span>`, destaque: genero === 'f', fn: () => trocarGenero('f') },
-        { rotulo: `<span class="skin-mini skin-mini-ico">${icone('caneta')}</span><span class="skin-nome">${nome === 'Helpy BOT' ? 'Dar um nome' : 'Trocar o nome'}</span>`, fn: perguntarNome },
-      ],
-    });
-  }
+    const p = Helpy.perfil();
+    const salvo = { skin: Helpy.skinAtual(), genero: p.genero, cor: p.cor, nome: p.nome === 'Helpy BOT' ? '' : p.nome };
+    const escolha = { ...salvo };
+    let aba = 'roupa';
+    let salvou = false;
+    let msg = null;
 
-  /** Salva o Helpy desta pessoa (nome e gênero) no crachá dela e aplica na hora. */
-  async function salvarHelpy(campos) {
-    const atualP = Helpy.perfil();
-    const novo = { nome: atualP.nome === 'Helpy BOT' ? '' : atualP.nome, genero: atualP.genero, ...campos };
-    const r = await API.salvarHelpy(novo.nome, novo.genero);
-    if (!r.ok) { falar(`Não consegui salvar 😕 ${r.dados?.erro || ''}`, { humor: 'triste', atraso: 150 }); return false; }
-    Sessao.atualizarUsuario({ helpy: r.dados });
-    Helpy.aplicarPerfil();
-    return true;
-  }
-  async function trocarGenero(g) {
-    if (Helpy.perfil().genero === g) { falar(g === 'f' ? 'Já sou menina 😄💖' : 'Já sou menino 😄', { humor: 'piscando', atraso: 150 }); return; }
-    const av = mesa?.querySelector('.helpy-avatar');
-    av?.classList.remove('trocando'); void av?.offsetWidth; av?.classList.add('trocando');
-    setTimeout(() => av?.classList.remove('trocando'), 750);
-    if (await salvarHelpy({ genero: g })) {
-      falar(g === 'f' ? 'Pronto, agora eu sou menina! 💖 Gostou do laço?' : 'Pronto, de volta ao menino! 😎', { humor: 'comemorando', atraso: 300 });
-    }
-  }
-  function perguntarNome() {
-    calar();
-    let campo = null;
-    const atualNome = Helpy.perfil().nome;
-    falar(`<p>Como você quer me chamar? ✏️</p><label class="helpy-nome-campo"><input type="text" maxlength="24" autocomplete="off" spellcheck="false" placeholder="Helpy BOT" aria-label="Nome do Helpy" value="${atualNome === 'Helpy BOT' ? '' : atualNome.replace(/"/g, '&quot;')}" /></label><p><small>Deixe em branco para voltar a ser Helpy BOT.</small></p>`, {
-      humor: 'feliz', atraso: 150, layout: 'lado',
-      aoMostrar: (m) => {
-        campo = m.querySelector('.helpy-nome-campo input');
-        campo?.addEventListener('keydown', (e) => {
+    const mini = (o = {}) => `<span class="skin-mini" data-genero-fixo>${Helpy.avatar('', { genero: escolha.genero, cor: escolha.cor, skin: escolha.skin, ...o })}</span>`;
+    const cartao = (campo, valor, html, nome) => {
+      const ativo = escolha[campo] === valor;
+      return `<button type="button" class="helpy-acao hcab-cartao ${ativo ? 'helpy-acao-destaque' : ''}" data-hcab-${campo}="${valor}" aria-pressed="${ativo}">${html}<span class="skin-nome">${nome}${ativo ? ' ✓' : ''}</span></button>`;
+    };
+    const painel = () => {
+      if (aba === 'roupa') return `<div class="helpy-acoes helpy-acoes-skins">${Helpy.SKINS.map((s) => cartao('skin', s.id, mini({ skin: s.id }), s.nome)).join('')}</div>`;
+      if (aba === 'genero') return `<div class="helpy-acoes helpy-acoes-skins hcab-2">${cartao('genero', 'm', mini({ genero: 'm' }), 'Menino')}${cartao('genero', 'f', mini({ genero: 'f' }), 'Menina')}</div>`;
+      if (aba === 'cor') return `<div class="helpy-acoes helpy-acoes-skins">${Helpy.CORES.map((c) => cartao('cor', c.id, mini({ cor: c.id }), c.nome)).join('')}</div>`;
+      return `<label class="helpy-nome-campo"><input type="text" maxlength="24" autocomplete="off" spellcheck="false" placeholder="Helpy BOT" aria-label="Nome do Helpy" value="${escH(escolha.nome)}" /></label>
+        <p class="hcab-dica"><small>Deixe em branco para voltar a ser Helpy BOT.</small></p>`;
+    };
+    const mudou = () => Object.keys(salvo).some((k) => salvo[k] !== escolha[k]);
+    const previa = (v) => {
+      Helpy.usarSkin(v.skin, { salvar: false });
+      Helpy.aplicarPerfil({ genero: v.genero, cor: v.cor });
+    };
+    const desenhar = () => {
+      if (!msg) return;
+      msg.querySelectorAll('[data-hcab-aba]').forEach((b) => {
+        const ativa = b.dataset.hcabAba === aba;
+        b.classList.toggle('ativo', ativa);
+        b.setAttribute('aria-selected', String(ativa));
+      });
+      msg.querySelector('.hcab-painel').innerHTML = painel();
+      const salvar = msg.querySelector('.hcab-salvar');
+      if (salvar) salvar.disabled = !mudou();
+      const campo = msg.querySelector('.helpy-nome-campo input');
+      if (campo) {
+        campo.addEventListener('input', () => { escolha.nome = campo.value; if (salvar) salvar.disabled = !mudou(); });
+        campo.addEventListener('keydown', (e) => {
           e.stopPropagation();   // as teclas não vão para os atalhos da página
-          if (e.key === 'Enter') { e.preventDefault(); m.querySelector('.helpy-acao-destaque:not(:disabled)')?.click(); }
+          if (e.key === 'Enter') { e.preventDefault(); salvar?.click(); }
         });
-        setTimeout(() => { campo?.focus(); campo?.select(); }, 50);
-      },
-      acoes: [
-        { rotulo: 'Agora não', fn: () => falar('Tranquilo, continuo com o mesmo nome 😉', { humor: 'feliz', atraso: 200 }) },
-        { rotulo: `${icone('check')} Salvar`, destaque: true, fn: async () => {
-          const nome = String(campo?.value || '').trim().slice(0, 24);
-          if (campo) campo.disabled = true;
-          if (await salvarHelpy({ nome })) {
-            const a = Helpy.perfil().genero === 'f' ? 'a' : 'o';
-            falar(nome ? `Adorei! A partir de agora eu sou ${a} <strong>${nome.replace(/[&<>"]/g, '')}</strong> 🥰` : 'Voltei a ser o Helpy BOT 😄', { humor: 'comemorando', atraso: 250 });
+        setTimeout(() => { campo.focus(); campo.select(); }, 30);
+      }
+    };
+    const girar = () => {
+      const av = mesa?.querySelector('#helpyAvatar .helpy-avatar') || mesa?.querySelector('.helpy-avatar:not(.skin-mini .helpy-avatar)');
+      av?.classList.remove('trocando'); void av?.offsetWidth; av?.classList.add('trocando');
+      setTimeout(() => av?.classList.remove('trocando'), 750);
+    };
+
+    falar(`<p>Bora trocar de visual? 👕 Escolhe nas abas e depois é só salvar:</p>
+      <div class="hcab">
+        <div class="hcab-abas" role="tablist" aria-label="Visual do Helpy">${ABAS_CABIDE.map((a) => `
+          <button type="button" class="btn btn-sm key--icon hcab-aba" role="tab" data-hcab-aba="${a.id}" title="${a.titulo}" aria-label="${a.titulo}">${a.ico}<span class="hcab-aba-nome">${a.titulo}</span></button>`).join('')}
+        </div>
+        <div class="hcab-painel" role="tabpanel"></div>
+        <div class="hcab-rodape"><button type="button" class="btn btn-primary hcab-salvar" disabled>${icone('check')} Salvar alterações</button></div>
+      </div>`, {
+      humor: 'piscando', atraso: 150, layout: 'cabide',
+      aoMostrar: (m) => {
+        msg = m;
+        desenhar();
+        m.addEventListener('click', async (e) => {
+          const alvo = (s) => e.target.closest(s);
+          if (alvo('[data-hcab-aba]')) { aba = alvo('[data-hcab-aba]').dataset.hcabAba; desenhar(); return; }
+          const escolhido = alvo('[data-hcab-skin], [data-hcab-genero], [data-hcab-cor]');
+          if (escolhido) {
+            const [campo, valor] = Object.entries(escolhido.dataset).find(([k]) => /^hcab(Skin|Genero|Cor)$/.test(k));
+            const chave = campo.replace('hcab', '').toLowerCase();
+            if (escolha[chave] === valor) return;
+            escolha[chave] = valor;
+            girar();
+            setTimeout(() => previa(escolha), 230);   // troca no meio do giro
+            desenhar();
+            return;
           }
-        } },
-      ],
+          if (alvo('.hcab-salvar')) await salvarCabide();
+        });
+        // o balão sumiu (outra fala, troca de tela) sem salvar: o Helpy volta a ser como estava
+        const vigia = new MutationObserver(() => {
+          if (m.isConnected) return;
+          vigia.disconnect();
+          if (!salvou) previa(salvo);
+        });
+        if (m.parentNode) vigia.observe(m.parentNode, { childList: true });
+      },
     });
-  }
-  function trocarSkin(id) {
-    const skin = Helpy.SKINS.find((s) => s.id === id);
-    if (!skin) return;
-    if (id === Helpy.skinAtual()) { falar(`Já tô de ${skin.nome} 😄 Gostou, né?`, { humor: 'piscando', atraso: 200 }); return; }
-    const av = mesa?.querySelector('#helpyAvatar .helpy-avatar') || mesa?.querySelector('.helpy-avatar');
-    // ele gira, troca de roupa no meio do giro e reage
-    av?.classList.remove('trocando'); void av?.offsetWidth; av?.classList.add('trocando');
-    setTimeout(() => Helpy.usarSkin(skin.id), 230);
-    setTimeout(() => av?.classList.remove('trocando'), 750);
-    if (skin.id !== 'padrao') setTimeout(() => window.Efeitos?.confete(av || mesa, 30), 400);
-    falar(skin.reacao, { humor: skin.id === 'terno' ? 'piscando' : 'comemorando', atraso: 250 });
+
+    async function salvarCabide() {
+      const botao = msg?.querySelector('.hcab-salvar');
+      if (!mudou() || botao?.disabled) return;
+      if (botao) botao.disabled = true;
+      const nome = String(escolha.nome || '').trim().slice(0, 24);
+      const mudouPerfil = nome !== salvo.nome || escolha.genero !== salvo.genero || escolha.cor !== salvo.cor;
+      if (mudouPerfil) {
+        const r = await API.salvarHelpy(nome, escolha.genero, escolha.cor);
+        if (!r.ok) {
+          if (botao) botao.disabled = false;
+          window.Efeitos?.toast(`Não consegui salvar 😕 ${escH(r.dados?.erro || '')}`, { icone: icone('alerta'), tipo: 'alerta' });
+          return;
+        }
+        Sessao.atualizarUsuario({ helpy: r.dados });
+      }
+      salvou = true;
+      const trocouSkin = escolha.skin !== salvo.skin;
+      Helpy.usarSkin(escolha.skin);
+      Helpy.aplicarPerfil();
+      const av = mesa?.querySelector('.helpy-avatar:not(.skin-mini .helpy-avatar)');
+      if (escolha.skin !== 'padrao' && trocouSkin) setTimeout(() => window.Efeitos?.confete(av || mesa, 30), 200);
+      // a reação: o que mudou de mais visível
+      const a = escolha.genero === 'f' ? 'a' : 'o';
+      const partes = [];
+      if (trocouSkin) partes.push(Helpy.SKINS.find((s) => s.id === escolha.skin)?.reacao || 'Roupa nova! 😎');
+      if (escolha.genero !== salvo.genero) partes.push(escolha.genero === 'f' ? 'Agora eu sou menina! 💖' : 'De volta ao menino! 😎');
+      if (escolha.cor !== salvo.cor) partes.push(`Cor nova: <strong>${escH(Helpy.cor(escolha.cor).nome)}</strong> 🎨 Combinou comigo, né?`);
+      if (nome !== salvo.nome) partes.push(nome ? `A partir de agora eu sou ${a} <strong>${escH(nome)}</strong> 🥰` : 'Voltei a ser o Helpy BOT 😄');
+      falar(`<p>Salvei! ✅</p>${partes.map((t) => `<p>${t}</p>`).join('')}`, { humor: 'comemorando', atraso: 250 });
+    }
   }
 
   elBotaoConfig?.addEventListener('click', (e) => { e.stopPropagation(); oferecerConfig(); });
@@ -219,13 +275,19 @@ const Escritorio = {
     }
     let msg = null;
     falar(`<p>Psiu... 🤫 Quer ver sua senha do <strong>ICS</strong>?</p><p>Coloca o PIN aqui embaixo:</p>
-      <label class="helpy-pin"><input type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="PIN" aria-label="PIN" /></label>`, {
+      <label class="helpy-pin"><input type="password" inputmode="numeric" maxlength="4" autocomplete="off" aria-label="PIN" />
+        <span class="pin-pontos" aria-hidden="true"><i></i><i></i><i></i><i></i></span></label>`, {
       humor: 'desconfiado', atraso: 150, layout: 'lado',
       aoMostrar: (m) => {
         msg = m;
         const campo = m.querySelector('.helpy-pin input');
         if (!campo) return;
-        campo.addEventListener('input', () => { campo.value = campo.value.replace(/\D/g, '').slice(0, 4); });
+        // as bolinhas (sempre no centro do campo) acendem conforme os dígitos
+        const pontos = [...m.querySelectorAll('.pin-pontos i')];
+        campo.addEventListener('input', () => {
+          campo.value = campo.value.replace(/\D/g, '').slice(0, 4);
+          pontos.forEach((p, i) => p.classList.toggle('cheio', i < campo.value.length));
+        });
         campo.addEventListener('keydown', (e) => {
           e.stopPropagation();   // as teclas do PIN não vão para o leitor/atalhos da página
           if (e.key === 'Enter') { e.preventDefault(); m.querySelector('.helpy-acao-destaque:not(:disabled)')?.click(); }

@@ -132,23 +132,25 @@ let visaoPacote = 'tickets';
 const marcadosPac = new Set();
 const elFiltros = document.querySelector('.filtros-barra');
 const teclaH = (classe, atributos, html) => `<button type="button" class="btn ${classe}" ${atributos}>${html}</button>`;
-const membrosDe = (id) => todos.filter((v) => v.pacote === id).sort((a, b) => (a.id_ciclo ?? a.numero) - (b.id_ciclo ?? b.numero));
+// fora: só a parte do pacote que já saiu (true) ou só a que continua na mesa (false); sem ela, todos
+const membrosDe = (id, fora = aberto?.id === id ? aberto.fora : undefined) => todos
+  .filter((v) => v.pacote === id && (fora === undefined || Catalogo.saiu(v) === fora)).sort((a, b) => (a.id_ciclo ?? a.numero) - (b.id_ciclo ?? b.numero));
 
 function abrir(numero) {
   const doPacote = aberto?.tipo === 'pacote' ? aberto.id : null;
-  aberto = { tipo: 'ticket', numero: Number(numero), doPacote };
+  aberto = { tipo: 'ticket', numero: Number(numero), doPacote, fora: doPacote ? aberto.fora : undefined };
   renderizar();
   elArea.scrollTop = 0;
 }
-function abrirPacote(id) {
-  if (aberto?.id !== id) { visaoPacote = 'tickets'; marcadosPac.clear(); }
-  aberto = { tipo: 'pacote', id };
+function abrirPacote(id, fora) {
+  if (aberto?.id !== id || aberto?.fora !== fora) { visaoPacote = 'tickets'; marcadosPac.clear(); }
+  aberto = { tipo: 'pacote', id, fora };
   renderizar();
   elArea.scrollTop = 0;
 }
 function voltarH() {
-  aberto = aberto?.tipo === 'ticket' && aberto.doPacote && membrosDe(aberto.doPacote).length
-    ? { tipo: 'pacote', id: aberto.doPacote } : null;
+  aberto = aberto?.tipo === 'ticket' && aberto.doPacote && membrosDe(aberto.doPacote, aberto.fora).length
+    ? { tipo: 'pacote', id: aberto.doPacote, fora: aberto.fora } : null;
   renderizar();
 }
 
@@ -257,7 +259,7 @@ elArea.addEventListener('click', async (e) => {
   if (botaoImprimir) { await imprimirDeNovo(Number(botaoImprimir.dataset.imprimir), botaoImprimir); return; }
   if (e.target.closest('.caixa-tabela, .tkp-caixa')) return;   // caixinha: só marca
   const pacote = e.target.closest('[data-abrir-pacote]');
-  if (pacote) { abrirPacote(pacote.dataset.abrirPacote); return; }
+  if (pacote) { abrirPacote(pacote.dataset.abrirPacote, pacote.dataset.pacoteFora === '1'); return; }
   const alvo = e.target.closest('[data-ver]');
   if (alvo) abrir(alvo.dataset.ver);
 });

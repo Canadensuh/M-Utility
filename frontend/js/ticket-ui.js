@@ -141,7 +141,14 @@ const TicketUI = {
     if (v.anterior) return this.relogioAntigo(v.ciclo_titulo);
     return `<span class="tkp-mes" title="${this.esc(`Mês: ${v.ciclo_titulo}`)}">${ic('relogio')}${this.esc(v.ciclo_titulo)}</span>`;
   },
-  /** O relógio dos tickets (e pacotes) que vieram do mês anterior. */
+  /** Pacote do mês anterior: um carimbo desbotado com o nome do mês ("NOVEMBRO"). */
+  mesDoPacoteVelho(v) {
+    const id = v.ciclo || Catalogo.cicloDoTexto(v.ciclo_titulo || '');
+    const mes = id ? Catalogo.nomeMes(id) : 'Mês anterior';
+    const dica = `Pacote do mês anterior (${v.ciclo_titulo || mes}): passou para o mês atual com os mesmos #IDs`;
+    return `<span class="pacote-mes-velho" title="${this.esc(dica)}" aria-label="${this.esc(dica)}">${this.esc(mes.toUpperCase())}</span>`;
+  },
+  /** O relógio dos tickets que vieram do mês anterior. */
   relogioAntigo(cicloTitulo) {
     const dica = `Do mês anterior (${cicloTitulo}): passou para o mês atual com o mesmo #ID`;
     return `<span class="tkp-velho" title="${this.esc(dica)}" aria-label="${this.esc(dica)}">${ic('relogio')}</span>`;
@@ -207,15 +214,18 @@ const TicketUI = {
    * Devolve [{ volume }] ou [{ pacote, membros }]. Pacote com 1 peça só vira ticket normal.
    */
   agrupar(lista) {
+    // quem já saiu do setor (ex.: um ticket do pacote foi Tratado sozinho) se separa dos que
+    // continuam na mesa: o pacote fica com um a menos e o ticket que saiu aparece solto
+    const chave = (v) => `${v.pacote}|${Catalogo.saiu(v) ? 'fora' : 'dentro'}`;
     const grupos = new Map();
-    lista.forEach((v) => { if (v.pacote) (grupos.get(v.pacote) || grupos.set(v.pacote, []).get(v.pacote)).push(v); });
+    lista.forEach((v) => { if (v.pacote) (grupos.get(chave(v)) || grupos.set(chave(v), []).get(chave(v))).push(v); });
     const feitos = new Set();
     const saida = [];
     for (const v of lista) {
-      const g = v.pacote ? grupos.get(v.pacote) : null;
+      const g = v.pacote ? grupos.get(chave(v)) : null;
       if (g && g.length > 1) {
-        if (feitos.has(v.pacote)) continue;
-        feitos.add(v.pacote);
+        if (feitos.has(chave(v))) continue;
+        feitos.add(chave(v));
         saida.push({ pacote: v.pacote, membros: g.slice().sort((a, b) => (a.id_ciclo ?? a.numero) - (b.id_ciclo ?? b.numero)) });
       } else {
         saida.push({ volume: v });
@@ -273,9 +283,9 @@ const TicketUI = {
             </footer>
             <span class="pacote-barbante" aria-hidden="true"></span>
             <span class="pacote-etiqueta" aria-hidden="true">${n}</span>
-            ${antigo ? this.relogioAntigo(antigo.ciclo_titulo || 'mês anterior') : ''}
+            ${antigo ? this.mesDoPacoteVelho(antigo) : ''}
           </article>
-          <button type="button" class="tkp-abrir" data-abrir-pacote="${esc(v.pacote)}" aria-label="${esc(rotulo)}. Abrir o pacote"></button>
+          <button type="button" class="tkp-abrir" data-abrir-pacote="${esc(v.pacote)}" data-pacote-fora="${saiu ? 1 : 0}" aria-label="${esc(rotulo)}. Abrir o pacote"></button>
           ${caixa ? `<label class="tkp-caixa" title="Marcar o pacote inteiro (${n} tickets) para excluir">
             <input type="checkbox" data-marcar-pacote="${esc(v.pacote)}" ${marcado ? 'checked' : ''} aria-label="Marcar o pacote ${esc(this.codigoPacote(v.pacote))}" />
             <span aria-hidden="true">${ic('check')}</span>

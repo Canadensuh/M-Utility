@@ -12,16 +12,53 @@ class Helpy {
    */
   static perfil() {
     const p = window.Sessao?.usuario?.()?.helpy || {};
-    return { nome: String(p.nome || '').trim() || 'Helpy BOT', genero: p.genero === 'f' ? 'f' : 'm' };
+    return {
+      nome: String(p.nome || '').trim() || 'Helpy BOT',
+      genero: p.genero === 'f' ? 'f' : 'm',
+      cor: Helpy.CORES.some((c) => c.id === p.cor) ? p.cor : 'mostarda',
+    };
   }
   static nomeBot() { return Helpy.perfil().nome; }
-  /** Aplica o gênero em todos os Helpys da página (as miniaturas do cabide ficam com o delas). */
-  static aplicarPerfil() {
-    const { genero } = Helpy.perfil();
+
+  /**
+   * Cores do Helpy (cabide · aba Cor). c1/c2: a cabeça (claro → escuro), tronco: o corpinho,
+   * laco/laco2: o laço da versão menina, que acompanha a cor escolhida.
+   */
+  static CORES = [
+    { id: 'mostarda', nome: 'Clássico', c1: '#EAD27F', c2: '#C9A94A', tronco: '#6E8A3E', laco: '#E39A2E', laco2: '#B5761A' },
+    { id: 'verde', nome: 'Verde', c1: '#B5DE92', c2: '#80B862', tronco: '#3E6A2E', laco: '#5FA83E', laco2: '#3F7F26' },
+    { id: 'menta', nome: 'Menta', c1: '#A6E6D3', c2: '#66C3A8', tronco: '#2F7A66', laco: '#2FAE8A', laco2: '#1E8467' },
+    { id: 'azul', nome: 'Azul', c1: '#9CCBF0', c2: '#5E9CD2', tronco: '#2F5D8A', laco: '#3F83D1', laco2: '#2A63A8' },
+    { id: 'lilas', nome: 'Lilás', c1: '#CDB9F0', c2: '#9F85D6', tronco: '#5E4596', laco: '#8A63D6', laco2: '#6A45B5' },
+    { id: 'rosa', nome: 'Rosa', c1: '#F7BAD4', c2: '#E58AB2', tronco: '#A3456E', laco: '#F06EA9', laco2: '#D2477F' },
+    { id: 'laranja', nome: 'Laranja', c1: '#F8C590', c2: '#E8954A', tronco: '#A65A1E', laco: '#EE7F2D', laco2: '#C25F15' },
+    { id: 'vermelho', nome: 'Vermelho', c1: '#F0A498', c2: '#D9675B', tronco: '#8E2F26', laco: '#E04A3C', laco2: '#AE2C21' },
+    { id: 'cinza', nome: 'Grafite', c1: '#D3D3CA', c2: '#A3A397', tronco: '#55584A', laco: '#6E7163', laco2: '#4B4E42' },
+  ];
+  static cor(id) { return Helpy.CORES.find((c) => c.id === id) || Helpy.CORES[0]; }
+  /** As variáveis de cor de um Helpy (vão no style do .helpy-avatar). */
+  static estiloCor(id) {
+    const c = Helpy.cor(id);
+    return `--hp-1:${c.c1};--hp-2:${c.c2};--hp-tronco:${c.tronco};--hp-laco:${c.laco};--hp-laco-2:${c.laco2}`;
+  }
+  /** Pinta um avatar já desenhado com a cor (as miniaturas do cabide usam a delas). */
+  static pintar(av, id) {
+    const c = Helpy.cor(id);
+    av.style.setProperty('--hp-1', c.c1); av.style.setProperty('--hp-2', c.c2); av.style.setProperty('--hp-tronco', c.tronco);
+    av.style.setProperty('--hp-laco', c.laco); av.style.setProperty('--hp-laco-2', c.laco2);
+    av.dataset.cor = c.id;
+  }
+  /**
+   * Aplica gênero e cor em todos os Helpys da página (as miniaturas do cabide ficam com o delas).
+   * previa: mostra um visual sem salvar (o cabide usa enquanto a pessoa escolhe).
+   */
+  static aplicarPerfil(previa = null) {
+    const { genero, cor } = { ...Helpy.perfil(), ...(previa || {}) };
     document.querySelectorAll('.helpy-avatar').forEach((av) => {
       if (av.closest('[data-genero-fixo]')) return;
       av.classList.toggle('genero-f', genero === 'f');
       av.classList.toggle('genero-m', genero !== 'f');
+      Helpy.pintar(av, cor);
     });
   }
 
@@ -70,8 +107,9 @@ class Helpy {
     return Helpy.SKINS.some((s) => s.id === id) ? id : 'padrao';
   }
   /** Troca a skin de todos os Helpys da página (e guarda a escolha). */
-  static usarSkin(id) {
-    try { localStorage.setItem(Helpy.CHAVE_SKIN, id); } catch { /* */ }
+  static usarSkin(id, { salvar = true } = {}) {
+    // salvar: false = só mostra (o cabide usa como prévia enquanto a pessoa escolhe)
+    if (salvar) { try { localStorage.setItem(Helpy.CHAVE_SKIN, id); } catch { /* */ } }
     // a salinha do Helpy também se enfeita (sala-natal, sala-verao…)
     document.querySelectorAll('.escritorio').forEach((sala) => {
       sala.classList.remove(...Helpy.SKINS.map((s) => `sala-${s.id}`));
@@ -85,14 +123,17 @@ class Helpy {
   }
 
   /** SVG do robô. Humores via classe no wrapper: veja Helpy.HUMORES. */
-  static avatar(classe = '', { genero = Helpy.perfil().genero } = {}) {
+  static avatar(classe = '', { genero = Helpy.perfil().genero, cor = Helpy.perfil().cor, skin = Helpy.skinAtual() } = {}) {
     // a classe skin-x fica por último (as miniaturas trocam ela)
+    // cada Helpy tem o seu degradê (id único): assim cada um pode ter uma cor
+    Helpy._nAvatar = (Helpy._nAvatar || 0) + 1;
+    const grad = `helpyCabeca${Helpy._nAvatar}`;
     return `
-      <div class="helpy-avatar ${classe} genero-${genero === 'f' ? 'f' : 'm'} skin-${Helpy.skinAtual()}" aria-hidden="true">
+      <div class="helpy-avatar ${classe} genero-${genero === 'f' ? 'f' : 'm'} skin-${skin}" style="${Helpy.estiloCor(cor)}" data-cor="${Helpy.cor(cor).id}" aria-hidden="true">
         <svg viewBox="0 0 120 120" class="helpy-svg">
           <defs>
-            <linearGradient id="helpyCabeca" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stop-color="#EAD27F"/><stop offset="1" stop-color="#C9A94A"/>
+            <linearGradient id="${grad}" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" class="hp-grad-1"/><stop offset="1" class="hp-grad-2"/>
             </linearGradient>
           </defs>
           <ellipse class="helpy-sombra" cx="60" cy="116" rx="26" ry="4"/>
@@ -101,7 +142,7 @@ class Helpy {
             <circle class="helpy-luz" cx="60" cy="9" r="5"/>
             <rect class="helpy-orelha" x="13" y="45" width="9" height="18" rx="4"/>
             <rect class="helpy-orelha" x="98" y="45" width="9" height="18" rx="4"/>
-            <rect class="helpy-cabeca" x="20" y="22" width="80" height="62" rx="24" fill="url(#helpyCabeca)"/>
+            <rect class="helpy-cabeca" x="20" y="22" width="80" height="62" rx="24" fill="url(#${grad})"/>
             <rect class="helpy-visor" x="31" y="35" width="58" height="35" rx="15"/>
             <g class="helpy-olhos">
               <ellipse class="helpy-olho" cx="48" cy="51" rx="5.5" ry="6.5"/>
@@ -116,10 +157,9 @@ class Helpy {
             <circle class="helpy-botao" cx="60" cy="99" r="3.5"/>
             <path class="helpy-braco helpy-braco-esq" d="M32 96q-12 2-14 12"/>
             <path class="helpy-braco helpy-braco-dir" d="M88 96q12-2 16-14"/>
-            <!-- feminina: cílios e um laço (desenhados antes das roupas: os chapéus ficam por cima) -->
+            <!-- feminina: cílios (o laço vem depois das roupas: fica sempre por cima dos chapéus) -->
             <g class="hg-fem">
               <path class="hg-cilios" d="M43.6 45.6l-3.2-2.4M46.2 44.5l-1.6-3.1M49.4 44.3l.1-3.3M76.4 45.6l3.2-2.4M73.8 44.5l1.6-3.1M70.6 44.3l-.1-3.3"/>
-              <g class="hg-laco"><path d="M88 27l-10-7.5v14zM88 27l10-7.5v14z"/><circle cx="88" cy="27" r="3.4"/></g>
             </g>
             <!-- skins: acessórios (só aparece o da skin escolhida) -->
             <g class="sk sk-terno"><path class="sk-paleto" d="M40 88h40a10 10 0 0 1 10 10v10H30v-10a10 10 0 0 1 10-10z"/><path class="sk-camisa" d="M51 88h18l-9 15z"/><path class="sk-lapela" d="M51 88l7 13-9-4zM69 88l-7 13 9-4z"/><path class="sk-gravata" d="M54 89.5l6 3.2 6-3.2v6.4l-6-3.2-6 3.2z"/><circle class="sk-botao-terno" cx="60" cy="104" r="1.6"/></g>
@@ -143,6 +183,8 @@ class Helpy {
             <g class="sk sk-verao"><rect class="sk-lente" x="36.5" y="43" width="21" height="15" rx="6.5"/><rect class="sk-lente" x="62.5" y="43" width="21" height="15" rx="6.5"/><path class="sk-armacao" d="M57.5 49h5M36.5 47l-6-2M83.5 47l6-2"/><path class="sk-reflexo" d="M41 47l6 0M67 47l6 0"/></g>
             <g class="sk sk-natal"><path class="sk-gorro" d="M24 33q2-24 34-26q26-1 40 14q5 6 7 15l-9-4q-34-12-72 1z"/><rect class="sk-gorro-aba" x="19" y="26" width="82" height="11" rx="5.5"/><circle class="sk-pompom" cx="106" cy="38" r="6.5"/></g>
             <g class="sk sk-junino"><path class="sk-palha" d="M37 29q0-23 23-23t23 23z"/><rect class="sk-fita" x="37.5" y="21" width="45" height="5"/><ellipse class="sk-palha-aba" cx="60" cy="30" rx="47" ry="7.5"/><path class="sk-remendo" d="M45 11h7v7h-7z"/><path class="sk-palha-fio" d="M28 33l-6 6M92 33l6 6"/></g>
+            <!-- laço da menina: por cima de qualquer roupa (gorro, boné, chapéu), na cor do Helpy -->
+            <g class="hg-fem hg-laco"><path d="M88 27l-10-7.5v14zM88 27l10-7.5v14z"/><circle cx="88" cy="27" r="3.4"/></g>
             <g class="helpy-garrafa-mao"><rect class="hg-vidro" x="98" y="61" width="12" height="21" rx="3.5"/><rect class="hg-agua" x="99.5" y="68" width="9" height="12.5" rx="2.5"/><rect class="hg-tampa" x="100.5" y="56" width="7" height="6" rx="1.6"/></g>
           </g>
           <g class="helpy-zzz"><text x="92" y="30">z</text><text x="100" y="20">z</text><text x="108" y="8">Z</text></g>

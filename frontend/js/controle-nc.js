@@ -1241,11 +1241,14 @@ function ligarEditar() {
       Efeitos.toast(`${esc(dados.codigo)} carimbado como <b>${esc(dados.status_titulo)}</b>`, { icone: ic('carimbo'), tipo: 'sucesso' });
       setTimeout(() => Efeitos.confete(elPalco.querySelector('.carimbo-resolvido'), 40), 450);
       helpy.dizer(`<p>Carimbado! <strong>${esc(dados.codigo)}</strong> saiu como <strong>${esc(dados.status_titulo)}</strong>${dados.awb ? ` com a AWB <strong>${esc(dados.awb)}</strong>` : ''}.</p>
-        <p>Ele saiu da mesa e está no <a href="historico.html">Histórico de Tickets</a>.</p>`, { humor: 'comemorando', tipo: 'sucesso' });
+        <p>${pacoteAberto && dados.pacote === pacoteAberto && membrosDoPacote(pacoteAberto).length
+          ? `Ele saiu do pacote <strong>${esc(TicketUI.codigoPacote(pacoteAberto))}</strong> (que continua na mesa com ${membrosDoPacote(pacoteAberto).length > 1 ? `${membrosDoPacote(pacoteAberto).length} tickets` : '1 ticket'}) e foi sozinho para o`
+          : 'Ele saiu da mesa e está no'} <a href="historico.html">Histórico de Tickets</a>.</p>`, { humor: 'comemorando', tipo: 'sucesso' });
       // depois do carimbo, pergunta se imprime a etiqueta com o status novo; só então volta para a mesa
       await new Promise((ok) => setTimeout(ok, 1100));
       await oferecerEtiqueta(dados);
-      setTimeout(() => { if (etapaAtual === 'ver' && visto === dados.numero) irPara('mesa', 'esq', { falar: false }); }, 900);
+      // veio de um pacote: volta para o pacote (agora com um a menos); senão, para a mesa
+      setTimeout(() => { if (etapaAtual === 'ver' && visto === dados.numero) fecharVolume(); }, 900);
     } else {
       Efeitos.toast(`${esc(dados.codigo)} atualizado`, { icone: ic('check') });
       irPara('ver', 'dir', { falar: false });
