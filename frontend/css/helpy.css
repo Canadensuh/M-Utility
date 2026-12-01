@@ -20,6 +20,14 @@
 .helpy-braco { fill: none; stroke: #23291B; stroke-width: 6; stroke-linecap: round; }
 .helpy-braco-dir { transform-origin: 0% 100%; }
 
+/* Gênero: a versão feminina tem cílios e um laço rosa (os chapéus das roupas ficam por cima) */
+.hg-fem { display: none; }
+.helpy-avatar.genero-f .hg-fem { display: inline; }
+.hg-cilios { fill: none; stroke: #A6F08A; stroke-width: 1.7; stroke-linecap: round; filter: drop-shadow(0 0 2px rgba(166, 240, 138, .8)); }
+.hg-laco path { fill: #F06EA9; stroke: #23291B; stroke-width: 1.6; stroke-linejoin: round; }
+.hg-laco circle { fill: #D94D8C; stroke: #23291B; stroke-width: 1.6; }
+.helpy-avatar.genero-f .helpy-bochecha { fill: #F08CB0; opacity: .8; }
+
 /* Humores */
 .helpy-avatar.pensando .helpy-olhos { transform: translate(4px, -3px); transition: transform .2s; }
 .helpy-avatar.pensando .helpy-luz { animation-duration: .5s; }
@@ -583,6 +591,18 @@ body.com-carregando { overflow: hidden; }
 .skin-mini .helpy-avatar { width: 46px !important; height: 46px !important; position: static !important; margin: 0 !important; animation: none !important; transform: none !important; }
 .skin-mini .helpy-avatar *, .skin-mini .helpy-avatar *::before, .skin-mini .helpy-avatar *::after { animation-play-state: paused !important; }
 .skin-mini .helpy-zzz, .skin-mini .helpy-afk, .skin-mini .helpy-garrafa-mao { display: none !important; }
+
+/* Cabide: o cartão "Dar um nome" (ícone no lugar da miniatura) */
+.skin-mini-ico .ic { width: 26px; height: 26px; }
+/* Nome do Helpy: o campo no balão */
+.helpy-nome-campo { display: flex; justify-content: center; margin-top: .5rem; }
+.helpy-nome-campo input {
+  width: min(15rem, 100%); padding: .5rem .75rem; text-align: center;
+  border: 2px solid var(--tinta, #23291B); border-radius: 10px; background: var(--surface); color: var(--text);
+  font: 800 1rem var(--font, 'Nunito', sans-serif);
+}
+.helpy-nome-campo input:focus-visible { outline: 3px solid var(--primary); outline-offset: 1px; }
+.helpy-nome-campo input:disabled { opacity: .55; }
 
 /* PIN do ICS */
 .helpy-pin { display: flex; justify-content: center; margin-top: .5rem; }

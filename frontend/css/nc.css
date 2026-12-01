@@ -1013,6 +1013,14 @@ body.tela-mesa.sem-bandeja.abrindo-chamado .mesa { grid-template-columns: minmax
 }
 .tkp-mes .ic { width: .75rem; height: .75rem; }
 .tkp-mes.antigo { background: #E9D3A0; color: #4A3416; border-style: solid; border-color: #6B4E25; }
+/* Ticket (ou pacote) do mês anterior: só um relógio no canto de baixo, à direita (o mês fica na dica) */
+.tkp-velho {
+  position: absolute; right: 30px; bottom: 7px; z-index: 3; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%;
+  background: #E9D3A0; color: #4A3416; border: 1.5px solid #6B4E25; box-shadow: 1px 1px 0 rgba(60, 40, 10, .3);
+}
+.tkp-velho .ic { width: 13px; height: 13px; }
+td .tkp-velho, .tk .tkp-velho { position: static; display: inline-grid; vertical-align: middle; margin-left: .35rem; width: 18px; height: 18px; }
+td .tkp-velho .ic, .tk .tkp-velho .ic { width: 11px; height: 11px; }
 .tabela-mesa .tkp-mes { position: static; transform: none; display: flex; width: fit-content; margin-top: .25rem; font-size: .5rem; }
 .tk .tkp-mes { position: static; transform: none; margin-left: .5rem; vertical-align: middle; font-size: .66rem; }
 .tabela-papel .linha-antiga td { background: rgba(196, 160, 90, .12); }
@@ -1693,6 +1701,14 @@ body.tela-mesa .mesa { column-gap: 1.9rem; }
 .tkp-pacote .tkp-codigo { display: inline-flex; align-items: center; gap: .35rem; }
 .tkp-pacote .tkp-codigo .ic { width: 1rem; height: 1rem; }
 .pacote-qtd { padding: .1rem .5rem; border-radius: 99px; background: #3B2A12; color: #FFE9B8; font-size: .72rem; font-weight: 800; letter-spacing: .04em; }
+/* a faixa do pacote tem a cor do cliente e fica ACIMA do barbante (a fita não tapa o nome do cliente) */
+.tkp-pacote .tkp-faixa { position: relative; z-index: 2; }
+.tkp-pacote.com-cor .tkp-faixa { background: var(--pri); color: var(--pri-tinta); }
+.pacote-cliente {
+  max-width: 9.5rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  padding: .1rem .55rem; border-radius: 99px; background: rgba(255, 253, 246, .92); color: #23291B;
+  border: 1.5px solid #23291B; font-size: .7rem; font-weight: 900; letter-spacing: .04em; text-transform: uppercase;
+}
 .tkp-pacote .tkp-tipo span { color: #6B5530; font-weight: 700; }
 .tkp-pacote .tkp-rodape { color: #5A4422; }
 /* barbante: uma volta na vertical e outra na horizontal, com o nó */

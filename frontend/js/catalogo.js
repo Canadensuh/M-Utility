@@ -63,27 +63,36 @@ const ICONES_NC = {
 /* ---------- Tipos de não conformidade ----------
    status: com quais status o volume pode ENTRAR (na edição dá para trocar depois).
    locais(status): para onde o volume pode ir. Uma opção só = a etapa é preenchida e pulada. */
+/* Todos os tipos aceitam os quatro status do "Sem integração": Enviar e-mail · E-mail enviado · Tratado · Devolução.
+   Cada tipo pode ter um status a mais (Duplicidade: Aguardando entrega · Extravio: GRIS).
+   O destino padrão de cada status (quando o tipo não define um próprio):
+     e-mail (enviar/enviado) → Prateleira ou Pallet de dentro · Tratado → Crossdocking · Devolução → setor de Devolução */
+const STATUS_PADRAO = ['enviar-email', 'email-enviado', 'tratado', 'devolucao'];
+const localPadrao = (st) => (st === 'tratado' ? ['crossdocking'] : st === 'devolucao' ? ['setor-devolucao']
+  : st === 'aguardando-entrega' ? ['pallet-fora'] : st === 'gris' ? ['gris'] : ['prateleira', 'pallet-dentro']);
+/** Destino: o próprio do tipo para os status que ele já tinha; o padrão para os demais. */
+const destinos = (proprios = {}) => (st) => proprios[st] || localPadrao(st);
+
 const TIPOS_NC = [
   { id: 'cep', titulo: 'CEP', descricao: 'O cliente errou o CEP do endereço',
-    status: ['tratado', 'devolucao'], locais: () => ['crossdocking'] },
+    status: STATUS_PADRAO, locais: destinos({ devolucao: ['crossdocking'], tratado: ['crossdocking'] }) },
   { id: 'duplicidade', titulo: 'Duplicidade', descricao: 'Etiqueta saiu duas vezes ou foi colada na caixa errada',
-    status: ['aguardando-entrega', 'devolucao'], locais: (st) => (st === 'devolucao' ? ['setor-devolucao'] : ['pallet-fora']) },
+    status: ['enviar-email', 'email-enviado', 'aguardando-entrega', 'tratado', 'devolucao'], locais: destinos() },
   { id: 'reimpressao', titulo: 'Reimpressão', descricao: 'Etiqueta rasgada, apagada ou ilegível',
-    status: ['tratado', 'devolucao'], locais: () => ['crossdocking', 'setor-devolucao'] },
+    status: STATUS_PADRAO, locais: destinos({ tratado: ['crossdocking', 'setor-devolucao'], devolucao: ['crossdocking', 'setor-devolucao'] }) },
   { id: 'sem-integracao', titulo: 'Sem integração', descricao: 'Pendente de integração de arquivos', prazo: true,
     // E-mail (enviar/enviado): fica no setor, na prateleira ou no pallet de dentro.
     // Tratado vai direto para o Crossdocking e Devolução para o setor de Devolução (já saem do NC).
-    status: ['enviar-email', 'email-enviado', 'tratado', 'devolucao'],
-    locais: (st) => (st === 'tratado' ? ['crossdocking'] : st === 'devolucao' ? ['setor-devolucao'] : ['prateleira', 'pallet-dentro']) },
+    status: STATUS_PADRAO, locais: destinos() },
   { id: 'bloqueio', titulo: 'Ticket de bloqueio', descricao: 'Pediram para bloquear a encomenda',
-    status: ['devolucao'], locais: () => ['setor-devolucao'] },
+    status: STATUS_PADRAO, locais: destinos() },
   { id: 'operacional', titulo: 'Problemas operacionais', descricao: 'A peça está com algum problema fora do comum',
-    status: ['tratado', 'devolucao'], locais: () => ['prateleira', 'pallet-dentro', 'crossdocking', 'setor-devolucao'] },
+    status: STATUS_PADRAO, locais: destinos({ tratado: ['prateleira', 'pallet-dentro', 'crossdocking', 'setor-devolucao'], devolucao: ['prateleira', 'pallet-dentro', 'crossdocking', 'setor-devolucao'] }) },
   // sem DANFE (vai um número de referência), mas COM AWB: a etiqueta AWB é gerada no sistema da empresa a partir da referência
   { id: 'sem-identificacao', titulo: 'Sem identificação', descricao: 'Só a caixa, sem nenhuma etiqueta', semDanfe: true,
-    status: ['devolucao'], locais: () => ['setor-devolucao'] },
-  { id: 'extravio', titulo: 'Extravio', descricao: 'Caso crítico: segue para o setor GRIS', critico: true,   // sempre por último: é o único diferente
-    status: ['gris'], locais: () => ['gris'] },
+    status: STATUS_PADRAO, locais: destinos() },
+  { id: 'extravio', titulo: 'Extravio', descricao: 'Caso crítico: segue para o setor GRIS', critico: true,   // sempre por último
+    status: ['gris', ...STATUS_PADRAO], locais: destinos() },
 ];
 
 /* ---------- Status da encomenda ----------

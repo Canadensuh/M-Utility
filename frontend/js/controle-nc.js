@@ -152,7 +152,7 @@ function renderizarCabecalho() {
   // Registro em sequência: só a tela de bipagem ("Bipe a DANFE…") fica com a mesa escura
   document.body.classList.toggle("seq-escuro", etapaAtual === "bipagem");
   if (etapaAtual === 'mesa') {
-    elTitulo.innerHTML = `${ic('pacote')} Minha Mesa${filtroLocal === 'todos' ? '' : ` <span class="titulo-filtro">· ${esc(filtroAtual().titulo)}</span>`}${filtroTipo === 'todos' ? '' : ` <span class="titulo-filtro">· ${esc(Catalogo.tipo(filtroTipo)?.titulo || '')}</span>`}`;
+    elTitulo.innerHTML = `${ic('pacote')} Minha Mesa${filtroLocal === 'todos' ? '' : ` <span class="titulo-filtro">· ${esc(filtroAtual().titulo)}</span>`}${filtroTipo === 'todos' ? '' : ` <span class="titulo-filtro">· ${esc(tituloFiltroTipo(filtroTipo))}</span>`}`;
   } else if (etapaAtual === 'locais') {
     elTitulo.innerHTML = `${ic('pacote')} Minha Mesa`;
   } else if (TITULOS_EXTRAS[etapaAtual]) {
@@ -597,14 +597,29 @@ let visaoMesa = lerPreferencia(CHAVE_VISAO, 'tickets') === 'tabela' ? 'tabela' :
 const combinaFiltro = (v, id) => (id === 'todos' || (id.startsWith('mes:') ? v.anterior && v.ciclo === id.slice(4) : v.local === id));
 // Filtro por tipo de NC (Sem integração, Duplicidade, Reimpressão…), junto com o filtro de local
 const CHAVE_TIPO = 'mutility-mesa-tipo';
-let filtroTipo = (() => { const t = lerPreferencia(CHAVE_TIPO, 'todos'); return t === 'todos' || Catalogo.tipos.some((x) => x.id === t) ? t : 'todos'; })();
+// "pacotes": só os pacotes de tickets (Registro em sequência), qualquer tipo
+const FILTRO_PACOTES = 'pacotes';
+let filtroTipo = (() => { const t = lerPreferencia(CHAVE_TIPO, 'todos'); return t === 'todos' || t === FILTRO_PACOTES || Catalogo.tipos.some((x) => x.id === t) ? t : 'todos'; })();
+const tituloFiltroTipo = (id) => (id === FILTRO_PACOTES ? 'Só pacotes' : Catalogo.tipo(id)?.titulo || '');
+/** Aplica o filtro de tipo (ou de pacotes) numa lista de volumes. Pacote = 2 ou mais tickets da mesma leva. */
+function filtrarTipo(lista) {
+  if (filtroTipo === 'todos') return lista;
+  if (filtroTipo === FILTRO_PACOTES) {
+    const n = {};
+    lista.forEach((v) => { if (v.pacote) n[v.pacote] = (n[v.pacote] || 0) + 1; });
+    return lista.filter((v) => v.pacote && n[v.pacote] > 1);
+  }
+  return lista.filter((v) => v.tipo === filtroTipo);
+}
+const contarPacotes = (lista) => { const n = {}; lista.forEach((v) => { if (v.pacote) n[v.pacote] = (n[v.pacote] || 0) + 1; }); return Object.values(n).filter((x) => x > 1).length; };
 const noLocal = () => noSetor().filter((v) => combinaFiltro(v, filtroLocal));
-const naMesa = () => noLocal().filter((v) => filtroTipo === 'todos' || v.tipo === filtroTipo);
+const naMesa = () => filtrarTipo(noLocal());
 function escolherTipo(id) {
   filtroTipo = id;
   salvarPreferencia(CHAVE_TIPO, id);
   irPara('mesa', 'dir', { falar: false });
-  if (id !== 'todos') helpy.dizer(`Pronto! Só <strong>${esc(Catalogo.tipo(id)?.titulo || '')}</strong> na mesa agora 🔍 Clica no filtro da minha mesinha de novo pra tirar.`, { humor: 'piscando', atraso: 250 });
+  if (id === FILTRO_PACOTES) helpy.dizer('Pronto! Só os <strong>pacotes de tickets</strong> na mesa agora 📦 Clica no filtro da minha mesinha de novo pra tirar.', { humor: 'piscando', atraso: 250 });
+  else if (id !== 'todos') helpy.dizer(`Pronto! Só <strong>${esc(tituloFiltroTipo(id))}</strong> na mesa agora 🔍 Clica no filtro da minha mesinha de novo pra tirar.`, { humor: 'piscando', atraso: 250 });
 }
 
 /**
@@ -618,10 +633,12 @@ function oferecerFiltroTipo() {
     helpy.dizer('Ainda não tem volume nesse lugar pra filtrar 📭', { humor: 'pensando', atraso: 150 });
     return;
   }
-  helpy.dizer(`<p>Quer ver só um <strong>tipo de NC</strong>? 🔍</p><p>${filtroTipo === 'todos' ? 'Escolhe aí:' : `Agora tá filtrado em <strong>${esc(Catalogo.tipo(filtroTipo)?.titulo || '')}</strong>.`}</p>`, {
+  const pacotes = contarPacotes(aqui);
+  helpy.dizer(`<p>Quer ver só um <strong>tipo de NC</strong> ou só os <strong>pacotes</strong>? 🔍</p><p>${filtroTipo === 'todos' ? 'Escolhe aí:' : `Agora tá filtrado em <strong>${esc(tituloFiltroTipo(filtroTipo))}</strong>.`}</p>`, {
     humor: 'piscando', atraso: 150, layout: 'coluna',
     acoes: [
       ...(filtroTipo !== 'todos' ? [{ rotulo: `${ic('x')} Todos os tipos (${aqui.length})`, destaque: true, fn: () => escolherTipo('todos') }] : []),
+      ...(pacotes && filtroTipo !== FILTRO_PACOTES ? [{ rotulo: `${ic('pacote')} Só pacotes (${pacotes})`, fn: () => escolherTipo(FILTRO_PACOTES) }] : []),
       ...opcoes.filter((x) => x.t.id !== filtroTipo).map((x) => ({ rotulo: `${esc(x.t.titulo)} (${x.n})`, fn: () => escolherTipo(x.t.id) })),
     ],
   });
@@ -659,7 +676,7 @@ function telaLocais() {
     </div>
     <div class="nc-locais nc-filtros">
       ${filtrosMesa().map((f, i) => {
-        const n = noSetor().filter((v) => combinaFiltro(v, f.id) && (filtroTipo === 'todos' || v.tipo === filtroTipo)).length;
+        const n = filtrarTipo(noSetor().filter((v) => combinaFiltro(v, f.id))).length;
         return `
         <button type="button" class="nc-local ${f.ciclo ? 'nc-local-antigo' : ''} ${filtroLocal === f.id ? 'selecionada' : ''}" data-filtro="${f.id}" style="--i:${i}">
           <span class="nc-local-cena">${desenho(f)}</span>
@@ -794,7 +811,7 @@ function mesaVazia() {
     return `
     <div class="mesa-vazia mesa-vazia-centro">
       <span class="mesa-vazia-ico">${ic('etiqueta')}</span>
-      <strong>Nenhum ${esc(Catalogo.tipo(filtroTipo)?.titulo || '')} ${filtroLocal === 'todos' ? 'no setor' : `em ${esc(f.titulo)}`}</strong>
+      <strong>Nenhum ${filtroTipo === FILTRO_PACOTES ? 'pacote de tickets' : esc(tituloFiltroTipo(filtroTipo))} ${filtroLocal === 'todos' ? 'no setor' : `em ${esc(f.titulo)}`}</strong>
       <span>O filtro de tipo está ligado. Volte para "Todos os tipos" para ver o resto da mesa.</span>
       <button type="button" class="btn" data-tipo-todos>${ic('x')} Tirar o filtro de tipo</button>
     </div>`;

@@ -88,16 +88,19 @@ Sempre gravada como `TXAQ123456789tx`: 4 letras maiúsculas, 9 números e `tx` m
 
 ### Tipo × status × destino
 
-| Tipo de NC | Entra como | Vai para |
+Todos os tipos entram como **Enviar e-mail, E-mail enviado, Tratado ou Devolução**. Destino padrão:
+e-mail (enviar/enviado) → Prateleira ou Pallet de dentro · Tratado → Crossdocking · Devolução → setor de Devolução.
+
+| Tipo de NC | Status a mais | Destino diferente do padrão |
 |---|---|---|
-| CEP | Tratado ou Devolução | Crossdocking |
-| Duplicidade | Aguardando entrega realizada ou Devolução | Pallet de fora (aguardando) · Devolução |
-| Reimpressão | Tratado ou Devolução | Crossdocking ou Devolução |
-| Sem integração | Enviar e-mail, E-mail enviado, Tratado ou Devolução | Prateleira ou Pallet de dentro |
-| Ticket de bloqueio | Devolução | Devolução |
-| Problemas operacionais | Tratado ou Devolução | Prateleira, Pallet de dentro, Crossdocking ou Devolução |
-| Sem identificação (caixa sem etiqueta) | Devolução (sempre, com a AWB gerada a partir do número de referência) | Devolução |
-| Extravio | GRIS | Setor GRIS |
+| CEP | — | Tratado e Devolução → Crossdocking |
+| Duplicidade | Aguardando entrega realizada (→ Pallet de fora) | — |
+| Reimpressão | — | Tratado e Devolução → Crossdocking ou Devolução |
+| Sem integração | — | — (prazo de 10 dias) |
+| Ticket de bloqueio | — | — |
+| Problemas operacionais | — | Tratado e Devolução → Prateleira, Pallet de dentro, Crossdocking ou Devolução |
+| Sem identificação (caixa sem etiqueta) | — | — (AWB gerada a partir do número de referência) |
+| Extravio | GRIS (→ Setor GRIS) | — |
 
 **Sem identificação**: só pede um número de pedido (qualquer um; o botão "Usar a data de hoje"
 gera `SI-ddmmaaaa-hhmm`) e o cliente.

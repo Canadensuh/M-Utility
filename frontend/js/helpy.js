@@ -6,10 +6,32 @@
    ========================================================= */
 
 class Helpy {
+  /**
+   * O Helpy de cada pessoa (Crachás · salvarHelpy): nome no lugar de "Helpy BOT" e gênero (m | f).
+   * Vem da sessão de quem está logado; sem login (site, tela de login) é o Helpy BOT de sempre.
+   */
+  static perfil() {
+    const p = window.Sessao?.usuario?.()?.helpy || {};
+    return { nome: String(p.nome || '').trim() || 'Helpy BOT', genero: p.genero === 'f' ? 'f' : 'm' };
+  }
+  static nomeBot() { return Helpy.perfil().nome; }
+  /** Aplica o gênero em todos os Helpys da página (as miniaturas do cabide ficam com o delas). */
+  static aplicarPerfil() {
+    const { genero } = Helpy.perfil();
+    document.querySelectorAll('.helpy-avatar').forEach((av) => {
+      if (av.closest('[data-genero-fixo]')) return;
+      av.classList.toggle('genero-f', genero === 'f');
+      av.classList.toggle('genero-m', genero !== 'f');
+    });
+  }
+
   /** Toda fala começa com o nome: "Helpy BOT: …" (dentro do primeiro parágrafo, para ficar na mesma linha). */
   static comNome(html) {
-    const nome = '<b class="helpy-nome">Helpy BOT:</b> ';
-    const t = String(html).trimStart();
+    const meu = Helpy.nomeBot();
+    const e = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+    const nome = `<b class="helpy-nome">${e(meu)}:</b> `;
+    // o nome que a pessoa deu também aparece onde a fala cita "Helpy BOT"
+    const t = (meu === 'Helpy BOT' ? String(html) : String(html).replace(/Helpy BOT/g, e(meu))).trimStart();
     return t.startsWith('<p>') ? `<p>${nome}${t.slice(3)}` : nome + t;
   }
 
@@ -63,9 +85,10 @@ class Helpy {
   }
 
   /** SVG do robô. Humores via classe no wrapper: veja Helpy.HUMORES. */
-  static avatar(classe = '') {
+  static avatar(classe = '', { genero = Helpy.perfil().genero } = {}) {
+    // a classe skin-x fica por último (as miniaturas trocam ela)
     return `
-      <div class="helpy-avatar ${classe} skin-${Helpy.skinAtual()}" aria-hidden="true">
+      <div class="helpy-avatar ${classe} genero-${genero === 'f' ? 'f' : 'm'} skin-${Helpy.skinAtual()}" aria-hidden="true">
         <svg viewBox="0 0 120 120" class="helpy-svg">
           <defs>
             <linearGradient id="helpyCabeca" x1="0" y1="0" x2="0" y2="1">
@@ -93,6 +116,11 @@ class Helpy {
             <circle class="helpy-botao" cx="60" cy="99" r="3.5"/>
             <path class="helpy-braco helpy-braco-esq" d="M32 96q-12 2-14 12"/>
             <path class="helpy-braco helpy-braco-dir" d="M88 96q12-2 16-14"/>
+            <!-- feminina: cílios e um laço (desenhados antes das roupas: os chapéus ficam por cima) -->
+            <g class="hg-fem">
+              <path class="hg-cilios" d="M43.6 45.6l-3.2-2.4M46.2 44.5l-1.6-3.1M49.4 44.3l.1-3.3M76.4 45.6l3.2-2.4M73.8 44.5l1.6-3.1M70.6 44.3l-.1-3.3"/>
+              <g class="hg-laco"><path d="M88 27l-10-7.5v14zM88 27l10-7.5v14z"/><circle cx="88" cy="27" r="3.4"/></g>
+            </g>
             <!-- skins: acessórios (só aparece o da skin escolhida) -->
             <g class="sk sk-terno"><path class="sk-paleto" d="M40 88h40a10 10 0 0 1 10 10v10H30v-10a10 10 0 0 1 10-10z"/><path class="sk-camisa" d="M51 88h18l-9 15z"/><path class="sk-lapela" d="M51 88l7 13-9-4zM69 88l-7 13 9-4z"/><path class="sk-gravata" d="M54 89.5l6 3.2 6-3.2v6.4l-6-3.2-6 3.2z"/><circle class="sk-botao-terno" cx="60" cy="104" r="1.6"/></g>
             <g class="sk sk-copa"><path class="sk-camisa-copa" d="M40 88h40a10 10 0 0 1 10 10v10H30v-10a10 10 0 0 1 10-10z"/><path class="sk-gola" d="M50 88q10 9 20 0"/><text class="sk-numero" x="60" y="106" text-anchor="middle">10</text></g>
@@ -650,7 +678,12 @@ const Efeitos = {
       const para = destino.getBoundingClientRect();
       const clone = elemento.cloneNode(true);
       clone.classList.add('voando');
+      // a cor do cliente vem de variáveis CSS (no próprio ticket ou num pai): a cópia leva junto,
+      // senão ela cai na cor padrão (verde) no meio do voo
+      const calc = getComputedStyle(elemento);
+      const cores = ['--pri', '--pri-2', '--pri-tinta', '--cor', '--cor-tinta'].map((v) => [v, calc.getPropertyValue(v).trim()]).filter(([, x]) => x);
       clone.style.cssText = `position:fixed; left:${de.left}px; top:${de.top}px; width:${de.width}px; height:${de.height}px; margin:0; z-index:950; pointer-events:none;`;
+      cores.forEach(([v, x]) => clone.style.setProperty(v, x));
       document.body.appendChild(clone);
       const dx = para.left + para.width / 2 - (de.left + de.width / 2);
       const dy = para.top + para.height / 2 - (de.top + de.height / 2);

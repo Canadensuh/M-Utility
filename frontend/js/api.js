@@ -244,7 +244,7 @@ const Banco = (() => {
     if (!conta || !conta.ativo) throw naoLogado();
     return conta;
   }
-  const publico = (c) => ({ id: c.id, nome: c.nome, email: c.email, perfil: c.perfil, ativo: c.ativo, foto: c.foto || '', criado_em: c.criado_em });
+  const publico = (c) => ({ id: c.id, nome: c.nome, email: c.email, perfil: c.perfil, ativo: c.ativo, foto: c.foto || '', criado_em: c.criado_em, helpy: c.helpy || null });
   const exigirAdmin = (conta) => { if (conta.perfil !== 'admin') throw negado(); };
 
   /* ---------- Auditoria ---------- */
@@ -417,6 +417,14 @@ const Banco = (() => {
       return { email: conta?.email || '' };
     },
     eu(db, token) { return publico(contaDoToken(db, token)); },
+    /** O Helpy de cada pessoa: nome (aparece no lugar de "Helpy BOT") e gênero (m | f). */
+    salvarHelpy(db, token, { nome = '', genero = 'm' }) {
+      const conta = contaDoToken(db, token);
+      const limpo = String(nome ?? '').replace(/[<>]/g, '').trim().slice(0, 24);
+      conta.helpy = { nome: limpo, genero: genero === 'f' ? 'f' : 'm' };
+      registrar(db, conta, 'Mudou o visual do Helpy', limpo || 'Helpy BOT', conta.helpy.genero === 'f' ? 'Feminino' : 'Masculino');
+      return { ...conta.helpy };
+    },
     trocarSenha(db, token, { atual, nova }) {
       const conta = contaDoToken(db, token);
       if (conta.senha !== atual) throw invalido('A senha atual não confere.');
@@ -764,6 +772,7 @@ const API = {
   emLote(fn) { return window.Nuvem?.lote ? Nuvem.lote(fn) : fn(); },
   emailDoUsuario(nome) { return Banco.chamar('emailDoUsuario', { nome }); },
   eu() { return Banco.chamar('eu'); },
+  salvarHelpy(nome, genero) { return Banco.chamar('salvarHelpy', { nome, genero }); },
   /** Com o banco online, a senha de verdade é a do Supabase: troca lá e aqui. */
   async trocarSenha(atual, nova) {
     if (window.Nuvem?.ligado()) {

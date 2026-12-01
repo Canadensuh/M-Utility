@@ -27,6 +27,16 @@ const Sessao = {
     } catch {}
   },
 
+  /** Atualiza dados do usuário guardados na sessão (ex.: o nome e o gênero do Helpy). */
+  atualizarUsuario(campos) {
+    for (const area of [sessionStorage, localStorage]) {
+      try {
+        const s = JSON.parse(area.getItem(this.CHAVE) || 'null');
+        if (s?.usuario) { Object.assign(s.usuario, campos); area.setItem(this.CHAVE, JSON.stringify(s)); }
+      } catch { /* armazenamento indisponível */ }
+    }
+  },
+
   limpar() {
     try { sessionStorage.removeItem(this.CHAVE); } catch {}
     try { localStorage.removeItem(this.CHAVE); } catch {}
@@ -63,8 +73,13 @@ const Sessao = {
   /** Se a conta foi suspensa ou apagada, volta para o login. */
   async validarNoServidor() {
     try {
-      const { status } = await API.eu();
-      if (status === 401) this.sair('expirou');
+      const { status, ok, dados } = await API.eu();
+      if (status === 401) { this.sair('expirou'); return; }
+      // o Helpy desta pessoa mudou (em outro computador, por exemplo): aplica aqui também
+      if (ok && JSON.stringify(dados.helpy || null) !== JSON.stringify(this.usuario()?.helpy || null)) {
+        this.atualizarUsuario({ helpy: dados.helpy || null });
+        window.Helpy?.aplicarPerfil?.();
+      }
     } catch { /* offline: a própria tela mostra o aviso */ }
   },
 

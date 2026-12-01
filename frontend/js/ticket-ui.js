@@ -137,9 +137,14 @@ const TicketUI = {
   /** Marcador do mês: "Do mês anterior · Out/2026" (ficou do ciclo fechado) ou só o mês (consulta). */
   marcaMes(v, mostrar = false) {
     if (!v.ciclo_titulo || (!v.anterior && !mostrar)) return '';
-    const texto = v.anterior ? `Do mês anterior · ${v.ciclo_titulo}` : v.ciclo_titulo;
-    const dica = v.anterior ? `Este volume é de ${v.ciclo_titulo} e passou para o mês atual com o mesmo #ID` : `Mês: ${v.ciclo_titulo}`;
-    return `<span class="tkp-mes ${v.anterior ? 'antigo' : ''}" title="${this.esc(dica)}">${ic('relogio')}${this.esc(texto)}</span>`;
+    // do mês anterior: só um relogiozinho no canto de baixo (o papel velho já diz o resto); o mês fica na dica
+    if (v.anterior) return this.relogioAntigo(v.ciclo_titulo);
+    return `<span class="tkp-mes" title="${this.esc(`Mês: ${v.ciclo_titulo}`)}">${ic('relogio')}${this.esc(v.ciclo_titulo)}</span>`;
+  },
+  /** O relógio dos tickets (e pacotes) que vieram do mês anterior. */
+  relogioAntigo(cicloTitulo) {
+    const dica = `Do mês anterior (${cicloTitulo}): passou para o mês atual com o mesmo #ID`;
+    return `<span class="tkp-velho" title="${this.esc(dica)}" aria-label="${this.esc(dica)}">${ic('relogio')}</span>`;
   },
 
   seloLocal(v) {
@@ -245,12 +250,18 @@ const TicketUI = {
     const local = [...new Set(membros.map((x) => x.local_titulo))].join(' / ');
     const quando = this.dataBr(v.data_entrada);
     const rotulo = `Pacote de ${n} tickets ${this.faixaCodigos(membros)}: ${v.tipo_titulo}, ${status}`;
+    // o cliente do pacote: nome no canto e a cor dele na faixa de cima (vários clientes: cor neutra)
+    const clientes = [...new Set(membros.map((x) => x.cliente_nome || 'Sem cliente'))];
+    const umCliente = clientes.length === 1;
+    const corPacote = umCliente ? v.cliente_cor : '';
+    const nomeCliente = umCliente ? clientes[0] : `${clientes.length} clientes`;
+    const antigo = membros.find((x) => x.anterior);
     return `
-      <li class="tkp-item tkp-pacote-item ${saiu ? 'tkp-hist' : ''} ${caixa ? 'com-caixa' : ''} ${marcado ? 'marcado' : ''} ${classe}" style="--i:${i}; --giro:${giro}deg" data-numero="p:${esc(v.pacote)}" data-pacote="${esc(v.pacote)}" data-membros="${membros.map((x) => x.numero).join(',')}">
+      <li class="tkp-item tkp-pacote-item ${saiu ? 'tkp-hist' : ''} ${caixa ? 'com-caixa' : ''} ${marcado ? 'marcado' : ''} ${antigo ? 'tkp-antigo' : ''} ${classe}" style="--i:${i}; --giro:${giro}deg" data-numero="p:${esc(v.pacote)}" data-pacote="${esc(v.pacote)}" data-membros="${membros.map((x) => x.numero).join(',')}">
         <div class="tkp-sombra">
-          <article class="tkp ticket tkp-pacote">
+          <article class="tkp ticket tkp-pacote pri-cliente ${corPacote ? 'com-cor' : ''}" style="${corPacote ? Catalogo.estiloCliente(corPacote) : ''}">
             <header class="tkp-faixa"><span class="tkp-codigo">${ic('pacote')} ${esc(this.codigoPacote(v.pacote))}</span>
-              <span class="tkp-faixa-dir"><span class="pacote-qtd">${n} tickets</span></span></header>
+              <span class="tkp-faixa-dir"><span class="pacote-cliente" title="${esc(clientes.join(', '))}">${esc(nomeCliente)}</span></span></header>
             <div class="tkp-corpo">
               <span class="mini-ico">${Catalogo.icone(v.tipo)}</span>
               <div class="tkp-tipo"><strong>${esc(v.tipo_titulo)}</strong><span class="tk-mono">${esc(this.faixaCodigos(membros))}</span></div>
@@ -262,6 +273,7 @@ const TicketUI = {
             </footer>
             <span class="pacote-barbante" aria-hidden="true"></span>
             <span class="pacote-etiqueta" aria-hidden="true">${n}</span>
+            ${antigo ? this.relogioAntigo(antigo.ciclo_titulo || 'mês anterior') : ''}
           </article>
           <button type="button" class="tkp-abrir" data-abrir-pacote="${esc(v.pacote)}" aria-label="${esc(rotulo)}. Abrir o pacote"></button>
           ${caixa ? `<label class="tkp-caixa" title="Marcar o pacote inteiro (${n} tickets) para excluir">

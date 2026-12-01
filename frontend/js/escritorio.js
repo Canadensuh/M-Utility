@@ -114,14 +114,68 @@ const Escritorio = {
     if (!window.Helpy?.SKINS) return;
     calar();
     const atual = Helpy.skinAtual();
-    const mini = (id) => `<span class="skin-mini">${Helpy.avatar().replace(/ skin-[a-z]+" aria-hidden/, ` skin-${id}" aria-hidden`)}</span>`;
-    falar('<p>Bora trocar de roupa? 👕 Escolhe meu estilo:</p>', {
+    const mini = (id, genero) => `<span class="skin-mini" data-genero-fixo>${Helpy.avatar('', genero ? { genero } : {}).replace(/ skin-[a-z]+" aria-hidden/, ` skin-${id}" aria-hidden`)}</span>`;
+    const { genero, nome } = Helpy.perfil();
+    falar('<p>Bora trocar de visual? 👕 Escolhe minha roupa, se eu sou menino ou menina, e até o meu nome:</p>', {
       humor: 'piscando', atraso: 150, layout: 'skins',
-      acoes: Helpy.SKINS.map((s) => ({
-        rotulo: `${mini(s.id)}<span class="skin-nome">${s.nome}${s.id === atual ? ' ✓' : ''}</span>`,
-        destaque: s.id === atual,
-        fn: () => trocarSkin(s.id),
-      })),
+      acoes: [
+        ...Helpy.SKINS.map((s) => ({
+          rotulo: `${mini(s.id)}<span class="skin-nome">${s.nome}${s.id === atual ? ' ✓' : ''}</span>`,
+          destaque: s.id === atual,
+          fn: () => trocarSkin(s.id),
+        })),
+        // gênero e nome: cada pessoa tem o seu Helpy (fica salvo no crachá)
+        { rotulo: `${mini(atual, 'm')}<span class="skin-nome">Masculino${genero === 'm' ? ' ✓' : ''}</span>`, destaque: genero === 'm', fn: () => trocarGenero('m') },
+        { rotulo: `${mini(atual, 'f')}<span class="skin-nome">Feminino${genero === 'f' ? ' ✓' : ''}</span>`, destaque: genero === 'f', fn: () => trocarGenero('f') },
+        { rotulo: `<span class="skin-mini skin-mini-ico">${icone('caneta')}</span><span class="skin-nome">${nome === 'Helpy BOT' ? 'Dar um nome' : 'Trocar o nome'}</span>`, fn: perguntarNome },
+      ],
+    });
+  }
+
+  /** Salva o Helpy desta pessoa (nome e gênero) no crachá dela e aplica na hora. */
+  async function salvarHelpy(campos) {
+    const atualP = Helpy.perfil();
+    const novo = { nome: atualP.nome === 'Helpy BOT' ? '' : atualP.nome, genero: atualP.genero, ...campos };
+    const r = await API.salvarHelpy(novo.nome, novo.genero);
+    if (!r.ok) { falar(`Não consegui salvar 😕 ${r.dados?.erro || ''}`, { humor: 'triste', atraso: 150 }); return false; }
+    Sessao.atualizarUsuario({ helpy: r.dados });
+    Helpy.aplicarPerfil();
+    return true;
+  }
+  async function trocarGenero(g) {
+    if (Helpy.perfil().genero === g) { falar(g === 'f' ? 'Já sou menina 😄💖' : 'Já sou menino 😄', { humor: 'piscando', atraso: 150 }); return; }
+    const av = mesa?.querySelector('.helpy-avatar');
+    av?.classList.remove('trocando'); void av?.offsetWidth; av?.classList.add('trocando');
+    setTimeout(() => av?.classList.remove('trocando'), 750);
+    if (await salvarHelpy({ genero: g })) {
+      falar(g === 'f' ? 'Pronto, agora eu sou menina! 💖 Gostou do laço?' : 'Pronto, de volta ao menino! 😎', { humor: 'comemorando', atraso: 300 });
+    }
+  }
+  function perguntarNome() {
+    calar();
+    let campo = null;
+    const atualNome = Helpy.perfil().nome;
+    falar(`<p>Como você quer me chamar? ✏️</p><label class="helpy-nome-campo"><input type="text" maxlength="24" autocomplete="off" spellcheck="false" placeholder="Helpy BOT" aria-label="Nome do Helpy" value="${atualNome === 'Helpy BOT' ? '' : atualNome.replace(/"/g, '&quot;')}" /></label><p><small>Deixe em branco para voltar a ser Helpy BOT.</small></p>`, {
+      humor: 'feliz', atraso: 150, layout: 'lado',
+      aoMostrar: (m) => {
+        campo = m.querySelector('.helpy-nome-campo input');
+        campo?.addEventListener('keydown', (e) => {
+          e.stopPropagation();   // as teclas não vão para os atalhos da página
+          if (e.key === 'Enter') { e.preventDefault(); m.querySelector('.helpy-acao-destaque:not(:disabled)')?.click(); }
+        });
+        setTimeout(() => { campo?.focus(); campo?.select(); }, 50);
+      },
+      acoes: [
+        { rotulo: 'Agora não', fn: () => falar('Tranquilo, continuo com o mesmo nome 😉', { humor: 'feliz', atraso: 200 }) },
+        { rotulo: `${icone('check')} Salvar`, destaque: true, fn: async () => {
+          const nome = String(campo?.value || '').trim().slice(0, 24);
+          if (campo) campo.disabled = true;
+          if (await salvarHelpy({ nome })) {
+            const a = Helpy.perfil().genero === 'f' ? 'a' : 'o';
+            falar(nome ? `Adorei! A partir de agora eu sou ${a} <strong>${nome.replace(/[&<>"]/g, '')}</strong> 🥰` : 'Voltei a ser o Helpy BOT 😄', { humor: 'comemorando', atraso: 250 });
+          }
+        } },
+      ],
     });
   }
   function trocarSkin(id) {
