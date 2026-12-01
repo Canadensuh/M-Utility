@@ -600,16 +600,14 @@ body.com-carregando { overflow: hidden; }
 /* Cabide em abas: Roupa · Gênero · Cor · Nome, e o "Salvar alterações" sempre embaixo */
 .hcab { display: grid; gap: .6rem; margin-top: .5rem; }
 .hcab-abas { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .4rem; }
-.hcab-aba.btn { width: 100%; min-width: 0; height: auto; min-height: 46px; padding: .3rem .2rem .35rem; display: grid; justify-items: center; align-content: center; gap: .1rem; }
-.hcab-aba svg { width: 20px; height: 20px; }
-.hcab-aba .ic { width: 20px; height: 20px; }
-.hcab-aba-nome { font-size: .66rem; font-weight: 800; line-height: 1; }
+.hcab-aba.btn { width: 100%; min-width: 0; height: auto; min-height: 40px; padding: .3rem .2rem; display: grid; place-items: center; }
+.hcab-aba svg, .hcab-aba .ic { width: 21px; height: 21px; }
 .hcab-aba.btn.ativo {   /* a aba aberta fica "apertada", como as teclas Tickets | Tabela */
   --k-top: #b4cd7c; --k-top-2: #8fa858; --k-side: #5f7536; --k-edge: #3d4c22; --k-text: #141a0d;
   transform: translateY(var(--key-depth));
   box-shadow: 0 0 0 var(--k-side), 0 1px 0 var(--k-edge), inset 0 2px 4px rgba(0, 0, 0, .14);
 }
-.hcab-painel { min-height: 16.6rem; display: grid; align-content: center;   /* mesma altura em todas as abas: o balão não pula */ padding: .55rem .1rem .15rem; border-top: 1px dashed rgba(0, 0, 0, .18); }
+.hcab-painel { min-height: 12.4rem; display: grid; align-content: center;   /* mesma altura em todas as abas: o balão não pula */ padding: .5rem .1rem .15rem; border-top: 1px dashed rgba(0, 0, 0, .18); }
 .hcab-painel .hcab-2 { grid-template-columns: repeat(2, minmax(0, 7rem)); justify-content: center; }
 .hcab-painel .helpy-nome-campo { margin-top: 0; }
 .hcab-dica { margin: .4rem 0 0; color: var(--muted); }
@@ -665,3 +663,66 @@ body.com-carregando { overflow: hidden; }
 .helpy-ics-copiar.copiado { color: var(--success, #2E7D32); }
 .helpy-ics-dica { margin-top: .5rem; }
 .helpy-ics-dica small { color: var(--muted); }
+
+/* Cabide compacto: 4 cartõezinhos por linha (roupas e cores cabem em 2-3 linhas) e o balão
+   inteiro cabe entre o SCORE e a mesa do Helpy. Se ainda faltar altura, só o painel rola
+   (as abas e o "Salvar alterações" ficam sempre à vista). */
+.hcab-painel .helpy-acoes-skins:not(.hcab-2) { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .4rem; }
+.hcab-painel .helpy-acoes-skins.hcab-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .3rem; }
+.hcab-painel .hcab-5 .helpy-acao { font-size: .6rem; padding-inline: .05rem; }
+.hcab-painel .helpy-acoes-skins .helpy-acao { padding: .3rem .15rem .35rem; font-size: .66rem; }
+.hcab-painel .skin-mini, .hcab-painel .skin-mini .helpy-avatar { width: 40px !important; height: 40px !important; }
+.hcab-painel .hcab-2 .skin-mini, .hcab-painel .hcab-2 .skin-mini .helpy-avatar { width: 54px !important; height: 54px !important; }
+.helpy-balao:has(.helpy-msg-cabide) { display: flex; flex-direction: column; }
+.helpy-msg-cabide { display: flex; flex-direction: column; min-height: 0; flex: 0 1 auto; }
+.helpy-msg-cabide .hcab { display: flex; flex-direction: column; min-height: 0; flex: 1 1 auto; }
+.helpy-msg-cabide .hcab-abas, .helpy-msg-cabide .hcab-rodape { flex: none; }
+.helpy-msg-cabide .hcab-painel { flex: 1 1 auto; min-height: 0; overflow-y: auto; scrollbar-width: thin; padding: .55rem .25rem .5rem; }
+.helpy-msg-cabide .hcab-intro { margin: 0; }
+/* tela baixa: sai a frase de abertura (as abas já explicam); na média, só o "Escolhe nas abas…" */
+@media (max-height: 980px) { .helpy-msg-cabide .hcab-intro-resto { display: none; } }
+@media (max-height: 820px) {
+  .helpy-msg-cabide .hcab-intro, .helpy-msg-cabide > .helpy-nome { display: none; }
+  .hcab-painel .skin-mini, .hcab-painel .skin-mini .helpy-avatar { width: 34px !important; height: 34px !important; }
+  .helpy-msg-cabide .hcab { margin-top: 0; gap: .45rem; }
+  .helpy-msg-cabide .hcab-painel { min-height: 0; }
+}
+
+/* ---------- Helpy trabalhando (tela de carregamento com o escritório) ----------
+   O véu do foco escurece a tela, o Helpy balança "digitando" com duas engrenagens
+   girando e o balão em cima dele mostra o progresso. */
+.carregando.carregando-helpy { background: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; animation: none; }
+.helpy-avatar.trabalhando { animation: helpy-trabalha .42s ease-in-out infinite; }
+.helpy-avatar.trabalhando .helpy-braco { animation: helpy-aceno .32s ease-in-out infinite; }
+.helpy-avatar.trabalhando .helpy-braco-dir { animation-delay: -.16s; }
+.helpy-avatar.trabalhando .helpy-luz { animation-duration: .35s; }
+.helpy-avatar.trabalhando::before, .helpy-avatar.trabalhando::after {
+  content: ''; position: absolute; z-index: 3; pointer-events: none; border-radius: 50%;
+  background: radial-gradient(circle, transparent 0 28%, var(--hp-tronco, #6E8A3E) 29% 52%, transparent 53%),
+    conic-gradient(from 0deg, var(--hp-tronco, #6E8A3E) 0 10%, transparent 0 15%, var(--hp-tronco, #6E8A3E) 0 35%, transparent 0 40%, var(--hp-tronco, #6E8A3E) 0 60%, transparent 0 65%, var(--hp-tronco, #6E8A3E) 0 85%, transparent 0 90%, var(--hp-tronco, #6E8A3E) 0);
+  -webkit-mask: radial-gradient(circle, transparent 0 22%, #000 23% 70%, transparent 71%);
+          mask: radial-gradient(circle, transparent 0 22%, #000 23% 70%, transparent 71%);
+  filter: drop-shadow(1px 1px 0 rgba(0, 0, 0, .45));
+  animation: carregando-gira 1.4s linear infinite;
+}
+.helpy-avatar.trabalhando::before { width: 30px; height: 30px; top: -6px; right: -12px; }
+.helpy-avatar.trabalhando::after { width: 20px; height: 20px; top: 16px; right: -26px; animation-direction: reverse; animation-duration: 1s; }
+@keyframes helpy-trabalha { 0%, 100% { transform: translateY(0) rotate(0); } 25% { transform: translateY(-3px) rotate(-1.5deg); } 75% { transform: translateY(-1px) rotate(1.5deg); } }
+.helpy-msg-trabalho { display: grid; gap: .45rem; min-width: min(17rem, 100%); }
+.helpy-msg-trabalho p { margin: 0; }
+.helpy-msg-trabalho .trab-titulo { font-family: var(--font-display, sans-serif); }
+.helpy-msg-trabalho .trab-texto { font-weight: 700; color: #4F4B3B; min-height: 1.3em; }
+.helpy-msg-trabalho .trab-rodape { color: #7A7560; font-size: .74rem; }
+.helpy-msg-trabalho .trab-pct { color: #4C6B3C; }
+.helpy-msg-trabalho.trab-fim .carregando-barra > span { background: linear-gradient(90deg, #5E7A2E, #8FA858); }
+@media (prefers-reduced-motion: reduce) {
+  .helpy-avatar.trabalhando { animation: none; }
+  .helpy-avatar.trabalhando::before, .helpy-avatar.trabalhando::after { animation-duration: 4s; }
+}
+
+/* Reorganizar a mesa: as opções em 2 colunas iguais (cabe entre o SCORE e a mesinha) */
+.helpy-acoes.helpy-acoes-ordem { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .4rem; }
+.helpy-acoes-ordem .helpy-acao { width: 100%; margin: 0; min-height: 2.6rem; padding: .35rem .45rem; display: inline-flex; align-items: center; justify-content: center; text-align: center; font-size: .76rem; line-height: 1.2; }
+.helpy-msg-ordem .helpy-config-estado { font-size: .8rem; padding: .3rem .5rem; }
+.btn-mesinha.btn-reorganizar:hover svg { transform: none; animation: mesinha-ordem .6s ease-in-out; }
+@keyframes mesinha-ordem { 35% { transform: scaleY(-1); } 70% { transform: scaleY(1) translateY(-1px); } }

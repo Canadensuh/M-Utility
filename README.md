@@ -80,11 +80,25 @@ Sempre gravada como `TXAQ123456789tx`: 4 letras maiúsculas, 9 números e `tx` m
 
 ### Enviar e-mail
 
-- **Página Enviar E-mail** (menu lateral): só os tickets em "Enviar e-mail", separados por cliente. Escolhendo o cliente:
-  tabela de **#ID até STATUS** (sem AWB e DATA (S)), **Copiar tabela** (cola com bordas no corpo do e-mail) e
-  **Marcar como E-mail enviado** para os selecionados.
-- **Na Minha Mesa**: marque as caixinhas dos tickets (ou na tabela) e clique no **envelope** (ao lado do X): a mesma tela,
+As duas telas têm o mesmo **guia em 3 passos**: **1) Confira os tickets** (desmarque na tabela o que não vai) ·
+**2) Leve a tabela para o e-mail**: **Copiar tabela** (cola com bordas no corpo do e-mail), **Planilha** (.xlsx) ou
+**Imagem** (.png) para anexar · **3) Marcar como E-mail enviado**. O passo da vez fica em destaque.
+
+- **Página Enviar E-mail** (menu lateral): só os tickets em "Enviar e-mail", separados por cliente, com a
+  tabela de **#ID até STATUS** (sem AWB e DATA (S)).
+- **Na Minha Mesa**: marque as caixinhas dos tickets (ou na tabela) e clique no **envelope**: a mesma tela,
   com **todas** as colunas da planilha.
+
+### Mesinha do Helpy
+
+Configurações · **Reorganizar** · Filtro · Cabide. No **Reorganizar**, o Helpy pergunta como arrumar a mesa e os
+tickets deslizam para as casas novas (a Tabela segue a mesma ordem): #ID mais novo/mais velho primeiro, há mais
+tempo na mesa primeiro, data mais recente primeiro, por cliente, por tipo de NC, tickets em cima e pacotes embaixo
+(ou o contrário). No **Cabide**, as abas são só os ícones (Roupa, Gênero, Cor, Nome) e o balão cabe entre o SCORE e
+a mesinha (em tela baixa, sai a frase de abertura). O PIN do ICS confere sozinho no 4º dígito.
+
+Nas operações demoradas (registrar várias peças, marcar e-mails enviados), o foco vai para o Helpy: a tela escurece,
+ele "trabalha" na mesinha e o balão em cima mostra o progresso. Acabou, o foco sai (`Efeitos.carregando`).
 
 ### Tipo × status × destino
 
@@ -169,8 +183,8 @@ arquivos são baixados.
 **Fechar o ciclo** (Localizar, ou o aviso do Helpy quando o mês vira):
 1. salva a planilha e o backup do mês;
 2. o que já saiu do NC sai do banco online e do navegador (fica no arquivo, com as fotos);
-3. o que está no setor passa para o mês novo **com o mesmo #ID**, com o ticket de visual antigo (relógio no canto;
-   nos pacotes, o papel kraft envelhecido com o carimbo do mês, ex.: "OUTUBRO"), e ganha um cartão próprio
+3. o que está no setor passa para o mês novo **com o mesmo #ID**, com o visual antigo e o carimbo do mês (ex.: "OUTUBRO")
+   no ticket e no pacote (papel kraft envelhecido), e ganha um cartão próprio
    ("Mês de Outubro") na escolha da Minha Mesa;
 4. o #ID recomeça do **#001**.
 
@@ -232,7 +246,9 @@ As colunas ficam em `js/planilha.js`, na ordem das colunas **B a L** da planilha
 
 - **Copiar para a planilha** (Histórico, com os filtros aplicados) e **Copiar** (Minha Mesa em tabela):
   clique na coluna **B** da primeira linha vazia da planilha online e cole (Ctrl+V). A DANFE vai como texto.
-- **Exportar CSV**: para Excel / Google Planilhas.
+- **Baixar** (ícone de download, na Minha Mesa entre o envelope e o X, e no Histórico): **Planilha** do Excel (.xlsx,
+  com cabeçalho, bordas e filtro), **Imagem** (.png, cantos transparentes) ou **CSV** (Histórico). No modo Tickets,
+  ele troca sozinho para a Tabela, que é o que vai no arquivo.
 - **#ID igual ao da planilha**: no Console, `nextid` mostra o próximo número e `nextid 250`
   faz a numeração continuar do 250 (precisa ser maior que o último #ID do sistema).
 - Sincronizar sozinho com o SharePoint exige Microsoft Graph (app registrado no Azure AD da empresa)

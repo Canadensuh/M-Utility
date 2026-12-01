@@ -236,7 +236,7 @@ class Helpy {
    */
   dizer(html, { acoes = [], tipo = '', humor = 'feliz', atraso = 550, segurar = false, aoMostrar = null, layout = '' } = {}) {
     const geracao = this.geracao;
-    this.fila = this.fila.then(() => (geracao === this.geracao
+    this.fila = this.fila.then(() => this._trabalho).then(() => (geracao === this.geracao
       ? this._falar(html, acoes, tipo, humor, atraso, segurar, geracao, aoMostrar, layout)
       : null));
     return this.fila;
@@ -258,7 +258,7 @@ class Helpy {
         digitando.remove();
         if (geracao !== this.geracao) { resolver(null); return; }   // foi calado enquanto "digitava"
         const msg = document.createElement('div');
-        msg.className = `helpy-msg ${tipo ? `helpy-msg-${tipo}` : ''} ${layout ? 'helpy-msg-centro' : ''}`;
+        msg.className = `helpy-msg ${tipo ? `helpy-msg-${tipo}` : ''} ${layout ? `helpy-msg-centro helpy-msg-${layout}` : ''}`;
         msg.innerHTML = Helpy.comNome(html);
         if (acoes.length) {
           const linha = document.createElement('div');
@@ -592,6 +592,9 @@ const Efeitos = {
    * const c = Efeitos.carregando('Marcando como enviado', '0 de 12'); c.passo(3, 12); c.fechar();
    */
   carregando(titulo, texto = '') {
+    // página com o escritório do Helpy: ele mesmo "trabalha" na operação, em foco
+    const h = typeof helpy !== 'undefined' && helpy instanceof Helpy && document.querySelector('.escritorio') ? helpy : null;
+    if (h) return this._carregandoHelpy(h, titulo, texto);
     const ant = document.activeElement;
     const el = document.createElement('div');
     el.className = 'carregando';
@@ -628,6 +631,75 @@ const Efeitos = {
         el.classList.add('saindo');
         document.body.classList.remove('com-carregando');
         setTimeout(() => el.remove(), 220);
+        try { ant?.focus?.(); } catch { /* o elemento sumiu */ }
+      },
+    };
+  },
+
+  /**
+   * Carregando com o Helpy: o foco vai para ele (o resto da tela escurece, como nas dicas),
+   * ele fica trabalhando na mesinha e o balão em cima mostra o progresso. Nada recebe
+   * clique até acabar; aí o foco sai e a próxima fala dele toma o lugar do balão.
+   */
+  _carregandoHelpy(h, titulo, texto) {
+    const ant = document.activeElement;
+    const trava = document.createElement('div');   // invisível: só segura os cliques e as teclas
+    trava.className = 'carregando carregando-helpy';
+    trava.setAttribute('role', 'alertdialog');
+    trava.setAttribute('aria-modal', 'true');
+    trava.setAttribute('aria-label', titulo);
+    trava.tabIndex = -1;
+    const travar = (e) => { e.stopPropagation(); e.preventDefault(); };
+    ['keydown', 'click', 'dblclick', 'pointerdown', 'mousedown', 'contextmenu'].forEach((t) => trava.addEventListener(t, travar));
+    document.body.appendChild(trava);
+    document.body.classList.add('com-carregando', 'helpy-trabalhando');
+    trava.focus();
+
+    // as falas que chegarem enquanto ele trabalha esperam o fim (não tampam o progresso)
+    let liberar;
+    h.calar();
+    h._trabalho = new Promise((r) => { liberar = r; });
+    const avatar = h.raiz.querySelector('.helpy-avatar:not(.skin-mini .helpy-avatar)');
+    avatar?.classList.add('trabalhando');
+    h.humor('pensando');
+    const msg = document.createElement('div');
+    msg.className = 'helpy-msg helpy-msg-centro helpy-msg-trabalho';
+    msg.innerHTML = `
+      <p class="trab-cabeca"><b class="helpy-nome"></b> <strong class="trab-titulo"></strong></p>
+      <p class="trab-texto"></p>
+      <span class="carregando-barra" aria-hidden="true"><span></span></span>
+      <small class="trab-rodape"><b class="trab-pct"></b>Tô trabalhando nisso! 💪 Não feche a página.</small>`;
+    msg.querySelector('.helpy-nome').textContent = `${Helpy.nomeBot()}:`;
+    msg.querySelector('.trab-titulo').textContent = titulo;
+    const elTexto = msg.querySelector('.trab-texto');
+    const elPct = msg.querySelector('.trab-pct');
+    const barra = msg.querySelector('.carregando-barra');
+    elTexto.textContent = texto;
+    h.feed.replaceChildren(msg);
+    if (typeof Escritorio !== 'undefined') Escritorio.trabalho?.focar();
+    let fechado = false;
+    return {
+      texto(t) { elTexto.textContent = t; },
+      passo(feitos, total, rotulo = '') {
+        if (rotulo) this.texto(rotulo);
+        const p = Math.round((feitos / Math.max(1, total)) * 100);
+        barra.classList.add('com-total');
+        barra.firstElementChild.style.width = `${p}%`;
+        elPct.textContent = `${p}% · `;
+      },
+      fechar() {
+        if (fechado) return;
+        fechado = true;
+        trava.remove();
+        document.body.classList.remove('com-carregando', 'helpy-trabalhando');
+        avatar?.classList.remove('trabalhando');
+        if (msg.isConnected) {
+          this.passo(1, 1, 'Prontinho! ✅');
+          msg.classList.add('trab-fim');
+        }
+        if (typeof Escritorio !== 'undefined') Escritorio.trabalho?.soltar();
+        h._trabalho = null;
+        liberar();
         try { ant?.focus?.(); } catch { /* o elemento sumiu */ }
       },
     };

@@ -2,16 +2,17 @@
    escritorio.js — o escritoriozinho do Helpy (comum às mesas)
    - Helpy em foco: ao dar uma dica, a tela escurece e desfoca,
      com um círculo nítido em volta do balão e do Helpy (3 s).
-   - Botões na mesinha: configurações, filtro (se a página passar filtrar) e cabide (skins);
+   - Botões na mesinha: configurações, reorganizar e filtro (se a página passar
+     reorganizar / filtrar) e cabide (skins);
      as opções aparecem no balão do Helpy. Dois cliques no Helpy: ICS com PIN.
    Precisa no HTML: #focoVeu, #helpyFeed, .escritorio,
    #botaoConfig, #painelConfig e #configFoco.
-   Uso: const escritorio = Escritorio.montar({ filtrar });   // filtrar é opcional
+   Uso: const escritorio = Escritorio.montar({ filtrar, reorganizar });   // os dois são opcionais
         escritorio.focar(3000);
    ========================================================= */
 
 const Escritorio = {
-  montar({ filtrar = null } = {}) {
+  montar({ filtrar = null, reorganizar = null } = {}) {
   const CHAVE_FOCO = 'mutility-foco-dica';
   const elVeu = document.getElementById('focoVeu');
   const elConfigFoco = document.getElementById('configFoco');
@@ -41,8 +42,22 @@ const Escritorio = {
     elVeu.style.setProperty('--alvo-r', `${Math.hypot(dir - esq, base - topo) / 2 + 6}px`);
   }
 
+  // Trabalhando (tela de carregamento): o foco fica no Helpy até a operação acabar
+  let trabalhando = false;
+  function focarTrabalho() {
+    trabalhando = true;
+    clearTimeout(timerFoco);
+    cancelAnimationFrame(quadroFoco);
+    const acompanhar = () => { posicionarCirculo(); quadroFoco = requestAnimationFrame(acompanhar); };
+    acompanhar();
+    document.body.classList.add('foco-helpy');
+    elVeu.classList.add('ativo');
+  }
+  function soltarTrabalho() { trabalhando = false; soltarFoco(); }
+  Escritorio.trabalho = { focar: focarTrabalho, soltar: soltarTrabalho };
+
   function focarNoHelpy(duracao = 3000) {
-    if (!focoLigado()) return;
+    if (!focoLigado() || trabalhando) return;
     clearTimeout(timerFoco);
     cancelAnimationFrame(quadroFoco);
     // O balão ainda está entrando e a lateral pode se acomodar: o círculo acompanha a cada quadro
@@ -53,6 +68,7 @@ const Escritorio = {
     timerFoco = setTimeout(soltarFoco, duracao);
   }
   function soltarFoco() {
+    if (trabalhando) return;
     clearTimeout(timerFoco);
     document.body.classList.remove('foco-helpy');
     elVeu.classList.remove('ativo');
@@ -75,10 +91,12 @@ const Escritorio = {
   if (elBotaoConfig) { elBotaoConfig.removeAttribute('aria-expanded'); elBotaoConfig.removeAttribute('aria-controls'); elBotaoConfig.classList.add('btn-mesinha'); }
 
   const SVG_FILTRO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h18l-7 8.5V19l-4 2v-8.5z"/></svg>';
+  const SVG_REORGANIZAR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v16M3.5 7.5 7 4l3.5 3.5"/><path d="M17 20V4M13.5 16.5 17 20l3.5-3.5"/></svg>';
   const SVG_CABIDE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 6.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6"/><path d="M12 11 2.8 17.2A1 1 0 0 0 3.4 19h17.2a1 1 0 0 0 .6-1.8z"/></svg>';
   if (elBotaoConfig && mesa && !mesa.querySelector('#botaoCabide')) {
     // o filtro só aparece onde a página tem o que filtrar (a Minha Mesa do Controle NC)
     const botoes = [
+      ...(reorganizar ? [`<button type="button" class="btn-config btn-mesinha btn-reorganizar" id="botaoReorganizar" aria-label="Reorganizar a mesa" title="Reorganizar a mesa">${SVG_REORGANIZAR}</button>`] : []),
       ...(filtrar ? [`<button type="button" class="btn-config btn-mesinha btn-filtro" id="botaoFiltro" aria-label="Filtrar por tipo de NC" title="Filtrar por tipo de NC">${SVG_FILTRO}</button>`] : []),
       `<button type="button" class="btn-config btn-mesinha btn-cabide" id="botaoCabide" aria-label="Roupas do Helpy (skins)" title="Roupas do Helpy">${SVG_CABIDE}</button>`,
     ];
@@ -142,7 +160,7 @@ const Escritorio = {
     const painel = () => {
       if (aba === 'roupa') return `<div class="helpy-acoes helpy-acoes-skins">${Helpy.SKINS.map((s) => cartao('skin', s.id, mini({ skin: s.id }), s.nome)).join('')}</div>`;
       if (aba === 'genero') return `<div class="helpy-acoes helpy-acoes-skins hcab-2">${cartao('genero', 'm', mini({ genero: 'm' }), 'Menino')}${cartao('genero', 'f', mini({ genero: 'f' }), 'Menina')}</div>`;
-      if (aba === 'cor') return `<div class="helpy-acoes helpy-acoes-skins">${Helpy.CORES.map((c) => cartao('cor', c.id, mini({ cor: c.id }), c.nome)).join('')}</div>`;
+      if (aba === 'cor') return `<div class="helpy-acoes helpy-acoes-skins hcab-5">${Helpy.CORES.map((c) => cartao('cor', c.id, mini({ cor: c.id }), c.nome)).join('')}</div>`;
       return `<label class="helpy-nome-campo"><input type="text" maxlength="24" autocomplete="off" spellcheck="false" placeholder="Helpy BOT" aria-label="Nome do Helpy" value="${escH(escolha.nome)}" /></label>
         <p class="hcab-dica"><small>Deixe em branco para voltar a ser Helpy BOT.</small></p>`;
     };
@@ -177,10 +195,10 @@ const Escritorio = {
       setTimeout(() => av?.classList.remove('trocando'), 750);
     };
 
-    falar(`<p>Bora trocar de visual? 👕 Escolhe nas abas e depois é só salvar:</p>
+    falar(`<p class="hcab-intro">Bora trocar de visual? 👕<span class="hcab-intro-resto"> Escolhe nas abas e depois é só salvar:</span></p>
       <div class="hcab">
         <div class="hcab-abas" role="tablist" aria-label="Visual do Helpy">${ABAS_CABIDE.map((a) => `
-          <button type="button" class="btn btn-sm key--icon hcab-aba" role="tab" data-hcab-aba="${a.id}" title="${a.titulo}" aria-label="${a.titulo}">${a.ico}<span class="hcab-aba-nome">${a.titulo}</span></button>`).join('')}
+          <button type="button" class="btn btn-sm key--icon hcab-aba" role="tab" data-hcab-aba="${a.id}" title="${a.titulo}" aria-label="${a.titulo}">${a.ico}</button>`).join('')}
         </div>
         <div class="hcab-painel" role="tabpanel"></div>
         <div class="hcab-rodape"><button type="button" class="btn btn-primary hcab-salvar" disabled>${icone('check')} Salvar alterações</button></div>
@@ -248,6 +266,7 @@ const Escritorio = {
   }
 
   elBotaoConfig?.addEventListener('click', (e) => { e.stopPropagation(); oferecerConfig(); });
+  mesa?.querySelector('#botaoReorganizar')?.addEventListener('click', (e) => { e.stopPropagation(); reorganizar(); });
   mesa?.querySelector('#botaoFiltro')?.addEventListener('click', (e) => { e.stopPropagation(); filtrar(); });
   mesa?.querySelector('#botaoCabide')?.addEventListener('click', (e) => { e.stopPropagation(); oferecerSkins(); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') soltarFoco(); });
@@ -287,6 +306,8 @@ const Escritorio = {
         campo.addEventListener('input', () => {
           campo.value = campo.value.replace(/\D/g, '').slice(0, 4);
           pontos.forEach((p, i) => p.classList.toggle('cheio', i < campo.value.length));
+          // o 4º dígito já confere sozinho (sem precisar clicar em "Ver senha")
+          if (campo.value.length === 4) setTimeout(() => m.querySelector('.helpy-acao-destaque:not(:disabled)')?.click(), 180);
         });
         campo.addEventListener('keydown', (e) => {
           e.stopPropagation();   // as teclas do PIN não vão para o leitor/atalhos da página

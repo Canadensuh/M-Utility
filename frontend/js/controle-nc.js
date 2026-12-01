@@ -90,6 +90,8 @@ function botoesDaEtapa() {
           `data-abrir-emails aria-label="${n ? `Enviar e-mail com ${n} ticket${n > 1 ? 's' : ''} marcado${n > 1 ? 's' : ''}` : 'Enviar e-mail com os tickets marcados'}"
            title="${n ? 'Montar o e-mail com os tickets marcados' : 'Marque a caixinha dos tickets e clique aqui para montar o e-mail'}"`,
           `${ic('envelope')}${n ? `<span class="excluir-qtd">${n}</span>` : ''}`));
+        // baixar: planilha (.xlsx) ou imagem (.png) da tabela; no modo Tickets, troca para a Tabela antes
+        dir.push(tecla('key--icon btn-baixar-mesa', `data-baixar-mesa aria-label="Baixar a tabela como planilha ou imagem" title="Baixar como planilha ou imagem${visaoMesa === 'tickets' ? ' (abre a Tabela)' : ''}"`, ic('baixar-planilha')));
         dir.push(tecla(`key--red btn-excluir-marcados ${n ? 'com-marcados' : ''}`,
           `data-excluir-marcados aria-label="${n ? `Excluir ${n} volume${n > 1 ? 's' : ''} marcado${n > 1 ? 's' : ''}` : 'Excluir volumes marcados'}"
            title="${n ? 'Excluir os volumes marcados' : 'Marque a caixinha de um volume para excluir'}"`,
@@ -215,6 +217,7 @@ document.addEventListener('click', (e) => {
   else if (alvo('[data-tipo-todos]')) escolherTipo('todos');
   else if (alvo('[data-tipo-filtro]')) escolherTipo(alvo('[data-tipo-filtro]').dataset.tipoFiltro);
   else if (alvo('[data-copiar-planilha]')) copiarMesa();
+  else if (alvo('[data-baixar-mesa]')) baixarMesa();
   else if (alvo('[data-abrir-emails]')) abrirEmailsSelecionados();
   else if (alvo('[data-ver-nota]')) {
     const v = volumes.find((x) => x.numero === Number(alvo('[data-ver-nota]').dataset.verNota));
@@ -465,7 +468,8 @@ elConfirmarExcluir.addEventListener('click', async () => {
 });
 
 // ---------- Escritório do Helpy ----------
-const escritorio = Escritorio.montar({ filtrar: () => oferecerFiltroTipo() });   // botão de filtro na mesinha do Helpy
+// botões de reorganizar e de filtro na mesinha do Helpy
+const escritorio = Escritorio.montar({ filtrar: () => oferecerFiltroTipo(), reorganizar: () => oferecerReorganizar() });
 
 function cancelarVolume() {
   // Registro em sequência: confirma antes de largar (as peças bipadas ainda não registradas se perdem)
@@ -620,6 +624,10 @@ function escolherTipo(id) {
   irPara('mesa', 'dir', { falar: false });
   if (id === FILTRO_PACOTES) helpy.dizer('Pronto! Só os <strong>pacotes de tickets</strong> na mesa agora 📦 Clica no filtro da minha mesinha de novo pra tirar.', { humor: 'piscando', atraso: 250 });
   else if (id !== 'todos') helpy.dizer(`Pronto! Só <strong>${esc(tituloFiltroTipo(id))}</strong> na mesa agora 🔍 Clica no filtro da minha mesinha de novo pra tirar.`, { humor: 'piscando', atraso: 250 });
+  else {
+    const n = naMesa().length;
+    helpy.dizer(`Tá aí <strong>todos os tickets</strong> de novo! 🗂️ ${n} na mesa, de todos os tipos 😉`, { humor: 'feliz', atraso: 250 });
+  }
 }
 
 /**
@@ -643,6 +651,84 @@ function oferecerFiltroTipo() {
     ],
   });
 }
+/* ---------- Reorganizar a mesa (botão na mesinha do Helpy) ----------
+   O Helpy pergunta como arrumar; os tickets e pacotes trocam de casa (deslizando)
+   e a Tabela segue a mesma ordem. Vale para a visão aberta (Todos, Prateleira…). */
+const CHAVE_ORDEM = 'mutility-mesa-ordem';
+let ordemMesa = lerPreferencia(CHAVE_ORDEM, '');
+const idGlobal = (v) => Number(String(v.ciclo || '').replace(/\D/g, '') || 0) * 100000 + (v.id_ciclo ?? v.numero);
+const entrada = (v) => new Date(v.data_entrada || 0).getTime();
+const ORDENS_MESA = [
+  { id: 'id-novo', rotulo: '#ID mais novo primeiro', fala: 'o <strong>#ID mais novo</strong> no primeiro lugar', cmp: (a, b) => idGlobal(b) - idGlobal(a) },
+  { id: 'id-velho', rotulo: '#ID mais velho primeiro', fala: 'o <strong>#ID mais velho</strong> no primeiro lugar', cmp: (a, b) => idGlobal(a) - idGlobal(b) },
+  { id: 'mais-tempo', rotulo: 'Há mais tempo na mesa primeiro', fala: 'quem tá <strong>há mais tempo na mesa</strong> primeiro, e o que entrou hoje por último', cmp: (a, b) => entrada(a) - entrada(b) || idGlobal(a) - idGlobal(b) },
+  { id: 'recente', rotulo: 'Data mais recente primeiro', fala: 'a <strong>data mais recente</strong> em cima e a mais antiga embaixo', cmp: (a, b) => entrada(b) - entrada(a) || idGlobal(b) - idGlobal(a) },
+  { id: 'cliente', rotulo: 'Por cliente (A → Z)', fala: 'por <strong>cliente</strong>, de A a Z', cmp: (a, b) => (a.cliente_nome || '~').localeCompare(b.cliente_nome || '~', 'pt-BR') || idGlobal(a) - idGlobal(b) },
+  { id: 'tipo', rotulo: 'Por tipo de NC', fala: 'por <strong>tipo de NC</strong>', cmp: (a, b) => (a.tipo_titulo || '').localeCompare(b.tipo_titulo || '', 'pt-BR') || idGlobal(a) - idGlobal(b) },
+  { id: 'tickets-cima', rotulo: 'Tickets em cima, pacotes embaixo', fala: 'os <strong>tickets em cima</strong> e os <strong>pacotes embaixo</strong>', pacote: 1, cmp: (a, b) => idGlobal(a) - idGlobal(b) },
+  { id: 'pacotes-cima', rotulo: 'Pacotes em cima, tickets embaixo', fala: 'os <strong>pacotes em cima</strong> e os <strong>tickets embaixo</strong>', pacote: -1, cmp: (a, b) => idGlobal(a) - idGlobal(b) },
+];
+const ordemDe = (id) => ORDENS_MESA.find((o) => o.id === id);
+/** Ordena as peças (tickets soltos e pacotes) pelo critério. O pacote vale pelo 1º ticket dele. */
+function ordenarPecas(pecas, o) {
+  const rep = (pc) => (pc.membros ? pc.membros.slice().sort(o.cmp)[0] : pc.volume);
+  return pecas.slice().sort((a, b) => (o.pacote ? ((a.membros ? 1 : 0) - (b.membros ? 1 : 0)) * o.pacote : 0) || o.cmp(rep(a), rep(b)));
+}
+/** A Tabela na mesma ordem (o pacote fica junto, no lugar dele). */
+function ordenarTabela(lista) {
+  const o = ordemDe(ordemMesa);
+  if (!o) return lista;
+  return ordenarPecas(pecasDaMesa(lista), o).flatMap((pc) => pc.membros || [pc.volume]);
+}
+
+function oferecerReorganizar() {
+  helpy.calar();
+  const pecas = pecasDaMesa(naMesa());
+  if (pecas.length < 2) {
+    helpy.dizer(pecas.length ? 'Só tem uma peça na mesa, não tem o que reorganizar 😄' : 'A mesa tá vazia, nada pra reorganizar 📭', { humor: 'pensando', atraso: 150 });
+    return;
+  }
+  const temPacote = pecas.some((pc) => pc.membros);
+  const temTicket = pecas.some((pc) => !pc.membros);
+  const opcoes = ORDENS_MESA.filter((o) => !o.pacote || (temPacote && temTicket));
+  helpy.dizer(`<p>Bora arrumar a mesa? 🧹 Como você quer reorganizar?</p>${ordemMesa && ordemDe(ordemMesa) ? `<p class="helpy-config-estado">${ic('atualizar')} Agora: <strong>${ordemDe(ordemMesa).rotulo}</strong></p>` : ''}`, {
+    humor: 'piscando', atraso: 150, layout: 'ordem',
+    acoes: opcoes.map((o) => ({ rotulo: o.rotulo, destaque: o.id === ordemMesa, fn: () => reorganizarMesa(o.id) })),
+  });
+}
+
+function reorganizarMesa(id) {
+  const o = ordemDe(id);
+  if (!o) return;
+  ordemMesa = id;
+  salvarPreferencia(CHAVE_ORDEM, id);
+  const pecas = ordenarPecas(pecasDaMesa(naMesa()), o);
+  const posicoes = casasDaVisao();
+  pecas.forEach((pc, i) => { posicoes[pc.chave] = i; });
+  salvarPosicoes();
+  // FLIP: guarda onde cada peça estava, redesenha e faz elas deslizarem até a casa nova
+  const antes = new Map([...document.querySelectorAll('#listaSetor .tkp-item')].map((el) => [el.dataset.numero, el.getBoundingClientRect()]));
+  if (etapaAtual === 'mesa') preencherMesa(); else irPara('mesa', 'dir', { falar: false });
+  const lista = document.getElementById('listaSetor');
+  const zoom = parseFloat(lista?.style.zoom) || 1;
+  if (lista && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    lista.querySelectorAll('.tkp-item').forEach((el, i) => {
+      const r0 = antes.get(el.dataset.numero);
+      const alvo = el.querySelector('.tkp-sombra');
+      if (!r0 || !alvo) return;
+      const r1 = el.getBoundingClientRect();
+      const dx = (r0.left - r1.left) / zoom; const dy = (r0.top - r1.top) / zoom;
+      if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
+      alvo.animate([
+        { transform: `translate(${dx}px, ${dy}px)`, zIndex: 5 },
+        { transform: `translate(${dx * .5}px, ${dy * .5 - 18}px) rotate(${(i % 2 ? 3 : -3)}deg)`, zIndex: 5, offset: .5 },
+        { transform: 'none', zIndex: 5 },
+      ], { duration: 560, delay: Math.min(i * 25, 300), easing: 'cubic-bezier(.3, .9, .3, 1)', fill: 'backwards' });
+    });
+  }
+  helpy.dizer(`Prontinho! Reorganizei com ${o.fala} 🧹✨`, { humor: 'feliz', atraso: 250 });
+}
+
 const filtroAtual = () => FILTROS_BASE.find((f) => f.id === filtroLocal) || (filtroLocal.startsWith('mes:') ? filtroDoMes(filtroLocal.slice(4)) : FILTROS_BASE[0]);
 
 function escolherFiltro(id) {
@@ -781,6 +867,35 @@ function tabelaMesa(lista) {
     </div>`;
 }
 
+/** As linhas que a Tabela da mesa está mostrando (com a busca), na mesma ordem. */
+function linhasDaTabelaMesa() {
+  const ordem = [...document.querySelectorAll('#tabelaSetor tr[data-numero]:not(.apagado)')].map((tr) => Number(tr.dataset.numero));
+  const porNumero = new Map(naMesa().map((v) => [v.numero, v]));
+  return ordem.map((n) => porNumero.get(n)).filter(Boolean);
+}
+
+/** Botão de baixar da Minha Mesa: no modo Tickets, troca para a Tabela; aí oferece Planilha ou Imagem. */
+function baixarMesa() {
+  if (visaoMesa !== 'tabela') {
+    alternarVisao('tabela');
+    helpy.calar();
+    helpy.dizer('Troquei para a <strong>Tabela</strong> 📋 É ela que vai no arquivo. Escolhe aí: planilha ou imagem?', { humor: 'piscando', atraso: 150 });
+  }
+  setTimeout(() => {   // depois que a barra foi redesenhada (a tecla muda de lugar com a Tabela)
+    const botao = document.querySelector('[data-baixar-mesa]');
+    if (!botao) return;
+    const titulo = `Minha Mesa${filtroLocal === 'todos' ? '' : ` · ${filtroAtual().titulo}`}${filtroTipo === 'todos' ? '' : ` · ${tituloFiltroTipo(filtroTipo)}`}`;
+    const baixar = async (tipo) => {
+      const lista = linhasDaTabelaMesa();
+      if (!lista.length) { Efeitos.toast('Nada para baixar.', { icone: ic('alerta') }); return; }
+      const nome = await Planilha.exportar(tipo, { volumes: lista, prefixo: 'mutility-minha-mesa', titulo: `M-Utility · ${titulo}`, aba: 'Minha Mesa' });
+      API.registrarAcao(tipo === 'imagem' ? 'Baixou a mesa (imagem)' : 'Baixou a mesa (planilha)', '', `${lista.length} volume(s)`);
+      Efeitos.toast(`${tipo === 'imagem' ? 'Imagem' : 'Planilha'} baixada: <b>${esc(nome)}</b> (${lista.length} volume${lista.length > 1 ? 's' : ''})`, { icone: ic('download'), tipo: 'sucesso' });
+    };
+    Planilha.menuBaixar(botao, { planilha: () => baixar('planilha'), imagem: () => baixar('imagem') });
+  }, 60);
+}
+
 async function copiarMesa() {
   const visiveis = new Set([...document.querySelectorAll('#tabelaSetor tr[data-numero]:not(.apagado)')].map((tr) => Number(tr.dataset.numero)));
   const lista = naMesa().filter((v) => visiveis.has(v.numero)).sort((a, b) => a.numero - b.numero);
@@ -831,7 +946,7 @@ function preencherMesa() {
 
   const tabela = document.getElementById('tabelaSetor');
   if (tabela) {
-    tabela.innerHTML = abertos.length ? tabelaMesa(abertos) : mesaVazia();
+    tabela.innerHTML = abertos.length ? tabelaMesa(ordenarTabela(abertos)) : mesaVazia();
     renderizarCabecalho();
     filtrarMesa();
     encaixarTabela(tabela);

@@ -134,25 +134,22 @@ const TicketUI = {
   },
 
   /** Ícone de onde a caixa está (na faixa do ticket). */
-  /** Marcador do mês: "Do mês anterior · Out/2026" (ficou do ciclo fechado) ou só o mês (consulta). */
+  /** Marcador do mês: do mês anterior = carimbo desbotado com o nome do mês ("NOVEMBRO"); na consulta, só o mês. */
   marcaMes(v, mostrar = false) {
     if (!v.ciclo_titulo || (!v.anterior && !mostrar)) return '';
-    // do mês anterior: só um relogiozinho no canto de baixo (o papel velho já diz o resto); o mês fica na dica
-    if (v.anterior) return this.relogioAntigo(v.ciclo_titulo);
+    if (v.anterior) return this.mesVelho(v);
     return `<span class="tkp-mes" title="${this.esc(`Mês: ${v.ciclo_titulo}`)}">${ic('relogio')}${this.esc(v.ciclo_titulo)}</span>`;
   },
-  /** Pacote do mês anterior: um carimbo desbotado com o nome do mês ("NOVEMBRO"). */
-  mesDoPacoteVelho(v) {
+  /** Carimbo do mês anterior (ticket ou pacote): o nome do mês, torto e desbotado. */
+  mesVelho(v, pacote = false) {
     const id = v.ciclo || Catalogo.cicloDoTexto(v.ciclo_titulo || '');
     const mes = id ? Catalogo.nomeMes(id) : 'Mês anterior';
-    const dica = `Pacote do mês anterior (${v.ciclo_titulo || mes}): passou para o mês atual com os mesmos #IDs`;
-    return `<span class="pacote-mes-velho" title="${this.esc(dica)}" aria-label="${this.esc(dica)}">${this.esc(mes.toUpperCase())}</span>`;
+    const dica = pacote
+      ? `Pacote do mês anterior (${v.ciclo_titulo || mes}): passou para o mês atual com os mesmos #IDs`
+      : `Do mês anterior (${v.ciclo_titulo || mes}): passou para o mês atual com o mesmo #ID`;
+    return `<span class="pacote-mes-velho ${pacote ? '' : 'mes-velho-ticket'}" title="${this.esc(dica)}" aria-label="${this.esc(dica)}">${this.esc(mes.toUpperCase())}</span>`;
   },
-  /** O relógio dos tickets que vieram do mês anterior. */
-  relogioAntigo(cicloTitulo) {
-    const dica = `Do mês anterior (${cicloTitulo}): passou para o mês atual com o mesmo #ID`;
-    return `<span class="tkp-velho" title="${this.esc(dica)}" aria-label="${this.esc(dica)}">${ic('relogio')}</span>`;
-  },
+  mesDoPacoteVelho(v) { return this.mesVelho(v, true); },
 
   seloLocal(v) {
     const l = Catalogo.local(v.local);
@@ -182,7 +179,7 @@ const TicketUI = {
         ? `<span class="tkp-tempo" title="${esc(this.tempoNoSetor(v))}">${ic('relogio')} ${this.tempoNoSetor(v)}</span>
          <span>${ic(this.iconeLocal(v.local))} ${esc(v.local_titulo)}</span>`
         : `<span><span class="tag ${classeStatus(v.status)}">${esc(v.status_titulo)}</span> ${this.tempoNoSetor(v)}</span>
-         <span>${ic(this.iconeLocal(v.local))} ${esc(v.local_titulo)}${v.awb && !comCarimbo ? ` · AWB <b>${esc(v.awb)}</b>` : ''}</span>`;
+         <span>${ic(this.iconeLocal(v.local))} ${esc(v.local_titulo)}</span>`;
     return `
       <li class="tkp-item ${comCarimbo ? 'tkp-hist' : ''} ${enxuto ? 'tkp-enxuto' : ''} ${marcado ? 'marcado' : ''} ${v.anterior ? 'tkp-antigo' : ''} ${this.classesExtras(v)} ${classe}" style="--i:${i}; --giro:${giro}deg" data-numero="${v.numero}">
         <div class="tkp-sombra">

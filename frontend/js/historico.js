@@ -269,12 +269,20 @@ elArea.addEventListener('keydown', (e) => {
   if (linha && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); abrir(linha.dataset.ver); }
 });
 
-document.getElementById('exportar').addEventListener('click', async () => {
-  const lista = filtrados();
-  if (!lista.length) { Efeitos.toast('Nada para exportar com esses filtros.', { icone: ic('alerta') }); return; }
-  Planilha.baixar(Planilha.nomeArquivo('mutility-historico-nc'), Planilha.csv(lista));
-  await API.registrarAcao('Exportou o histórico (CSV)', '', `${lista.length} volume(s)`);
-  Efeitos.toast(`${lista.length} volume${lista.length > 1 ? 's' : ''} exportado${lista.length > 1 ? 's' : ''}`, { icone: ic('download'), tipo: 'sucesso' });
+// Baixar: planilha (.xlsx), imagem (.png) ou CSV. No modo Tickets, troca para a Tabela antes (é ela que vai no arquivo).
+document.getElementById('exportar').addEventListener('click', (e) => {
+  const botao = e.currentTarget;
+  if (aberto) { aberto = null; }
+  if (visao !== 'tabela') { visao = 'tabela'; salvarPreferencia(CHAVE_VISAO, visao); }
+  renderizar();
+  const baixar = async (tipo) => {
+    const lista = filtrados();
+    if (!lista.length) { Efeitos.toast('Nada para baixar com esses filtros.', { icone: ic('alerta') }); return; }
+    const nome = await Planilha.exportar(tipo, { volumes: lista, prefixo: 'mutility-historico-nc', titulo: 'M-Utility · Histórico de Tickets', aba: 'Histórico' });
+    await API.registrarAcao(`Exportou o histórico (${{ planilha: 'planilha', imagem: 'imagem', csv: 'CSV' }[tipo]})`, '', `${lista.length} volume(s)`);
+    Efeitos.toast(`${lista.length} volume${lista.length > 1 ? 's' : ''} em <b>${esc(nome)}</b>`, { icone: ic('download'), tipo: 'sucesso' });
+  };
+  Planilha.menuBaixar(botao, { planilha: () => baixar('planilha'), imagem: () => baixar('imagem'), csv: () => baixar('csv') });
 });
 
 addEventListener('storage', (e) => { if (e.key === Banco.CHAVE) carregar(); });

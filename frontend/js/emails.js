@@ -77,17 +77,8 @@ function painel(g) {
         <h3>${esc(g.nome)}</h3>
         <span>${g.cnpj ? `<span class="tk-mono">${esc(Catalogo.formatarCnpj(g.cnpj))}</span> · ` : ''}${total} ticket${total > 1 ? 's' : ''} · mais antigo ${diasTexto(g.antigo)}</span>
       </div>
-      <ol class="email-passos" aria-label="Passos">
-        <li class="${copiou ? 'feito' : 'atual'}"><b>1</b> Copiar</li>
-        <li class="${copiou ? 'atual' : ''}"><b>2</b> Enviar</li>
-        <li><b>3</b> Marcar</li>
-      </ol>
     </header>
-    <div class="email-acoes">
-      <span class="email-sel">${n} de ${total} selecionado${total > 1 ? 's' : ''}</span>
-      <button type="button" class="btn ${copiou ? '' : 'btn-primary'}" data-copiar ${n ? '' : 'disabled'} title="Copia a tabela (com cabeçalho) para colar no e-mail">${ic('copiar')} Copiar tabela</button>
-      <button type="button" class="btn ${copiou ? 'btn-primary' : ''}" data-enviado ${n ? '' : 'disabled'}>${ic('enviar')} Marcar como enviado</button>
-    </div>
+    <div class="email-guia-caixa">${Email.guia({ n, total, levou: copiou, paraMarcar: n })}</div>
     <div class="email-tabela-caixa">${Email.tabela(doCliente(), { colunas: Planilha.COLUNAS_EMAIL, marcados })}</div>`;
 }
 
@@ -108,11 +99,9 @@ function renderizar() {
 }
 
 function atualizarAcoes() {
+  const caixa = elPainel.querySelector('.email-guia-caixa');
   const n = selecionados().length;
-  const total = doCliente().length;
-  const sel = elPainel.querySelector('.email-sel');
-  if (sel) sel.textContent = `${n} de ${total} selecionado${total > 1 ? 's' : ''}`;
-  elPainel.querySelectorAll('[data-copiar], [data-enviado]').forEach((b) => { b.disabled = !n; });
+  if (caixa) caixa.innerHTML = Email.guia({ n, total: doCliente().length, levou: copiou, paraMarcar: n });
 }
 
 elLista.addEventListener('click', (e) => {
@@ -121,16 +110,27 @@ elLista.addEventListener('click', (e) => {
 });
 elPainel.addEventListener('change', (e) => { if (Email.aoMarcar(e, marcados, doCliente())) atualizarAcoes(); });
 elPainel.addEventListener('click', async (e) => {
-  if (e.target.closest('[data-copiar]')) {
+  if (e.target.closest('[data-email-copiar]')) {
     if (await Email.copiar(selecionados(), Planilha.COLUNAS_EMAIL, cliente)) {
       copiou = true;
-      renderizar();
+      atualizarAcoes();
       helpy.limpar();
-      helpy.dizer('<p>Tabela copiada! Cole no e-mail com <strong>Ctrl+V</strong>.</p><p>Depois de enviar, clique em <strong>Marcar como enviado</strong>.</p>', { humor: 'feliz', atraso: 150 });
+      helpy.dizer('<p>Tabela copiada! 📋 Cole no e-mail com <strong>Ctrl+V</strong>.</p><p>Depois de enviar, é só clicar no passo <strong>3</strong>.</p>', { humor: 'feliz', atraso: 150 });
     }
     return;
   }
-  if (e.target.closest('[data-enviado]')) {
+  const baixar = e.target.closest('[data-email-baixar]');
+  if (baixar) {
+    const tipo = baixar.dataset.emailBaixar;
+    if (await Email.baixar(selecionados(), Planilha.COLUNAS_EMAIL, cliente, tipo)) {
+      copiou = true;
+      atualizarAcoes();
+      helpy.limpar();
+      helpy.dizer(`<p>Baixei a ${tipo === 'imagem' ? 'imagem' : 'planilha'}! 📎 Anexe no e-mail.</p><p>Depois de enviar, é só clicar no passo <strong>3</strong>.</p>`, { humor: 'feliz', atraso: 150 });
+    }
+    return;
+  }
+  if (e.target.closest('[data-email-enviado]')) {
     if (marcando) return;   // um clique só: o segundo não faz nada enquanto grava
     const lista = selecionados();
     if (!lista.length) return;

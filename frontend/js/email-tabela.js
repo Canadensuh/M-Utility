@@ -48,6 +48,40 @@ const Email = {
     return true;
   },
 
+  /**
+   * O guia do e-mail em 3 passos (Minha Mesa e página Enviar E-mail):
+   * 1) Confira os tickets · 2) Leve a tabela (copiar, ou baixar planilha/imagem) · 3) Marque como enviado.
+   * { n, total, levou, paraMarcar } — os botões usam data-email-copiar / data-email-baixar / data-email-enviado.
+   */
+  guia({ n, total, levou = false, paraMarcar = n }) {
+    const s = (q, um, varios) => (q === 1 ? um : varios);
+    const passo = (num, estado, titulo, dica, acoes = '') => `
+      <li class="email-passo ${estado}">
+        <span class="email-passo-n" aria-hidden="true">${estado === 'feito' ? ic('check') : num}</span>
+        <div class="email-passo-txt"><strong>${titulo}</strong><small>${dica}</small>${acoes ? `<div class="email-passo-acoes">${acoes}</div>` : ''}</div>
+      </li>`;
+    return `
+      <ol class="email-guia" aria-label="Como enviar o e-mail">
+        ${passo(1, n ? 'feito' : 'atual', 'Confira os tickets', n ? `<b>${n} de ${total}</b> ${s(total, 'marcado', 'marcados')} · desmarque na tabela o que não vai` : 'Marque na tabela os tickets que vão no e-mail')}
+        ${passo(2, !n ? '' : levou ? 'feito' : 'atual', 'Leve a tabela para o e-mail', 'Copie e cole no corpo (Ctrl+V), ou baixe o arquivo para anexar',
+          `<button type="button" class="btn ${levou ? '' : 'btn-primary'}" data-email-copiar ${n ? '' : 'disabled'} title="Copia a tabela (com cabeçalho) para colar no corpo do e-mail">${ic('copiar')} Copiar tabela</button>
+           <button type="button" class="btn" data-email-baixar="planilha" ${n ? '' : 'disabled'} title="Baixa a planilha do Excel (.xlsx) para anexar">${ic('planilha')} Planilha</button>
+           <button type="button" class="btn" data-email-baixar="imagem" ${n ? '' : 'disabled'} title="Baixa a tabela como imagem (.png) para colar ou anexar">${ic('imagem')} Imagem</button>`)}
+        ${passo(3, levou && paraMarcar ? 'atual' : '', 'Enviou? Marque aqui', paraMarcar ? `O status ${s(paraMarcar, 'dele', 'deles')} muda para <b>E-mail enviado</b>` : 'Os marcados já estão em E-mail enviado',
+          `<button type="button" class="btn ${levou ? 'btn-primary' : ''}" data-email-enviado ${paraMarcar ? '' : 'disabled'}>${ic('enviar')} Marcar ${paraMarcar || ''} como E-mail enviado</button>`)}
+      </ol>`;
+  },
+
+  /** Baixa a tabela do e-mail como planilha (.xlsx) ou imagem (.png). */
+  async baixar(lista, colunas, rotulo, tipo) {
+    if (!lista.length) return false;
+    const prefixo = `mutility-email-${Busca.normalizar(rotulo || 'tickets').replace(/\s+/g, '-').slice(0, 40) || 'tickets'}`;
+    const nome = await Planilha.exportar(tipo, { volumes: lista, colunas, prefixo, titulo: `M-Utility · ${rotulo || 'Enviar e-mail'}`, aba: String(rotulo || 'E-mail').slice(0, 31) });
+    API.registrarAcao(tipo === 'imagem' ? 'Baixou a tabela do e-mail (imagem)' : 'Baixou a tabela do e-mail (planilha)', rotulo, `${lista.length} ticket(s)`);
+    Efeitos.toast(`${tipo === 'imagem' ? 'Imagem' : 'Planilha'} baixada: <b>${TicketUI.esc(nome)}</b>. Anexe no e-mail 📎`, { icone: ic('download'), tipo: 'sucesso', duracao: 6000 });
+    return true;
+  },
+
   /** Copia com cabeçalho e bordas, para colar no corpo do e-mail. */
   async copiar(lista, colunas, rotulo) {
     const esc = TicketUI.esc;
