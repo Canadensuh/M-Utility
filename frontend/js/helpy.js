@@ -106,10 +106,18 @@ class Helpy {
     const id = window.Sessao?.usuario?.()?.id;
     return id ? `${Helpy.CHAVE_SKIN}:${id}` : Helpy.CHAVE_SKIN;
   }
-  /** O suporte e o Total Guest já vêm com o uniforme da Total Express. */
+  /** O suporte, o Total Guest e o CROSS ETR já vêm com o uniforme da Total Express. */
   static skinPadrao() {
     const u = window.Sessao?.usuario?.();
-    return u && (u.perfil === 'suporte' || /^totalguest@/i.test(String(u.email || ''))) ? 'total' : 'padrao';
+    return u && (u.perfil === 'suporte' || /^(totalguest|crossetr)@/i.test(String(u.email || '')) || window.Sessao?.soCross?.(u)) ? 'total' : 'padrao';
+  }
+  /**
+   * Crachás "sérios" (SUPORTE e CROSS ETR, e qualquer um na tela do Crossdocking):
+   * sem mini jogo; no lugar do Desafio da Água, o Helpy só lembra de beber água de vez em quando.
+   */
+  static serio() {
+    const u = window.Sessao?.usuario?.();
+    return !!u && (u.perfil === 'suporte' || !!window.Sessao?.soCross?.(u) || document.body?.classList.contains('tela-cross'));
   }
   static skinAtual() {
     const valida = (id) => (Helpy.SKINS.some((s) => s.id === id) ? id : '');
@@ -317,6 +325,7 @@ class Helpy {
     const limpo = String(nome || '').trim().replace(/\s+/g, ' ');
     if (/^total guest$/i.test(limpo)) return 'Total Guest';
     if (/^suporte cx$/i.test(limpo)) return 'Suporte CX';
+    if (/^cross etr$/i.test(limpo)) return 'Cross ETR';
     const primeiro = limpo.split(' ')[0] || '';
     return primeiro.charAt(0).toLocaleUpperCase('pt-BR') + primeiro.slice(1).toLocaleLowerCase('pt-BR');
   }
@@ -467,7 +476,8 @@ class Helpy {
     ];
 
     // Desafio da Água (js/agua.js): a garrafa na mesinha e os convites ao longo do dia
-    const agua = window.DesafioAgua ? DesafioAgua.ligar(this, { nome, chave: usuarioId }) : null;
+    // Crachá sério (suporte, CROSS ETR): sem o jogo, só um lembrete de se hidratar de vez em quando
+    const agua = Helpy.serio() ? this._lembretesAgua(nome) : window.DesafioAgua ? DesafioAgua.ligar(this, { nome, chave: usuarioId }) : null;
     this.agua = agua;
 
     const vigiarHora = () => {
@@ -485,6 +495,30 @@ class Helpy {
     this._acordar = acordar;
   }
 
+
+  /**
+   * Lembretes de hidratação (no lugar do Desafio da Água, nos crachás sérios):
+   * sem garrafa, sem pontos, sem medalha. Um aviso curto a cada 1h a 1h40, mais ou menos.
+   */
+  _lembretesAgua(nome = '') {
+    const MIN = 60000;
+    const sorteio = (de, ate) => (de + Math.random() * (ate - de)) * MIN;
+    let proximo = Date.now() + sorteio(25, 45);
+    const FRASES = [
+      '💧 Lembrete rápido: já bebeu água nesta última hora?',
+      `💧 Pausa de 10 segundos${nome ? `, ${nome}` : ''}: um copo de água e a gente segue.`,
+      '💧 Hidratação também faz parte do turno. Bora um gole?',
+      '💧 Faz um tempinho desde o último gole de água. Que tal agora?',
+      '💧 Corpo hidratado, cabeça no lugar. Já tomou sua água?',
+    ];
+    return {
+      vigiar: () => {
+        if (Date.now() < proximo) return;
+        proximo = Date.now() + sorteio(60, 100);
+        this.dizer(Helpy.sortear(FRASES), { humor: 'piscando' });
+      },
+    };
+  }
 
   /**
    * Carinho: segurando o botão esquerdo e passando o mouse em cima do Helpy,

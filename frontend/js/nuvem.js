@@ -80,6 +80,8 @@ const Nuvem = (() => {
     (db.contas || []).forEach(({ senha, ...resto }) => por('contas', resto.id, resto));   // a senha fica só no Supabase
     (db.clientes || []).forEach((c) => por('clientes', c.id, c));
     (db.auditoria || []).forEach((r) => por('auditoria', r.uid, r));
+    (db.etiquetas || []).forEach((e) => por('etiquetas', e.id, e));   // Crossdocking: cada etiqueta impressa
+    if (db.etiqueta_seq && Object.keys(db.etiqueta_seq).length) por('meta', 'etiquetas', db.etiqueta_seq);   // o número da próxima etiqueta de cada base
     por('meta', 'geral', {
       seq: db.seq || {}, ciclo: db.ciclo || null, migracoes: db.migracoes || [],
       ciclos_fechados: db.ciclos_fechados || [], clientes_removidos: db.clientes_removidos || [],
@@ -103,19 +105,35 @@ const Nuvem = (() => {
     db.ciclos_fechados = [...fechados.values()].sort((a, b) => String(a.id).localeCompare(String(b.id)));
   }
 
+  /**
+   * O número das etiquetas do Crossdocking, base por base: quem EDITOU por último (com o PIN) vence;
+   * sem edição nova, fica o maior (cada impressão só faz o número subir).
+   */
+  function mesclarEtiquetas(db, r) {
+    const l = db.etiqueta_seq && typeof db.etiqueta_seq === 'object' ? db.etiqueta_seq : (db.etiqueta_seq = {});
+    for (const [base, rs] of Object.entries(r || {})) {
+      if (!rs || typeof rs !== 'object') continue;
+      const ls = l[base];
+      if (!ls) { l[base] = { valor: Number(rs.valor) || 0, editado_em: rs.editado_em || '' }; continue; }
+      const er = String(rs.editado_em || ''), el = String(ls.editado_em || '');
+      if (er > el) l[base] = { valor: Number(rs.valor) || 0, editado_em: er };
+      else if (er === el) ls.valor = Math.max(Number(ls.valor) || 0, Number(rs.valor) || 0);
+    }
+  }
+
   /** Aplica no banco local as linhas que vieram do banco online. Devolve se algo mudou. */
   function aplicar(db, linhas) {
     const espelho = ler(K_ESPELHO, {});
     const locais = registros(db);
     let mudou = false;
-    const colecoes = { volumes: 'volumes', contas: 'contas', clientes: 'clientes', auditoria: 'auditoria' };
-    const chaveDe = { volumes: (x) => String(x.numero), contas: (x) => String(x.id), clientes: (x) => String(x.id), auditoria: (x) => String(x.uid) };
+    const colecoes = { volumes: 'volumes', contas: 'contas', clientes: 'clientes', auditoria: 'auditoria', etiquetas: 'etiquetas' };
+    const chaveDe = { volumes: (x) => String(x.numero), contas: (x) => String(x.id), clientes: (x) => String(x.id), auditoria: (x) => String(x.uid), etiquetas: (x) => String(x.id) };
     for (const linha of linhas) {
       const k = `${linha.colecao}|${linha.id}`;
       const hRemoto = linha.apagado ? null : hash(estavel(linha.dados));
       if (linha.colecao === 'meta') {
         const antes = estavel(locais.get(k)?.dados);
-        mesclarMeta(db, linha.dados || {});
+        if (linha.id === 'etiquetas') mesclarEtiquetas(db, linha.dados || {}); else mesclarMeta(db, linha.dados || {});
         espelho[k] = hRemoto;
         if (estavel(registros(db).get(k)?.dados) !== antes) mudou = true;
         continue;
@@ -257,6 +275,11 @@ const Nuvem = (() => {
           const db = Banco.ler();
           if (rota === 'novoPacote') {
             db.seq.pacote = (await reservar('pacote', db.seq.pacote)) - 1;
+          } else if (rota === 'imprimirEtiquetas') {
+            // o código da etiqueta também é reservado no banco (dois computadores não imprimem o mesmo)
+            const base = window.Sessao?.base()?.id || 'etr';
+            const s = db.etiqueta_seq?.[base];
+            if (s) s.valor = (await reservar(`etiqueta:${base}`, s.valor)) - 1;
           } else {
             const [v, c] = await Promise.all([reservar('volume', db.seq.volume), reservar(`ciclo:${db.ciclo?.id}`, db.seq.ciclo)]);
             db.seq.volume = v - 1; db.seq.ciclo = c - 1;
@@ -280,6 +303,14 @@ const Nuvem = (() => {
       }
       if (rota === 'definirProximoId' || rota === 'fecharCiclo') {   // o administrador mudou a numeração de propósito
         await cliente.from('mutility_contadores').upsert({ nome: `ciclo:${db.ciclo?.id}`, valor: Number(db.seq.ciclo) || 0 });
+      }
+      const base = window.Sessao?.base()?.id || 'etr';
+      const s = db.etiqueta_seq?.[base];
+      if (rota === 'definirProximaEtiqueta' && s) {   // editou o número da próxima etiqueta (com o PIN)
+        await cliente.from('mutility_contadores').upsert({ nome: `etiqueta:${base}`, valor: Number(s.valor) || 0 });
+      }
+      if (rota === 'imprimirEtiquetas' && s && window.__mutilityEtiquetasLote > 1) {   // 4 de uma vez: reserva as outras 3
+        await reservar(`etiqueta:${base}`, Math.max(0, Number(s.valor) - 1));
       }
       return enviarAgora();
     }).catch(avisarOffline).finally(() => { window.__mutilityFechandoMes = false; });

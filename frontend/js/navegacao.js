@@ -15,6 +15,8 @@ const Navegacao = {
   UTILITARIOS: [
     { href: 'localizador-awb.html', ic: 'localizador', rotulo: 'Localizador de AWB', desc: 'Separação por lista' },
   ],
+  // Crossdocking: as etiquetas de rota (o CROSS ETR só tem esta; o administrador tem tudo)
+  CROSS: { href: 'crossdocking.html', ic: 'etiqueta', rotulo: 'Crossdocking', desc: 'Etiquetas de rota' },
   ADMIN: [
     { href: 'estatisticas.html', ic: 'grafico', rotulo: 'Estatísticas', desc: 'Números do setor' },
     { href: 'clientes.html', ic: 'predio', rotulo: 'Clientes', desc: 'Nome, CNPJ e cor' },
@@ -25,6 +27,7 @@ const Navegacao = {
   ],
 
   itens(usuario) {
+    if (Sessao.soCross(usuario)) return [this.CROSS];
     if (usuario.perfil === 'suporte') {
       // o suporte confere os pendentes: a mesa da base, o histórico e as estatísticas (dos clientes do crachá)
       const base = Sessao.base();
@@ -37,7 +40,10 @@ const Navegacao = {
     return usuario.perfil === 'admin' ? [...this.COMUNS, ...this.ADMIN] : this.COMUNS;
   },
   /** Os utilitários de fora do setor NC (o suporte não tem o Localizador de AWB). */
-  utilitarios(usuario) { return usuario.perfil === 'suporte' ? [] : this.UTILITARIOS; },
+  utilitarios(usuario) {
+    if (usuario.perfil === 'suporte' || Sessao.soCross(usuario)) return [];
+    return [...this.UTILITARIOS, ...(usuario.perfil === 'admin' || Sessao.usa(usuario, 'crossdocking') ? [this.CROSS] : [])];
+  },
 
   /** Um item do trilho. */
   _item(i, atual) {

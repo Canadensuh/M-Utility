@@ -47,7 +47,8 @@ const Sessao = {
 
   /** As bases da empresa (escolhidas logo depois do login). Por enquanto, uma só. */
   BASES: [
-    { id: 'etr', sigla: 'ETR', nome: 'Extrema MG', uf: 'MG', titulo: 'ETR - Extrema MG' },
+    // prefixo, nomeEtiqueta e cidade: a etiqueta de rota do Crossdocking (etr9502482 · ETR EXTREMA MG · EXTREMA)
+    { id: 'etr', sigla: 'ETR', nome: 'Extrema MG', uf: 'MG', titulo: 'ETR - Extrema MG', prefixo: 'etr', nomeEtiqueta: 'ETR EXTREMA MG', cidade: 'EXTREMA' },
   ],
   base() {
     const id = this.ler()?.base;
@@ -68,9 +69,24 @@ const Sessao = {
   token() { return this.ler()?.token || null; },
   usuario() { return this.ler()?.usuario || null; },
 
+  /**
+   * Funções do crachá: sem a lista, o Colaborador usa o Controle NC (como sempre).
+   * Com a lista (ex.: CROSS ETR = ['crossdocking']), usa SÓ o que está nela. O administrador usa tudo.
+   */
+  usa(usuario, funcao) {
+    if (!usuario) return false;
+    if (usuario.perfil === 'admin') return true;
+    if (usuario.perfil === 'suporte') return funcao === 'nc';
+    const f = Array.isArray(usuario.funcoes) && usuario.funcoes.length ? usuario.funcoes : null;
+    return f ? f.includes(funcao) : funcao === 'nc';
+  },
+  /** Crachá que só usa o Crossdocking (CROSS ETR). */
+  soCross(usuario) { return !!usuario && usuario.perfil !== 'admin' && this.usa(usuario, 'crossdocking') && !this.usa(usuario, 'nc'); },
+
   /** Tela inicial de cada perfil depois do login. */
   destino(usuario) {
     if (!this.ler()?.base) return 'login.html?base=1';   // ainda não escolheu a base em que trabalha
+    if (this.soCross(usuario)) return 'crossdocking.html';
     return ['usuario', 'suporte', 'admin'].includes(usuario.perfil) ? 'controle-nc.html' : 'login.html';
   },
 
@@ -78,7 +94,7 @@ const Sessao = {
    * Protege a página: sem sessão ou com perfil errado, manda para o login
    * (ou para a tela do perfil certo). Retorna o usuário quando pode ficar.
    */
-  exigir(perfisPermitidos) {
+  exigir(perfisPermitidos, { funcao = 'nc' } = {}) {
     const usuario = this.usuario();
     if (!usuario) {
       const volta = encodeURIComponent(location.pathname.split('/').pop() || 'index.html');
@@ -86,7 +102,7 @@ const Sessao = {
       return null;
     }
     if (!this.base()) { location.replace('login.html?base=1'); return null; }   // escolhe a base antes de entrar
-    if (!perfisPermitidos.includes(usuario.perfil)) {
+    if (!perfisPermitidos.includes(usuario.perfil) || !this.usa(usuario, funcao)) {
       location.replace(this.destino(usuario));
       return null;
     }
@@ -106,6 +122,12 @@ const Sessao = {
         this.atualizarUsuario({ clientes: dados.clientes || [] });
         window.dispatchEvent(new CustomEvent('mutility:nuvem'));
         if (typeof window.atualizar === 'function') window.atualizar(); else if (typeof window.carregar === 'function') window.carregar();
+      }
+      // o administrador mudou as funções do crachá: volta para a tela inicial dele
+      if (ok && JSON.stringify(dados.funcoes || null) !== JSON.stringify(this.usuario()?.funcoes || null)) {
+        this.atualizarUsuario({ funcoes: dados.funcoes || null });
+        location.replace(this.destino(this.usuario()));
+        return;
       }
       if (ok && JSON.stringify(dados.helpy || null) !== JSON.stringify(this.usuario()?.helpy || null)) {
         this.atualizarUsuario({ helpy: dados.helpy || null });

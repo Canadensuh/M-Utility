@@ -75,7 +75,7 @@ function crachaHtml(conta, { previa = false } = {}) {
         <span class="cracha-cargo">${ROTULOS[conta.perfil]}</span>
         <span class="cracha-email">${esc(conta.email || 'email@mutility.com.br')}</span>
         <span class="cracha-senha" aria-label="Senha oculta">Senha <b>••••••••</b></span>
-        <span class="cracha-id">ID ${String(conta.id ?? 0).padStart(4, '0')} · ${conta.perfil === 'suporte' && !previa ? `${(conta.clientes || []).length} cliente${(conta.clientes || []).length === 1 ? '' : 's'}` : 'Setor NC'}</span>
+        <span class="cracha-id">ID ${String(conta.id ?? 0).padStart(4, '0')} · ${conta.perfil === 'suporte' && !previa ? `${(conta.clientes || []).length} cliente${(conta.clientes || []).length === 1 ? '' : 's'}` : Array.isArray(conta.funcoes) && conta.funcoes.includes('crossdocking') && !conta.funcoes.includes('nc') ? 'Crossdocking' : 'Setor NC'}</span>
         <span class="codigo-barras" aria-hidden="true"></span>
         ${suspenso ? '<span class="cracha-suspenso">SUSPENSO</span>' : ''}
       </article>

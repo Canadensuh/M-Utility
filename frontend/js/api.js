@@ -16,6 +16,11 @@ const Banco = (() => {
   const MIN_SENHA = 4;
   // PIN da opção secreta do Helpy (duplo clique nele): mostra o usuário e a senha do ICS
   const PIN_ICS = '0109';
+  // PIN para EDITAR o número da próxima etiqueta do Crossdocking (o código é progressivo)
+  const PIN_ETIQUETA = '2017';
+  // Número da última etiqueta já impressa em cada base (a próxima é este + 1): etr9502482 é a primeira da ETR
+  const ETIQUETA_INICIAL = { etr: 9502481 };
+  const LIMITE_ETIQUETAS = 20000;
   const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
   // usuario = Colaborador · suporte = Suporte (só vê os clientes do crachá dele) · admin = Administrador
   const PERFIS = ['usuario', 'suporte', 'admin'];
@@ -75,21 +80,34 @@ const Banco = (() => {
   const CONTA_SUPORTE = { nome: 'SUPORTE CX', email: 'suportecx@mutility.com.br', perfil: 'suporte', senha: SENHA_PADRAO, foto: 'assets/total-guest.png' };
   // (a senha de verdade fica só no login do Supabase; esta é a de antes do primeiro login online neste computador)
 
-  /** Cria o crachá do SUPORTE CX uma vez (e, se dois computadores criaram ao mesmo tempo, fica só o de menor ID). */
-  function garantirSuporte(db) {
+  /* 02/12/2026 (2ª): o crachá do CROSS ETR. É um Colaborador, mas com UMA função só: o Crossdocking
+     (impressão das etiquetas de rota). Não vê o Controle NC nem os outros utilitários. */
+  const CONTA_CROSS = { nome: 'CROSS ETR', email: 'crossetr@mutility.com.br', perfil: 'usuario', funcoes: ['crossdocking'], senha: SENHA_PADRAO, foto: 'assets/total-guest.png' };
+
+  /** Cria um crachá padrão uma vez (e, se dois computadores criaram ao mesmo tempo, fica só o de menor ID). */
+  function garantirConta(db, migracao, modelo, extras = () => ({})) {
     db.migracoes = Array.isArray(db.migracoes) ? db.migracoes : [];
-    const mesmos = db.contas.filter((c) => chaveEmail(c.email) === CONTA_SUPORTE.email).sort((a, b) => a.id - b.id);
+    const mesmos = db.contas.filter((c) => chaveEmail(c.email) === modelo.email).sort((a, b) => a.id - b.id);
     let mudou = false;
     if (mesmos.length > 1) { db.contas = db.contas.filter((c) => !mesmos.slice(1).includes(c)); mudou = true; }
-    if (!db.migracoes.includes('suporte-cx')) {
+    if (!db.migracoes.includes(migracao)) {
       if (!mesmos.length) {
-        const newell = db.clientes.find((c) => Catalogo.somenteDigitos(c.cnpj) === CNPJ_NEWELL);
         db.seq.conta = Math.max(db.seq.conta || 0, ...db.contas.map((c) => c.id)) + 1;
-        db.contas.push({ id: db.seq.conta, ...CONTA_SUPORTE, clientes: newell ? [newell.id] : [], ativo: true, criado_em: agora() });
+        db.contas.push({ id: db.seq.conta, ...modelo, ...extras(), ativo: true, criado_em: agora() });
       }
-      db.migracoes.push('suporte-cx');
+      db.migracoes.push(migracao);
       mudou = true;
     }
+    return mudou;
+  }
+  function garantirSuporte(db) {
+    let mudou = garantirConta(db, 'suporte-cx', CONTA_SUPORTE, () => {
+      const newell = db.clientes.find((c) => Catalogo.somenteDigitos(c.cnpj) === CNPJ_NEWELL);
+      return { clientes: newell ? [newell.id] : [] };
+    });
+    if (garantirConta(db, 'cross-etr', CONTA_CROSS)) mudou = true;
+    if (!Array.isArray(db.etiquetas)) { db.etiquetas = []; mudou = true; }
+    if (!db.etiqueta_seq || typeof db.etiqueta_seq !== 'object') { db.etiqueta_seq = {}; mudou = true; }
     if (mudou) salvar(db);
   }
 
@@ -220,6 +238,8 @@ const Banco = (() => {
       clientes: CLIENTES_PADRAO.map((c) => ({ ...c })),
       volumes: [],
       auditoria: [],
+      etiquetas: [],
+      etiqueta_seq: {},
     };
   }
 
@@ -272,13 +292,39 @@ const Banco = (() => {
   const publico = (c) => ({
     id: c.id, nome: c.nome, email: c.email, perfil: c.perfil, ativo: c.ativo, foto: c.foto || '', criado_em: c.criado_em, helpy: c.helpy || null,
     ...(c.perfil === 'suporte' ? { clientes: [...(c.clientes || [])] } : {}),
+    ...(Array.isArray(c.funcoes) && c.funcoes.length ? { funcoes: [...c.funcoes] } : {}),
   });
   const exigirAdmin = (conta) => { if (conta.perfil !== 'admin') throw negado(); };
-  const naoSuporte = (conta, msg = 'O crachá de suporte não pode fazer isso.') => { if (conta.perfil === 'suporte') throw negado(msg); };
+  /**
+   * Funções do crachá: sem a lista, o Colaborador usa o Controle NC (como sempre).
+   * Com a lista (ex.: CROSS ETR = ['crossdocking']), usa SÓ o que está nela. O administrador usa tudo.
+   */
+  const usaFuncao = (conta, funcao) => conta.perfil === 'admin'
+    || (Array.isArray(conta.funcoes) && conta.funcoes.length ? conta.funcoes.includes(funcao) : funcao === 'nc');
+  const exigirFuncao = (conta, funcao, msg = 'Este crachá não tem acesso a esta função.') => { if (!usaFuncao(conta, funcao)) throw negado(msg); };
+  const naoSuporte = (conta, msg = 'O crachá de suporte não pode fazer isso.') => {
+    if (conta.perfil === 'suporte') throw negado(msg);
+    exigirFuncao(conta, 'nc');
+  };
   /** O suporte só enxerga os clientes do crachá dele (os outros nem aparecem). null = vê tudo. */
-  const clientesVisiveis = (conta) => (conta.perfil === 'suporte' ? new Set((conta.clientes || []).map(Number)) : null);
+  const clientesVisiveis = (conta) => (conta.perfil === 'suporte' ? new Set((conta.clientes || []).map(Number))
+    : !usaFuncao(conta, 'nc') ? new Set() : null);
   const podeVer = (conta, v) => { const s = clientesVisiveis(conta); return !s || s.has(Number(v.cliente_id)); };
   const volumesVisiveis = (db, conta) => db.volumes.filter((v) => podeVer(conta, v));
+
+  /** A base da etiqueta (prefixo do código, nome e cidade). Sem base válida, a ETR. */
+  function baseEtiqueta(id) {
+    const bases = window.Sessao?.BASES || [];
+    const b = bases.find((x) => x.id === id) || bases.find((x) => x.id === 'etr') || { id: 'etr', sigla: 'ETR', titulo: 'ETR - Extrema MG' };
+    return { ...b, prefixo: b.prefixo || String(b.sigla || b.id).toLowerCase() };
+  }
+  /** O contador das etiquetas da base: { valor (a última impressa), editado_em (quando alguém editou com o PIN) }. */
+  function seqEtiqueta(db, base) {
+    if (!db.etiqueta_seq || typeof db.etiqueta_seq !== 'object') db.etiqueta_seq = {};
+    const s = db.etiqueta_seq[base] || (db.etiqueta_seq[base] = { valor: ETIQUETA_INICIAL[base] ?? 0, editado_em: '' });
+    if (!Number.isInteger(s.valor)) s.valor = Number(s.valor) || 0;
+    return s;
+  }
 
   /* ---------- Auditoria ---------- */
   function registrar(db, conta, acao, alvo = '', detalhe = '') {
@@ -669,6 +715,70 @@ const Banco = (() => {
     },
     proximoId(db, token) { contaDoToken(db, token); return { proximo: db.seq.ciclo + 1 }; },
 
+    /* ---------- Crossdocking: etiquetas de rota (CROSS ETR e administrador) ---------- */
+    /** As etiquetas impressas (mais novas primeiro) e o número da próxima de cada base. */
+    etiquetas(db, token, { base } = {}) {
+      exigirFuncao(contaDoToken(db, token), 'crossdocking');
+      const b = baseEtiqueta(base);
+      return {
+        etiquetas: db.etiquetas.filter((e) => !base || e.base === b.id).slice().sort((x, y) => String(y.em).localeCompare(String(x.em)) || y.numero - x.numero),
+        proximo: seqEtiqueta(db, b.id).valor + 1,
+        prefixo: b.prefixo,
+      };
+    },
+    /** Imprime 1 ou 4 etiquetas: cada uma recebe o próximo código (etr9502482, etr9502483…). */
+    imprimirEtiquetas(db, token, { rota, qtd = 1, base } = {}) {
+      const conta = contaDoToken(db, token); exigirFuncao(conta, 'crossdocking');
+      const r = String(rota || '').trim().toUpperCase();
+      if (!/^[A-Z]{2,4}$/.test(r)) throw invalido('Escolha a rota da etiqueta (ex.: SAO, ETR, TZX).');
+      const n = Math.min(4, Math.max(1, Math.floor(Number(qtd)) || 1));
+      const b = baseEtiqueta(base);
+      const s = seqEtiqueta(db, b.id);
+      const em = agora();
+      const novas = [];
+      for (let i = 0; i < n; i++) {
+        s.valor += 1;
+        novas.push({
+          id: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`,
+          codigo: `${b.prefixo}${s.valor}`, numero: s.valor, base: b.id, rota: r, em, por_id: conta.id, por: conta.nome,
+        });
+      }
+      db.etiquetas.push(...novas);
+      if (db.etiquetas.length > LIMITE_ETIQUETAS) db.etiquetas.splice(0, db.etiquetas.length - LIMITE_ETIQUETAS);
+      const faixa = n > 1 ? `${novas[0].codigo} a ${novas[n - 1].codigo}` : novas[0].codigo;
+      registrar(db, conta, n > 1 ? `Imprimiu ${n} etiquetas do Crossdocking` : 'Imprimiu etiqueta do Crossdocking', faixa, `Rota ${r} · ${b.titulo}`);
+      return { etiquetas: novas, proximo: s.valor + 1 };
+    },
+    /** Imprimir de novo uma etiqueta que já existe (o mesmo código). */
+    reimprimirEtiqueta(db, token, { id }) {
+      const conta = contaDoToken(db, token); exigirFuncao(conta, 'crossdocking');
+      const e = db.etiquetas.find((x) => x.id === id);
+      if (!e) throw naoAchou('Etiqueta não encontrada.');
+      e.reimpressa = (Number(e.reimpressa) || 0) + 1;
+      registrar(db, conta, 'Reimprimiu etiqueta do Crossdocking', e.codigo, `Rota ${e.rota}`);
+      return { ...e };
+    },
+    /** Confere o PIN antes de mostrar o campo do número (o número só muda em definirProximaEtiqueta, que confere de novo). */
+    pinEtiqueta(db, token, { pin }) {
+      exigirFuncao(contaDoToken(db, token), 'crossdocking');
+      if (String(pin || '') !== PIN_ETIQUETA) throw new ErroBanco(403, 'PIN errado.');
+      return { ok: true };
+    },
+    /** Editar o número da PRÓXIMA etiqueta (pede o PIN de 4 dígitos). */
+    definirProximaEtiqueta(db, token, { numero, pin, base }) {
+      const conta = contaDoToken(db, token); exigirFuncao(conta, 'crossdocking');
+      if (String(pin || '') !== PIN_ETIQUETA) throw new ErroBanco(403, 'PIN errado.');
+      const n = Math.floor(Number(String(numero ?? '').replace(/\D/g, '')));
+      if (!Number.isFinite(n) || n < 1 || n > 999999999) throw invalido('Informe um número válido (só os números, sem as letras da base).');
+      const b = baseEtiqueta(base);
+      const s = seqEtiqueta(db, b.id);
+      const antes = s.valor + 1;
+      s.valor = n - 1;
+      s.editado_em = agora();
+      registrar(db, conta, 'Editou o número da próxima etiqueta', `${b.prefixo}${n}`, `antes: ${b.prefixo}${antes}`);
+      return { proximo: n };
+    },
+
     // ---------- Ciclo do mês ----------
     /** O ciclo aberto e se o mês já virou (precisa fechar). */
     ciclo(db, token) {
@@ -780,7 +890,7 @@ const Banco = (() => {
     },
   };
 
-  const SO_LEITURA = new Set(['eu', 'icsDaConta', 'volumes', 'volume', 'clientes', 'auditoria', 'listarContas', 'proximoId', 'ciclo', 'backupCiclo', 'exportar', 'login', 'registrarAcao', 'emailDoUsuario']);
+  const SO_LEITURA = new Set(['eu', 'icsDaConta', 'volumes', 'volume', 'clientes', 'auditoria', 'listarContas', 'proximoId', 'ciclo', 'backupCiclo', 'exportar', 'login', 'registrarAcao', 'emailDoUsuario', 'etiquetas', 'pinEtiqueta']);
   // estas só leem de verdade; login e registrarAcao gravam a auditoria (que também sobe para o banco online)
   const LEITURA_PURA = new Set([...SO_LEITURA].filter((r) => !['login', 'registrarAcao'].includes(r)));
 
@@ -872,6 +982,13 @@ const API = {
   restaurarCiclo(backup) { return Banco.chamar('restaurarCiclo', { backup }); },
   exportar() { return Banco.chamar('exportar'); },
   importarVolumes(volumes) { return Banco.chamar('importarVolumes', { volumes }); },
+
+  // Crossdocking (etiquetas de rota)
+  etiquetas(base) { return Banco.chamar('etiquetas', { base }); },
+  imprimirEtiquetas(rota, qtd, base) { window.__mutilityEtiquetasLote = Number(qtd) || 1; return Banco.chamar('imprimirEtiquetas', { rota, qtd, base }); },
+  reimprimirEtiqueta(id) { return Banco.chamar('reimprimirEtiqueta', { id }); },
+  pinEtiqueta(pin) { return Banco.chamar('pinEtiqueta', { pin }); },
+  definirProximaEtiqueta(numero, pin, base) { return Banco.chamar('definirProximaEtiqueta', { numero, pin, base }); },
 
   // ---------- Utilitários de tela ----------
   escaparHtml(texto) {

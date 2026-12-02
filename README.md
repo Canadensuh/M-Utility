@@ -48,7 +48,7 @@ entrar sem internet.
 
 ### Cargos e base
 
-No login há três cargos: **Colaborador** (Rafaela S.B e Total Guest), **Suporte** e **Administrador**
+No login há três cargos: **Colaborador** (Rafaela S.B, Total Guest e CROSS ETR), **Suporte** e **Administrador**
 (Murilo N.B). Depois de entrar, a pessoa escolhe a **base** em que trabalha (por enquanto só
 **ETR - Extrema MG**); a base fica no cartão do usuário e nas Configurações.
 
@@ -61,6 +61,11 @@ No login há três cargos: **Colaborador** (Rafaela S.B e Total Guest), **Suport
 - O Helpy do suporte e o do Total Guest já começam como **Helpy BOT** com a skin **Total Express**.
   A skin agora é de cada crachá (no mesmo computador, cada um tem a sua).
 - O login do suporte no Supabase também precisa existir (Authentication › Users › Add user).
+- **CROSS ETR** (`crossetr@mutility.com.br`): é um Colaborador com **uma função só**, o **Crossdocking**
+  (entra direto nele e não vê o Controle NC nem os outros utilitários). Usa a foto da Total e o Helpy BOT
+  com a skin Total Express. O login dele no Supabase também precisa existir.
+- Crachás "sérios" (Suporte e CROSS ETR) não têm o **Desafio da Água**: no lugar do mini jogo, o Helpy só
+  lembra de beber água de vez em quando (a cada 1 h a 1 h 40, mais ou menos).
 
 ## Controle NC
 
@@ -166,6 +171,24 @@ do navegador depois de abrir a imagem pela primeira vez.
   conferir se os **Aguardando entrega realizada** já integraram (com quantos dias cada um tem).
 - Clicando num ticket: atualizar status, AWB, local, cliente, tipo e nota.
 
+## Crossdocking (etiquetas de rota)
+
+A tela do CROSS ETR (o administrador também tem, em Utilitários). No lugar dos tickets, a mesa mostra as
+**últimas etiquetas impressas**, e o botão é **Gerar etiqueta**:
+
+1. Abre a **impressora Zebra** na tela. Escolha a **rota** (SAO, ETR, TZX ou outra, de 2 a 4 letras).
+2. Aperte **1** ou **4** (também pelo teclado): as etiquetas saem da impressora, vão para a mão do Helpy
+   e seguem para a Zebra de verdade (Browser Print, rede ou janela de impressão, como o ticket do NC).
+3. O código é **progressivo** por base: `etr9502482`, `etr9502483`… (4 de uma vez = 4 códigos seguidos;
+   o número é reservado no banco online, dois computadores não imprimem o mesmo).
+4. **Editar** o número da próxima pede o **PIN de 4 dígitos** (`PIN_ETIQUETA` em `js/api.js`).
+
+A etiqueta segue o padrão da etiqueta da Total Express: a rota gigante, a logo da Total em preto e branco,
+o **código de barras Code 128** (bipável) com o código embaixo e, à direita, `ETR EXTREMA MG`, o dia da
+semana, a data e a cidade (`EXTREMA`). Padrão **100 × 50 mm**; outros tamanhos na engrenagem do Helpy ›
+**Tamanho da etiqueta**. Tudo o que o Helpy pega fica no **Histórico de etiquetas** (filtros e planilha).
+O desenho da etiqueta (HTML e ZPL) fica em `js/etiqueta-cross.js`.
+
 ## Localizador de AWB (utilitário)
 
 Fica no grupo **Utilitários** do menu lateral (`localizador-awb.html`) e está disponível para o Colaborador e o Administrador (o Suporte não tem).
@@ -245,6 +268,7 @@ Ao gerar o ticket (e no botão **Imprimir ticket** de um volume) sai uma etiquet
 |---|---|---|
 | `controle-nc.html` | Todos | A mesa do setor NC (no Suporte: "Mesa ETR - Extrema MG", só os clientes do crachá, sem inserir nem excluir) |
 | `historico.html` | Todos (Suporte: só os clientes do crachá, sem excluir) | Todos os volumes (tickets ou tabela), filtros, **copiar para a planilha**, **exportar CSV** e marcar (caixinha) + **X** para excluir |
+| `crossdocking.html` | CROSS ETR e Administrador | Crossdocking: últimas etiquetas, a impressora Zebra (1 ou 4 etiquetas), editar o número (PIN) e o histórico de etiquetas |
 | `emails.html` | Colaborador e Administrador | Enviar E-mail: tickets em "Enviar e-mail" por cliente, tabela para o e-mail e marcar como enviado |
 | `estatisticas.html` | Administrador e Suporte (só os clientes do crachá) | Indicadores e gráficos (cada um vira Barras, Colunas, Pizza ou Rosca; 7 dias em Colunas ou Linhas) e **Exportar imagem** (PNG) |
 | `clientes.html` | Administrador | Nome, CNPJ e cor; **Novo cliente** e o **lápis** do ticket abrem o mesmo pop-up |

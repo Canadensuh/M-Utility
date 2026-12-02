@@ -12,7 +12,7 @@
    ========================================================= */
 
 const Escritorio = {
-  montar({ filtrar = null, reorganizar = null } = {}) {
+  montar({ filtrar = null, reorganizar = null, config = [] } = {}) {
   const CHAVE_FOCO = 'mutility-foco-dica';
   const elVeu = document.getElementById('focoVeu');
   const elConfigFoco = document.getElementById('configFoco');
@@ -118,6 +118,7 @@ const Escritorio = {
           salvarPreferencia(CHAVE_FOCO, foco ? 'nao' : 'sim');
           falar(foco ? 'Pronto, desliguei o foco 👍 Continuo dando as dicas, só sem desfocar a tela.' : 'Foco ligado! 🔦 Quando eu der uma dica, a tela desfoca rapidinho pra você me ver.', { humor: 'feliz', atraso: 200 });
         } },
+        ...config.map((c) => ({ rotulo: c.rotulo, fn: c.fn })),   // opções da página (ex.: Crossdocking: tamanho da etiqueta)
         ...(temImpressora ? [{ rotulo: `${icone('impressora')} Impressora Zebra`, fn: () => {
           document.getElementById('abrirImpressora').click();
           falar('Abri as configurações da Zebra 🖨️ Ajusta aí e testa uma etiqueta!', { humor: 'feliz', atraso: 200 });

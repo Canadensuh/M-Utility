@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>M-Utility — Crossdocking</title>
+  <link rel="icon" type="image/png" href="assets/logo.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700;12..96,800&family=Nunito:wght@400;500;600;700;800&family=Barlow+Condensed:wght@600;700;800&display=swap" />
+  <link rel="stylesheet" href="css/base.css" />
+  <link rel="stylesheet" href="css/simbolos.css" />
+  <link rel="stylesheet" href="css/icones.css" />
+  <link rel="stylesheet" href="css/helpy.css" />
+  <link rel="stylesheet" href="css/painel.css" />
+  <link rel="stylesheet" href="css/chat.css" />
+  <link rel="stylesheet" href="css/mesa.css" />
+  <link rel="stylesheet" href="css/paginas.css" />
+  <link rel="stylesheet" href="css/teclas.css" />
+  <link rel="stylesheet" href="css/papelaria.css" />
+  <link rel="stylesheet" href="css/cracha.css" />
+  <link rel="stylesheet" href="css/conta.css" />
+  <link rel="stylesheet" href="css/celular.css" />
+  <link rel="stylesheet" href="css/nc.css" />
+  <link rel="stylesheet" href="css/cross.css" />
+</head>
+<body class="tela-mesa tela-colab sem-bandeja tela-cross">
+
+  <header class="mesa-topo">
+    <a href="crossdocking.html" class="brand" data-inicio><img src="assets/logo.png" alt="" /><span class="brand-nome">M-<b>Utility</b></span></a>
+    <div class="topbar-acoes">
+      <div class="usuario-menu">
+        <span class="usuario-avatar" data-usuario-iniciais aria-hidden="true"></span>
+        <span class="usuario-info"><strong data-usuario-nome></strong><span data-usuario-perfil></span></span>
+        <button type="button" class="btn-sair" data-acao="sair">Sair</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="mesa">
+    <!-- Centro: a mesa com as últimas etiquetas, a impressora e o histórico -->
+    <section class="centro" aria-labelledby="tituloTampo">
+      <header class="area-topo centro-topo">
+        <h2 id="tituloTampo"><i class="ic ic-etiqueta" aria-hidden="true"></i> Crossdocking</h2>
+      </header>
+      <div class="tampo desktop" id="tampo">
+        <div class="desktop-acao" id="crossAcao"></div>
+        <div class="palco cross-palco" id="crossPalco" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <!-- Direita: placar das etiquetas e o escritoriozinho do Helpy -->
+    <aside class="lateral">
+      <div class="score cross-score" id="crossScore" role="button" tabindex="0" aria-label="Etiquetas impressas (clique para abrir o histórico)" title="Abrir o histórico de etiquetas">
+        <span class="score-titulo">Etiquetas</span>
+        <div class="score-item score-destaque"><span class="score-valor" id="crossHoje">0</span><span class="score-rotulo">hoje</span></div>
+        <div class="score-item"><span class="score-valor" id="crossSemana">0</span><span class="score-rotulo">nos últimos 7 dias</span></div>
+        <div class="score-item score-codigo"><span class="score-valor" id="crossProxima">—</span><span class="score-rotulo">próxima etiqueta</span></div>
+      </div>
+
+      <div class="helpy-mesa" id="helpyRaiz">
+        <div class="helpy-feed helpy-balao" id="helpyFeed" role="log" aria-live="polite"></div>
+        <div class="escritorio">
+          <div class="escritorio-parede" aria-hidden="true">
+            <div class="quadro-aviso">Lembrete:<br><strong>confira a rota</strong><br>antes de imprimir</div>
+          </div>
+          <div id="helpyAvatar"></div>
+          <div class="escritorio-mesinha" aria-hidden="true">
+            <div class="caneca"><span class="vapor"></span><span class="vapor"></span><span class="vapor"></span></div>
+          </div>
+          <button type="button" class="btn-config" id="botaoConfig" aria-label="Configurações do Helpy" aria-expanded="false" aria-controls="painelConfig" title="Configurações do Helpy">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.830 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          </button>
+        </div>
+        <div class="painel-config" id="painelConfig" role="dialog" aria-label="Configurações do Helpy" hidden>
+          <strong>Configurações do Helpy</strong>
+          <label class="config-opcao">
+            <input type="checkbox" id="configFoco" />
+            <span class="config-caixa" aria-hidden="true"><i class="ic ic-check" aria-hidden="true"></i></span>
+            <span>Focar no Helpy quando ele der uma dica <small>Desfoca o resto da tela por 3 segundos. Desmarcado, ele continua dando as dicas sem desfocar.</small></span>
+          </label>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- Modal: tamanho da etiqueta e a impressora Zebra (engrenagem do Helpy › Tamanho da etiqueta) -->
+  <dialog class="modal modal-cross-config" id="modalEtiqueta" aria-labelledby="tituloModalEtiqueta">
+    <div class="modal-conteudo">
+      <header class="modal-topo">
+        <h2 id="tituloModalEtiqueta"><i class="ic ic-etiqueta" aria-hidden="true"></i> Etiqueta da Zebra</h2>
+        <button type="button" class="btn key--icon btn-sm" data-fechar-etiqueta aria-label="Fechar"><i class="ic ic-x" aria-hidden="true"></i></button>
+      </header>
+      <div class="cross-config-grade">
+        <div>
+          <fieldset class="cross-tamanhos">
+            <legend>Tamanho da etiqueta</legend>
+            <div class="cross-tamanhos-lista" id="cfgTamanhos"></div>
+            <div class="cross-medida" id="cfgMedida">
+              <label>Largura <span><input class="input" type="number" id="cfgLargura" min="40" max="104" inputmode="numeric" /> mm</span></label>
+              <span aria-hidden="true">×</span>
+              <label>Altura <span><input class="input" type="number" id="cfgAltura" min="20" max="150" inputmode="numeric" /> mm</span></label>
+            </div>
+          </fieldset>
+          <label class="campo">Como imprimir <select class="input" id="cfgMetodo"></select></label>
+          <label class="campo">Resolução da impressora
+            <select class="input" id="cfgDpi">
+              <option value="203">203 dpi (8 pontos/mm) · padrão da ZT410</option>
+              <option value="300">300 dpi (12 pontos/mm)</option>
+              <option value="600">600 dpi (24 pontos/mm)</option>
+            </select></label>
+          <label class="campo">IP da Zebra na rede <span class="campo-ajuda">opcional · aparece no visor da impressora</span>
+            <input class="input tk-mono" id="cfgIp" inputmode="decimal" placeholder="192.168.0.50" autocomplete="off" /></label>
+          <p class="impressora-status" id="cfgStatus" aria-live="polite"></p>
+        </div>
+        <div class="cross-config-previa">
+          <div class="cross-previa-caixa" id="cfgPrevia"></div>
+          <p class="etq-previa-legenda" id="cfgLegenda"></p>
+        </div>
+      </div>
+      <div class="modal-acoes">
+        <button type="button" class="btn" id="cfgPadrao"><i class="ic ic-atualizar" aria-hidden="true"></i> Voltar ao padrão</button>
+        <button type="button" class="btn" id="cfgTeste"><i class="ic ic-impressora" aria-hidden="true"></i> Imprimir teste</button>
+        <button type="button" class="btn btn-primary" data-fechar-etiqueta><i class="ic ic-check" aria-hidden="true"></i> Pronto</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Modal: editar o número da próxima etiqueta (pede o PIN) -->
+  <dialog class="modal modal-cross-pin" id="modalPin" aria-labelledby="tituloModalPin">
+    <form class="modal-conteudo" id="formPin" novalidate>
+      <header class="modal-topo">
+        <h2 id="tituloModalPin"><i class="ic ic-cadeado" aria-hidden="true"></i> Editar a próxima etiqueta</h2>
+        <button type="button" class="btn key--icon btn-sm" data-fechar-pin aria-label="Fechar"><i class="ic ic-x" aria-hidden="true"></i></button>
+      </header>
+      <div class="pin-passo" id="pinPasso1">
+        <p>O código é progressivo. Para mudar o número, digite o <strong>PIN</strong> de 4 dígitos.</p>
+        <label class="helpy-pin cross-pin"><input type="password" id="pinCampo" inputmode="numeric" maxlength="4" autocomplete="off" aria-label="PIN de 4 dígitos" />
+          <span class="pin-pontos" aria-hidden="true"><i></i><i></i><i></i><i></i></span></label>
+      </div>
+      <div class="pin-passo" id="pinPasso2" hidden>
+        <p>A próxima etiqueta a sair da impressora vai ser:</p>
+        <label class="cross-numero"><span class="cross-prefixo" id="pinPrefixo">etr</span>
+          <input class="input tk-mono" id="pinNumero" inputmode="numeric" autocomplete="off" aria-label="Número da próxima etiqueta" /></label>
+        <p class="campo-ajuda" id="pinAtual"></p>
+      </div>
+      <p class="aviso aviso-erro" id="pinErro" hidden></p>
+      <div class="modal-acoes">
+        <button type="button" class="btn" data-fechar-pin>Cancelar</button>
+        <button type="submit" class="btn btn-primary" id="pinSalvar"><i class="ic ic-cadeado-aberto" aria-hidden="true"></i> Continuar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Véu do foco no Helpy (dicas) -->
+  <div class="foco-veu" id="focoVeu" aria-hidden="true"></div>
+
+  <script src="js/catalogo.js"></script>
+  <script src="js/sessao.js"></script>
+  <script src="js/conta.js"></script>
+  <script src="js/navegacao.js"></script>
+  <script src="js/api.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
+  <script src="js/nuvem.js"></script>
+  <script src="js/helpy.js"></script>
+  <script src="js/escritorio.js"></script>
+  <script src="js/ticket-ui.js"></script>
+  <script src="js/planilha.js"></script>
+  <script src="js/logo-zebra.js"></script>
+  <script src="js/impressao.js"></script>
+  <script src="js/logo-total-zebra.js"></script>
+  <script src="js/etiqueta-cross.js"></script>
+  <script src="js/crossdocking.js"></script>
+</body>
+</html>

@@ -52,9 +52,9 @@ function mostrarAviso(texto) {
 function destinoDepoisDoLogin(usuario) {
   const comuns = ['controle-nc.html', 'historico.html', 'emails.html', 'localizador-awb.html'];
   const permitidas = {
-    admin: [...comuns, 'estatisticas.html', 'clientes.html', 'criar-conta.html', 'localizar.html', 'console.html', 'auditoria.html'],
+    admin: [...comuns, 'crossdocking.html', 'estatisticas.html', 'clientes.html', 'criar-conta.html', 'localizar.html', 'console.html', 'auditoria.html'],
     suporte: ['controle-nc.html', 'historico.html', 'estatisticas.html'],
-  }[usuario.perfil] || comuns;
+  }[usuario.perfil] || (Sessao.soCross(usuario) ? ['crossdocking.html'] : comuns);
   const volta = params.get('volta');
   return volta && permitidas.includes(volta) ? volta : Sessao.destino(usuario);
 }
