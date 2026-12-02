@@ -21,8 +21,7 @@
   -webkit-print-color-adjust: exact; print-color-adjust: exact;
 }
 .etqx > div { position: absolute; display: flex; align-items: center; justify-content: center; text-align: center; white-space: nowrap; }
-.etqx-rota { left: 0; top: 1%; width: 100%; height: 42%; font-size: calc(var(--f) * .44); font-weight: 800; letter-spacing: .02em; }
-.etqx-rota-longa { font-size: calc(var(--f) * .36); }
+.etqx-rota { left: 0; top: 1%; width: 100%; height: 42%; font-size: calc(var(--f) * var(--k, .44)); font-weight: 800; letter-spacing: .02em; }
 .etqx-logo { left: 77%; top: 22%; width: 21%; height: 14%; background: #fff; border-radius: calc(var(--f) * .025); }
 .etqx-logo img { width: 88%; height: 80%; object-fit: contain; filter: grayscale(1) brightness(0); }   /* a logo sai preta (a Zebra só imprime preto) */
 .etqx-barras { left: 3%; top: 42%; width: 54%; height: 33%; background: #fff; }
@@ -40,7 +39,7 @@
 }
 
 /* ---------- Placar (lateral) ---------- */
-.cross-score .score-codigo .score-valor { font-family: var(--font-mono); font-size: 1.05rem; letter-spacing: .02em; }
+.cross-score .score-codigo .score-valor { letter-spacing: .02em; }
 
 /* ---------- Mesa: as últimas etiquetas ---------- */
 .cross-palco { padding-bottom: 1.5rem; }
@@ -70,40 +69,23 @@
 .cross-vazio p { margin: 0 0 .6rem; color: var(--muted); }
 
 /* ---------- A impressora (o mesmo desenho da impressora do HelpIA: css/chat.css › .aparelho-impressora) ---------- */
-.cross-imp { display: grid; justify-items: center; gap: 1.8rem; padding: 1.2rem 0 1rem; }
-.cross-imp-palco { position: relative; display: grid; justify-items: center; width: min(100%, 540px); }
+.cross-imp { display: grid; justify-items: center; align-content: center; gap: 1.8rem; min-height: calc(100% - .5rem); padding: .6rem 0 1rem; }   /* a impressora no meio da mesa */
+.cross-imp-palco { position: relative; display: grid; justify-items: center; width: min(100%, 660px); }
 .cross-zebra { width: 100%; }
-/* engrenagem em cima da impressora */
-.cross-imp-config-ancora { position: absolute; top: 2px; right: 10px; z-index: 4; }
-.imp-config {
-  display: grid; place-items: center; width: 44px; height: 40px; padding: 0; cursor: pointer;
-  border: 0; border-radius: 10px; background: #F7F2E2; color: #23291B;
-  outline: 2px solid var(--tinta); box-shadow: 0 4px 0 #9C9478;
-  transition: transform .08s ease, box-shadow .08s ease, background .15s;
-}
-.imp-config svg { width: 22px; height: 22px; transition: transform .4s ease; }
-.imp-config:hover svg, .imp-config.ativo svg { transform: rotate(60deg); }
-.imp-config:active, .imp-config.ativo { transform: translateY(3px); box-shadow: 0 1px 0 #9C9478; background: #ECE6D3; }
-.imp-config:focus-visible { outline: 3px solid var(--oliva-escura); outline-offset: 2px; }
-.cross-imp-config {
-  position: absolute; top: 0; left: calc(100% + 14px); width: 340px; display: grid; gap: .9rem;
-  padding: 1rem 1.05rem 1.05rem; border-radius: 14px;
-  background: #FFFCF2; color: #23291B; outline: 2px solid var(--tinta); box-shadow: 5px 5px 0 var(--sombra, rgba(0, 0, 0, .3));
-  animation: cross-pop .18s cubic-bezier(.3, 1.4, .5, 1);
-}
-.cross-imp-config[hidden] { display: none; }
-@keyframes cross-pop { from { transform: translateX(-8px) scale(.97); } }
-.cross-imp-config-titulo { display: flex; align-items: center; gap: .4rem; font-family: var(--font-display); }
-.cross-imp-config-tamanho { justify-self: start; }
 /* visor: a próxima etiqueta e a rota */
 .cross-zebra .imp-visor { justify-content: center; gap: .3rem; }
-.cross-visor-codigo { font-family: var(--font-mono); font-size: 2rem; font-weight: 700; letter-spacing: .06em; line-height: 1.1; }
+.cross-visor-codigo { font-family: var(--font-mono); font-size: 2.5rem; font-weight: 700; letter-spacing: .06em; line-height: 1.1; }
 .cross-visor-rota b { font-size: .9rem; letter-spacing: .08em; }
-/* as teclas 1 e 4 (no lugar das teclinhas da impressora) */
-.cross-botoes { grid-template-columns: repeat(2, 60px); justify-items: center; gap: .6rem .55rem; }
+/* os botões da impressora: LEDs + configurações em cima, as teclas 1 e 4 embaixo */
+.cross-zebra .imp-visor { padding: 1rem 1.2rem; }
+.cross-botoes { grid-template-columns: repeat(2, 72px); justify-items: center; align-items: center; gap: .7rem .6rem; }
+.cross-leds { display: flex; gap: .7rem; align-items: center; justify-content: center; width: 100%; }
+.cross-tecla-config { display: grid; place-items: center; height: 38px !important; font-size: 0 !important; }
+.cross-tecla-config svg { width: 21px; height: 21px; transition: transform .4s ease; }
+.cross-tecla-config:hover svg { transform: rotate(60deg); }
 .cross-tecla {
-  width: 60px; height: 48px; padding: 0; border: 0; cursor: pointer;
-  font: 800 1.6rem var(--font-display); color: #23291B;
+  width: 72px; height: 58px; padding: 0; border: 0; cursor: pointer;
+  font: 800 1.9rem var(--font-display); color: #23291B;
   box-shadow: 0 4px 0 #9C9478; transition: transform .08s ease, box-shadow .08s ease, background .15s;
 }
 .cross-tecla:hover { background: #FFFCF2; }
@@ -231,10 +213,9 @@
 /* ---------- Telas menores ---------- */
 @media (max-width: 720px) {
   .cross-config-grade { grid-template-columns: 1fr; }
-  .cross-imp-config { left: auto; right: -6px; top: 50px; width: min(330px, calc(100vw - 48px)); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .cross-ultimas li, .zebra-papel, .cross-zebra.imprimindo .imp-papel-entrada, .cross-zebra.imprimindo #ledImp, .cross-imp-config { animation: none; }
+  .cross-ultimas li, .zebra-papel, .cross-zebra.imprimindo .imp-papel-entrada, .cross-zebra.imprimindo #ledImp { animation: none; }
 }
 
 /* ---------- Caixinha nas etiquetas da mesa (marcar + X para excluir) ---------- */
@@ -245,7 +226,15 @@
 .cross-tabela tr.marcado td { background: rgba(196, 69, 44, .1); }
 .cross-excluir-lista { display: flex; flex-wrap: wrap; gap: .35rem .6rem; margin: 0; }
 .cross-vazio { min-height: 60vh; align-content: center; }
-@media (max-width: 1250px) {
-  /* sem espaço do lado: o painel da engrenagem abre embaixo dela */
-  .cross-imp-config { left: auto; right: 0; top: 50px; }
-}
+
+/* ---------- Configurações da impressora no balão do Helpy ---------- */
+.cross-rotas-helpy { justify-content: center; flex-wrap: nowrap; margin: .55rem 0 .2rem; gap: .35rem; }
+.cross-rotas-helpy .cross-rota { min-width: 0; flex: none; padding: .4rem .5rem; font-size: .9rem; color: #23291B; background: #F7F2E2; }
+.cross-rotas-helpy .cross-rota:hover { background: #ECE6D3; }
+.cross-rotas-helpy .cross-rota.ativo { background: #000; color: #fff; }
+.cross-rotas-helpy .cross-rota-outra { flex: 0 1 auto; min-width: 70px; }
+.cross-rotas-helpy .cross-rota-outra input { width: 76px; padding: .4rem .45rem; transition: width .2s; }
+.cross-rotas-helpy .cross-rota-outra input:focus, .cross-rotas-helpy .cross-rota-outra.ativo input { width: 104px; }
+.cross-rotas-helpy .cross-rota-outra input::placeholder { color: #8A8468; }
+.cross-helpy-proxima { text-align: center; margin: .35rem 0 0; }
+.cross-helpy-proxima strong { font-size: 1.05rem; }

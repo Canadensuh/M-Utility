@@ -3,6 +3,7 @@
    1) Registro em sequência: várias peças de uma vez.
       Sem arquivo → Prateleira ou Pallet de dentro (Enviar e-mail): só DANFE.
       Reimpressão → Crossdocking (Tratado) ou Devolução: DANFE + AWB.
+      Ticket de bloqueio e Problemas operacionais → como o Sem arquivo (só DANFE, Enviar e-mail).
       Repetir DANFE ou AWB é permitido (acontece no dia a dia).
    2) Enviar e-mail dos tickets SELECIONADOS na mesa (caixinhas): a tabela
       com todas as colunas para copiar no e-mail e marcar "E-mail enviado".
@@ -23,6 +24,18 @@ const MODOS_SEQUENCIA = [
     titulo: 'Reimpressão', sub: 'Reimpressão · Tratado ou Devolução',
     descricao: 'Bipa a DANFE e a AWB de cada peça. Saem do setor (vão para o Histórico).',
     destinos: [{ local: 'crossdocking', status: 'tratado' }, { local: 'setor-devolucao', status: 'devolucao' }],
+  },
+  {
+    id: 'bloqueio', tipo: 'bloqueio', awb: false,
+    titulo: 'Ticket de bloqueio', sub: 'Ticket de bloqueio · Enviar e-mail',
+    descricao: 'Bipa só a DANFE. As peças ficam na mesa em Enviar e-mail.',
+    destinos: [{ local: 'prateleira', status: 'enviar-email' }, { local: 'pallet-dentro', status: 'enviar-email' }],
+  },
+  {
+    id: 'operacional', tipo: 'operacional', awb: false,
+    titulo: 'Problemas operacionais', sub: 'Problemas operacionais · Enviar e-mail',
+    descricao: 'Bipa só a DANFE. As peças ficam na mesa em Enviar e-mail.',
+    destinos: [{ local: 'prateleira', status: 'enviar-email' }, { local: 'pallet-dentro', status: 'enviar-email' }],
   },
 ];
 // Registro em sequência:
@@ -214,7 +227,7 @@ LIGAR_EXTRAS.sequencia = () => {
     if (!modoSeq().destinos.some((d) => d.local === seq.local)) seq.local = null;
     irPara('seqdestino');
   }));
-  helpy.dizer('Várias peças de uma vez? Escolha: <strong>Sem arquivo</strong> (só DANFE, para mandar e-mail) ou <strong>Reimpressão</strong> (DANFE + AWB).');
+  helpy.dizer('Várias peças de uma vez? Escolha o tipo: <strong>Sem arquivo</strong>, <strong>Ticket de bloqueio</strong> ou <strong>Problemas operacionais</strong> (só DANFE, para mandar e-mail) ou <strong>Reimpressão</strong> (DANFE + AWB).');
 };
 
 // Tela 2: para onde vão (cartões com desenho, como na etapa Local)

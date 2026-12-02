@@ -33,7 +33,7 @@ const apelido = () => esc(Helpy.apelido(usuario?.nome));
 const ROTAS = ['SAO', 'ETR', 'TZX'];
 const CHAVE_ROTA = `mutility-cross-rota:${usuario?.id || 'anon'}`;
 const CHAVE_VISAO = 'mutility-cross-visao';
-const rotaValida = (r) => /^[A-Z]{2,4}$/.test(String(r || ''));
+const rotaValida = (r) => /^[A-Z0-9]{2,10}$/.test(String(r || ''));
 
 let etiquetas = [];        // mais novas primeiro
 let proximo = null;        // número da próxima etiqueta (já pulando as que existem)
@@ -94,7 +94,10 @@ window.atualizar = atualizar;   // o banco online chama quando outro computador 
 function placar() {
   Efeitos.contarAte(document.getElementById('crossHoje'), etiquetas.filter((e) => mesmoDiaQue(e.em)).length);
   Efeitos.contarAte(document.getElementById('crossSemana'), etiquetas.filter((e) => Date.now() - new Date(e.em) < 7 * 86400000).length);
-  document.getElementById('crossProxima').textContent = proximo ? codigoDe(proximo) : '—';
+  // no SCORE só o final da próxima (etr9502488 → :2488); o código inteiro fica no title
+  const elProx = document.getElementById('crossProxima');
+  elProx.textContent = proximo ? `:${String(proximo).slice(-4)}` : '—';
+  elProx.title = proximo ? codigoDe(proximo) : '';
 }
 const elScore = document.getElementById('crossScore');
 const abrirTabela = () => { visao = 'tabela'; salvarPreferencia(CHAVE_VISAO, visao); irPara('mesa'); };
@@ -105,7 +108,6 @@ elScore.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === 
 function irPara(nova, { id = null } = {}) {
   if (imprimindo) return;
   if (nova === 'ver') vista = id;
-  fecharConfigImpressora();
   etapa = nova;
   desenhar();
   elPalco.scrollTop = 0;
@@ -262,15 +264,11 @@ function perguntarExclusao(ids) {
 }
 
 /* ---------- A impressora (o mesmo desenho da impressora do HelpIA) ---------- */
-const SVG_ENGRENAGEM = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>';
+const SVG_ENGRENAGEM = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>';
 function desenharImpressora() {
   elPalco.innerHTML = `
-    <section class="cross-imp entra-dir">
+    <section class="cross-imp entra-dir ${ADMIN ? 'com-admin' : ''}">
       <div class="cross-imp-palco">
-        <div class="cross-imp-config-ancora">
-          <button type="button" class="imp-config" id="impConfig" data-imp-config aria-haspopup="true" aria-expanded="false" title="Configurações da impressora: rota e próxima etiqueta">${SVG_ENGRENAGEM}</button>
-          <div class="cross-imp-config" id="impConfigPainel" role="dialog" aria-label="Configurações da impressora" hidden></div>
-        </div>
         <div class="aparelho aparelho-impressora cross-zebra" id="zebra">
           <div class="imp-papel-entrada" aria-hidden="true"></div>
           <div class="imp-corpo">
@@ -280,8 +278,9 @@ function desenharImpressora() {
                 <b class="cross-visor-codigo" id="visorCodigo">${esc(codigoDe(proximo))}</b>
                 <span class="visor-rotulo cross-visor-rota">Rota <b id="visorRota">${esc(rota)}</b> · ${esc(BASE.sigla)}</span>
               </div>
-              <div class="imp-botoes cross-botoes" role="group" aria-label="Imprimir">
-                <span class="led ok" id="ledOk" aria-hidden="true"></span><span class="led" id="ledImp" aria-hidden="true"></span>
+              <div class="imp-botoes cross-botoes" role="group" aria-label="Botões da impressora">
+                <span class="cross-leds" aria-hidden="true"><span class="led ok" id="ledOk"></span><span class="led" id="ledImp"></span></span>
+                <button type="button" class="imp-tecla cross-tecla cross-tecla-config" id="impConfig" data-imp-config title="Configurações da impressora: rota e próxima etiqueta" aria-label="Configurações da impressora">${SVG_ENGRENAGEM}</button>
                 <button type="button" class="imp-tecla cross-tecla" data-imprimir="1" title="1 etiqueta (tecla 1)" aria-label="Imprimir 1 etiqueta">1</button>
                 <button type="button" class="imp-tecla cross-tecla" data-imprimir="4" title="4 etiquetas com o mesmo código (tecla 4)" aria-label="Imprimir 4 etiquetas com o mesmo código">4</button>
               </div>
@@ -303,70 +302,48 @@ function desenharImpressora() {
 function atualizarImpressora() {
   const set = (id, valor) => { const el = document.getElementById(id); if (el) el.textContent = valor; };
   if (!imprimindo) set('visorCodigo', codigoDe(proximo));
-  set('visorRota', rota); set('adesivoRota', rota);
-  const painel = document.getElementById('impConfigPainel');
-  if (painel && !painel.hidden) desenharConfigImpressora();
+  set('visorRota', rota); set('adesivoRota', rota); set('helpyProxima', codigoDe(proximo));
 }
 
-/* Engrenagem em cima da impressora: rota e próxima etiqueta */
-function desenharConfigImpressora() {
-  const painel = document.getElementById('impConfigPainel');
-  if (!painel) return;
+/** Botão de configurações DA impressora: a rota e a próxima etiqueta aparecem no balão do Helpy. */
+function oferecerConfigImpressora() {
+  if (imprimindo) return;
   const outra = !ROTAS.includes(rota);
-  painel.innerHTML = `
-    <strong class="cross-imp-config-titulo">${ic('impressora')} Impressora</strong>
-    <div class="cross-bloco">
-      <h3>Rota</h3>
-      <div class="cross-rotas" role="radiogroup" aria-label="Rota da etiqueta">
-        ${ROTAS.map((r) => `<button type="button" class="cross-rota ${r === rota ? 'ativo' : ''}" role="radio" aria-checked="${r === rota}" data-rota="${r}">${r}</button>`).join('')}
-        <label class="cross-rota cross-rota-outra ${outra ? 'ativo' : ''}" title="Outra rota (2 a 4 letras)">
-          <span class="sr-only">Outra rota</span>
-          <input id="rotaOutra" maxlength="4" autocomplete="off" spellcheck="false" placeholder="Outra" value="${outra ? esc(rota) : ''}" />
-        </label>
-      </div>
+  helpy.calar();
+  helpy.dizer(`<p>${ic('impressora')} Configurações da impressora. Qual é a <strong>rota</strong>?</p>
+    <div class="cross-rotas cross-rotas-helpy" role="radiogroup" aria-label="Rota da etiqueta">
+      ${ROTAS.map((r) => `<button type="button" class="cross-rota ${r === rota ? 'ativo' : ''}" role="radio" aria-checked="${r === rota}" data-rota="${r}">${r}</button>`).join('')}
+      <label class="cross-rota cross-rota-outra ${outra ? 'ativo' : ''}" title="Outra rota (até 10 letras ou números)">
+        <span class="sr-only">Outra rota</span>
+        <input id="rotaOutra" maxlength="10" autocomplete="off" spellcheck="false" placeholder="Outra" value="${outra ? esc(rota) : ''}" />
+      </label>
     </div>
-    <div class="cross-bloco">
-      <h3>Próxima etiqueta</h3>
-      <div class="cross-proxima">
-        <code class="tk-mono">${esc(codigoDe(proximo))}</code>
-        ${tecla('btn-sm', `data-editar-numero title="${ADMIN ? 'Editar o número' : 'Editar o número (pede o PIN)'}"`, `${ic('caneta')} Editar`)}
-      </div>
-    </div>
-    ${tecla('btn-sm cross-imp-config-tamanho', 'data-config', `${ic('ferramenta')} Tamanho da etiqueta e impressora`)}`;
+    <p class="cross-helpy-proxima">Próxima etiqueta: <strong class="tk-mono" id="helpyProxima">${esc(codigoDe(proximo))}</strong></p>`, {
+    humor: 'piscando', atraso: 150, segurar: true, layout: 'coluna',
+    acoes: [
+      { rotulo: `${ic('caneta')} Editar a próxima etiqueta${ADMIN ? '' : ' (PIN)'}`, fn: () => abrirPin() },
+      { rotulo: `${ic('check')} Pronto`, destaque: true, fn: () => helpy.dizer(`Beleza! Rota <strong>${esc(rota)}</strong>, a próxima sai como <strong>${esc(codigoDe(proximo))}</strong> 👍`, { humor: 'feliz', atraso: 200 }) },
+    ],
+  });
 }
-function alternarConfigImpressora(abrir) {
-  const painel = document.getElementById('impConfigPainel');
-  const botao = document.getElementById('impConfig');
-  if (!painel || imprimindo) return;
-  const vai = abrir ?? painel.hidden;
-  if (vai) desenharConfigImpressora();
-  painel.hidden = !vai;
-  botao?.setAttribute('aria-expanded', String(vai));
-  botao?.classList.toggle('ativo', vai);
-}
-function fecharConfigImpressora() { alternarConfigImpressora(false); }
-document.addEventListener('pointerdown', (e) => {
-  const painel = document.getElementById('impConfigPainel');
-  if (painel && !painel.hidden && !e.target.closest('.cross-imp-config-ancora') && !e.target.closest('dialog')) fecharConfigImpressora();
-}, true);
 
 function escolherRota(r) {
-  const nova = String(r || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4);
+  const nova = String(r || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 10);
   if (!rotaValida(nova)) return false;
   rota = nova;
   salvarPreferencia(CHAVE_ROTA, rota);
   document.querySelectorAll('.cross-rota[data-rota]').forEach((b) => { const ativo = b.dataset.rota === rota; b.classList.toggle('ativo', ativo); b.setAttribute('aria-checked', String(ativo)); });
   document.querySelector('.cross-rota-outra')?.classList.toggle('ativo', !ROTAS.includes(rota));
-  const set = (id) => { const el = document.getElementById(id); if (el) el.textContent = rota; };
-  set('visorRota'); set('adesivoRota');
+  const outra = document.getElementById('rotaOutra');
+  if (outra && ROTAS.includes(rota) && document.activeElement !== outra) outra.value = '';
+  atualizarImpressora();
   return true;
 }
 
 /** Tecla 1 ou 4: um código novo, impresso 1 ou 4 vezes. Sai da impressora, vai para o Helpy e segue para a Zebra. */
 async function imprimir(qtd) {
   if (imprimindo || etapa !== 'impressora') return;
-  if (!rotaValida(rota)) { helpy.dizer('Escolhe a rota primeiro na engrenagem da impressora 😉', { humor: 'pensando' }); return; }
-  fecharConfigImpressora();
+  if (!rotaValida(rota)) { helpy.dizer('Escolhe a rota primeiro no botão de configurações da impressora 😉', { humor: 'pensando' }); return; }
   imprimindo = true;
   const espera = (ms) => new Promise((ok) => setTimeout(ok, ms));
   const zebra = document.getElementById('zebra');
@@ -751,11 +728,10 @@ document.addEventListener('click', (e) => {
   if (alvo('.tkp-caixa, .email-caixa')) return;   // a caixinha (change cuida)
   if (alvo('[data-gerar]')) irPara('impressora');
   else if (alvo('[data-ir]')) irPara(alvo('[data-ir]').dataset.ir);
-  else if (alvo('[data-imp-config]')) alternarConfigImpressora();
+  else if (alvo('[data-imp-config]')) oferecerConfigImpressora();
   else if (alvo('[data-imprimir]')) imprimir(Number(alvo('[data-imprimir]').dataset.imprimir));
   else if (alvo('[data-rota]')) escolherRota(alvo('[data-rota]').dataset.rota);
-  else if (alvo('[data-editar-numero]')) { fecharConfigImpressora(); abrirPin(); }
-  else if (alvo('[data-config]')) { fecharConfigImpressora(); abrirConfig(); }
+  else if (alvo('[data-editar-numero]')) abrirPin();
   else if (alvo('[data-ver-pin]')) { pinVisivel = !pinVisivel; desenharAdmin(); }
   else if (alvo('[data-visao]')) { visao = alvo('[data-visao]').dataset.visao; salvarPreferencia(CHAVE_VISAO, visao); desenharMesa(); }
   else if (alvo('[data-mostrar-mais]')) { mostrar += 48; desenharMesa(); }
@@ -786,15 +762,13 @@ document.addEventListener('keydown', (e) => {
   if (etapa === 'impressora' && !digitando && (e.key === '1' || e.key === '4')) { e.preventDefault(); imprimir(Number(e.key)); return; }
   if (e.key === 'Enter' && e.target.matches?.('tr[data-ver]')) irPara('ver', { id: e.target.dataset.ver });
   if (e.key === 'Escape') {
-    const painel = document.getElementById('impConfigPainel');
-    if (painel && !painel.hidden) { fecharConfigImpressora(); return; }
     if (!digitando && etapa !== 'mesa' && !imprimindo) irPara('mesa');
   }
 });
 document.addEventListener('input', (e) => {
   if (e.target.id === 'rotaOutra') {
     const campo = e.target;
-    campo.value = campo.value.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4);
+    campo.value = campo.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 10);
     if (rotaValida(campo.value)) escolherRota(campo.value);
   } else if (e.target.id === 'admNovoPin') e.target.value = e.target.value.replace(/\D/g, '').slice(0, 4);
   else if (e.target.id === 'admNumero') e.target.value = e.target.value.replace(/\D/g, '').slice(0, 9);

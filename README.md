@@ -88,6 +88,8 @@ No login há três cargos: **Colaborador** (Rafaela S.B, Total Guest e CROSS ETR
 | Modo | Destino → status | Colunas |
 |---|---|---|
 | **Sem arquivo** (Sem integração) | Prateleira ou Pallet de dentro → Enviar e-mail | DANFE |
+| **Ticket de bloqueio** | Prateleira ou Pallet de dentro → Enviar e-mail | DANFE |
+| **Problemas operacionais** | Prateleira ou Pallet de dentro → Enviar e-mail | DANFE |
 | **Reimpressão** | Crossdocking → Tratado · Devolução → Devolução (já saem para o Histórico) | DANFE + AWB |
 
 O cursor pula sozinho (DANFE → AWB → linha de baixo), com ou sem "Enter" do leitor. Cada linha confere a DANFE
@@ -179,7 +181,9 @@ com busca, a planilha e a **caixinha + X** para excluir. Sem etiqueta na mesa, s
 **Gerar etiqueta** no meio.
 
 1. **Gerar etiqueta** abre a impressora (o mesmo desenho da impressora do HelpIA) no meio da mesa.
-2. A **engrenagem em cima da impressora** muda a **rota** (SAO, ETR, TZX ou outra) e a **próxima etiqueta**.
+2. O **botão de configurações da impressora** (a tecla com a engrenagem, ao lado das teclas 1 e 4) abre no
+   balão do Helpy a **rota** (SAO, ETR, TZX ou outra, até 10 letras ou números; rota longa diminui a letra
+   na etiqueta) e a **próxima etiqueta**. O tamanho da etiqueta fica na engrenagem da mesinha do Helpy.
    Editar o número pede o **PIN de 4 dígitos** (padrão `0109`); o administrador troca o PIN e edita o
    número sem PIN no **Painel do administrador**, embaixo da impressora (com os números do dia, por rota
    e por crachá).

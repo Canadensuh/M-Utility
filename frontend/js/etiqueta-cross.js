@@ -103,6 +103,9 @@ const EtiquetaCross = {
     return `<svg class="etqx-svg" viewBox="0 0 ${total} 10" preserveAspectRatio="none" shape-rendering="crispEdges" aria-hidden="true">${barras.map(([x, w]) => `<rect x="${x}" y="0" width="${w}" height="10"/>`).join('')}</svg>`;
   },
 
+  /** Tamanho da letra da ROTA (em fração da altura): 3 letras = 0,44; rota longa (até 10) diminui para caber no meio, sem bater na logo. */
+  escalaRota(rota) { return Math.min(.44, 1.75 / Math.max(1, String(rota || '').length)); },
+
   /* ---------- HTML (tela e janela de impressão) ---------- */
   /**
    * A etiqueta em HTML. unidade 'mm' para imprimir; na tela, pxPorMm (ex.: 3.4) deixa ela do tamanho certo.
@@ -111,10 +114,9 @@ const EtiquetaCross = {
     const d = this.dados(e);
     const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
     const un = (mm) => (pxPorMm ? `${(mm * pxPorMm).toFixed(2)}px` : `${mm}mm`);
-    const rotaLonga = d.rota.length > 3 ? ' etqx-rota-longa' : '';
     return `
       <div class="etqx ${classe}" style="--w:${un(tamanho.w)}; --h:${un(tamanho.h)}" role="img" aria-label="Etiqueta ${esc(d.codigo)}, rota ${esc(d.rota)}, ${esc(d.base)}, ${esc(d.dia)} ${esc(d.data)}">
-        <div class="etqx-rota${rotaLonga}">${esc(d.rota)}</div>
+        <div class="etqx-rota" style="--k:${this.escalaRota(d.rota).toFixed(3)}">${esc(d.rota)}</div>
         <div class="etqx-logo"><img src="assets/total-express.png" alt="" /></div>
         <div class="etqx-barras">${this.svg128(d.codigo)}</div>
         <div class="etqx-codigo">${esc(d.codigo)}</div>
@@ -166,7 +168,7 @@ const EtiquetaCross = {
     const F = (p) => Math.min(Y(p), X(p / 2));
     const texto = (x, y, w, alt, valor, { inverso = false, largura = alt } = {}) =>
       `^FO${X(x)},${Y(y) + Math.round((Y(alt) - F(alt)) / 2)}^A0N,${F(alt)},${F(largura)}^FB${X(w)},1,0,C${inverso ? '^FR' : ''}^FD${txt(valor)}^FS`;
-    const rotaAlt = d.rota.length > 3 ? 30 : 38;
+    const rotaAlt = 38 * this.escalaRota(d.rota) / .44;   // rota longa: a letra diminui para caber
     // módulo do código de barras: o maior que cabe na caixa (largura 52% menos as margens)
     const modulos = this.barras128(d.codigo).total;
     const mod = Math.max(1, Math.min(6, Math.floor((X(52) - X(4)) / modulos)));

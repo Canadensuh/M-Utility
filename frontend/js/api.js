@@ -742,7 +742,7 @@ const Banco = (() => {
     imprimirEtiquetas(db, token, { rota, qtd = 1, base } = {}) {
       const conta = contaDoToken(db, token); exigirFuncao(conta, 'crossdocking');
       const r = String(rota || '').trim().toUpperCase();
-      if (!/^[A-Z]{2,4}$/.test(r)) throw invalido('Escolha a rota da etiqueta (ex.: SAO, ETR, TZX).');
+      if (!/^[A-Z0-9]{2,10}$/.test(r)) throw invalido('Escolha a rota da etiqueta (ex.: SAO, ETR, TZX; até 10 letras ou números).');
       const copias = Number(qtd) === 4 ? 4 : 1;
       const b = baseEtiqueta(base);
       const s = seqEtiqueta(db, b.id);
