@@ -174,7 +174,7 @@ const EtiquetaCross = {
     const mod = Math.max(1, Math.min(6, Math.floor((X(52) - X(4)) / modulos)));
     const xBarras = X(3) + Math.round((X(54) - modulos * mod) / 2);
     return [
-      '^XA', '^CI28', `^PW${W}`, `^LL${H}`, '^LH0,0', `^PQ${Math.min(9, Math.max(1, Number(copias) || 1))}`,   // ^PQ: quantas vezes a mesma etiqueta
+      '^XA', '^CI28', `^PW${W}`, `^LL${H}`, '^LH0,0', `^PQ${Math.min(99, Math.max(1, Number(copias) || 1))}`,   // ^PQ: quantas vezes a mesma etiqueta
       `^FO0,0^GB${W},${H},${Math.max(W, H)},B,0^FS`,                       // fundo preto
       texto(0, 3.5, 100, rotaAlt, d.rota, { inverso: true, largura: rotaAlt * 1.02 }),   // a ROTA (branca)
       caixa(77, 22, 21, 14, 2), this.logoZpl(X(78), Y(23.2), X(19), Y(11.6)),          // logo da Total no quadrinho branco
@@ -200,7 +200,7 @@ const EtiquetaCross = {
     const cfg = I ? I.config() : { metodo: 'janela', dpi: 203 };
     if (cfg.metodo === 'nenhum') return { ok: true, via: 'nenhum' };
     const tamanho = this.tamanho();
-    const vezes = (e) => Math.min(9, Math.max(1, Number(copias ?? e.copias) || 1));
+    const vezes = (e) => Math.min(99, Math.max(1, Number(copias ?? e.copias) || 1));
     const zpl = etiquetas.map((e) => this.zpl(e, { tamanho, dpi: cfg.dpi, copias: vezes(e) })).join('\n');
     if (I && (cfg.metodo === 'auto' || cfg.metodo === 'browserprint')) {
       try {

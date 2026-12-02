@@ -181,13 +181,13 @@ com busca, a planilha e a **caixinha + X** para excluir. Sem etiqueta na mesa, s
 **Gerar etiqueta** no meio.
 
 1. **Gerar etiqueta** abre a impressora (o mesmo desenho da impressora do HelpIA) no meio da mesa.
-2. O **botão de configurações da impressora** (a tecla com a engrenagem, ao lado das teclas 1 e 4) abre no
-   balão do Helpy a **rota** (SAO, ETR, TZX ou outra, até 10 letras ou números; rota longa diminui a letra
-   na etiqueta) e a **próxima etiqueta**. O tamanho da etiqueta fica na engrenagem da mesinha do Helpy.
-   Editar o número pede o **PIN de 4 dígitos** (padrão `0109`); o administrador troca o PIN e edita o
-   número sem PIN no **Painel do administrador**, embaixo da impressora (com os números do dia, por rota
-   e por crachá).
-3. As teclas **1** e **4** (também pelo teclado): **4 = quatro etiquetas com o MESMO código**. Ela sai da
+2. O **botão de configurações da impressora** (a tecla com a engrenagem) abre no balão do Helpy a **rota**
+   (dois cliques no texto para trocar; até 10 letras ou números, rota longa diminui a letra na etiqueta) e a
+   **próxima etiqueta**. O lápis pede o **PIN** (padrão `0109`) no balão, igual ao PIN do ICS; liberado, são
+   **dois cliques na impressora** e o número é escrito no próprio visor (Enter crava). O administrador não
+   precisa de PIN e troca o PIN no **Painel do administrador**. O tamanho da etiqueta fica na engrenagem da
+   mesinha do Helpy.
+3. As teclas **1** e **4** (também pelo teclado) e o campo **Qtd** (1 a 99): todas com o **MESMO código**. Ela sai da
    impressora, vai para a mão do Helpy e segue para a Zebra de verdade (Browser Print, rede ou janela).
 4. O código é progressivo (`etr9502482`, `etr9502483`…) e **nunca repete**: se a próxima já estiver na mesa,
    a impressora pula para o próximo número livre (editou para 480 e a 482 existe: sai 480, 481, 483).
@@ -276,7 +276,7 @@ Ao gerar o ticket (e no botão **Imprimir ticket** de um volume) sai uma etiquet
 |---|---|---|
 | `controle-nc.html` | Todos | A mesa do setor NC (no Suporte: "Mesa ETR - Extrema MG", só os clientes do crachá, sem inserir nem excluir) |
 | `historico.html` | Todos (Suporte: só os clientes do crachá, sem excluir) | Todos os volumes (tickets ou tabela), filtros, **copiar para a planilha**, **exportar CSV** e marcar (caixinha) + **X** para excluir |
-| `crossdocking.html` | CROSS ETR e Administrador | Crossdocking: as etiquetas (cartões ou tabela, excluir), a impressora (1 ou 4 com o mesmo código), a engrenagem (rota e próxima com PIN) e o painel do administrador |
+| `crossdocking.html` | CROSS ETR e Administrador | Crossdocking: as etiquetas (cartões ou tabela, excluir; aberta: copiar o código, baixar a imagem, imprimir de novo 1, 4 ou a quantidade), a impressora (1, 4 ou Qtd, o mesmo código), o botão de configurações (rota e próxima com PIN) e o painel do administrador |
 | `emails.html` | Colaborador e Administrador | Enviar E-mail: tickets em "Enviar e-mail" por cliente, tabela para o e-mail e marcar como enviado |
 | `estatisticas.html` | Administrador e Suporte (só os clientes do crachá) | Indicadores e gráficos (cada um vira Barras, Colunas, Pizza ou Rosca; 7 dias em Colunas ou Linhas) e **Exportar imagem** (PNG) |
 | `clientes.html` | Administrador | Nome, CNPJ e cor; **Novo cliente** e o **lápis** do ticket abrem o mesmo pop-up |

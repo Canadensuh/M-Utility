@@ -743,7 +743,7 @@ const Banco = (() => {
       const conta = contaDoToken(db, token); exigirFuncao(conta, 'crossdocking');
       const r = String(rota || '').trim().toUpperCase();
       if (!/^[A-Z0-9]{2,10}$/.test(r)) throw invalido('Escolha a rota da etiqueta (ex.: SAO, ETR, TZX; até 10 letras ou números).');
-      const copias = Number(qtd) === 4 ? 4 : 1;
+      const copias = Math.min(99, Math.max(1, Math.floor(Number(qtd)) || 1));   // 1, 4 ou a quantidade digitada: todas com o MESMO código
       const b = baseEtiqueta(base);
       const s = seqEtiqueta(db, b.id);
       const pedido = s.valor + 1;

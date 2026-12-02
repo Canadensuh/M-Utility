@@ -228,13 +228,41 @@
 .cross-vazio { min-height: 60vh; align-content: center; }
 
 /* ---------- Configurações da impressora no balão do Helpy ---------- */
-.cross-rotas-helpy { justify-content: center; flex-wrap: nowrap; margin: .55rem 0 .2rem; gap: .35rem; }
-.cross-rotas-helpy .cross-rota { min-width: 0; flex: none; padding: .4rem .5rem; font-size: .9rem; color: #23291B; background: #F7F2E2; }
-.cross-rotas-helpy .cross-rota:hover { background: #ECE6D3; }
-.cross-rotas-helpy .cross-rota.ativo { background: #000; color: #fff; }
-.cross-rotas-helpy .cross-rota-outra { flex: 0 1 auto; min-width: 70px; }
-.cross-rotas-helpy .cross-rota-outra input { width: 76px; padding: .4rem .45rem; transition: width .2s; }
-.cross-rotas-helpy .cross-rota-outra input:focus, .cross-rotas-helpy .cross-rota-outra.ativo input { width: 104px; }
-.cross-rotas-helpy .cross-rota-outra input::placeholder { color: #8A8468; }
-.cross-helpy-proxima { text-align: center; margin: .35rem 0 0; }
-.cross-helpy-proxima strong { font-size: 1.05rem; }
+.cross-cfg { display: grid; gap: .55rem; margin: .5rem 0 .1rem; }
+.cross-cfg-item { display: grid; justify-items: center; gap: .25rem; padding: .6rem .7rem .65rem; border-radius: 10px; background: #F7F2E2; outline: 1.5px solid rgba(35, 41, 27, .35); text-align: center; }
+.cross-cfg-item small { font: 800 .62rem var(--font-mono); letter-spacing: .14em; text-transform: uppercase; color: #625E4A; }
+.cross-cfg-item > span { font-size: .78rem; line-height: 1.35; color: #4A5140; }
+.cross-cfg-item > span .ic { width: .95rem; height: .95rem; vertical-align: -2px; }
+.cross-cfg-rota {
+  min-width: 96px; padding: .15rem .8rem; border-radius: 8px; cursor: text; user-select: none;
+  background: #000; color: #fff; font: 800 1.45rem 'Barlow Condensed', var(--font-display); letter-spacing: .06em;
+  outline: 2px dashed transparent; outline-offset: 2px; transition: outline-color .15s;
+}
+.cross-cfg-rota:hover, .cross-cfg-rota:focus-visible { outline-color: var(--oliva-escura); }
+.cross-cfg-campo { width: 9.5ch; padding: 0; border: 0; background: transparent; color: #fff; font: inherit; letter-spacing: inherit; text-align: center; text-transform: uppercase; outline: none; }
+.cross-cfg-codigo { font-size: 1.15rem; letter-spacing: .04em; }
+/* Editar e Pronto (e 1 · 4 · imprimir na reimpressão): só o símbolo, todos do mesmo tamanho */
+.helpy-acoes-icone { display: grid !important; grid-template-columns: repeat(var(--colunas, 2), 1fr); gap: .45rem; }
+.helpy-acoes-icone .helpy-acao { display: grid; place-items: center; min-height: 44px; padding: .4rem; font-size: 1.15rem; font-weight: 800; }
+.helpy-acoes-icone .helpy-acao .ic { width: 1.3rem; height: 1.3rem; margin: 0; }
+
+/* ---------- A quantidade livre (na impressora e na reimpressão) ---------- */
+.cross-qtd { display: grid; }
+.cross-qtd input {
+  width: 72px; height: 44px; padding: 0; border: 0; border-radius: 8px; text-align: center;
+  font: 700 1.25rem var(--font-mono); color: #1E2B12;
+  background: repeating-linear-gradient(0deg, rgba(0, 0, 0, .025) 0 2px, transparent 2px 4px), linear-gradient(180deg, #CFE6A8, #AFCD86);
+  outline: 2px solid var(--tinta); box-shadow: inset 0 3px 8px rgba(0, 0, 0, .25);
+}
+.cross-qtd input::placeholder { color: #1E2B12; opacity: .45; font-size: .95rem; }
+.cross-qtd input:focus { outline: 3px solid var(--oliva-escura); }
+.cross-tecla-qtd { display: grid; place-items: center; height: 44px !important; }
+.cross-tecla-qtd .ic { width: 1.35rem; height: 1.35rem; }
+.cross-qtd-balao { display: flex; align-items: center; justify-content: center; gap: .55rem; margin-top: .45rem; font-size: .8rem; color: #4A5140; }
+.cross-qtd-balao input { width: 76px; height: 38px; text-align: center; font-size: 1.05rem; }
+
+/* ---------- Editar a próxima etiqueta no visor da impressora (depois do PIN) ---------- */
+.cross-zebra.editavel .imp-visor { cursor: text; }
+.cross-zebra.editavel .cross-visor-codigo { border-bottom: 2px dashed rgba(30, 43, 18, .45); }
+.cross-visor-prefixo { opacity: .7; }
+.cross-visor-campo { width: 8ch; padding: 0; border: 0; border-bottom: 3px solid #1E2B12; background: rgba(255, 255, 255, .25); color: inherit; font: inherit; letter-spacing: inherit; outline: none; }

@@ -126,32 +126,6 @@
     </div>
   </dialog>
 
-  <!-- Modal: editar o número da próxima etiqueta (pede o PIN) -->
-  <dialog class="modal modal-cross-pin" id="modalPin" aria-labelledby="tituloModalPin">
-    <form class="modal-conteudo" id="formPin" novalidate>
-      <header class="modal-topo">
-        <h2 id="tituloModalPin"><i class="ic ic-cadeado" aria-hidden="true"></i> Editar a próxima etiqueta</h2>
-        <button type="button" class="btn key--icon btn-sm" data-fechar-pin aria-label="Fechar"><i class="ic ic-x" aria-hidden="true"></i></button>
-      </header>
-      <div class="pin-passo" id="pinPasso1">
-        <p>O código é progressivo. Para mudar o número, digite o <strong>PIN</strong> de 4 dígitos.</p>
-        <label class="helpy-pin cross-pin"><input type="password" id="pinCampo" inputmode="numeric" maxlength="4" autocomplete="off" aria-label="PIN de 4 dígitos" />
-          <span class="pin-pontos" aria-hidden="true"><i></i><i></i><i></i><i></i></span></label>
-      </div>
-      <div class="pin-passo" id="pinPasso2" hidden>
-        <p>A próxima etiqueta a sair da impressora vai ser:</p>
-        <label class="cross-numero"><span class="cross-prefixo" id="pinPrefixo">etr</span>
-          <input class="input tk-mono" id="pinNumero" inputmode="numeric" autocomplete="off" aria-label="Número da próxima etiqueta" /></label>
-        <p class="campo-ajuda" id="pinAtual"></p>
-      </div>
-      <p class="aviso aviso-erro" id="pinErro" hidden></p>
-      <div class="modal-acoes">
-        <button type="button" class="btn" data-fechar-pin>Cancelar</button>
-        <button type="submit" class="btn btn-primary" id="pinSalvar"><i class="ic ic-cadeado-aberto" aria-hidden="true"></i> Continuar</button>
-      </div>
-    </form>
-  </dialog>
-
   <!-- Véu do foco no Helpy (dicas) -->
   <div class="foco-veu" id="focoVeu" aria-hidden="true"></div>
 
@@ -166,6 +140,7 @@
   <script src="js/escritorio.js"></script>
   <script src="js/ticket-ui.js"></script>
   <script src="js/planilha.js"></script>
+  <script src="js/foto.js"></script>
   <script src="js/logo-zebra.js"></script>
   <script src="js/impressao.js"></script>
   <script src="js/logo-total-zebra.js"></script>

@@ -137,7 +137,11 @@ function cabecalho() {
     const e = etiquetas.find((x) => x.id === vista);
     elTitulo.innerHTML = `${ic('etiqueta')} Etiqueta ${esc(e?.codigo || '')}`;
     esq.push(tecla('btn-voltar', 'data-ir="mesa"', '← Voltar para a mesa'));
-    if (e) dir.push(tecla('btn-primary', `data-reimprimir="${esc(e.id)}"`, `${ic('impressora')} Imprimir de novo`),
+    // igual ao ticket aberto no NC: só os símbolos
+    if (e) dir.push(
+      tecla('key--icon', `data-copiar-codigo="${esc(e.codigo)}" title="Copiar o código ${esc(e.codigo)}" aria-label="Copiar o código da etiqueta"`, ic('copiar')),
+      tecla('key--icon', `data-foto-etiqueta title="Baixar a imagem da etiqueta (PNG)" aria-label="Baixar a imagem da etiqueta"`, ic('download')),
+      tecla('key--icon', `data-reimprimir="${esc(e.id)}" title="Imprimir a etiqueta de novo" aria-label="Imprimir a etiqueta de novo"`, ic('impressora')),
       tecla('key--red key--icon', `data-excluir="${esc(e.id)}" title="Excluir a etiqueta" aria-label="Excluir a etiqueta"`, ic('x')));
   }
   elAcao.innerHTML = esq.length || dir.length ? `<div class="acao-lado">${esq.join('')}</div><div class="acao-lado acao-dir">${dir.join('')}</div>` : '';
@@ -269,7 +273,7 @@ function desenharImpressora() {
   elPalco.innerHTML = `
     <section class="cross-imp entra-dir ${ADMIN ? 'com-admin' : ''}">
       <div class="cross-imp-palco">
-        <div class="aparelho aparelho-impressora cross-zebra" id="zebra">
+        <div class="aparelho aparelho-impressora cross-zebra ${pin.liberado ? 'editavel' : ''}" id="zebra" title="${pin.liberado ? 'Dois cliques para editar a próxima etiqueta' : ''}">
           <div class="imp-papel-entrada" aria-hidden="true"></div>
           <div class="imp-corpo">
             <div class="imp-painel">
@@ -283,6 +287,8 @@ function desenharImpressora() {
                 <button type="button" class="imp-tecla cross-tecla cross-tecla-config" id="impConfig" data-imp-config title="Configurações da impressora: rota e próxima etiqueta" aria-label="Configurações da impressora">${SVG_ENGRENAGEM}</button>
                 <button type="button" class="imp-tecla cross-tecla" data-imprimir="1" title="1 etiqueta (tecla 1)" aria-label="Imprimir 1 etiqueta">1</button>
                 <button type="button" class="imp-tecla cross-tecla" data-imprimir="4" title="4 etiquetas com o mesmo código (tecla 4)" aria-label="Imprimir 4 etiquetas com o mesmo código">4</button>
+                <label class="cross-qtd" title="Outra quantidade: digite e aperte Enter (ou a tecla ao lado)"><span class="sr-only">Quantas etiquetas</span><input class="tk-mono" id="impQtd" inputmode="numeric" maxlength="2" placeholder="Qtd" autocomplete="off" /></label>
+                <button type="button" class="imp-tecla cross-tecla cross-tecla-qtd" data-imprimir-qtd title="Imprimir a quantidade digitada" aria-label="Imprimir a quantidade digitada">${ic('impressora')}</button>
               </div>
             </div>
             <div class="imp-fenda" aria-hidden="true"></div>
@@ -305,26 +311,50 @@ function atualizarImpressora() {
   set('visorRota', rota); set('adesivoRota', rota); set('helpyProxima', codigoDe(proximo));
 }
 
-/** Botão de configurações DA impressora: a rota e a próxima etiqueta aparecem no balão do Helpy. */
+/** Botão de configurações DA impressora: o balão do Helpy explica e mostra a rota e a próxima etiqueta. */
 function oferecerConfigImpressora() {
   if (imprimindo) return;
-  const outra = !ROTAS.includes(rota);
   helpy.calar();
-  helpy.dizer(`<p>${ic('impressora')} Configurações da impressora. Qual é a <strong>rota</strong>?</p>
-    <div class="cross-rotas cross-rotas-helpy" role="radiogroup" aria-label="Rota da etiqueta">
-      ${ROTAS.map((r) => `<button type="button" class="cross-rota ${r === rota ? 'ativo' : ''}" role="radio" aria-checked="${r === rota}" data-rota="${r}">${r}</button>`).join('')}
-      <label class="cross-rota cross-rota-outra ${outra ? 'ativo' : ''}" title="Outra rota (até 10 letras ou números)">
-        <span class="sr-only">Outra rota</span>
-        <input id="rotaOutra" maxlength="10" autocomplete="off" spellcheck="false" placeholder="Outra" value="${outra ? esc(rota) : ''}" />
-      </label>
-    </div>
-    <p class="cross-helpy-proxima">Próxima etiqueta: <strong class="tk-mono" id="helpyProxima">${esc(codigoDe(proximo))}</strong></p>`, {
-    humor: 'piscando', atraso: 150, segurar: true, layout: 'coluna',
+  helpy.dizer(`<p>${ic('impressora')} <strong>Configurações da impressora</strong></p>
+    <div class="cross-cfg">
+      <div class="cross-cfg-item">
+        <small>Rota da etiqueta</small>
+        <b class="cross-cfg-rota" id="helpyRota" data-rota-editar tabindex="0" role="button" title="Dois cliques para trocar a rota">${esc(rota)}</b>
+        <span>É a rota que sai grande na etiqueta. Para trocar, <strong>dois cliques</strong> no texto e escreva a nova (até 10 letras ou números).</span>
+      </div>
+      <div class="cross-cfg-item">
+        <small>Próxima etiqueta</small>
+        <b class="cross-cfg-codigo tk-mono" id="helpyProxima">${esc(codigoDe(proximo))}</b>
+        <span>Sobe sozinha a cada impressão. Para mudar o número, ${ic('caneta')} ${ADMIN ? '' : '(pede o PIN) '}e depois <strong>dois cliques</strong> na impressora.</span>
+      </div>
+    </div>`, {
+    humor: 'piscando', atraso: 150, segurar: true, layout: 'lado',
     acoes: [
-      { rotulo: `${ic('caneta')} Editar a próxima etiqueta${ADMIN ? '' : ' (PIN)'}`, fn: () => abrirPin() },
-      { rotulo: `${ic('check')} Pronto`, destaque: true, fn: () => helpy.dizer(`Beleza! Rota <strong>${esc(rota)}</strong>, a próxima sai como <strong>${esc(codigoDe(proximo))}</strong> 👍`, { humor: 'feliz', atraso: 200 }) },
+      { rotulo: `${ic('caneta')}<span class="sr-only">Editar a próxima etiqueta</span>`, fn: () => pedirPinEtiqueta() },
+      { rotulo: `${ic('check')}<span class="sr-only">Pronto</span>`, destaque: true, fn: () => helpy.dizer(`Beleza! Rota <strong>${esc(rota)}</strong>, a próxima sai como <strong>${esc(codigoDe(proximo))}</strong> 👍`, { humor: 'feliz', atraso: 200 }) },
     ],
+    aoMostrar: (m) => m.querySelector('.helpy-acoes')?.classList.add('helpy-acoes-icone'),
   });
+}
+
+/** Dois cliques na rota do balão: o texto vira um campo (Enter grava, Esc desiste). */
+function editarRota(alvo) {
+  if (!alvo || alvo.querySelector('input')) return;
+  const campo = document.createElement('input');
+  campo.className = 'cross-cfg-campo';
+  campo.maxLength = 10; campo.value = rota; campo.autocomplete = 'off'; campo.spellcheck = false;
+  campo.setAttribute('aria-label', 'Nova rota (até 10 letras ou números)');
+  alvo.replaceChildren(campo);
+  campo.focus(); campo.select();
+  let feito = false;
+  const fim = (gravar) => {
+    if (feito) return; feito = true;
+    if (gravar && !escolherRota(campo.value)) Efeitos.toast('A rota precisa ter de 2 a 10 letras ou números.', { icone: ic('alerta'), tipo: 'alerta' });
+    alvo.textContent = rota;
+  };
+  campo.addEventListener('input', () => { campo.value = campo.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 10); });
+  campo.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); fim(true); } if (e.key === 'Escape') { e.preventDefault(); fim(false); } });
+  campo.addEventListener('blur', () => fim(true));
 }
 
 function escolherRota(r) {
@@ -332,12 +362,18 @@ function escolherRota(r) {
   if (!rotaValida(nova)) return false;
   rota = nova;
   salvarPreferencia(CHAVE_ROTA, rota);
-  document.querySelectorAll('.cross-rota[data-rota]').forEach((b) => { const ativo = b.dataset.rota === rota; b.classList.toggle('ativo', ativo); b.setAttribute('aria-checked', String(ativo)); });
-  document.querySelector('.cross-rota-outra')?.classList.toggle('ativo', !ROTAS.includes(rota));
-  const outra = document.getElementById('rotaOutra');
-  if (outra && ROTAS.includes(rota) && document.activeElement !== outra) outra.value = '';
   atualizarImpressora();
+  const el = document.getElementById('helpyRota');
+  if (el && !el.querySelector('input')) el.textContent = rota;
   return true;
+}
+
+/** A quantidade digitada no campo da impressora (1 a 99, todas com o mesmo código). */
+function imprimirQtd() {
+  const campo = document.getElementById('impQtd');
+  const n = qtdValida(campo?.value);
+  if (!n) { helpy.dizer('Digita no campo <strong>Qtd</strong> quantas etiquetas (de 1 a 99) 😉', { humor: 'pensando', atraso: 150 }); campo?.focus(); return; }
+  imprimir(n);
 }
 
 /** Tecla 1 ou 4: um código novo, impresso 1 ou 4 vezes. Sai da impressora, vai para o Helpy e segue para a Zebra. */
@@ -349,7 +385,7 @@ async function imprimir(qtd) {
   const zebra = document.getElementById('zebra');
   const saida = document.getElementById('zebraSaida');
   const status = document.getElementById('zebraStatus');
-  const travar = (sim) => document.querySelectorAll('[data-imprimir], [data-imp-config], [data-ir]').forEach((b) => { b.disabled = sim; });
+  const travar = (sim) => document.querySelectorAll('[data-imprimir], [data-imprimir-qtd], #impQtd, [data-imp-config], [data-ir]').forEach((b) => { b.disabled = sim; });
   travar(true);
   helpy.calar();
   try {
@@ -369,7 +405,7 @@ async function imprimir(qtd) {
     status.textContent = '';
     const t = EtiquetaCross.tamanho();
     saida.innerHTML = '';
-    for (let i = 0; i < copiasDe(e); i++) {
+    for (let i = 0; i < Math.min(4, copiasDe(e)); i++) {   // na tela saem no máximo 4 papéis (a Zebra imprime todas)
       const papel = document.createElement('div');
       papel.className = 'zebra-papel';
       papel.style.setProperty('--i', i);
@@ -527,16 +563,77 @@ function desenharVer() {
     </section>`;
 }
 
-async function reimprimir(id, botao) {
-  if (botao) botao.disabled = true;
+const qtdValida = (v) => Math.min(99, Math.max(1, Math.floor(Number(v)) || 0));
+
+/** Imprimir de novo: o Helpy pergunta quantas (1, 4 ou a quantidade digitada). */
+function perguntarReimpressao(id) {
+  const e = etiquetas.find((x) => x.id === id);
+  if (!e) return;
+  let msg = null;
+  const qtdDigitada = () => qtdValida(msg?.querySelector('.cross-qtd-helpy')?.value);
+  helpy.calar();
+  helpy.dizer(`<p>${ic('impressora')} Imprimir de novo a <strong>${esc(e.codigo)}</strong>. Quantas?</p>
+    <label class="cross-qtd cross-qtd-balao"><span>Outra quantidade</span><input class="cross-qtd-helpy input tk-mono" inputmode="numeric" maxlength="2" placeholder="Qtd" aria-label="Quantas etiquetas imprimir" /></label>`, {
+    humor: 'piscando', atraso: 150, segurar: true, layout: 'lado',
+    aoMostrar: (m) => {
+      msg = m;
+      m.querySelector('.helpy-acoes')?.classList.add('helpy-acoes-icone');
+      const campo = m.querySelector('.cross-qtd-helpy');
+      campo?.addEventListener('keydown', (ev) => { ev.stopPropagation(); if (ev.key === 'Enter') { ev.preventDefault(); m.querySelector('[data-acao-qtd]')?.click(); } });
+    },
+    acoes: [
+      { rotulo: '1', fn: () => reimprimir(e.id, 1) },
+      { rotulo: '4', fn: () => reimprimir(e.id, 4) },
+      { rotulo: `<span data-acao-qtd>${ic('impressora')}</span><span class="sr-only">Imprimir a quantidade digitada</span>`, destaque: true, fn: () => {
+        const n = qtdDigitada();
+        if (!n) { helpy.dizer('Digita quantas etiquetas (de 1 a 99) 😉', { humor: 'pensando', atraso: 150 }); return; }
+        reimprimir(e.id, n);
+      } },
+    ],
+  });
+}
+async function reimprimir(id, copias = 1) {
+  const r = await API.reimprimirEtiqueta(id);
+  if (!r.ok) { Efeitos.toast(esc(r.dados.erro), { icone: ic('alerta'), tipo: 'alerta' }); return; }
+  const resultado = await EtiquetaCross.imprimir([r.dados], { copias }).catch((erro) => ({ ok: false, erro: erro.message }));
+  if (resultado.ok) {
+    Efeitos.toast(`Etiqueta <b>${esc(r.dados.codigo)}</b> impressa de novo${copias > 1 ? ` (×${copias})` : ''}`, { icone: ic('impressora'), tipo: 'sucesso' });
+    helpy.dizer(`Pronto! ${copias > 1 ? `${copias} etiquetas` : 'A etiqueta'} <strong>${esc(r.dados.codigo)}</strong> ${copias > 1 ? 'foram' : 'foi'} pra impressora 🖨️`, { humor: 'feliz', atraso: 150 });
+  } else avisarResultado(resultado, r.dados);
+  await atualizar();
+}
+
+/** Copiar o código da etiqueta (etr9502482). */
+async function copiarCodigo(botao) {
+  const texto = botao.dataset.copiarCodigo;
+  let ok = false;
+  try { await navigator.clipboard.writeText(texto); ok = true; } catch {
+    const t = document.createElement('textarea');
+    t.value = texto; t.style.cssText = 'position:fixed;left:-9999px;top:0';
+    document.body.appendChild(t); t.select();
+    try { ok = document.execCommand('copy'); } catch { ok = false; }
+    t.remove();
+  }
+  if (!ok) { Efeitos.toast('Não consegui copiar 😕', { icone: ic('alerta'), tipo: 'alerta' }); return; }
+  botao.classList.add('copiado');
+  botao.innerHTML = ic('check');
+  setTimeout(() => { if (botao.isConnected) { botao.innerHTML = ic('copiar'); botao.classList.remove('copiado'); } }, 1500);
+  Efeitos.toast(`Código <b>${esc(texto)}</b> copiado.`, { icone: ic('copiar'), tipo: 'sucesso' });
+}
+
+/** Baixar a imagem (PNG) da etiqueta aberta. */
+async function baixarImagem(botao) {
+  const e = etiquetas.find((x) => x.id === vista);
+  const el = elPalco.querySelector('.cross-ver-etiqueta .etqx');
+  if (!e || !el) return;
+  botao.disabled = true;
   try {
-    const r = await API.reimprimirEtiqueta(id);
-    if (!r.ok) { Efeitos.toast(esc(r.dados.erro), { icone: ic('alerta'), tipo: 'alerta' }); return; }
-    const resultado = await EtiquetaCross.imprimir([r.dados], { copias: 1 }).catch((erro) => ({ ok: false, erro: erro.message }));
-    if (resultado.ok) Efeitos.toast(`Etiqueta <b>${esc(r.dados.codigo)}</b> impressa de novo`, { icone: ic('impressora'), tipo: 'sucesso' });
-    else avisarResultado(resultado, r.dados);
-    await atualizar();
-  } finally { if (botao) botao.disabled = false; }
+    await Foto.baixar(el, `Etiqueta ${e.codigo} (rota ${e.rota})`);
+    API.registrarAcao('Baixou a imagem da etiqueta', e.codigo, `Rota ${e.rota}`);
+    Efeitos.toast(`Imagem da etiqueta <b>${esc(e.codigo)}</b> baixada.`, { icone: ic('download'), tipo: 'sucesso' });
+  } catch (erro) {
+    Efeitos.toast(esc(erro.message || 'Não consegui gerar a imagem.'), { icone: ic('alerta'), tipo: 'alerta' });
+  } finally { botao.disabled = false; }
 }
 
 async function baixarPlanilha() {
@@ -563,75 +660,115 @@ async function baixarPlanilha() {
   }
 }
 
-/* ---------- Editar o número da próxima etiqueta (PIN; o administrador não precisa) ---------- */
-const modalPin = document.getElementById('modalPin');
-const pin = { valor: '', erros: 0, bloqueadoAte: 0, liberado: false };
-function abrirPin() {
-  const $ = (id) => document.getElementById(id);
-  Object.assign(pin, { valor: '', liberado: false });
-  $('pinErro').hidden = true;
-  $('pinCampo').value = '';
-  modalPin.querySelectorAll('.pin-pontos i').forEach((p) => p.classList.remove('cheio'));
-  $('pinPrefixo').textContent = prefixo;
-  modalPin.showModal();
-  if (ADMIN) { liberarNumero(); return; }
-  $('pinPasso1').hidden = false; $('pinPasso2').hidden = true;
-  $('pinSalvar').innerHTML = `${ic('cadeado-aberto')} Continuar`;
-  setTimeout(() => $('pinCampo').focus(), 50);
-}
-function erroPin(texto) { const el = document.getElementById('pinErro'); el.textContent = texto; el.hidden = false; }
-function liberarNumero() {
-  pin.liberado = true;
-  document.getElementById('pinErro').hidden = true;
-  document.getElementById('pinPasso1').hidden = true;
-  document.getElementById('pinPasso2').hidden = false;
-  const numero = document.getElementById('pinNumero');
-  numero.value = String(proximo ?? '');
-  document.getElementById('pinAtual').textContent = `Hoje a próxima é ${codigoDe(proximo)}. Se o número já estiver na mesa, a impressora pula para o próximo livre.`;
-  document.getElementById('pinSalvar').innerHTML = `${ic('check')} Salvar número`;
-  setTimeout(() => { numero.focus(); numero.select(); }, 50);
-}
-async function conferirPin() {
-  const campo = document.getElementById('pinCampo');
-  if (Date.now() < pin.bloqueadoAte) { erroPin(`Foram 3 PINs errados. Espere ${Math.ceil((pin.bloqueadoAte - Date.now()) / 1000)} segundos.`); return; }
-  if (campo.value.length !== 4) { erroPin('O PIN tem 4 dígitos.'); return; }
-  const r = await API.pinEtiqueta(campo.value);
-  if (!r.ok) {
-    pin.erros += 1;
-    if (pin.erros >= 3) { pin.bloqueadoAte = Date.now() + 30000; pin.erros = 0; }
-    erroPin(Date.now() < pin.bloqueadoAte ? 'PIN errado. Foram 3 tentativas: espere 30 segundos.' : (r.dados.erro || 'PIN errado.'));
-    campo.value = '';
-    modalPin.querySelectorAll('.pin-pontos i').forEach((p) => p.classList.remove('cheio'));
-    campo.focus();
+/* ---------- Editar o número da próxima etiqueta ----------
+   1) O PIN é pedido no balão do Helpy, igualzinho ao PIN do ICS (o administrador não precisa).
+   2) Liberado: dois cliques na impressora e o visor vira um campo. Enter crava o número;
+      daí em diante ela segue a partir dele, pulando os que já estão na mesa. */
+const pin = { valor: '', erros: 0, bloqueadoAte: 0, liberado: ADMIN };
+function pedirPinEtiqueta() {
+  if (ADMIN || pin.liberado) {
+    helpy.dizer(`Pode editar! 🔓 Dá <strong>dois cliques na impressora</strong> e escreve o número da próxima etiqueta.`, { humor: 'piscando', atraso: 150 });
     return;
   }
-  pin.erros = 0; pin.valor = campo.value;
-  liberarNumero();
+  helpy.calar();
+  if (Date.now() < pin.bloqueadoAte) {
+    helpy.dizer(`Opa, foram 3 PINs errados 🙅 Espera ${Math.ceil((pin.bloqueadoAte - Date.now()) / 1000)} segundinhos e tenta de novo.`, { humor: 'desconfiado', atraso: 150 });
+    return;
+  }
+  let msg = null;
+  helpy.dizer(`<p>Psiu... 🤫 Quer editar a <strong>próxima etiqueta</strong>?</p><p>Coloca o PIN aqui embaixo:</p>
+    <label class="helpy-pin"><input type="password" inputmode="numeric" maxlength="4" autocomplete="off" aria-label="PIN" />
+      <span class="pin-pontos" aria-hidden="true"><i></i><i></i><i></i><i></i></span></label>`, {
+    humor: 'desconfiado', atraso: 150, layout: 'lado',
+    aoMostrar: (m) => {
+      msg = m;
+      const campo = m.querySelector('.helpy-pin input');
+      if (!campo) return;
+      const pontos = [...m.querySelectorAll('.pin-pontos i')];
+      campo.addEventListener('input', () => {
+        campo.value = campo.value.replace(/\D/g, '').slice(0, 4);
+        pontos.forEach((p, i) => p.classList.toggle('cheio', i < campo.value.length));
+        if (campo.value.length === 4) setTimeout(() => m.querySelector('.helpy-acao-destaque:not(:disabled)')?.click(), 180);
+      });
+      campo.addEventListener('keydown', (e) => {
+        e.stopPropagation();   // as teclas do PIN não imprimem (1 e 4)
+        if (e.key === 'Enter') { e.preventDefault(); m.querySelector('.helpy-acao-destaque:not(:disabled)')?.click(); }
+      });
+      setTimeout(() => campo.focus(), 50);
+    },
+    acoes: [
+      { rotulo: 'Agora não', fn: () => {
+        const campo = msg?.querySelector('.helpy-pin input');
+        if (campo) { campo.value = ''; campo.disabled = true; }
+        helpy.dizer('Tranquilo! O número segue subindo sozinho 👍', { humor: 'feliz', atraso: 200 });
+      } },
+      { rotulo: `${ic('cadeado-aberto')} Liberar`, destaque: true, fn: () => {
+        const campo = msg?.querySelector('.helpy-pin input');
+        if (campo) campo.disabled = true;
+        conferirPin(campo?.value || '');
+      } },
+    ],
+  });
 }
-async function salvarNumero() {
-  const numero = document.getElementById('pinNumero').value.replace(/\D/g, '');
-  if (!numero) { erroPin('Digite o número da próxima etiqueta.'); return; }
+async function conferirPin(valor) {
+  const r = await API.pinEtiqueta(valor);
+  if (!r.ok) {
+    pin.erros += 1;
+    if (pin.erros >= 3) {
+      pin.erros = 0;
+      pin.bloqueadoAte = Date.now() + 60000;
+      helpy.dizer('Hmm... 3 PINs errados 🤨 Por segurança vou esperar 1 minutinho antes de deixar tentar de novo.', { humor: 'desconfiado', atraso: 200 });
+      return;
+    }
+    helpy.dizer('Ih, esse PIN não tá certo 🙅', { humor: 'surpreso', atraso: 200, layout: 'lado', acoes: [
+      { rotulo: 'Deixa pra lá', fn: () => helpy.dizer('Beleza! Quando precisar, é só clicar no botão de configurações da impressora 😉', { humor: 'feliz', atraso: 200 }) },
+      { rotulo: `${ic('atualizar')} Tentar de novo`, destaque: true, fn: pedirPinEtiqueta },
+    ] });
+    return;
+  }
+  pin.erros = 0; pin.valor = valor; pin.liberado = true;
+  document.getElementById('zebra')?.classList.add('editavel');
+  helpy.dizer(`PIN certinho ✅ Agora dá <strong>dois cliques na impressora</strong> e escreve o número da próxima etiqueta.`, { humor: 'piscando', atraso: 200 });
+}
+
+/** Dois cliques na impressora (com o PIN liberado): o código do visor vira um campo. */
+function editarNumeroNaImpressora() {
+  if (imprimindo || etapa !== 'impressora') return;
+  if (!pin.liberado) { pedirPinEtiqueta(); return; }
+  const visor = document.getElementById('visorCodigo');
+  if (!visor || visor.querySelector('input')) return;
+  visor.innerHTML = `<span class="cross-visor-prefixo">${esc(prefixo)}</span><input class="cross-visor-campo" inputmode="numeric" maxlength="9" autocomplete="off" aria-label="Número da próxima etiqueta" value="${esc(String(proximo ?? ''))}" />`;
+  const campo = visor.querySelector('input');
+  campo.focus(); campo.select();
+  let feito = false;
+  const fim = async (gravar) => {
+    if (feito) return; feito = true;
+    const numero = campo.value.replace(/\D/g, '');
+    if (gravar && numero && Number(numero) !== Number(proximo)) await salvarNumero(numero);
+    visor.textContent = codigoDe(proximo);
+  };
+  campo.addEventListener('input', () => { campo.value = campo.value.replace(/\D/g, '').slice(0, 9); });
+  campo.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); fim(true); } if (e.key === 'Escape') { e.preventDefault(); fim(false); } });
+  campo.addEventListener('blur', () => fim(true));
+}
+async function salvarNumero(numero) {
   const r = await API.definirProximaEtiqueta(numero, pin.valor, BASE.id);
-  if (!r.ok) { erroPin(r.dados.erro || 'Não consegui salvar.'); return; }
-  modalPin.close();
+  if (!r.ok) { Efeitos.toast(esc(r.dados.erro || 'Não consegui salvar.'), { icone: ic('alerta'), tipo: 'alerta' }); return; }
   proximo = r.dados.proximo;
+  if (!ADMIN) { pin.liberado = false; pin.valor = ''; document.getElementById('zebra')?.classList.remove('editavel'); }   // cravou: tranca de novo
   atualizarImpressora(); placar(); desenharAdmin();
   const pulou = Number(numero) !== Number(proximo);
   Efeitos.toast(`A próxima etiqueta agora é <b>${esc(codigoDe(proximo))}</b>`, { icone: ic('check'), tipo: 'sucesso' });
   helpy.dizer(pulou
     ? `A <strong>${esc(codigoDe(numero))}</strong> já está na mesa, então a próxima vai sair como <strong>${esc(codigoDe(proximo))}</strong> 👍`
-    : `Pronto! A próxima etiqueta vai sair como <strong>${esc(codigoDe(proximo))}</strong> e daí segue subindo 👍`, { humor: 'feliz' });
+    : `Cravado! A próxima etiqueta sai como <strong>${esc(codigoDe(proximo))}</strong> e daí segue subindo 👍`, { humor: 'feliz' });
   await atualizar();
 }
-document.getElementById('pinCampo').addEventListener('input', (e) => {
-  const campo = e.target;
-  campo.value = campo.value.replace(/\D/g, '').slice(0, 4);
-  modalPin.querySelectorAll('.pin-pontos i').forEach((p, i) => p.classList.toggle('cheio', i < campo.value.length));
-  if (campo.value.length === 4) setTimeout(conferirPin, 160);   // o 4º dígito já confere sozinho
+document.addEventListener('dblclick', (e) => {
+  if (e.target.closest('#zebra') && !e.target.closest('button, input')) { e.preventDefault(); editarNumeroNaImpressora(); return; }
+  const rotaEl = e.target.closest('[data-rota-editar]');
+  if (rotaEl) { e.preventDefault(); editarRota(rotaEl); }
 });
-document.getElementById('pinNumero').addEventListener('input', (e) => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 9); });
-document.getElementById('formPin').addEventListener('submit', (e) => { e.preventDefault(); if (pin.liberado) salvarNumero(); else conferirPin(); });
-modalPin.addEventListener('click', (e) => { if (e.target === modalPin || e.target.closest('[data-fechar-pin]')) modalPin.close(); });
 
 /* ---------- Configurações: tamanho da etiqueta e a impressora ---------- */
 const modalCfg = document.getElementById('modalEtiqueta');
@@ -729,15 +866,16 @@ document.addEventListener('click', (e) => {
   if (alvo('[data-gerar]')) irPara('impressora');
   else if (alvo('[data-ir]')) irPara(alvo('[data-ir]').dataset.ir);
   else if (alvo('[data-imp-config]')) oferecerConfigImpressora();
+  else if (alvo('[data-imprimir-qtd]')) imprimirQtd();
   else if (alvo('[data-imprimir]')) imprimir(Number(alvo('[data-imprimir]').dataset.imprimir));
-  else if (alvo('[data-rota]')) escolherRota(alvo('[data-rota]').dataset.rota);
-  else if (alvo('[data-editar-numero]')) abrirPin();
+  else if (alvo('[data-copiar-codigo]')) copiarCodigo(alvo('[data-copiar-codigo]'));
+  else if (alvo('[data-foto-etiqueta]')) baixarImagem(alvo('[data-foto-etiqueta]'));
   else if (alvo('[data-ver-pin]')) { pinVisivel = !pinVisivel; desenharAdmin(); }
   else if (alvo('[data-visao]')) { visao = alvo('[data-visao]').dataset.visao; salvarPreferencia(CHAVE_VISAO, visao); desenharMesa(); }
   else if (alvo('[data-mostrar-mais]')) { mostrar += 48; desenharMesa(); }
   else if (alvo('[data-excluir-marcados]')) perguntarExclusao([...selecionados]);
   else if (alvo('[data-excluir]')) perguntarExclusao([alvo('[data-excluir]').dataset.excluir]);
-  else if (alvo('[data-reimprimir]')) reimprimir(alvo('[data-reimprimir]').dataset.reimprimir, alvo('[data-reimprimir]'));
+  else if (alvo('[data-reimprimir]')) perguntarReimpressao(alvo('[data-reimprimir]').dataset.reimprimir);
   else if (alvo('[data-baixar]')) baixarPlanilha();
   else if (alvo('[data-ver]')) irPara('ver', { id: alvo('[data-ver]').dataset.ver });
 });
@@ -759,6 +897,7 @@ document.addEventListener('change', (e) => {
 document.addEventListener('keydown', (e) => {
   if (document.querySelector('dialog[open]') || e.ctrlKey || e.metaKey || e.altKey) return;
   const digitando = e.target.matches?.('input, textarea, select');
+  if (e.key === 'Enter' && e.target.id === 'impQtd') { e.preventDefault(); imprimirQtd(); return; }
   if (etapa === 'impressora' && !digitando && (e.key === '1' || e.key === '4')) { e.preventDefault(); imprimir(Number(e.key)); return; }
   if (e.key === 'Enter' && e.target.matches?.('tr[data-ver]')) irPara('ver', { id: e.target.dataset.ver });
   if (e.key === 'Escape') {
@@ -766,11 +905,8 @@ document.addEventListener('keydown', (e) => {
   }
 });
 document.addEventListener('input', (e) => {
-  if (e.target.id === 'rotaOutra') {
-    const campo = e.target;
-    campo.value = campo.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 10);
-    if (rotaValida(campo.value)) escolherRota(campo.value);
-  } else if (e.target.id === 'admNovoPin') e.target.value = e.target.value.replace(/\D/g, '').slice(0, 4);
+  if (e.target.id === 'impQtd' || e.target.matches?.('.cross-qtd-helpy')) e.target.value = e.target.value.replace(/[^0-9]/g, '').slice(0, 2);
+  else if (e.target.id === 'admNovoPin') e.target.value = e.target.value.replace(/\D/g, '').slice(0, 4);
   else if (e.target.id === 'admNumero') e.target.value = e.target.value.replace(/\D/g, '').slice(0, 9);
 });
 
