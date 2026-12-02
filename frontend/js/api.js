@@ -16,8 +16,8 @@ const Banco = (() => {
   const MIN_SENHA = 4;
   // PIN da opção secreta do Helpy (duplo clique nele): mostra o usuário e a senha do ICS
   const PIN_ICS = '0109';
-  // PIN para EDITAR o número da próxima etiqueta do Crossdocking (o código é progressivo)
-  const PIN_ETIQUETA = '2017';
+  // PIN para EDITAR o número da próxima etiqueta do Crossdocking (o padrão; o administrador troca no painel da aba Gerar etiqueta)
+  const PIN_ETIQUETA = '0109';
   // Número da última etiqueta já impressa em cada base (a próxima é este + 1): etr9502482 é a primeira da ETR
   const ETIQUETA_INICIAL = { etr: 9502481 };
   const LIMITE_ETIQUETAS = 20000;
@@ -319,6 +319,14 @@ const Banco = (() => {
     return { ...b, prefixo: b.prefixo || String(b.sigla || b.id).toLowerCase() };
   }
   /** O contador das etiquetas da base: { valor (a última impressa), editado_em (quando alguém editou com o PIN) }. */
+  /** O primeiro número a partir de "n" que ainda não está na mesa (não pode ter dois códigos iguais). */
+  function proximaLivre(db, base, n) {
+    const usados = new Set(db.etiquetas.filter((e) => e.base === base).map((e) => Number(e.numero)));
+    let x = Math.max(1, Number(n) || 1);
+    while (usados.has(x)) x += 1;
+    return x;
+  }
+  const pinEtiqueta = (db) => (/^[0-9]{4}$/.test(String(db.etiqueta_config?.pin || '')) ? String(db.etiqueta_config.pin) : PIN_ETIQUETA);
   function seqEtiqueta(db, base) {
     if (!db.etiqueta_seq || typeof db.etiqueta_seq !== 'object') db.etiqueta_seq = {};
     const s = db.etiqueta_seq[base] || (db.etiqueta_seq[base] = { valor: ETIQUETA_INICIAL[base] ?? 0, editado_em: '' });
@@ -716,38 +724,40 @@ const Banco = (() => {
     proximoId(db, token) { contaDoToken(db, token); return { proximo: db.seq.ciclo + 1 }; },
 
     /* ---------- Crossdocking: etiquetas de rota (CROSS ETR e administrador) ---------- */
-    /** As etiquetas impressas (mais novas primeiro) e o número da próxima de cada base. */
+    /** As etiquetas impressas (mais novas primeiro), o número da próxima e (para o administrador) o PIN. */
     etiquetas(db, token, { base } = {}) {
-      exigirFuncao(contaDoToken(db, token), 'crossdocking');
+      const conta = contaDoToken(db, token); exigirFuncao(conta, 'crossdocking');
       const b = baseEtiqueta(base);
       return {
         etiquetas: db.etiquetas.filter((e) => !base || e.base === b.id).slice().sort((x, y) => String(y.em).localeCompare(String(x.em)) || y.numero - x.numero),
-        proximo: seqEtiqueta(db, b.id).valor + 1,
+        proximo: proximaLivre(db, b.id, seqEtiqueta(db, b.id).valor + 1),
         prefixo: b.prefixo,
+        ...(conta.perfil === 'admin' ? { pin: pinEtiqueta(db) } : {}),
       };
     },
-    /** Imprime 1 ou 4 etiquetas: cada uma recebe o próximo código (etr9502482, etr9502483…). */
+    /**
+     * Aperta o 1 ou o 4: UM código novo (etr9502482), impresso 1 ou 4 vezes (as 4 com o mesmo código).
+     * Código que já está na mesa é pulado: nunca saem duas etiquetas iguais.
+     */
     imprimirEtiquetas(db, token, { rota, qtd = 1, base } = {}) {
       const conta = contaDoToken(db, token); exigirFuncao(conta, 'crossdocking');
       const r = String(rota || '').trim().toUpperCase();
       if (!/^[A-Z]{2,4}$/.test(r)) throw invalido('Escolha a rota da etiqueta (ex.: SAO, ETR, TZX).');
-      const n = Math.min(4, Math.max(1, Math.floor(Number(qtd)) || 1));
+      const copias = Number(qtd) === 4 ? 4 : 1;
       const b = baseEtiqueta(base);
       const s = seqEtiqueta(db, b.id);
-      const em = agora();
-      const novas = [];
-      for (let i = 0; i < n; i++) {
-        s.valor += 1;
-        novas.push({
-          id: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`,
-          codigo: `${b.prefixo}${s.valor}`, numero: s.valor, base: b.id, rota: r, em, por_id: conta.id, por: conta.nome,
-        });
-      }
-      db.etiquetas.push(...novas);
+      const pedido = s.valor + 1;
+      s.valor = proximaLivre(db, b.id, pedido);
+      window.__mutilityEtiquetaPulou = s.valor !== pedido;   // o banco online acerta o contador (js/nuvem.js)
+      const nova = {
+        id: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`,
+        codigo: `${b.prefixo}${s.valor}`, numero: s.valor, base: b.id, rota: r, copias, em: agora(), por_id: conta.id, por: conta.nome,
+      };
+      db.etiquetas.push(nova);
       if (db.etiquetas.length > LIMITE_ETIQUETAS) db.etiquetas.splice(0, db.etiquetas.length - LIMITE_ETIQUETAS);
-      const faixa = n > 1 ? `${novas[0].codigo} a ${novas[n - 1].codigo}` : novas[0].codigo;
-      registrar(db, conta, n > 1 ? `Imprimiu ${n} etiquetas do Crossdocking` : 'Imprimiu etiqueta do Crossdocking', faixa, `Rota ${r} · ${b.titulo}`);
-      return { etiquetas: novas, proximo: s.valor + 1 };
+      registrar(db, conta, copias > 1 ? `Imprimiu ${copias} etiquetas do Crossdocking` : 'Imprimiu etiqueta do Crossdocking', nova.codigo,
+        `Rota ${r} · ${b.titulo}${s.valor !== pedido ? ` · pulou para ${nova.codigo} (o código ${b.prefixo}${pedido} já existia)` : ''}`);
+      return { etiqueta: nova, proximo: proximaLivre(db, b.id, s.valor + 1) };
     },
     /** Imprimir de novo uma etiqueta que já existe (o mesmo código). */
     reimprimirEtiqueta(db, token, { id }) {
@@ -758,25 +768,45 @@ const Banco = (() => {
       registrar(db, conta, 'Reimprimiu etiqueta do Crossdocking', e.codigo, `Rota ${e.rota}`);
       return { ...e };
     },
+    /** Tira etiquetas da mesa (as marcadas na caixinha). */
+    excluirEtiquetas(db, token, { ids }) {
+      const conta = contaDoToken(db, token); exigirFuncao(conta, 'crossdocking');
+      const alvo = new Set((Array.isArray(ids) ? ids : []).map(String));
+      const saem = db.etiquetas.filter((e) => alvo.has(String(e.id)));
+      if (!saem.length) throw naoAchou('Nenhuma etiqueta marcada.');
+      db.etiquetas = db.etiquetas.filter((e) => !alvo.has(String(e.id)));
+      registrar(db, conta, saem.length > 1 ? `Excluiu ${saem.length} etiquetas do Crossdocking` : 'Excluiu etiqueta do Crossdocking',
+        saem.slice(0, 6).map((e) => e.codigo).join(', ') + (saem.length > 6 ? '…' : ''), '');
+      return { excluidas: saem.length };
+    },
     /** Confere o PIN antes de mostrar o campo do número (o número só muda em definirProximaEtiqueta, que confere de novo). */
     pinEtiqueta(db, token, { pin }) {
       exigirFuncao(contaDoToken(db, token), 'crossdocking');
-      if (String(pin || '') !== PIN_ETIQUETA) throw new ErroBanco(403, 'PIN errado.');
+      if (String(pin || '') !== pinEtiqueta(db)) throw new ErroBanco(403, 'PIN errado.');
       return { ok: true };
     },
-    /** Editar o número da PRÓXIMA etiqueta (pede o PIN de 4 dígitos). */
+    /** Editar o número da PRÓXIMA etiqueta (pede o PIN de 4 dígitos; o administrador não precisa). */
     definirProximaEtiqueta(db, token, { numero, pin, base }) {
       const conta = contaDoToken(db, token); exigirFuncao(conta, 'crossdocking');
-      if (String(pin || '') !== PIN_ETIQUETA) throw new ErroBanco(403, 'PIN errado.');
+      if (conta.perfil !== 'admin' && String(pin || '') !== pinEtiqueta(db)) throw new ErroBanco(403, 'PIN errado.');
       const n = Math.floor(Number(String(numero ?? '').replace(/\D/g, '')));
       if (!Number.isFinite(n) || n < 1 || n > 999999999) throw invalido('Informe um número válido (só os números, sem as letras da base).');
       const b = baseEtiqueta(base);
       const s = seqEtiqueta(db, b.id);
-      const antes = s.valor + 1;
+      const antes = proximaLivre(db, b.id, s.valor + 1);
       s.valor = n - 1;
       s.editado_em = agora();
       registrar(db, conta, 'Editou o número da próxima etiqueta', `${b.prefixo}${n}`, `antes: ${b.prefixo}${antes}`);
-      return { proximo: n };
+      return { proximo: proximaLivre(db, b.id, n) };
+    },
+    /** O administrador troca o PIN de 4 dígitos (vale para todos os computadores). */
+    definirPinEtiqueta(db, token, { pin }) {
+      const adm = contaDoToken(db, token); exigirAdmin(adm);
+      const p = String(pin ?? '').trim();
+      if (!/^\d{4}$/.test(p)) throw invalido('O PIN precisa ter exatamente 4 números.');
+      db.etiqueta_config = { ...(db.etiqueta_config || {}), pin: p, editado_em: agora() };
+      registrar(db, adm, 'Trocou o PIN das etiquetas do Crossdocking', '', '');
+      return { pin: p };
     },
 
     // ---------- Ciclo do mês ----------
@@ -985,9 +1015,11 @@ const API = {
 
   // Crossdocking (etiquetas de rota)
   etiquetas(base) { return Banco.chamar('etiquetas', { base }); },
-  imprimirEtiquetas(rota, qtd, base) { window.__mutilityEtiquetasLote = Number(qtd) || 1; return Banco.chamar('imprimirEtiquetas', { rota, qtd, base }); },
+  imprimirEtiquetas(rota, qtd, base) { return Banco.chamar('imprimirEtiquetas', { rota, qtd, base }); },
   reimprimirEtiqueta(id) { return Banco.chamar('reimprimirEtiqueta', { id }); },
   pinEtiqueta(pin) { return Banco.chamar('pinEtiqueta', { pin }); },
+  excluirEtiquetas(ids) { return Banco.chamar('excluirEtiquetas', { ids }); },
+  definirPinEtiqueta(pin) { return Banco.chamar('definirPinEtiqueta', { pin }); },
   definirProximaEtiqueta(numero, pin, base) { return Banco.chamar('definirProximaEtiqueta', { numero, pin, base }); },
 
   // ---------- Utilitários de tela ----------

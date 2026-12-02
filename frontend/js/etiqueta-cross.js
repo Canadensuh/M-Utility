@@ -154,7 +154,7 @@ const EtiquetaCross = {
   },
 
   /** Uma etiqueta em ZPL. As medidas seguem a etiqueta de exemplo (em % da largura e da altura). */
-  zpl(e, { tamanho = this.tamanho(), dpi = window.Impressao?.config().dpi || 203 } = {}) {
+  zpl(e, { tamanho = this.tamanho(), dpi = window.Impressao?.config().dpi || 203, copias = 1 } = {}) {
     const d = this.dados(e);
     const k = Number(dpi) / 25.4;
     const W = Math.round(tamanho.w * k); const H = Math.round(tamanho.h * k);
@@ -172,13 +172,13 @@ const EtiquetaCross = {
     const mod = Math.max(1, Math.min(6, Math.floor((X(52) - X(4)) / modulos)));
     const xBarras = X(3) + Math.round((X(54) - modulos * mod) / 2);
     return [
-      '^XA', '^CI28', `^PW${W}`, `^LL${H}`, '^LH0,0', '^PQ1',
+      '^XA', '^CI28', `^PW${W}`, `^LL${H}`, '^LH0,0', `^PQ${Math.min(9, Math.max(1, Number(copias) || 1))}`,   // ^PQ: quantas vezes a mesma etiqueta
       `^FO0,0^GB${W},${H},${Math.max(W, H)},B,0^FS`,                       // fundo preto
-      texto(2, 3.5, 74, rotaAlt, d.rota, { inverso: true, largura: rotaAlt * 1.02 }),   // a ROTA (branca)
+      texto(0, 3.5, 100, rotaAlt, d.rota, { inverso: true, largura: rotaAlt * 1.02 }),   // a ROTA (branca)
       caixa(77, 22, 21, 14, 2), this.logoZpl(X(78), Y(23.2), X(19), Y(11.6)),          // logo da Total no quadrinho branco
       caixa(3, 42, 54, 33),                                                     // código de barras
       `^FO${xBarras},${Y(45)}^BY${mod},3,${Y(27)}^BCN,${Y(27)},N,N,N,A^FD${txt(d.codigo)}^FS`,
-      texto(3, 79, 54, 15, d.codigo, { inverso: true, largura: 13 }),          // etr9502482 (branco)
+      texto(3, 80, 54, 12.5, d.codigo, { inverso: true, largura: 10.5 }),          // etr9502482 (branco)
       caixa(59, 42, 38, 21),
       texto(59, 47.5, 38, 10.5, d.base, { largura: 9 }),                        // ETR EXTREMA MG
       texto(59, 65.5, 38, 9.5, d.dia, { inverso: true, largura: 8.6 }),         // QUARTA-FEIRA (branco)
@@ -190,14 +190,16 @@ const EtiquetaCross = {
   },
 
   /* ---------- Imprimir (as mesmas formas do ticket: Browser Print → rede → janela) ---------- */
-  async imprimir(lista) {
+  /** copias: quantas vezes cada uma (o botão 4 = 4 etiquetas com o MESMO código). Sem copias, vale a da etiqueta. */
+  async imprimir(lista, { copias = null } = {}) {
     const etiquetas = (lista || []).filter(Boolean);
     if (!etiquetas.length) return { ok: false, erro: 'Nenhuma etiqueta.' };
     const I = window.Impressao;
     const cfg = I ? I.config() : { metodo: 'janela', dpi: 203 };
     if (cfg.metodo === 'nenhum') return { ok: true, via: 'nenhum' };
     const tamanho = this.tamanho();
-    const zpl = etiquetas.map((e) => this.zpl(e, { tamanho, dpi: cfg.dpi })).join('\n');
+    const vezes = (e) => Math.min(9, Math.max(1, Number(copias ?? e.copias) || 1));
+    const zpl = etiquetas.map((e) => this.zpl(e, { tamanho, dpi: cfg.dpi, copias: vezes(e) })).join('\n');
     if (I && (cfg.metodo === 'auto' || cfg.metodo === 'browserprint')) {
       try {
         const dispositivo = await I.enviarZpl(zpl);
@@ -214,7 +216,7 @@ const EtiquetaCross = {
         if (cfg.metodo === 'rede') return { ok: false, via: 'rede', erro: erro.message };
       }
     }
-    await this.janela(etiquetas, tamanho);
+    await this.janela(etiquetas.flatMap((e) => Array.from({ length: vezes(e) }, () => e)), tamanho);
     return { ok: true, via: 'janela' };
   },
 

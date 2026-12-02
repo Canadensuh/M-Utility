@@ -296,6 +296,7 @@ body.com-carregando { overflow: hidden; }
   transition: transform .15s;
 }
 .garrafa-agua:hover { transform: translateY(-3px) rotate(-4deg); }
+.garrafa-agua.garrafa-enfeite { cursor: default; pointer-events: none; }   /* crachás sérios: a garrafa fica, o jogo não */
 .garrafa-agua:focus-visible { outline: 3px solid var(--oliva-clara, #8FA858); outline-offset: 3px; border-radius: 8px; }
 .garrafa-svg { width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 3px 0 rgba(0, 0, 0, .25)); }
 .garrafa-tampa { fill: #2F6FB3; stroke: #23291B; stroke-width: 2; }

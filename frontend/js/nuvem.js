@@ -82,6 +82,7 @@ const Nuvem = (() => {
     (db.auditoria || []).forEach((r) => por('auditoria', r.uid, r));
     (db.etiquetas || []).forEach((e) => por('etiquetas', e.id, e));   // Crossdocking: cada etiqueta impressa
     if (db.etiqueta_seq && Object.keys(db.etiqueta_seq).length) por('meta', 'etiquetas', db.etiqueta_seq);   // o número da próxima etiqueta de cada base
+    if (db.etiqueta_config?.pin) por('meta', 'etiquetas-config', db.etiqueta_config);   // o PIN das etiquetas (o administrador troca)
     por('meta', 'geral', {
       seq: db.seq || {}, ciclo: db.ciclo || null, migracoes: db.migracoes || [],
       ciclos_fechados: db.ciclos_fechados || [], clientes_removidos: db.clientes_removidos || [],
@@ -133,7 +134,9 @@ const Nuvem = (() => {
       const hRemoto = linha.apagado ? null : hash(estavel(linha.dados));
       if (linha.colecao === 'meta') {
         const antes = estavel(locais.get(k)?.dados);
-        if (linha.id === 'etiquetas') mesclarEtiquetas(db, linha.dados || {}); else mesclarMeta(db, linha.dados || {});
+        if (linha.id === 'etiquetas') mesclarEtiquetas(db, linha.dados || {});
+        else if (linha.id === 'etiquetas-config') { if (String(linha.dados?.editado_em || '') > String(db.etiqueta_config?.editado_em || '')) db.etiqueta_config = { ...linha.dados }; }
+        else mesclarMeta(db, linha.dados || {});
         espelho[k] = hRemoto;
         if (estavel(registros(db).get(k)?.dados) !== antes) mudou = true;
         continue;
@@ -309,7 +312,7 @@ const Nuvem = (() => {
       if (rota === 'definirProximaEtiqueta' && s) {   // editou o número da próxima etiqueta (com o PIN)
         await cliente.from('mutility_contadores').upsert({ nome: `etiqueta:${base}`, valor: Number(s.valor) || 0 });
       }
-      if (rota === 'imprimirEtiquetas' && s && window.__mutilityEtiquetasLote > 1) {   // 4 de uma vez: reserva as outras 3
+      if (rota === 'imprimirEtiquetas' && s && window.__mutilityEtiquetaPulou) {   // pulou um código que já estava na mesa: o contador do banco acompanha
         await reservar(`etiqueta:${base}`, Math.max(0, Number(s.valor) - 1));
       }
       return enviarAgora();

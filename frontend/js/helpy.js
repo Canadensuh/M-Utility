@@ -504,6 +504,22 @@ class Helpy {
     const MIN = 60000;
     const sorteio = (de, ate) => (de + Math.random() * (ate - de)) * MIN;
     let proximo = Date.now() + sorteio(25, 45);
+    // a garrafa continua na mesinha (no lugar do café), só de enfeite: sem o mini jogo
+    const mesa = this.raiz?.querySelector('.escritorio') || document.querySelector('.escritorio');
+    if (mesa && !mesa.querySelector('.garrafa-agua')) {
+      mesa.querySelector('.caneca')?.remove();
+      mesa.insertAdjacentHTML('beforeend', `
+        <span class="garrafa-agua garrafa-enfeite" style="--nivel:.75" aria-hidden="true">
+          <svg class="garrafa-svg" viewBox="0 0 40 70">
+            <defs><clipPath id="garrafaEnfeite"><path d="M13 14h14v4c4 3 6 7 6 12v30a6 6 0 0 1-6 6H13a6 6 0 0 1-6-6V30c0-5 2-9 6-12z"/></clipPath></defs>
+            <rect class="garrafa-tampa" x="13" y="3" width="14" height="9" rx="2.5"/>
+            <path class="garrafa-vidro" d="M13 14h14v4c4 3 6 7 6 12v30a6 6 0 0 1-6 6H13a6 6 0 0 1-6-6V30c0-5 2-9 6-12z"/>
+            <g clip-path="url(#garrafaEnfeite)"><rect class="garrafa-agua-nivel" x="0" y="0" width="40" height="70"/>
+              <path class="garrafa-onda" d="M0 0q5-3 10 0t10 0t10 0t10 0v4H0z"/></g>
+            <path class="garrafa-brilho" d="M11 32v22"/>
+          </svg>
+        </span>`);
+    }
     const FRASES = [
       '💧 Lembrete rápido: já bebeu água nesta última hora?',
       `💧 Pausa de 10 segundos${nome ? `, ${nome}` : ''}: um copo de água e a gente segue.`,
