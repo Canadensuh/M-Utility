@@ -225,7 +225,7 @@ const TicketUI = {
       if (g && g.length > 1) {
         if (feitos.has(chave(v))) continue;
         feitos.add(chave(v));
-        saida.push({ pacote: v.pacote, membros: g.slice().sort((a, b) => (a.id_ciclo ?? a.numero) - (b.id_ciclo ?? b.numero)) });
+        saida.push({ pacote: v.pacote, membros: g.slice().sort(TicketUI.ordemNoPacote) });
       } else {
         saida.push({ volume: v });
       }
@@ -233,13 +233,20 @@ const TicketUI = {
     return saida;
   },
 
-  /** "#324 a 329": do menor ao maior #ID do pacote (mesmo que algum ticket tenha saído do meio). */
+  /** Ordem dentro do pacote: o mês primeiro (os do mês anterior antes), depois o #ID. */
+  ordemNoPacote(a, b) { return String(a.ciclo || '').localeCompare(String(b.ciclo || '')) || (a.id_ciclo ?? a.numero) - (b.id_ciclo ?? b.numero); },
+
+  /** "#324 a 329": do menor ao maior #ID (mesmo que algum ticket tenha saído do meio).
+   *  Ticket de outro mês inserido no pacote ganha a faixa dele: "#324 a 329 · #022". */
   faixaCodigos(membros) {
     if (!membros.length) return '';
-    const ordem = membros.slice().sort((a, b) => (a.id_ciclo ?? a.numero) - (b.id_ciclo ?? b.numero));
-    const primeiro = ordem[0].codigo;
-    const ultimo = ordem[ordem.length - 1].codigo;
-    return ordem.length === 1 || primeiro === ultimo ? primeiro : `${primeiro} a ${String(ultimo).replace(/^#/, '')}`;
+    const meses = new Map();
+    membros.slice().sort(this.ordemNoPacote).forEach((v) => { const c = String(v.ciclo || ''); (meses.get(c) || meses.set(c, []).get(c)).push(v); });
+    return [...meses.values()].map((ordem) => {
+      const primeiro = ordem[0].codigo;
+      const ultimo = ordem[ordem.length - 1].codigo;
+      return ordem.length === 1 || primeiro === ultimo ? primeiro : `${primeiro} a ${String(ultimo).replace(/^#/, '')}`;
+    }).join(' · ');
   },
 
   /** "pct-007" → "PCT 007" (pacotes antigos, sem número, ficam só "Pacote"). */

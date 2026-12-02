@@ -31,7 +31,7 @@ const helpy = new Helpy(document.getElementById('helpyRaiz'), document.getElemen
 const SUPORTE = usuario?.perfil === 'suporte';
 window.SUPORTE = SUPORTE;
 const NOME_MESA = SUPORTE ? `Mesa ${Sessao.base()?.titulo || ''}`.trim() : 'Minha Mesa';
-const SO_QUEM_INSERE = '[data-abrir], [data-excluir], [data-excluir-marcados], [data-excluir-pacote], [data-excluir-no-pacote]';
+const SO_QUEM_INSERE = '[data-abrir], [data-inserir-no-pacote], [data-excluir], [data-excluir-marcados], [data-excluir-pacote], [data-excluir-no-pacote]';
 if (SUPORTE) {
   const dizer = helpy.dizer.bind(helpy);
   const proibida = (a) => a.fn === iniciarVolume || (a.fn && a.fn === window.iniciarSequencia) || /Inserir volume|Montar o e-mail por cliente|Bipar mais/.test(String(a.rotulo || ''));
@@ -176,7 +176,7 @@ function renderizarCabecalho() {
   } else if (etapaAtual === 'ver') {
     elTitulo.innerHTML = `${ic('olho')} Volume ${esc(volumeVisto()?.codigo || '')}`;
   } else {
-    elTitulo.innerHTML = `${ic('ticket')} Novo volume`;
+    elTitulo.innerHTML = `${ic('ticket')} Novo volume${estado.pacote ? ` <span class="titulo-filtro">· no ${esc(TicketUI.codigoPacote(estado.pacote))}</span>` : ''}`;
   }
   const digitando = document.activeElement === elInputBusca;
   const cursor = digitando ? elInputBusca.selectionStart : null;
@@ -219,6 +219,7 @@ document.addEventListener('click', (e) => {
   const alvo = (seletor) => e.target.closest(seletor);
   if (alvo('.caixa-tabela')) return;   // caixinha da tabela: marca, não abre o volume
   if (alvo('[data-abrir]')) iniciarVolume();
+  else if (alvo('[data-inserir-no-pacote]')) iniciarVolume({ pacote: pacoteAberto });
   else if (alvo('[data-cancelar]')) cancelarVolume();
   else if (alvo('[data-voltar]')) irPara(anteriorA(etapaAtual), 'esq');
   else if (alvo('[data-avancar]')) avancarDe(etapaAtual);
@@ -290,9 +291,11 @@ document.addEventListener('change', (e) => {
   renderizarCabecalho();
 });
 
-function iniciarVolume() {
+function iniciarVolume({ pacote = null } = {}) {
   if (SUPORTE) return;   // o crachá de suporte não insere volumes
   estado = novoEstado();
+  // inserido de dentro de um pacote: o volume já nasce nele
+  if (pacote) estado.pacote = pacote;
   irPara('tipo');
 }
 
@@ -335,7 +338,7 @@ const pecasDaMesa = (lista) => TicketUI.agrupar(lista).map((g) => (g.membros
   ? { chave: `p:${g.pacote}`, membros: g.membros }
   : { chave: String(g.volume.numero), volume: g.volume }));
 const membrosDoPacote = (id) => noSetor().filter((v) => v.pacote === id)
-  .sort((a, b) => (a.id_ciclo ?? a.numero) - (b.id_ciclo ?? b.numero));
+  .sort(TicketUI.ordemNoPacote);
 
 function abrirPacote(id) {
   if (id !== pacoteAberto) { visaoPacote = 'tickets'; elBuscaPacote.querySelector('input').value = ''; }
@@ -568,8 +571,11 @@ function cancelarVolume() {
   if (['seqregra', 'seqcliente', 'sequencia', 'seqdestino', 'bipagem'].includes(etapaAtual)) { confirmarCancelarSequencia(); return; }
   const estavaInserindo = PASSOS.some((p) => p.id === etapaAtual);
   if (estado.anexos?.length) Anexos.apagar(estado.anexos.map((a) => a.id));   // fotos do rascunho descartado
+  const doPacote = estado.pacote;
   estado = novoEstado();
-  irPara('mesa', 'esq', { falar: !estavaInserindo });
+  // veio de dentro de um pacote: volta para o pacote
+  if (doPacote && membrosDoPacote(doPacote).length) { pacoteAberto = doPacote; irPara('pacote', 'esq', { falar: false }); }
+  else irPara('mesa', 'esq', { falar: !estavaInserindo });
   if (estavaInserindo) helpy.dizer('Tudo bem, deixei o rascunho de lado. Se precisar, é só inserir de novo.');
 }
 
@@ -624,6 +630,8 @@ BARRAS_EXTRAS.pacote = ({ esq, dir, tecla }) => {
       ${tecla(`btn-sm ${visaoPacote === 'tickets' ? 'ativo' : ''}`, `data-visao-pacote="tickets" role="radio" aria-checked="${visaoPacote === 'tickets'}"`, `${ic('ticket')} Tickets`)}
       ${tecla(`btn-sm ${visaoPacote === 'tabela' ? 'ativo' : ''}`, `data-visao-pacote="tabela" role="radio" aria-checked="${visaoPacote === 'tabela'}"`, `${ic('documento')} Tabela`)}
     </span>`,
+    // Inserir volume aqui dentro: o ticket novo já nasce neste pacote
+    editandoPacote ? '' : tecla('btn-primary', 'data-inserir-no-pacote title="Inserir um volume novo direto neste pacote"', `${ic('mais')} Inserir volume`),
     tecla('key--icon', 'data-imprimir-pacote title="Imprimir de novo a etiqueta do pacote" aria-label="Imprimir de novo a etiqueta do pacote"', ic('impressora')),
     tecla('key--icon btn-baixar-mesa', `data-baixar-pacote aria-label="Baixar o pacote como planilha ou imagem" title="Baixar o pacote como planilha ou imagem${visaoPacote === 'tickets' ? ' (abre a Tabela)' : ''}"`, ic('baixar-planilha')),
     tecla(`key--icon ${editandoPacote ? 'ativo' : ''}`, `data-editar-pacote title="Editar o pacote inteiro (status, tipo, local e nota)" aria-label="Editar o pacote inteiro" aria-pressed="${editandoPacote}"`, ic('caneta')),
@@ -1504,11 +1512,12 @@ function telaTipo() {
           <strong>${t.titulo}</strong>
           <span class="cartao-desc">${t.descricao}</span>
         </button>`).join('')}
-      <button type="button" class="cartao cartao-sequencia" data-sequencia="1" style="--i:${Catalogo.tipos.length}">
+      ${estado.pacote ? '' : `      <button type="button" class="cartao cartao-sequencia" data-sequencia="1" style="--i:${Catalogo.tipos.length}">
         <span class="cartao-ico">${ic('codigo-barras')}</span>
         <strong>Registro em sequência</strong>
         <span class="cartao-desc">Várias peças de uma vez, bipando uma atrás da outra</span>
       </button>
+`}
     </div>`;
 }
 
@@ -2228,6 +2237,7 @@ async function gerarTicket() {
     awb: pedeAwb() ? estado.awb : '',
     nota: estado.nota.trim(),
     anexos: estado.anexos.map(({ url, ...ref }) => ref),
+    ...(estado.pacote ? { pacote: estado.pacote } : {}),
   });
 
   if (!ok) {
@@ -2442,13 +2452,18 @@ function avisarImpressao(r, volume) {
 
 async function voltarComTicket(volume, impressao = null) {
   destaque = Catalogo.saiu(volume) ? null : volume.numero;
+  const noPacote = estado.pacote && volume.pacote === estado.pacote ? volume.pacote : null;
   estado = novoEstado();
   await atualizar(true);
-  irPara('mesa', 'dir', { falar: false });
+  // nasceu dentro de um pacote: volta para o pacote, com o ticket novo lá dentro
+  if (noPacote && membrosDoPacote(noPacote).length) { pacoteAberto = noPacote; visto = null; irPara('pacote', 'dir', { falar: false }); }
+  else irPara('mesa', 'dir', { falar: false });
   const onde = Catalogo.saiu(volume)
     // diz para ONDE a peça foi (Crossdocking, Devolução, GRIS…), com o artigo certo
     ? `Ele já saiu como <strong>${esc(volume.status_titulo)}</strong> e foi direto para ${/ção$|^devolu/i.test(volume.local_titulo || '') ? 'a' : 'o'} <strong>${esc(volume.local_titulo)}</strong>.`
-    : `Ele está na mesa, no <strong>${esc(volume.local_titulo)}</strong>, com status <strong>${esc(volume.status_titulo)}</strong>.`;
+    : noPacote
+      ? `Guardei ele dentro do pacote <strong>${esc(TicketUI.codigoPacote(noPacote))}</strong> 📦 no <strong>${esc(volume.local_titulo)}</strong>, com status <strong>${esc(volume.status_titulo)}</strong>.`
+      : `Ele está na mesa, no <strong>${esc(volume.local_titulo)}</strong>, com status <strong>${esc(volume.status_titulo)}</strong>.`;
   const lembrete = volume.tipo === 'sem-integracao' && !Catalogo.saiu(volume)
     ? `<p>${ic('relogio')} Prazo: até <strong>${new Date(new Date(volume.data_entrada).getTime() + Catalogo.PRAZO_DIAS * 86400000).toLocaleDateString('pt-BR')}</strong> para integrar, senão vira devolução.</p>` : '';
   helpy.dizer(`<p><strong>Peguei o ticket ${esc(volume.codigo)}!</strong> <i class="ic ic-check-circulo" aria-hidden="true"></i></p><p>${onde}</p>${lembrete}`, {

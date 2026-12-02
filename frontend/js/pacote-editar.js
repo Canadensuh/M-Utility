@@ -155,7 +155,7 @@ const PacoteEditar = {
       const trocouStatus = atualizados.some((d, i) => d.status !== membros.find((m) => m.numero === d.numero)?.status);
       const saiu = atualizados.length > 0 && atualizados.every((d) => Catalogo.saiu(d)) && membros.some((m) => !Catalogo.saiu(m));
       const voltou = membros.every((m) => Catalogo.saiu(m)) && atualizados.some((d) => !Catalogo.saiu(d));
-      aoSalvar?.(atualizados.sort((a, b) => (a.id_ciclo ?? a.numero) - (b.id_ciclo ?? b.numero)), { trocouStatus, saiu, voltou, falhas });
+      aoSalvar?.(atualizados.sort(TicketUI.ordemNoPacote), { trocouStatus, saiu, voltou, falhas });
     });
   },
 

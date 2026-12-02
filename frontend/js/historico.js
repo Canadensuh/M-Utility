@@ -135,7 +135,7 @@ const elFiltros = document.querySelector('.filtros-barra');
 const teclaH = (classe, atributos, html) => `<button type="button" class="btn ${classe}" ${atributos}>${html}</button>`;
 // fora: só a parte do pacote que já saiu (true) ou só a que continua na mesa (false); sem ela, todos
 const membrosDe = (id, fora = aberto?.id === id ? aberto.fora : undefined) => todos
-  .filter((v) => v.pacote === id && (fora === undefined || Catalogo.saiu(v) === fora)).sort((a, b) => (a.id_ciclo ?? a.numero) - (b.id_ciclo ?? b.numero));
+  .filter((v) => v.pacote === id && (fora === undefined || Catalogo.saiu(v) === fora)).sort(TicketUI.ordemNoPacote);
 
 /* ---------- Editar o pacote inteiro e buscar dentro dele (igual à Minha Mesa) ---------- */
 let editandoPac = false;

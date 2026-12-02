@@ -88,8 +88,8 @@ No login há três cargos: **Colaborador** (Rafaela S.B, Total Guest e CROSS ETR
 | Modo | Destino → status | Colunas |
 |---|---|---|
 | **Sem arquivo** (Sem integração) | Prateleira ou Pallet de dentro → Enviar e-mail | DANFE |
-| **Ticket de bloqueio** | Prateleira ou Pallet de dentro → Enviar e-mail | DANFE |
-| **Problemas operacionais** | Prateleira ou Pallet de dentro → Enviar e-mail | DANFE |
+| **Ticket de bloqueio** | Devolução → Devolução (já sai para o Histórico) | DANFE + AWB |
+| **Problemas operacionais** | Devolução → Devolução (já sai para o Histórico) | DANFE + AWB |
 | **Reimpressão** | Crossdocking → Tratado · Devolução → Devolução (já saem para o Histórico) | DANFE + AWB |
 
 O cursor pula sozinho (DANFE → AWB → linha de baixo), com ou sem "Enter" do leitor. Cada linha confere a DANFE
@@ -304,6 +304,8 @@ As colunas ficam em `js/planilha.js`, na ordem das colunas **B a L** da planilha
   para todos ("Manter…" deixa o de cada ticket). A AWB continua sendo de cada ticket.
   Trocou o status: pergunta se imprime a etiqueta do pacote com o status novo. No cartão, os #IDs aparecem como
   faixa ("#324 a 329"), do menor ao maior, mesmo que algum ticket tenha saído do meio.
+- **Inserir volume dentro do pacote**: na tela do pacote, o botão **Inserir volume** faz o cadastro normal e o ticket
+  já nasce dentro do pacote (no fim, volta para o pacote). Ticket de outro mês ganha a faixa dele ("#324 a 329 · #023").
 - **#ID igual ao da planilha**: no Console, `nextid` mostra o próximo número e `nextid 250`
   faz a numeração continuar do 250 (precisa ser maior que o último #ID do sistema).
 - Sincronizar sozinho com o SharePoint exige Microsoft Graph (app registrado no Azure AD da empresa)
