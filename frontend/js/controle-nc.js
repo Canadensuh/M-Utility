@@ -363,8 +363,7 @@ function telaPacote() {
         <p>${esc(v.tipo_titulo)} · ${esc(TicketUI.faixaCodigos(membros))} · registrado por ${quem} em ${esc(TicketUI.dataHoraBr(v.data_entrada))}</p>
       </div>
     </div>
-    ${editandoPacote ? PacoteEditar.html(membros) : ''}
-    ${visaoPacote === 'tabela'
+    ${editandoPacote ? PacoteEditar.html(membros) : visaoPacote === 'tabela'
       ? `<div class="mesa-tabela pacote-tabela">${tabelaMesa(membros)}</div>`
       : `<ul class="lista-tickets desktop-tickets pacote-grade">
       ${membros.map((m, i) => TicketUI.padrao(m, { i, giro: ((m.numero * 37) % 5 - 2) * .6, caixa: 'mesa', marcado: selecionados.has(m.numero), classe: `com-caixa ${m.numero === visto ? 'selecionado' : ''}` })).join('')}
@@ -619,15 +618,15 @@ LIGAR_EXTRAS.pacote = ligarPacote;
 TITULOS_EXTRAS.pacote = () => `${ic('pacote')} Pacote de tickets`;
 BARRAS_EXTRAS.pacote = ({ esq, dir, tecla }) => {
   esq.push(tecla('btn-voltar', 'data-fechar-pacote', '← Voltar para a mesa'));
-  esq.push('<span data-vaga-busca-pacote></span>');
+  if (!editandoPacote) esq.push('<span data-vaga-busca-pacote></span>');
   dir.push(
-    `<span class="nc-visao" role="radiogroup" aria-label="Forma de ver o pacote">
+    editandoPacote ? '' :     `<span class="nc-visao" role="radiogroup" aria-label="Forma de ver o pacote">
       ${tecla(`btn-sm ${visaoPacote === 'tickets' ? 'ativo' : ''}`, `data-visao-pacote="tickets" role="radio" aria-checked="${visaoPacote === 'tickets'}"`, `${ic('ticket')} Tickets`)}
       ${tecla(`btn-sm ${visaoPacote === 'tabela' ? 'ativo' : ''}`, `data-visao-pacote="tabela" role="radio" aria-checked="${visaoPacote === 'tabela'}"`, `${ic('documento')} Tabela`)}
     </span>`,
     tecla('key--icon', 'data-imprimir-pacote title="Imprimir de novo a etiqueta do pacote" aria-label="Imprimir de novo a etiqueta do pacote"', ic('impressora')),
     tecla('key--icon btn-baixar-mesa', `data-baixar-pacote aria-label="Baixar o pacote como planilha ou imagem" title="Baixar o pacote como planilha ou imagem${visaoPacote === 'tickets' ? ' (abre a Tabela)' : ''}"`, ic('baixar-planilha')),
-    tecla(`key--icon ${editandoPacote ? 'ativo' : ''}`, `data-editar-pacote title="Editar o pacote inteiro (status, local, AWB…)" aria-label="Editar o pacote inteiro" aria-pressed="${editandoPacote}"`, ic('caneta')),
+    tecla(`key--icon ${editandoPacote ? 'ativo' : ''}`, `data-editar-pacote title="Editar o pacote inteiro (status, tipo, local e nota)" aria-label="Editar o pacote inteiro" aria-pressed="${editandoPacote}"`, ic('caneta')),
   );
   // X: com tickets marcados, exclui só eles; sem marcação, o pacote inteiro
   const marcados = membrosDoPacote(pacoteAberto).filter((v) => selecionados.has(v.numero)).length;

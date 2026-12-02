@@ -1,6 +1,6 @@
 /* =========================================================
    Editar o PACOTE inteiro (Minha Mesa e Histórico de Tickets)
-   - Mesmo jeito do "Editar ticket": status, tipo, local, AWB e nota.
+   - Mesmo jeito do "Editar ticket": status, tipo, local e nota.
    - Vale para TODOS os tickets de dentro. O que fica em "Manter…" (ou em
      branco) continua o de cada ticket.
    - Salvou com status novo: pergunta se imprime a etiqueta do pacote
@@ -18,7 +18,7 @@ const PacoteEditar = {
   cartoesStatus(tipo, atual) {
     return Catalogo.statusDaEdicao(tipo).map((s) => `
       <button type="button" class="opcao nc-st st-${s.id} ${s.id === atual ? 'selecionada' : ''}" role="radio" aria-checked="${s.id === atual}" data-pac-status="${s.id}">
-        <span class="opcao-emoji">${ic(s.ic)}</span><span><strong>${s.titulo}</strong></span>
+        <span class="opcao-emoji">${ic(s.ic)}</span><span><strong>${s.titulo.replace(/-/g, '‑')}</strong></span>
       </button>`).join('');
   },
 
@@ -34,7 +34,6 @@ const PacoteEditar = {
     const tipo = this.comum(membros, 'tipo');
     const status = this.comum(membros, 'status');
     const local = this.comum(membros, 'local');
-    const awb = this.comum(membros, 'awb');
     const nota = this.comum(membros, 'nota');
     const tipoBase = tipo || membros[0].tipo;
     const n = membros.length;
@@ -53,8 +52,6 @@ const PacoteEditar = {
             </select></label>
           <label class="campo">Local
             <select class="input" id="pacEditLocal">${this.opcoesLocal(tipoBase, status || membros[0].status, local, !local)}</select></label>
-          <label class="campo nc-awb-campo dois"><span>AWB <span class="campo-ajuda" id="pacAjudaAwb">${awb ? 'a mesma para todos' : 'em branco = mantém a AWB de cada ticket'}</span></span>
-            <input class="input tk-mono" id="pacEditAwb" maxlength="60" value="${esc(awb)}" placeholder="TXAQ123456789tx" autocomplete="off" /></label>
           <div class="campo inteiro">
             <label for="pacEditNota">Nota <span class="campo-ajuda">${nota || !membros.some((m) => m.nota) ? 'a mesma para todos' : 'em branco = mantém a nota de cada ticket'}</span></label>
             <textarea class="input" id="pacEditNota" rows="2" maxlength="1000" placeholder="Opcional">${esc(nota)}</textarea>
@@ -78,7 +75,6 @@ const PacoteEditar = {
     const elStatus = el('pacEditStatus');
     const elTipo = el('pacEditTipo');
     const elLocal = el('pacEditLocal');
-    const elAwb = el('pacEditAwb');
     const elNota = el('pacEditNota');
     const erro = el('pacErroEditar');
     if (!elStatus) return;
@@ -86,7 +82,7 @@ const PacoteEditar = {
     let statusEscolhido = this.comum(membros, 'status') || '';
     const tipoDe = (m) => elTipo.value || m.tipo;
     const statusDe = (m) => statusEscolhido || m.status;
-    const semAwb = () => (elAwb.value.trim() ? [] : membros.filter((m) => Catalogo.exigeAwb(statusDe(m), tipoDe(m)) && !m.awb));
+    const semAwb = () => membros.filter((m) => Catalogo.exigeAwb(statusDe(m), tipoDe(m)) && !m.awb);
 
     const atualizarDependentes = ({ avisar = false } = {}) => {
       const tipoBase = elTipo.value || membros[0].tipo;
@@ -98,10 +94,8 @@ const PacoteEditar = {
       elLocal.innerHTML = this.opcoesLocal(tipoBase, st, local, !umLocal && !mudou);
       if (local && [...elLocal.options].some((o) => o.value === local)) elLocal.value = local;
       const faltam = semAwb();
-      elAwb.closest('.nc-awb-campo').classList.toggle('obrigatorio', faltam.length > 0);
       if (avisar && faltam.length) {
-        elAwb.focus();
-        helpy?.dizer(`Pra <strong>${esc(Catalogo.statusDe(statusEscolhido).titulo)}</strong> eu preciso da <strong>AWB</strong> 📦 Faltam nesses tickets:${Helpy.listaTickets(faltam.map((m) => ({ codigo: m.codigo })))}`, { humor: 'pensando' });
+        helpy?.dizer(`Pra <strong>${esc(Catalogo.statusDe(statusEscolhido).titulo)}</strong> cada ticket precisa da <strong>AWB</strong> 📦 Abre esses tickets e coloca a AWB antes:${Helpy.listaTickets(faltam.map((m) => ({ codigo: m.codigo })))}`, { humor: 'pensando' });
       }
     };
 
@@ -122,16 +116,14 @@ const PacoteEditar = {
       elStatus.innerHTML = this.cartoesStatus(tipoBase, statusEscolhido);
       atualizarDependentes();
     });
-    elAwb.addEventListener('input', () => atualizarDependentes());
     raiz.querySelectorAll('[data-pac-editar-fechar]').forEach((b) => b.addEventListener('click', () => aoFechar?.()));
 
     el('pacSalvar').addEventListener('click', async (e) => {
       const botao = e.currentTarget;
       const faltam = semAwb();
       if (faltam.length) {
-        erro.innerHTML = `Para ${esc(Catalogo.statusDe(statusEscolhido || membros[0].status).titulo)}, informe a AWB (falta em ${faltam.map((m) => esc(m.codigo)).join(', ')}).`;
+        erro.innerHTML = `Para ${esc(Catalogo.statusDe(statusEscolhido || membros[0].status).titulo)}, cada ticket precisa ter a AWB. Falta em ${faltam.map((m) => esc(m.codigo)).join(', ')}: abra o ticket e informe a AWB.`;
         erro.hidden = false;
-        elAwb.focus();
         return;
       }
       // só vai o que você mudou; "Manter…" e campos em branco ficam como estão em cada ticket
@@ -139,7 +131,6 @@ const PacoteEditar = {
       if (elTipo.value) campos.tipo = elTipo.value;
       if (statusEscolhido) campos.status = statusEscolhido;
       if (elLocal.value) campos.local = elLocal.value;
-      if (elAwb.value.trim()) campos.awb = elAwb.value.trim();
       if (elNota.value !== notaOriginal) campos.nota = elNota.value;
       if (!Object.keys(campos).length) { aoFechar?.(); return; }
 

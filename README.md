@@ -300,7 +300,8 @@ As colunas ficam em `js/planilha.js`, na ordem das colunas **B a L** da planilha
   ele troca sozinho para a Tabela, que é o que vai no arquivo. Dentro de um **pacote** (Minha Mesa e Histórico) também
   tem o botão: baixa os tickets do pacote (ou só os marcados).
 - **Dentro do pacote** (Minha Mesa e Histórico): **busca** só nos tickets do pacote (#ID, AWB, DANFE, NF…) e o **lápis**
-  para editar o pacote inteiro (status, tipo, local, AWB e nota para todos; "Manter…" ou em branco deixa o de cada ticket).
+  para editar o pacote inteiro: abre só a tela de edição (sem os tickets embaixo), com status, tipo, local e nota
+  para todos ("Manter…" deixa o de cada ticket). A AWB continua sendo de cada ticket.
   Trocou o status: pergunta se imprime a etiqueta do pacote com o status novo. No cartão, os #IDs aparecem como
   faixa ("#324 a 329"), do menor ao maior, mesmo que algum ticket tenha saído do meio.
 - **#ID igual ao da planilha**: no Console, `nextid` mostra o próximo número e `nextid 250`

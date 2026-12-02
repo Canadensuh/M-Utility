@@ -212,18 +212,19 @@ function telaAberta() {
   const v = membros[0];
   const n = marcadosPac.size;
   const dir = `
-    <span class="nc-visao" role="radiogroup" aria-label="Forma de ver o pacote">
+    ${editandoPac ? '' : `    <span class="nc-visao" role="radiogroup" aria-label="Forma de ver o pacote">
       ${teclaH(`btn-sm ${visaoPacote === 'tickets' ? 'ativo' : ''}`, `data-pac-visao="tickets" role="radio" aria-checked="${visaoPacote === 'tickets'}"`, `${ic('ticket')} Tickets`)}
       ${teclaH(`btn-sm ${visaoPacote === 'tabela' ? 'ativo' : ''}`, `data-pac-visao="tabela" role="radio" aria-checked="${visaoPacote === 'tabela'}"`, `${ic('documento')} Tabela`)}
     </span>
+`}
     ${teclaH('key--icon', 'data-pac-imprimir title="Imprimir de novo a etiqueta do pacote" aria-label="Imprimir de novo a etiqueta do pacote"', ic('impressora'))}
     ${teclaH('key--icon btn-baixar-mesa', `data-pac-baixar title="Baixar o pacote como planilha ou imagem${visaoPacote === 'tickets' ? ' (abre a Tabela)' : ''}" aria-label="Baixar o pacote como planilha ou imagem"`, ic('baixar-planilha'))}
-    ${teclaH(`key--icon ${editandoPac ? 'ativo' : ''}`, `data-pac-editar title="Editar o pacote inteiro (status, local, AWB…)" aria-label="Editar o pacote inteiro" aria-pressed="${editandoPac}"`, ic('caneta'))}
+    ${teclaH(`key--icon ${editandoPac ? 'ativo' : ''}`, `data-pac-editar title="Editar o pacote inteiro (status, tipo, local e nota)" aria-label="Editar o pacote inteiro" aria-pressed="${editandoPac}"`, ic('caneta'))}
     ${n
       ? teclaH('key--red btn-excluir-marcados com-marcados', `data-pac-excluir-marcados title="Excluir os tickets marcados" aria-label="Excluir ${n} ticket${n > 1 ? 's' : ''} marcado${n > 1 ? 's' : ''}"`, `${ic('x')}<span class="excluir-qtd">${n}</span>`)
       : teclaH('key--red key--icon', 'data-pac-excluir title="Excluir o pacote (todos os tickets de dentro)" aria-label="Excluir o pacote"', ic('x'))}`;
   const quem = !v.criado_por || v.criado_por === usuario?.nome ? 'você' : esc(Helpy?.apelido ? Helpy.apelido(v.criado_por) : v.criado_por);
-  return `${barra(teclaH('btn-voltar', 'data-h-voltar', '← Voltar para o histórico') + '<span data-vaga-busca-pacote></span>', dir)}
+  return `${barra(teclaH('btn-voltar', 'data-h-voltar', '← Voltar para o histórico') + (editandoPac ? '' : '<span data-vaga-busca-pacote></span>'), dir)}
     <div class="etapa-cabeca pacote-cabeca">
       <span class="pacote-cabeca-ico">${ic('pacote')}</span>
       <div>
@@ -231,8 +232,7 @@ function telaAberta() {
         <p>${esc(v.tipo_titulo)} · ${esc(TicketUI.faixaCodigos(membros))} · registrado por ${quem} em ${esc(TicketUI.dataHoraBr(v.data_entrada))}</p>
       </div>
     </div>
-    ${editandoPac ? PacoteEditar.html(membros) : ''}
-    ${visaoPacote === 'tabela'
+    ${editandoPac ? PacoteEditar.html(membros) : visaoPacote === 'tabela'
       ? `<div class="mesa-tabela pacote-tabela">${tabela(membros, { conjunto: marcadosPac, attr: 'data-pac-marcar', attrTodos: 'data-pac-marcar-todos' })}</div>`
       : `<ul class="lista-tickets desktop-tickets pacote-grade">${membros.map((m, i) => TicketUI.padrao(m, { i, giro: ((m.numero * 37) % 5 - 2) * .6, caixa: 'mesa', marcado: marcadosPac.has(m.numero), classe: 'com-caixa' }).replace(/data-marcar="/g, 'data-pac-marcar="')).join('')}</ul>`}`;
 }
