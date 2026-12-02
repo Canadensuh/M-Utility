@@ -37,15 +37,19 @@
         <span class="login-cordao" aria-hidden="true"></span>
         <div class="papel login-cartao">
           <div class="login-faixa">
-            <h2>Entrar</h2>
-            <span id="faixaCargo">Usuário</span>
+            <h2 id="faixaTitulo">Entrar</h2>
+            <span id="faixaCargo">Colaborador</span>
           </div>
 
           <form class="form" id="formLogin" novalidate>
             <div class="perfis-escolha" role="radiogroup" aria-label="Entrar como">
               <div>
                 <input type="radio" name="perfil" id="perfilUsuario" value="usuario" checked />
-                <label for="perfilUsuario" class="key"><i class="ic ic-usuario" aria-hidden="true"></i> Usuário</label>
+                <label for="perfilUsuario" class="key"><i class="ic ic-usuario" aria-hidden="true"></i> Colaborador</label>
+              </div>
+              <div>
+                <input type="radio" name="perfil" id="perfilSuporte" value="suporte" />
+                <label for="perfilSuporte" class="key"><i class="ic ic-fone" aria-hidden="true"></i> Suporte</label>
               </div>
               <div>
                 <input type="radio" name="perfil" id="perfilAdmin" value="admin" />
@@ -71,6 +75,14 @@
 
             <button type="submit" class="key key--lg key--block key--accent" id="botaoEntrar">Entrar</button>
           </form>
+
+          <!-- Depois do login: em qual base da empresa a pessoa trabalha -->
+          <section class="passo-base" id="passoBase" hidden aria-labelledby="baseTitulo">
+            <p class="base-ola" id="baseOla"></p>
+            <h3 id="baseTitulo">Em qual base você trabalha?</h3>
+            <div class="bases" id="listaBases" role="list"></div>
+            <button type="button" class="btn base-trocar" id="baseTrocar">← Entrar com outra conta</button>
+          </section>
         </div>
       </div>
 

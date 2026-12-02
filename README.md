@@ -46,6 +46,22 @@ entrar sem internet.
 - Usuário e senha do **ICS** não ficam no código: o administrador cadastra em
   **Crachás › engrenagem › Editar usuário e senha do ICS**.
 
+### Cargos e base
+
+No login há três cargos: **Colaborador** (Rafaela S.B e Total Guest), **Suporte** e **Administrador**
+(Murilo N.B). Depois de entrar, a pessoa escolhe a **base** em que trabalha (por enquanto só
+**ETR - Extrema MG**); a base fica no cartão do usuário e nas Configurações.
+
+- **Suporte** (crachá `SUPORTE CX`, `suportecx@mutility.com.br`): confere os pendentes de alguns clientes.
+  Vê a **Mesa ETR - Extrema MG**, o **Histórico** e as **Estatísticas**, mas só com os tickets dos clientes
+  do crachá dele (os outros nem aparecem, nem nas listas de cliente). Não insere volume, não exclui ticket
+  e não tem o Localizador de AWB nem o Enviar E-mail.
+- Os clientes que o suporte vê ficam em **Crachás › engrenagem do crachá › Clientes que vê**
+  (começa só com a **NEWELL BRANDS**).
+- O Helpy do suporte e o do Total Guest já começam como **Helpy BOT** com a skin **Total Express**.
+  A skin agora é de cada crachá (no mesmo computador, cada um tem a sua).
+- O login do suporte no Supabase também precisa existir (Authentication › Users › Add user).
+
 ## Controle NC
 
 ### Inserir volume (passo a passo com o Helpy)
@@ -152,7 +168,7 @@ do navegador depois de abrir a imagem pela primeira vez.
 
 ## Localizador de AWB (utilitário)
 
-Fica no grupo **Utilitários** do menu lateral (`localizador-awb.html`) e está disponível para todos os perfis.
+Fica no grupo **Utilitários** do menu lateral (`localizador-awb.html`) e está disponível para o Colaborador e o Administrador (o Suporte não tem).
 
 1. **Cliente**: por enquanto, só o **PET LOVE**. A cor e o CNPJ vêm da tela Clientes.
 2. **Separação**: escolha **por lote** ou **parcial e integral**.
@@ -183,8 +199,8 @@ arquivos são baixados.
 **Fechar o ciclo** (Localizar, ou o aviso do Helpy quando o mês vira):
 1. salva a planilha e o backup do mês;
 2. o que já saiu do NC sai do banco online e do navegador (fica no arquivo, com as fotos);
-3. o que está no setor passa para o mês novo **com o mesmo #ID**, com o visual antigo e o carimbo do mês (ex.: "OUTUBRO")
-   no ticket e no pacote (papel kraft envelhecido), e ganha um cartão próprio
+3. o que está no setor passa para o mês novo **com o mesmo #ID**, com o mesmo visual de sempre e só o carimbo do mês (ex.: "OUTUBRO")
+   no ticket e no pacote, e ganha um cartão próprio
    ("Mês de Outubro") na escolha da Minha Mesa;
 4. o #ID recomeça do **#001**.
 
@@ -227,10 +243,10 @@ Ao gerar o ticket (e no botão **Imprimir ticket** de um volume) sai uma etiquet
 
 | Tela | Quem vê | O que faz |
 |---|---|---|
-| `controle-nc.html` | Todos | A mesa do setor NC |
-| `historico.html` | Todos | Todos os volumes (tickets ou tabela), filtros, **copiar para a planilha**, **exportar CSV** e marcar (caixinha) + **X** para excluir |
-| `emails.html` | Todos | Enviar E-mail: tickets em "Enviar e-mail" por cliente, tabela para o e-mail e marcar como enviado |
-| `estatisticas.html` | Administrador | Indicadores e gráficos (cada um vira Barras, Colunas, Pizza ou Rosca; 7 dias em Colunas ou Linhas) e **Exportar imagem** (PNG) |
+| `controle-nc.html` | Todos | A mesa do setor NC (no Suporte: "Mesa ETR - Extrema MG", só os clientes do crachá, sem inserir nem excluir) |
+| `historico.html` | Todos (Suporte: só os clientes do crachá, sem excluir) | Todos os volumes (tickets ou tabela), filtros, **copiar para a planilha**, **exportar CSV** e marcar (caixinha) + **X** para excluir |
+| `emails.html` | Colaborador e Administrador | Enviar E-mail: tickets em "Enviar e-mail" por cliente, tabela para o e-mail e marcar como enviado |
+| `estatisticas.html` | Administrador e Suporte (só os clientes do crachá) | Indicadores e gráficos (cada um vira Barras, Colunas, Pizza ou Rosca; 7 dias em Colunas ou Linhas) e **Exportar imagem** (PNG) |
 | `clientes.html` | Administrador | Nome, CNPJ e cor; **Novo cliente** e o **lápis** do ticket abrem o mesmo pop-up |
 | `localizar.html` | Administrador | O mês aberto, **fechar o ciclo**, a pasta dos arquivos, restaurar backup e a consulta dos meses anteriores |
 | `criar-conta.html` | Administrador | Crachás: emitir, editar, trocar cargo, suspender, ICS (o login de cada crachá é criado no Supabase) |

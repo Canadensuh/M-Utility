@@ -101,15 +101,30 @@ class Helpy {
     { id: 'total', nome: 'Total Express', reacao: 'Uniforme da Total Express no corpo! 🚚📦 Bora entregar tudo no prazo!' },
   ];
   static CHAVE_SKIN = 'mutility-helpy-skin';
+  /** A skin é de cada pessoa (chave com o ID do crachá): no mesmo computador, cada um tem a sua. */
+  static chaveSkin() {
+    const id = window.Sessao?.usuario?.()?.id;
+    return id ? `${Helpy.CHAVE_SKIN}:${id}` : Helpy.CHAVE_SKIN;
+  }
+  /** O suporte e o Total Guest já vêm com o uniforme da Total Express. */
+  static skinPadrao() {
+    const u = window.Sessao?.usuario?.();
+    return u && (u.perfil === 'suporte' || /^totalguest@/i.test(String(u.email || ''))) ? 'total' : 'padrao';
+  }
   static skinAtual() {
-    let id = 'padrao';
-    try { id = localStorage.getItem(Helpy.CHAVE_SKIN) || 'padrao'; } catch { /* sem storage */ }
-    return Helpy.SKINS.some((s) => s.id === id) ? id : 'padrao';
+    const valida = (id) => (Helpy.SKINS.some((s) => s.id === id) ? id : '');
+    let id = '';
+    try {
+      id = valida(localStorage.getItem(Helpy.chaveSkin()));
+      // a escolha de antes (uma só para o computador inteiro) continua valendo para quem não começa de uniforme
+      if (!id && Helpy.skinPadrao() === 'padrao') id = valida(localStorage.getItem(Helpy.CHAVE_SKIN));
+    } catch { /* sem storage */ }
+    return id || Helpy.skinPadrao();
   }
   /** Troca a skin de todos os Helpys da página (e guarda a escolha). */
   static usarSkin(id, { salvar = true } = {}) {
     // salvar: false = só mostra (o cabide usa como prévia enquanto a pessoa escolhe)
-    if (salvar) { try { localStorage.setItem(Helpy.CHAVE_SKIN, id); } catch { /* */ } }
+    if (salvar) { try { localStorage.setItem(Helpy.chaveSkin(), id); } catch { /* */ } }
     // a salinha do Helpy também se enfeita (sala-natal, sala-verao…)
     document.querySelectorAll('.escritorio').forEach((sala) => {
       sala.classList.remove(...Helpy.SKINS.map((s) => `sala-${s.id}`));
@@ -301,6 +316,7 @@ class Helpy {
   static apelido(nome) {
     const limpo = String(nome || '').trim().replace(/\s+/g, ' ');
     if (/^total guest$/i.test(limpo)) return 'Total Guest';
+    if (/^suporte cx$/i.test(limpo)) return 'Suporte CX';
     const primeiro = limpo.split(' ')[0] || '';
     return primeiro.charAt(0).toLocaleUpperCase('pt-BR') + primeiro.slice(1).toLocaleLowerCase('pt-BR');
   }

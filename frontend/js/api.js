@@ -17,7 +17,9 @@ const Banco = (() => {
   // PIN da opção secreta do Helpy (duplo clique nele): mostra o usuário e a senha do ICS
   const PIN_ICS = '0109';
   const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
-  const PERFIS = ['usuario', 'admin'];
+  // usuario = Colaborador · suporte = Suporte (só vê os clientes do crachá dele) · admin = Administrador
+  const PERFIS = ['usuario', 'suporte', 'admin'];
+  const ROTULO_PERFIL = { usuario: 'Colaborador', suporte: 'Suporte', admin: 'Administrador' };
   const LIMITE_AUDITORIA = 5000;
 
   class ErroBanco extends Error {
@@ -67,6 +69,29 @@ const Banco = (() => {
   const CONTA_RAFAELA = { nome: 'Rafaela S.B', email: 'rafaelasb@mutility.com.br', perfil: 'usuario', senha: SENHA_PADRAO, foto: '' };
   const CONTA_GUEST = { nome: 'Total Guest', email: 'totalguest@mutility.com.br', perfil: 'usuario', senha: SENHA_PADRAO, foto: 'assets/total-guest.png' };
   const CONTAS_PADRAO = [CONTA_MURILO, CONTA_RAFAELA, CONTA_GUEST];
+  /* 02/12/2026: o crachá de SUPORTE (o pessoal da Total Express que confere os pendentes de alguns clientes).
+     Começa vendo só a NEWELL BRANDS; o administrador muda em Crachás › engrenagem › Clientes que vê. */
+  const CNPJ_NEWELL = '60594538000950';
+  const CONTA_SUPORTE = { nome: 'SUPORTE CX', email: 'suportecx@mutility.com.br', perfil: 'suporte', senha: SENHA_PADRAO, foto: 'assets/total-guest.png' };
+  // (a senha de verdade fica só no login do Supabase; esta é a de antes do primeiro login online neste computador)
+
+  /** Cria o crachá do SUPORTE CX uma vez (e, se dois computadores criaram ao mesmo tempo, fica só o de menor ID). */
+  function garantirSuporte(db) {
+    db.migracoes = Array.isArray(db.migracoes) ? db.migracoes : [];
+    const mesmos = db.contas.filter((c) => chaveEmail(c.email) === CONTA_SUPORTE.email).sort((a, b) => a.id - b.id);
+    let mudou = false;
+    if (mesmos.length > 1) { db.contas = db.contas.filter((c) => !mesmos.slice(1).includes(c)); mudou = true; }
+    if (!db.migracoes.includes('suporte-cx')) {
+      if (!mesmos.length) {
+        const newell = db.clientes.find((c) => Catalogo.somenteDigitos(c.cnpj) === CNPJ_NEWELL);
+        db.seq.conta = Math.max(db.seq.conta || 0, ...db.contas.map((c) => c.id)) + 1;
+        db.contas.push({ id: db.seq.conta, ...CONTA_SUPORTE, clientes: newell ? [newell.id] : [], ativo: true, criado_em: agora() });
+      }
+      db.migracoes.push('suporte-cx');
+      mudou = true;
+    }
+    if (mudou) salvar(db);
+  }
 
   /** 25/11/2026 (2ª): a conta da Rafaela passa a ser "Rafaela S.B" (rafaelasb@), senha 1234. Uma vez só. */
   function migrarRafaela(db) {
@@ -222,7 +247,7 @@ const Banco = (() => {
       const bruto = localStorage.getItem(CHAVE);
       if (bruto) {
         const db = JSON.parse(bruto);
-        if (db?.versao === 1) { migrarContas(db); migrarRafaela(db); migrarIds(db); migrarIcs(db); garantirClientes(db); garantirCiclo(db); return db; }
+        if (db?.versao === 1) { migrarContas(db); migrarRafaela(db); migrarIds(db); migrarIcs(db); garantirClientes(db); garantirSuporte(db); garantirCiclo(db); return db; }
       }
     } catch { /* corrompido ou indisponível: recomeça */ }
     const db = inicial();
@@ -244,8 +269,16 @@ const Banco = (() => {
     if (!conta || !conta.ativo) throw naoLogado();
     return conta;
   }
-  const publico = (c) => ({ id: c.id, nome: c.nome, email: c.email, perfil: c.perfil, ativo: c.ativo, foto: c.foto || '', criado_em: c.criado_em, helpy: c.helpy || null });
+  const publico = (c) => ({
+    id: c.id, nome: c.nome, email: c.email, perfil: c.perfil, ativo: c.ativo, foto: c.foto || '', criado_em: c.criado_em, helpy: c.helpy || null,
+    ...(c.perfil === 'suporte' ? { clientes: [...(c.clientes || [])] } : {}),
+  });
   const exigirAdmin = (conta) => { if (conta.perfil !== 'admin') throw negado(); };
+  const naoSuporte = (conta, msg = 'O crachá de suporte não pode fazer isso.') => { if (conta.perfil === 'suporte') throw negado(msg); };
+  /** O suporte só enxerga os clientes do crachá dele (os outros nem aparecem). null = vê tudo. */
+  const clientesVisiveis = (conta) => (conta.perfil === 'suporte' ? new Set((conta.clientes || []).map(Number)) : null);
+  const podeVer = (conta, v) => { const s = clientesVisiveis(conta); return !s || s.has(Number(v.cliente_id)); };
+  const volumesVisiveis = (db, conta) => db.volumes.filter((v) => podeVer(conta, v));
 
   /* ---------- Auditoria ---------- */
   function registrar(db, conta, acao, alvo = '', detalhe = '') {
@@ -383,9 +416,10 @@ const Banco = (() => {
     return String(valor);
   }
 
-  function buscarVolume(db, numero) {
+  function buscarVolume(db, numero, conta = null) {
     const v = db.volumes.find((x) => x.numero === Number(numero));
-    if (!v) throw naoAchou(`Volume ${Catalogo.codigo(numero)} não encontrado.`);
+    // o suporte nem sabe que existem volumes de outros clientes: para ele, "não encontrado"
+    if (!v || (conta && !podeVer(conta, v))) throw naoAchou(`Volume ${Catalogo.codigo(numero)} não encontrado.`);
     return v;
   }
 
@@ -449,14 +483,14 @@ const Banco = (() => {
       db.seq.conta += 1;
       const conta = { id: db.seq.conta, nome, email, perfil, senha, ativo: true, foto: '', criado_em: agora() };
       db.contas.push(conta);
-      registrar(db, adm, 'Criou um crachá', nome, `${perfil === 'admin' ? 'Administrador' : 'Usuário'} · ${email}`);
+      registrar(db, adm, 'Criou um crachá', nome, `${ROTULO_PERFIL[perfil]} · ${email}`);
       return publico(conta);
     },
     atualizarConta(db, token, { id, ...campos }) {
       const adm = contaDoToken(db, token); exigirAdmin(adm);
       const conta = db.contas.find((c) => c.id === Number(id));
       if (!conta) throw naoAchou('Conta não encontrada.');
-      if (conta.id === adm.id && (campos.ativo === false || campos.perfil === 'usuario')) {
+      if (conta.id === adm.id && (campos.ativo === false || (campos.perfil && campos.perfil !== 'admin'))) {
         throw invalido('Você não pode suspender nem rebaixar a própria conta de administrador.');
       }
       const mudou = [];
@@ -469,7 +503,12 @@ const Banco = (() => {
         if (db.contas.some((c) => c.id !== conta.id && chaveEmail(c.email) === chaveEmail(campos.email))) throw new ErroBanco(409, 'Já existe uma conta com esse e-mail.');
         conta.email = String(campos.email).trim(); mudou.push('e-mail');
       }
-      if ('perfil' in campos && PERFIS.includes(campos.perfil)) { conta.perfil = campos.perfil; mudou.push('cargo'); }
+      if ('perfil' in campos && PERFIS.includes(campos.perfil)) { conta.perfil = campos.perfil; mudou.push(`cargo: ${ROTULO_PERFIL[campos.perfil]}`); }
+      if ('clientes' in campos && Array.isArray(campos.clientes)) {
+        const ids = [...new Set(campos.clientes.map(Number))].filter((id) => db.clientes.some((c) => c.id === id));
+        conta.clientes = ids;
+        mudou.push(`clientes que vê: ${ids.map((id) => db.clientes.find((c) => c.id === id).nome).join(', ') || 'nenhum'}`);
+      }
       if ('ativo' in campos) { conta.ativo = !!campos.ativo; mudou.push(conta.ativo ? 'reativada' : 'suspensa'); }
       registrar(db, adm, 'Alterou um crachá', conta.nome, mudou.join(', '));
       return publico(conta);
@@ -509,11 +548,11 @@ const Banco = (() => {
     },
 
     // Volumes do Controle NC
-    volumes(db, token) { contaDoToken(db, token); return db.volumes.map((v) => volumeDict(db, v)); },
-    volume(db, token, { numero }) { contaDoToken(db, token); return volumeDict(db, buscarVolume(db, numero)); },
+    volumes(db, token) { const conta = contaDoToken(db, token); return volumesVisiveis(db, conta).map((v) => volumeDict(db, v)); },
+    volume(db, token, { numero }) { const conta = contaDoToken(db, token); return volumeDict(db, buscarVolume(db, numero, conta)); },
 
     inserirVolume(db, token, dados) {
-      const conta = contaDoToken(db, token);
+      const conta = contaDoToken(db, token); naoSuporte(conta, 'O crachá de suporte não insere volumes.');
       const v = normalizar(db, {
         tipo: null, status: null, local: null, chave: '', pedido: '', nf: '', serie: '', cnpj: '',
         cliente_id: null, cliente_nome: '', awb: '', nota: '', anexos: [], data_entrada: agora(), data_saida: null, oculto_bandeja: false,
@@ -537,8 +576,9 @@ const Banco = (() => {
 
     atualizarVolume(db, token, { numero, ...campos }) {
       const conta = contaDoToken(db, token);
-      const atual = buscarVolume(db, numero);
+      const atual = buscarVolume(db, numero, conta);
       const novo = normalizar(db, atual, campos);
+      if (!podeVer(conta, novo)) throw negado('Este cliente não está no seu crachá.');
       const mudancas = Object.keys(ROTULOS_CAMPO)
         .filter((k) => (atual[k] ?? '') !== (novo[k] ?? ''))
         .map((k) => `${ROTULOS_CAMPO[k]}: ${valorLegivel(db, k, atual[k])} → ${valorLegivel(db, k, novo[k])}`);
@@ -552,14 +592,14 @@ const Banco = (() => {
 
     /** Número do próximo pacote de tickets (Registro em sequência): pct-001, pct-002… */
     novoPacote(db, token) {
-      contaDoToken(db, token);
+      naoSuporte(contaDoToken(db, token));
       db.seq.pacote = (Number(db.seq.pacote) || 0) + 1;
       return { id: `pct-${String(db.seq.pacote).padStart(3, '0')}`, numero: db.seq.pacote };
     },
 
     excluirVolume(db, token, { numero }) {
-      const conta = contaDoToken(db, token);
-      const v = buscarVolume(db, numero);
+      const conta = contaDoToken(db, token); naoSuporte(conta, 'O crachá de suporte não exclui tickets.');
+      const v = buscarVolume(db, numero, conta);
       db.volumes = db.volumes.filter((x) => x !== v);
       registrar(db, conta, 'Excluiu um volume', cod(v),
         `${Catalogo.tipo(v.tipo)?.titulo || v.tipo} · ${v.chave || v.pedido}`);
@@ -569,7 +609,7 @@ const Banco = (() => {
     /** Tira da bandeja "Saíram hoje" (continua no Histórico de Tickets). */
     tirarDaBandeja(db, token, { numero }) {
       const conta = contaDoToken(db, token);
-      const v = buscarVolume(db, numero);
+      const v = buscarVolume(db, numero, conta);
       if (!Catalogo.saiu(v)) throw invalido('Só volumes que já saíram do NC vão para o histórico.');
       v.oculto_bandeja = true;
       registrar(db, conta, 'Tirou da bandeja do dia', cod(v));
@@ -577,7 +617,7 @@ const Banco = (() => {
     },
 
     // Clientes
-    clientes(db, token) { contaDoToken(db, token); return copia(db.clientes); },
+    clientes(db, token) { const s = clientesVisiveis(contaDoToken(db, token)); return copia(s ? db.clientes.filter((c) => s.has(c.id)) : db.clientes); },
     salvarCliente(db, token, { id, nome, cnpj = '', cor }) {
       const adm = contaDoToken(db, token); exigirAdmin(adm);
       nome = String(nome || '').trim();
@@ -632,13 +672,13 @@ const Banco = (() => {
     // ---------- Ciclo do mês ----------
     /** O ciclo aberto e se o mês já virou (precisa fechar). */
     ciclo(db, token) {
-      contaDoToken(db, token);
-      const doCiclo = db.volumes.filter((v) => v.ciclo === db.ciclo.id);
+      const vis = volumesVisiveis(db, contaDoToken(db, token));
+      const doCiclo = vis.filter((v) => v.ciclo === db.ciclo.id);
       return {
         id: db.ciclo.id, titulo: Catalogo.tituloCiclo(db.ciclo.id), nome: Catalogo.nomeMes(db.ciclo.id),
         aberto_em: db.ciclo.aberto_em, fechados: copia(db.ciclos_fechados || []),
         proximo: db.seq.ciclo + 1, volumes: doCiclo.length,
-        anteriores: db.volumes.filter((v) => v.ciclo !== db.ciclo.id).length,
+        anteriores: vis.filter((v) => v.ciclo !== db.ciclo.id).length,
         // o mês do calendário passou do mês do ciclo aberto
         pendente: Catalogo.cicloDe() > db.ciclo.id,
         mes_atual: Catalogo.cicloDe(),
@@ -654,8 +694,8 @@ const Banco = (() => {
         app: 'M-Utility', tipo: 'controle-nc-ciclo', versao: 1,
         ciclo: { id: db.ciclo.id, titulo: Catalogo.tituloCiclo(db.ciclo.id), aberto_em: db.ciclo.aberto_em },
         gerado_em: agora(), gerado_por: conta.nome,
-        volumes: db.volumes.map((v) => volumeDict(db, v)),
-        clientes: copia(db.clientes),
+        volumes: volumesVisiveis(db, conta).map((v) => volumeDict(db, v)),
+        clientes: copia(db.clientes.filter((c) => !clientesVisiveis(conta) || clientesVisiveis(conta).has(c.id))),
       };
     },
     /**

@@ -25,9 +25,13 @@
   color: var(--text);
 }
 
-/* ---------- Cargos: Usuário (azul) e Administrador (mostarda) ---------- */
+/* ---------- Cargos: Colaborador (azul), Suporte (vermelho Total Express) e Administrador (mostarda) ---------- */
 .avatar.perfil-usuario { background: var(--ceu); color: #0F2235; }
 .avatar.perfil-admin { background: var(--mostarda); color: #3A2A05; }
+.avatar.perfil-suporte { background: #F0A08A; color: #4E1609; }
+.cracha.p-suporte, .cracha-item:has(.p-suporte) {
+  --cr-1: #C4452C; --cr-2: #EE8B6E; --cr-tinta: #8E2A16; --cr-fundo: #FBE6DF; --cr-borda: #E9A08C; --cr-foto: #F6C3B4;
+}
 .cracha.p-usuario, .cracha-item:has(.p-usuario) {
   --cr-1: #3F7BC0; --cr-2: #73A6DC; --cr-tinta: #1F4A78; --cr-fundo: #E4EFFB; --cr-borda: #8DB6E2; --cr-foto: #BFD9F6;
 }
@@ -1018,33 +1022,6 @@ body.tela-mesa.sem-bandeja.abrindo-chamado .mesa { grid-template-columns: minmax
 .tkp-mes.antigo { background: #E9D3A0; color: #4A3416; border-style: solid; border-color: #6B4E25; }
 .tabela-mesa .tkp-mes { position: static; transform: none; display: flex; width: fit-content; margin-top: .25rem; font-size: .5rem; }
 .tk .tkp-mes { position: static; transform: none; margin-left: .5rem; vertical-align: middle; font-size: .66rem; }
-.tabela-papel .linha-antiga td { background: rgba(196, 160, 90, .12); }
-
-/* ---------- Ticket antigo: papel amarelado, manchas, canto dobrado ---------- */
-.tkp-antigo .tkp {
-  background:
-    radial-gradient(circle at 82% 78%, rgba(120, 80, 30, .16) 0 18px, rgba(120, 80, 30, .07) 19px 24px, transparent 25px),   /* marca de copo */
-    radial-gradient(ellipse at 12% 88%, rgba(140, 100, 40, .14), transparent 45%),
-    radial-gradient(ellipse at 70% 20%, rgba(160, 120, 60, .10), transparent 40%),
-    linear-gradient(180deg, #F1E3BE, #E6D3A2);
-  color: #3E3220;
-}
-.tkp-antigo .tkp-faixa { filter: sepia(.55) saturate(.7) brightness(.95); }
-.tkp-antigo .tkp-corpo .mini-ico { background: rgba(120, 90, 40, .14); filter: sepia(.6); }
-.tkp-antigo .tkp-tipo span, .tkp-antigo .tkp-rodape { color: #6A5634; }
-.tkp-antigo .tkp-rodape .tag { filter: sepia(.5) saturate(.75); }
-/* canto dobrado */
-.tkp-antigo .tkp::after {
-  content: ''; position: absolute; right: 0; bottom: 0; width: 26px; height: 26px; z-index: 2;
-  background: linear-gradient(315deg, var(--tapete, #E9DFC4) 0 50%, #CDB47C 50% 62%, #E2CC94 62%);
-  border-top-left-radius: 6px; box-shadow: -1px -1px 0 rgba(60, 40, 10, .25);
-}
-.tkp-antigo > .tkp-sombra { filter:
-    drop-shadow(2px 0 0 #4A3A22) drop-shadow(-2px 0 0 #4A3A22)
-    drop-shadow(0 2px 0 #4A3A22) drop-shadow(0 -2px 0 #4A3A22)
-    drop-shadow(4px 4px 0 rgba(60, 40, 10, .35)); }
-.tk-antigo { background: linear-gradient(180deg, #F3E6C3, #E8D6A8) !important; }
-.tk-antigo .tk-faixa { filter: sepia(.5) saturate(.75); }
 
 /* ---------- Cartão "Mês de Outubro" na escolha da Minha Mesa ---------- */
 .nc-filtros { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
@@ -1711,35 +1688,6 @@ body.tela-mesa .mesa { column-gap: 1.9rem; }
   background: #B8452D; color: #fff; font: 800 .8rem var(--font-display); border: 2px solid #3B2A12; box-shadow: 0 2px 0 rgba(0, 0, 0, .25);
 }
 
-/* ---------- Pacote do MÊS ANTERIOR: kraft velho, manchado, desbotado e amassado ----------
-   (vem depois do .tkp-pacote para ganhar dele; o mês aparece num carimbo desbotado) */
-.tkp-antigo .tkp.tkp-pacote {
-  background:
-    radial-gradient(circle at 78% 30%, transparent 0 15px, rgba(96, 58, 18, .26) 16px 18px, rgba(96, 58, 18, .08) 19px 23px, transparent 24px),   /* marca de copo de café */
-    radial-gradient(ellipse 38% 26% at 14% 84%, rgba(92, 56, 18, .32), transparent 70%),                                                       /* mancha grande */
-    radial-gradient(ellipse 20% 14% at 46% 26%, rgba(110, 70, 26, .2), transparent 75%),
-    radial-gradient(ellipse 70% 50% at 50% 50%, transparent 55%, rgba(70, 42, 12, .3) 100%),                                                   /* bordas queimadas pelo tempo */
-    linear-gradient(104deg, transparent 0 31%, rgba(255, 248, 225, .22) 31.5%, rgba(60, 36, 10, .14) 32.5%, transparent 33.5%),            /* vinco do papel dobrado */
-    linear-gradient(8deg, transparent 0 63%, rgba(60, 36, 10, .12) 63.5%, rgba(255, 248, 225, .18) 64.5%, transparent 65.5%),               /* outro vinco */
-    repeating-linear-gradient(45deg, rgba(80, 50, 15, .07) 0 5px, transparent 5px 11px),
-    linear-gradient(180deg, #CDAE74, #B8935A);
-  color: #3A2810;
-}
-.tkp-antigo .tkp-pacote .tkp-faixa { filter: sepia(.75) saturate(.55) brightness(.82) contrast(.95); }
-.tkp-antigo .tkp-pacote .pacote-cliente { background: #EAD7AE; border-color: #4A3416; color: #4A3416; }
-.tkp-antigo .tkp-pacote .tkp-corpo .mini-ico { background: rgba(90, 60, 20, .2); filter: sepia(.8) brightness(.9); }
-.tkp-antigo .tkp-pacote .tkp-tipo strong { color: #3A2810; }
-.tkp-antigo .tkp-pacote .tkp-tipo span, .tkp-antigo .tkp-pacote .tkp-rodape { color: #553D1A; }
-.tkp-antigo .tkp-pacote .tkp-rodape .tag { filter: sepia(.7) saturate(.6) brightness(.9); }
-/* barbante velho: desbotado e meio frouxo; o nó perde a cor */
-.tkp-antigo .pacote-barbante { opacity: .55; filter: sepia(.8) saturate(.6); }
-.tkp-antigo .pacote-etiqueta { background: #8E5A3C; filter: sepia(.6); border-color: #4A3416; }
-/* beiradas roídas (em cima e embaixo, à esquerda) */
-.tkp-antigo .tkp.tkp-pacote::before {
-  content: ''; position: absolute; left: 10px; bottom: -1px; width: 46px; height: 6px; z-index: 3; pointer-events: none;
-  background: var(--tapete, #E9DFC4);
-  clip-path: polygon(0 100%, 8% 30%, 16% 80%, 26% 10%, 36% 70%, 47% 20%, 58% 85%, 70% 25%, 82% 75%, 92% 35%, 100% 100%);
-}
 /* o mês num carimbo desbotado, torto, no canto de baixo */
 .pacote-mes-velho {
   position: absolute; right: 34px; bottom: 30px; z-index: 3; pointer-events: none;
@@ -2155,3 +2103,7 @@ body.seq-escuro .seq-galpao .seq-item.falha { background: rgba(196, 69, 44, .18)
 }
 @container (max-width: 560px) { .email-guia { grid-template-columns: 1fr; } .email-guia > .email-passo:nth-child(3) .email-passo-txt { grid-template-columns: 1fr; } .email-guia > .email-passo:nth-child(3) .email-passo-acoes { grid-column: auto; grid-row: auto; margin-top: .45rem; } }
 
+
+/* Crachá de SUPORTE: confere os pendentes; não insere volume nem exclui ticket */
+html.perfil-suporte :is([data-abrir], [data-excluir], [data-excluir-marcados], [data-excluir-pacote], [data-excluir-no-pacote],
+  [data-h-excluir], [data-pac-excluir], [data-pac-excluir-marcados], #excluirMarcados) { display: none !important; }

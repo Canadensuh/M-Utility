@@ -62,6 +62,7 @@ function sumirFalaSeq(ms) {
 }
 
 async function iniciarSequencia() {
+  if (window.SUPORTE) return;
   seqExplicou = false;
   seq = { regra: null, cliente: null, modo: null, local: null };
   seqItens = [];

@@ -556,8 +556,11 @@ html.anima .login-cartao { animation: login-balanca 1.6s cubic-bezier(.3, 1.4, .
 }
 .login-cracha.p-usuario { --cr-1: #3F7BC0; --cr-2: #73A6DC; --cr-tinta: #12345A; }
 .login-cracha.p-admin { --cr-1: #D19A1C; --cr-2: #F2CE58; --cr-tinta: #4A3305; }
+.login-cracha.p-suporte { --cr-1: #C4452C; --cr-2: #EE8B6E; --cr-tinta: #4E1609; }
 .form { display: grid; gap: 1.05rem; }
-.perfis-escolha { display: grid; grid-template-columns: 1fr 1fr; gap: .7rem; }
+.perfis-escolha { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .55rem; }
+.perfis-escolha label.key { flex-direction: column; gap: .25rem; min-height: 4.1rem; padding: .5rem .3rem; font-size: .8rem; line-height: 1.1; white-space: nowrap; }
+.perfis-escolha label .ic { width: 1.25rem; height: 1.25rem; }
 .perfis-escolha > div { position: relative; }
 .perfis-escolha input { position: absolute; opacity: 0; pointer-events: none; }
 .perfis-escolha label { width: 100%; margin-bottom: 0; }
@@ -615,4 +618,43 @@ html.anima .login-cartao { animation: login-balanca 1.6s cubic-bezier(.3, 1.4, .
 @media (prefers-reduced-motion: reduce) {
   .loc-leitor::after, .loc-faixa.cai .loc-caixa, html.anima .login-cartao { animation: none !important; }
   .inclina-alvo { transition: none; }
+}
+
+/* ---------- Depois do login: escolher a BASE da empresa ---------- */
+.passo-base { display: grid; gap: .9rem; }
+.passo-base[hidden], .form[hidden] { display: none; }
+html.anima .passo-base:not([hidden]) { animation: base-entra .45s cubic-bezier(.3, 1.3, .5, 1) both; }
+@keyframes base-entra { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.base-ola { margin: 0; font-size: 1rem; }
+.passo-base h3 { margin: -.4rem 0 .1rem; font: 500 1.45rem/1.15 var(--serif); }
+.bases { display: grid; gap: .7rem; }
+.base-cartao {
+  position: relative; display: grid; grid-template-columns: auto auto minmax(0, 1fr); align-items: center; gap: .85rem;
+  width: 100%; padding: 1rem 1.1rem 1rem .95rem; text-align: left; cursor: pointer; overflow: hidden;
+  border: 2px solid var(--tinta); border-radius: 14px; color: #23291B; font: inherit;
+  background:
+    radial-gradient(circle at 92% 18%, rgba(255, 255, 255, .55), transparent 42%),
+    repeating-linear-gradient(-45deg, rgba(0, 0, 0, .025) 0 6px, transparent 6px 12px),
+    linear-gradient(180deg, #FFFCF2, #F3EDDA);
+  box-shadow: 4px 4px 0 var(--tinta);
+  transition: transform .15s, box-shadow .15s;
+}
+.base-cartao::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 7px; background: linear-gradient(180deg, var(--cr-1), var(--cr-2)); }
+.base-cartao:hover, .base-cartao:focus-visible { transform: translate(-2px, -2px); box-shadow: 6px 6px 0 var(--tinta); }
+.base-cartao:focus-visible { outline: 3px solid var(--oliva-clara, #b4cd7c); outline-offset: 3px; }
+.base-cartao:active, .base-cartao.escolhida { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--tinta); }
+.base-pino { display: grid; place-items: center; width: 2.6rem; height: 2.6rem; margin-left: .35rem; border-radius: 50%; background: var(--cr-1); color: #fff; border: 2px solid var(--tinta); box-shadow: inset 0 -3px 0 rgba(0, 0, 0, .18); }
+.base-pino svg { width: 1.35rem; height: 1.35rem; }
+.base-sigla { padding: .2rem .55rem; border-radius: 8px; background: var(--tinta); color: #ECEFDC; font: 900 1.25rem/1 var(--font-mono); letter-spacing: .12em; }
+.base-nome { display: grid; gap: .1rem; min-width: 0; }
+.base-nome strong { font-size: 1.08rem; font-weight: 900; }
+.base-nome small { color: var(--muted, #625E4A); font-weight: 700; font-size: .78rem; letter-spacing: .04em; text-transform: uppercase; }
+.base-entrar { grid-column: 1 / -1; justify-self: end; margin-top: -.2rem; font: 800 .78rem var(--font-mono); color: var(--cr-tinta); opacity: .75; }
+.base-cartao:hover .base-entrar { opacity: 1; }
+.base-trocar { justify-self: start; }
+@media (max-width: 420px) {
+  .base-cartao { grid-template-columns: auto minmax(0, 1fr); }
+  .base-sigla { grid-row: 1; grid-column: 2; justify-self: start; }
+  .base-nome { grid-column: 1 / -1; }
+  .perfis-escolha label.key { font-size: .72rem; }
 }

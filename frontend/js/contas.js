@@ -26,13 +26,14 @@ const modalEmissor = document.getElementById('modalEmissor');
 const modalEditar = document.getElementById('modalEditar');
 
 const esc = (texto) => escaparHtml(String(texto ?? ''));
-const ROTULOS = { usuario: 'Usuário', admin: 'Administrador' };
+const ROTULOS = Sessao.ROTULOS;   // Colaborador · Suporte · Administrador
 const DICAS = {
   usuario: 'Insere volumes, troca status, registra AWB e saída no Controle NC.',
-  admin: 'Tudo do usuário, mais estatísticas, crachás, clientes, console e auditoria.',
+  suporte: 'Confere os pendentes só dos clientes do crachá (Mesa, Histórico e Estatísticas). Não insere nem exclui.',
+  admin: 'Tudo do colaborador, mais estatísticas, crachás, clientes, console e auditoria.',
 };
-const ICONES_CARGO = { usuario: 'usuario', admin: 'coroa' };
-const ORDEM_CARGO = { admin: 0, usuario: 1 };
+const ICONES_CARGO = { usuario: 'usuario', suporte: 'fone', admin: 'coroa' };
+const ORDEM_CARGO = { admin: 0, usuario: 1, suporte: 2 };
 
 let contas = [];
 let filtro = 'geral';
@@ -74,7 +75,7 @@ function crachaHtml(conta, { previa = false } = {}) {
         <span class="cracha-cargo">${ROTULOS[conta.perfil]}</span>
         <span class="cracha-email">${esc(conta.email || 'email@mutility.com.br')}</span>
         <span class="cracha-senha" aria-label="Senha oculta">Senha <b>••••••••</b></span>
-        <span class="cracha-id">ID ${String(conta.id ?? 0).padStart(4, '0')} · Setor NC</span>
+        <span class="cracha-id">ID ${String(conta.id ?? 0).padStart(4, '0')} · ${conta.perfil === 'suporte' && !previa ? `${(conta.clientes || []).length} cliente${(conta.clientes || []).length === 1 ? '' : 's'}` : 'Setor NC'}</span>
         <span class="codigo-barras" aria-hidden="true"></span>
         ${suspenso ? '<span class="cracha-suspenso">SUSPENSO</span>' : ''}
       </article>
@@ -96,16 +97,16 @@ function abrirMenu(botao) {
   menuDe = conta.id;
   const suspenso = conta.ativo === false;
   const eu = conta.id === usuario.id;
-  const outro = conta.perfil === 'admin' ? 'usuario' : 'admin';
+  const outros = ['usuario', 'suporte', 'admin'].filter((p) => p !== conta.perfil);
   const item = (poder, icone, rotulo) =>
     `<button type="button" role="menuitem" class="menu-item" data-poder="${poder}" data-id="${conta.id}">${ic(icone)} ${rotulo}</button>`;
   elMenu.innerHTML = `
     <span class="menu-titulo">${esc(conta.nome)}</span>
     ${item('editar', 'caneta', 'Editar nome e e-mail')}
     ${item('senha', 'dado', 'Gerar senha nova')}
-    ${item('ics', 'chave', 'Editar usuário e senha do ICS')}
+    ${conta.perfil === 'suporte' ? item('clientes', 'predio', 'Clientes que vê') : item('ics', 'chave', 'Editar usuário e senha do ICS')}
     ${eu ? '' : `<span class="menu-separador" role="separator"></span>
-    ${item(`cargo-${outro}`, ICONES_CARGO[outro], `Tornar ${ROTULOS[outro].toLowerCase()}`)}
+    ${outros.map((o) => item(`cargo-${o}`, ICONES_CARGO[o], `Tornar ${ROTULOS[o].toLowerCase()}`)).join('')}
     <span class="menu-separador" role="separator"></span>
     <button type="button" role="menuitem" class="menu-acesso ${suspenso ? 'reativar' : 'suspender'}" data-poder="${suspenso ? 'reativar' : 'suspender'}" data-id="${conta.id}">
       ${suspenso ? ic('cadeado-aberto') : ic('bloqueio')}
@@ -288,6 +289,7 @@ async function aplicarPoder(tipo, id) {
 
   if (tipo === 'editar') { abrirEdicao(conta); return; }
   if (tipo === 'ics') { abrirIcs(conta); return; }
+  if (tipo === 'clientes') { abrirClientes(conta); return; }
 
   if (tipo.startsWith('cargo-')) {
     const novo = tipo.slice(6);
@@ -295,9 +297,11 @@ async function aplicarPoder(tipo, id) {
       conta,
       icone: ic(ICONES_CARGO[novo]),
       titulo: `Tornar ${ROTULOS[novo].toLowerCase()}`,
-      texto: novo === 'admin'
-        ? `${nome} passa a ver estatísticas, crachás, clientes, console e auditoria.`
-        : `${nome} perde as telas de administração e fica só com o Controle NC e o Histórico.`,
+      texto: {
+        admin: `${nome} passa a ver estatísticas, crachás, clientes, console e auditoria.`,
+        usuario: `${nome} fica com o Controle NC, o Histórico, o Enviar E-mail e o Localizador de AWB.`,
+        suporte: `${nome} passa a ver só os clientes que você marcar em <b>Clientes que vê</b> (Mesa, Histórico e Estatísticas), sem inserir nem excluir.`,
+      }[novo],
       rotulo: 'confirmar',
       perigo: novo === 'admin',
       acao: async () => {
@@ -442,7 +446,7 @@ document.getElementById('abrirEmissor').addEventListener('click', () => {
   elNome.value = '';
   elEmail.value = '';
   elSenha.value = gerarSenha();
-  document.getElementById(filtro === 'admin' ? 'novoAdmin' : 'novoUsuario').checked = true;
+  document.getElementById({ admin: 'novoAdmin', suporte: 'novoSuporte' }[filtro] || 'novoUsuario').checked = true;
   elDica.textContent = DICAS[perfilEscolhido()];
   renderizarPrevia();
   modalEmissor.showModal();
@@ -526,6 +530,61 @@ document.getElementById('formIcs').addEventListener('submit', async (e) => {
 modalIcs.addEventListener('close', () => { document.getElementById('icsSenha').value = ''; contaIcs = null; });
 
 document.getElementById('busca').addEventListener('input', renderizarEquipe);
+
+// ---------- Clientes que o crachá de SUPORTE vê ----------
+const modalClientes = document.getElementById('modalClientes');
+let contaClientes = null;
+let todosClientes = [];
+let marcadosClientes = new Set();
+function desenharClientes() {
+  const termo = Busca.normalizar(document.getElementById('clientesBusca').value.trim());
+  const lista = todosClientes.filter((c) => !termo || Busca.normalizar(`${c.nome} ${c.cnpj}`).includes(termo));
+  document.getElementById('clientesLista').innerHTML = lista.length ? lista.map((c) => `
+    <li><label class="cliente-cracha ${marcadosClientes.has(c.id) ? 'marcado' : ''}">
+      <input type="checkbox" data-cliente-cracha="${c.id}" ${marcadosClientes.has(c.id) ? 'checked' : ''} />
+      <span class="cliente-cracha-cor" style="background:${esc(c.cor || '#A39A7C')}"></span>
+      <span class="cliente-cracha-nome"><strong>${esc(c.nome)}</strong><small>${c.cnpj ? esc(Catalogo.formatarCnpj(c.cnpj)) : 'sem CNPJ'}</small></span>
+    </label></li>`).join('') : '<li class="clientes-cracha-vazio">Nenhum cliente com esse nome.</li>';
+  const n = marcadosClientes.size;
+  document.getElementById('clientesQtd').textContent = `${n} marcado${n === 1 ? '' : 's'}`;
+}
+async function abrirClientes(conta) {
+  const { ok, dados } = await API.clientes();
+  if (!ok) { Efeitos.toast(esc(dados.erro || 'Não consegui abrir os clientes.'), { tipo: 'alerta' }); return; }
+  contaClientes = conta;
+  todosClientes = dados.slice().sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+  marcadosClientes = new Set((conta.clientes || []).map(Number));
+  document.getElementById('clientesAlvo').textContent = conta.nome;
+  document.getElementById('clientesBusca').value = '';
+  document.getElementById('erroClientes').hidden = true;
+  desenharClientes();
+  modalClientes.showModal();
+}
+document.getElementById('clientesBusca').addEventListener('input', desenharClientes);
+document.getElementById('clientesLista').addEventListener('change', (e) => {
+  const caixa = e.target.closest('[data-cliente-cracha]');
+  if (!caixa) return;
+  const id = Number(caixa.dataset.clienteCracha);
+  if (caixa.checked) marcadosClientes.add(id); else marcadosClientes.delete(id);
+  caixa.closest('.cliente-cracha').classList.toggle('marcado', caixa.checked);
+  const n = marcadosClientes.size;
+  document.getElementById('clientesQtd').textContent = `${n} marcado${n === 1 ? '' : 's'}`;
+});
+document.getElementById('formClientes').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const conta = contaClientes;
+  if (!conta) return;
+  const erro = document.getElementById('erroClientes');
+  if (!marcadosClientes.size) { erro.textContent = 'Marque pelo menos um cliente (sem nenhum, a mesa dele fica vazia).'; erro.hidden = false; return; }
+  const { ok, dados } = await API.atualizarConta(conta.id, { clientes: [...marcadosClientes] });
+  if (!ok) { erro.textContent = dados.erro || 'Não foi possível salvar.'; erro.hidden = false; return; }
+  modalClientes.close();
+  const nomes = todosClientes.filter((c) => marcadosClientes.has(c.id)).map((c) => esc(c.nome));
+  Efeitos.toast(`<strong>${esc(conta.nome)}</strong> agora vê: ${nomes.join(', ')}`, { icone: ic('predio'), tipo: 'sucesso', duracao: 6000 });
+  await carregar();
+  elLista.querySelector(`[data-id="${conta.id}"] .cracha`)?.classList.add('recebeu-poder');
+});
+modalClientes.addEventListener('close', () => { contaClientes = null; });
 
 // ---------- Início ----------
 if (usuario) {

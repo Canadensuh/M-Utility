@@ -6,7 +6,7 @@
    e exportação em CSV.
    ========================================================= */
 
-const usuario = Sessao.exigir(['usuario', 'admin']);
+const usuario = Sessao.exigir(['usuario', 'suporte', 'admin']);
 const esc = TicketUI.esc;
 
 const elLista = document.getElementById('lista');
@@ -375,6 +375,7 @@ elExcluir.addEventListener('click', () => {
 
 /** Pergunta antes de excluir (marcados ou o ticket aberto). */
 function confirmarExclusao(lista, depois = () => {}) {
+  if (usuario?.perfil === 'suporte') return;   // o crachá de suporte não exclui tickets
   const d = document.createElement('dialog');
   d.className = 'modal modal-pergunta';
   d.innerHTML = `

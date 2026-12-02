@@ -42,12 +42,36 @@ const Sessao = {
     try { localStorage.removeItem(this.CHAVE); } catch {}
   },
 
+  /** Os cargos: Colaborador (usuario), Suporte e Administrador. */
+  ROTULOS: { usuario: 'Colaborador', suporte: 'Suporte', admin: 'Administrador' },
+
+  /** As bases da empresa (escolhidas logo depois do login). Por enquanto, uma só. */
+  BASES: [
+    { id: 'etr', sigla: 'ETR', nome: 'Extrema MG', uf: 'MG', titulo: 'ETR - Extrema MG' },
+  ],
+  base() {
+    const id = this.ler()?.base;
+    return this.BASES.find((b) => b.id === id) || null;
+  },
+  /** Guarda a base na sessão (nas duas áreas em que ela estiver). */
+  escolherBase(id) {
+    if (!this.BASES.some((b) => b.id === id)) return false;
+    for (const area of [sessionStorage, localStorage]) {
+      try {
+        const s = JSON.parse(area.getItem(this.CHAVE) || 'null');
+        if (s) { s.base = id; area.setItem(this.CHAVE, JSON.stringify(s)); }
+      } catch { /* armazenamento indisponível */ }
+    }
+    return true;
+  },
+
   token() { return this.ler()?.token || null; },
   usuario() { return this.ler()?.usuario || null; },
 
   /** Tela inicial de cada perfil depois do login. */
   destino(usuario) {
-    return ['usuario', 'admin'].includes(usuario.perfil) ? 'controle-nc.html' : 'login.html';
+    if (!this.ler()?.base) return 'login.html?base=1';   // ainda não escolheu a base em que trabalha
+    return ['usuario', 'suporte', 'admin'].includes(usuario.perfil) ? 'controle-nc.html' : 'login.html';
   },
 
   /**
@@ -61,6 +85,7 @@ const Sessao = {
       location.replace(`login.html?volta=${volta}`);
       return null;
     }
+    if (!this.base()) { location.replace('login.html?base=1'); return null; }   // escolhe a base antes de entrar
     if (!perfisPermitidos.includes(usuario.perfil)) {
       location.replace(this.destino(usuario));
       return null;
@@ -76,6 +101,12 @@ const Sessao = {
       const { status, ok, dados } = await API.eu();
       if (status === 401) { this.sair('expirou'); return; }
       // o Helpy desta pessoa mudou (em outro computador, por exemplo): aplica aqui também
+      // o administrador mudou os clientes do crachá de suporte: a tela recarrega com os novos
+      if (ok && dados.perfil === 'suporte' && JSON.stringify(dados.clientes || []) !== JSON.stringify(this.usuario()?.clientes || [])) {
+        this.atualizarUsuario({ clientes: dados.clientes || [] });
+        window.dispatchEvent(new CustomEvent('mutility:nuvem'));
+        if (typeof window.atualizar === 'function') window.atualizar(); else if (typeof window.carregar === 'function') window.carregar();
+      }
       if (ok && JSON.stringify(dados.helpy || null) !== JSON.stringify(this.usuario()?.helpy || null)) {
         this.atualizarUsuario({ helpy: dados.helpy || null });
         window.Helpy?.aplicarPerfil?.();
@@ -90,14 +121,14 @@ const Sessao = {
 
   /** Preenche o menu do usuário no cabeçalho e mostra itens do perfil. */
   montarMenu(usuario) {
-    const rotulos = { usuario: 'Usuário', admin: 'Administrador' };
+    const rotulos = this.ROTULOS;
     document.querySelectorAll('[data-usuario-nome]').forEach((el) => { el.textContent = usuario.nome; });
     document.querySelectorAll('[data-usuario-iniciais]').forEach((el) => {
       el.classList.add('avatar', `perfil-${usuario.perfil}`);
       el.innerHTML = Avatar.conteudo(usuario);
     });
     document.querySelectorAll('[data-usuario-perfil]').forEach((el) => {
-      const empresa = ' · Setor NC';
+      const empresa = ` · ${this.base()?.sigla || 'Setor NC'}`;
       el.textContent = `${rotulos[usuario.perfil] || usuario.perfil}${empresa}`;
     });
     document.querySelectorAll('[data-somente]').forEach((el) => {
@@ -120,7 +151,7 @@ window.Sessao = Sessao;
    usuário = bonequinho · administrador = coroa.
    A cor de fundo vem da classe perfil-<cargo> do contêiner (base.css). */
 const Avatar = {
-  ICONES: { usuario: 'usuario', admin: 'coroa' },
+  ICONES: { usuario: 'usuario', suporte: 'fone', admin: 'coroa' },
 
   conteudo(pessoa) {
     const icone = `<i class="ic ic-${this.ICONES[pessoa?.perfil] || 'usuario'} av-ico" aria-hidden="true"></i>`;

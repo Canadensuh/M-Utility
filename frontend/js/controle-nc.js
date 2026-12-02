@@ -10,7 +10,7 @@
    → Nota (opcional) → Revisão → ticket impresso e entregue ao Helpy.
    ========================================================= */
 
-const usuario = Sessao.exigir(['usuario', 'admin']);
+const usuario = Sessao.exigir(['usuario', 'suporte', 'admin']);
 
 const elPalco = document.getElementById('palco');
 const elPassos = document.getElementById('passos');
@@ -24,6 +24,20 @@ const placar = Placar.montar({ volumes: () => volumes });
 
 document.getElementById('helpyAvatar').outerHTML = Helpy.avatar('acenando');
 const helpy = new Helpy(document.getElementById('helpyRaiz'), document.getElementById('helpyFeed'), { balao: true });
+
+/* ---------- Crachá de SUPORTE ----------
+   Vê a mesa da base ("Mesa ETR - Extrema MG") só com os clientes do crachá (o filtro é no js/api.js),
+   sem inserir volume nem excluir ticket. As falas do Helpy não oferecem o que ele não pode fazer. */
+const SUPORTE = usuario?.perfil === 'suporte';
+window.SUPORTE = SUPORTE;
+const NOME_MESA = SUPORTE ? `Mesa ${Sessao.base()?.titulo || ''}`.trim() : 'Minha Mesa';
+const SO_QUEM_INSERE = '[data-abrir], [data-excluir], [data-excluir-marcados], [data-excluir-pacote], [data-excluir-no-pacote]';
+if (SUPORTE) {
+  const dizer = helpy.dizer.bind(helpy);
+  const proibida = (a) => a.fn === iniciarVolume || (a.fn && a.fn === window.iniciarSequencia) || /Inserir volume|Montar o e-mail por cliente|Bipar mais/.test(String(a.rotulo || ''));
+  helpy.dizer = (html, opcoes = {}) => dizer(String(html).replace(/ ?(Chegou caixa com problema\? )?É só inserir o volume que eu te ajudo\.?/g, ''),
+    { ...opcoes, ...(opcoes.acoes ? { acoes: opcoes.acoes.filter((a) => !proibida(a)) } : {}) });
+}
 
 let volumes = [];          // todos os volumes (mais novo primeiro)
 let clientes = [];
@@ -75,7 +89,7 @@ function botoesDaEtapa() {
     case 'mesa': {
       const n = selecionados.size;
       const tem = naMesa().length > 0;
-      esq.push(tecla('key--icon', 'data-menu-locais title="Menu: Todos, Pallet de fora, Prateleira, Pallet de dentro" aria-label="Voltar para o menu da Minha Mesa"', ic('pastas')));
+      esq.push(tecla('key--icon', `data-menu-locais title="Menu: Todos, Pallet de fora, Prateleira, Pallet de dentro" aria-label="Voltar para o menu da ${NOME_MESA}"`, ic('pastas')));
       if (tem) esq.push('<span data-vaga-busca></span>');
       if (tem) {
         dir.push(`<span class="nc-visao" role="radiogroup" aria-label="Forma de ver a mesa">
@@ -154,9 +168,9 @@ function renderizarCabecalho() {
   // Registro em sequência: só a tela de bipagem ("Bipe a DANFE…") fica com a mesa escura
   document.body.classList.toggle("seq-escuro", etapaAtual === "bipagem");
   if (etapaAtual === 'mesa') {
-    elTitulo.innerHTML = `${ic('pacote')} Minha Mesa${filtroLocal === 'todos' ? '' : ` <span class="titulo-filtro">· ${esc(filtroAtual().titulo)}</span>`}${filtroTipo === 'todos' ? '' : ` <span class="titulo-filtro">· ${esc(tituloFiltroTipo(filtroTipo))}</span>`}`;
+    elTitulo.innerHTML = `${ic('pacote')} ${esc(NOME_MESA)}${filtroLocal === 'todos' ? '' : ` <span class="titulo-filtro">· ${esc(filtroAtual().titulo)}</span>`}${filtroTipo === 'todos' ? '' : ` <span class="titulo-filtro">· ${esc(tituloFiltroTipo(filtroTipo))}</span>`}`;
   } else if (etapaAtual === 'locais') {
-    elTitulo.innerHTML = `${ic('pacote')} Minha Mesa`;
+    elTitulo.innerHTML = `${ic('pacote')} ${esc(NOME_MESA)}`;
   } else if (TITULOS_EXTRAS[etapaAtual]) {
     elTitulo.innerHTML = TITULOS_EXTRAS[etapaAtual]();
   } else if (etapaAtual === 'ver') {
@@ -167,6 +181,7 @@ function renderizarCabecalho() {
   const digitando = document.activeElement === elInputBusca;
   const cursor = digitando ? elInputBusca.selectionStart : null;
   elAcao.innerHTML = botoesDaEtapa();
+  if (SUPORTE) elAcao.querySelectorAll(SO_QUEM_INSERE).forEach((b) => b.remove());   // o suporte não insere nem exclui
   const vaga = elAcao.querySelector('[data-vaga-busca]');
   if (vaga) {
     vaga.replaceWith(elBuscaMesa);
@@ -267,6 +282,7 @@ document.addEventListener('change', (e) => {
 });
 
 function iniciarVolume() {
+  if (SUPORTE) return;   // o crachá de suporte não insere volumes
   estado = novoEstado();
   irPara('tipo');
 }
@@ -431,6 +447,7 @@ function atualizarBotaoBandeja() {
 }
 
 function pedirExclusao(numeros, modo) {
+  if (SUPORTE && modo === 'mesa') return;   // nem exclui tickets
   const regra = MODOS_EXCLUSAO[modo];
   const lista = numeros.map((n) => volumes.find((v) => v.numero === n)).filter((v) => v && regra.pode(v));
   if (!lista.length) {
@@ -511,7 +528,7 @@ function confirmarCancelarSequencia() {
     <div class="modal-conteudo">
       <span class="pergunta-ico">${ic('alerta')}</span>
       <h2>Cancelar o registro em sequência?</h2>
-      <p>${pendentes > 1 ? `As <b>${pendentes}</b> peças bipadas e ainda não registradas vão sair da lista.` : pendentes ? 'A peça bipada e ainda não registrada vai sair da lista.' : 'Você volta para a Minha Mesa.'}</p>
+      <p>${pendentes > 1 ? `As <b>${pendentes}</b> peças bipadas e ainda não registradas vão sair da lista.` : pendentes ? 'A peça bipada e ainda não registrada vai sair da lista.' : `Você volta para a ${esc(NOME_MESA)}.`}</p>
       <div class="modal-acoes">
         <button type="button" class="btn" data-resposta="nao">Continuar bipando</button>
         <button type="button" class="btn key--red" data-resposta="sim">${ic('x')} Cancelar sequência</button>
@@ -780,7 +797,7 @@ function telaLocais() {
   return `
     <div class="etapa-cabeca">
       <span class="saudacao"><span class="mao"><i class="ic ic-aceno" aria-hidden="true"></i></span> Olá, ${esc(primeiroNome())}!</span>
-      <h1>O que você quer ver na <span class="acento">Minha Mesa</span>?</h1>
+      <h1>O que você quer ver na <span class="acento">${esc(NOME_MESA)}</span>?</h1>
       <p>Escolha um lugar do setor. Para filtrar pelo tipo de NC, é só clicar no Helpy BOT 😉</p>
     </div>
     <div class="nc-locais nc-filtros">
@@ -907,11 +924,11 @@ function baixarMesa() {
   setTimeout(() => {   // depois que a barra foi redesenhada (a tecla muda de lugar com a Tabela)
     const botao = document.querySelector('[data-baixar-mesa]');
     if (!botao) return;
-    const titulo = `Minha Mesa${filtroLocal === 'todos' ? '' : ` · ${filtroAtual().titulo}`}${filtroTipo === 'todos' ? '' : ` · ${tituloFiltroTipo(filtroTipo)}`}`;
+    const titulo = `${NOME_MESA}${filtroLocal === 'todos' ? '' : ` · ${filtroAtual().titulo}`}${filtroTipo === 'todos' ? '' : ` · ${tituloFiltroTipo(filtroTipo)}`}`;
     const baixar = async (tipo) => {
       const lista = linhasDaTabelaMesa();
       if (!lista.length) { Efeitos.toast('Nada para baixar.', { icone: ic('alerta') }); return; }
-      const nome = await Planilha.exportar(tipo, { volumes: lista, prefixo: 'mutility-minha-mesa', titulo: `M-Utility · ${titulo}`, aba: 'Minha Mesa' });
+      const nome = await Planilha.exportar(tipo, { volumes: lista, prefixo: SUPORTE ? `mutility-mesa-${Sessao.base()?.id || 'base'}` : 'mutility-minha-mesa', titulo: `M-Utility · ${titulo}`, aba: NOME_MESA.slice(0, 31) });
       API.registrarAcao(tipo === 'imagem' ? 'Baixou a mesa (imagem)' : 'Baixou a mesa (planilha)', '', `${lista.length} volume(s)`);
       Efeitos.toast(`${tipo === 'imagem' ? 'Imagem' : 'Planilha'} baixada: <b>${esc(nome)}</b> (${lista.length} volume${lista.length > 1 ? 's' : ''})`, { icone: ic('download'), tipo: 'sucesso' });
     };
@@ -925,7 +942,7 @@ async function copiarMesa() {
   if (!lista.length) { Efeitos.toast('Nada para copiar.', { icone: ic('alerta') }); return; }
   try {
     await Planilha.copiar(lista);
-    API.registrarAcao('Copiou para a planilha', '', `${lista.length} volume(s) da Minha Mesa`);
+    API.registrarAcao('Copiou para a planilha', '', `${lista.length} volume(s) da ${NOME_MESA}`);
     Efeitos.toast(`${lista.length} linha${lista.length > 1 ? 's' : ''} copiada${lista.length > 1 ? 's' : ''}. Na planilha, clique na coluna <b>B</b> da primeira linha vazia e cole (Ctrl+V).`, { icone: ic('copiar'), tipo: 'sucesso', duracao: 7000 });
   } catch {
     Efeitos.toast('O navegador não deixou copiar. Tente de novo.', { icone: ic('alerta'), tipo: 'alerta' });
@@ -958,7 +975,7 @@ function mesaVazia() {
     <div class="mesa-vazia mesa-vazia-centro">
       <span class="mesa-vazia-ico">${ic('pacote')}</span>
       <strong>${filtroLocal === 'todos' ? 'Nenhum volume no setor NC' : `Nada em ${esc(f.titulo)}`}</strong>
-      <span>Chegou uma caixa com problema? Insira o volume e eu imprimo o ticket.</span>
+      <span>${SUPORTE ? 'Nenhum ticket pendente por aqui agora 😌' : 'Chegou uma caixa com problema? Insira o volume e eu imprimo o ticket.'}</span>
       <button type="button" class="btn btn-primary btn-lg" data-abrir>${ic('mais')} Inserir volume</button>
     </div>`;
 }
@@ -2237,7 +2254,7 @@ async function animarPacote(membros) {
   const local = Catalogo.local(membros[0].local)?.titulo || '';
   const onde = saiu
     ? `O pacote foi pro <strong>${esc(local)}</strong> e já tá no <a href="historico.html">Histórico de Tickets</a> 🚚`
-    : 'O ticket do pacote foi parar na <strong>Minha Mesa</strong>: clica nele pra ver os tickets de dentro 😉';
+    : `O ticket do pacote foi parar na <strong>${esc(NOME_MESA)}</strong>: clica nele pra ver os tickets de dentro 😉`;
   helpy.dizer(`<p>Peguei! 🙌 Registrei <strong>${membros.length}</strong> peças como <strong>${esc(st.titulo)}</strong> no pacote <strong>${esc(codigo)}</strong> 📦</p>${Helpy.listaTickets(membros.map((v) => ({ codigo: v.codigo, extra: v.nf ? `NF ${v.nf}` : '' })))}
     <p>${onde}</p>`, {
     humor: 'comemorando', tipo: 'sucesso',
@@ -2414,6 +2431,7 @@ addEventListener('storage', (e) => { if (e.key === Banco.CHAVE) atualizar(); });
  * Último dia do mês: lembrete. A pasta dos arquivos pede um clique depois que o navegador reabre.
  */
 async function avisarCicloEPasta() {
+  if (SUPORTE) return;   // ciclo do mês e pasta dos arquivos são coisas do setor, não do suporte
   const r = await API.ciclo();
   if (!r.ok) return;
   const c = r.dados;

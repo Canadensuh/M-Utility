@@ -18,7 +18,7 @@ let registros = [];
 
 function montarFiltros() {
   const manter = (el, html) => { const v = el.value; el.innerHTML = html; el.value = v; };
-  const pessoas = [...new Map(registros.map((r) => [`${r.usuario_id}`, `${r.usuario}${r.perfil === 'admin' ? ' (admin)' : r.perfil ? ' (usuário)' : ''}`])).entries()];
+  const pessoas = [...new Map(registros.map((r) => [`${r.usuario_id}`, `${r.usuario}${r.perfil ? ` (${({ admin: 'admin', suporte: 'suporte' })[r.perfil] || 'colaborador'})` : ''}`])).entries()];
   manter(elUsuario, `<option value="">Todos os usuários</option>${pessoas.map(([id, nome]) => `<option value="${esc(id)}">${esc(nome)}</option>`).join('')}`);
   manter(elAcao, TicketUI.opcoes(registros.map((r) => r.acao), 'Todas as ações'));
 }
@@ -69,7 +69,7 @@ document.getElementById('exportar').addEventListener('click', () => {
   const lista = filtrados();
   const celula = (t) => { const s = String(t ?? ''); return /[";\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
   const linhas = [['QUANDO', 'USUÁRIO', 'CARGO', 'AÇÃO', 'ALVO', 'DETALHE'],
-    ...lista.map((r) => [new Date(r.em).toLocaleString('pt-BR'), r.usuario, r.perfil === 'admin' ? 'Administrador' : 'Usuário', r.acao, r.alvo, r.detalhe])];
+    ...lista.map((r) => [new Date(r.em).toLocaleString('pt-BR'), r.usuario, ({ admin: 'Administrador', suporte: 'Suporte' })[r.perfil] || 'Colaborador', r.acao, r.alvo, r.detalhe])];
   Planilha.baixar(Planilha.nomeArquivo('mutility-auditoria'), '﻿' + linhas.map((l) => l.map(celula).join(';')).join('\r\n'));
   Efeitos.toast(`${lista.length} registro(s) exportado(s).`, { icone: ic('download'), tipo: 'sucesso' });
 });

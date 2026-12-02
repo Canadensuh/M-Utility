@@ -350,3 +350,25 @@
 @media (prefers-reduced-motion: reduce) {
   .radar-varredura, .comando-emblema, .cracha, .kpi, .degrau-bloco { animation: none !important; }
 }
+
+/* ---------- Clientes que o crachá de SUPORTE vê ---------- */
+.modal-clientes-cracha .modal-conteudo { width: min(480px, calc(100vw - 32px)); }
+.clientes-cracha-barra { display: flex; align-items: center; gap: .7rem; }
+.clientes-cracha-barra .busca { flex: 1; width: auto; }
+.clientes-cracha-qtd { font: 800 .78rem var(--font-mono, monospace); color: var(--muted); white-space: nowrap; }
+.clientes-cracha { list-style: none; margin: 0; padding: .15rem; display: grid; gap: .4rem; max-height: min(46vh, 360px); overflow: auto; }
+.cliente-cracha {
+  display: grid; grid-template-columns: auto auto minmax(0, 1fr); align-items: center; gap: .65rem;
+  padding: .55rem .75rem; border-radius: 10px; border: 2px solid var(--border); background: var(--surface); cursor: pointer;
+  transition: border-color .15s, background .15s;
+}
+.cliente-cracha:hover { border-color: var(--tinta); }
+.cliente-cracha.marcado { border-color: var(--tinta); background: var(--primary-soft); box-shadow: 2px 2px 0 var(--tinta); }
+.cliente-cracha input { width: 18px; height: 18px; accent-color: var(--primary); margin: 0; }
+.cliente-cracha-cor { width: 14px; height: 14px; border-radius: 4px; border: 1.5px solid var(--tinta); }
+.cliente-cracha-nome { display: grid; min-width: 0; }
+.cliente-cracha-nome strong { font-size: .92rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cliente-cracha-nome small { color: var(--muted); font: 600 .74rem var(--font-mono, monospace); }
+.clientes-cracha-vazio { padding: .8rem; text-align: center; color: var(--muted); }
+.modal-clientes-cracha .busca { background: #fff; color: var(--text); border: 2px solid var(--tinta); border-radius: 10px; }
+.modal-clientes-cracha .busca::placeholder { color: #9A957E; }

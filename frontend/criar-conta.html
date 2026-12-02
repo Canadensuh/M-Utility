@@ -41,7 +41,8 @@
       <h2 id="tituloTampo"><i class="ic ic-cracha" aria-hidden="true"></i> Crachás</h2>
       <div class="abas nc-visao" role="tablist" aria-label="Cargo">
         <button type="button" class="btn aba ativo" role="tab" aria-selected="true" data-aba="geral"><i class="ic ic-equipe" aria-hidden="true"></i> Geral <span class="aba-qtd">0</span></button>
-        <button type="button" class="btn aba" role="tab" aria-selected="false" data-aba="usuario"><i class="ic ic-usuario" aria-hidden="true"></i> Usuários <span class="aba-qtd">0</span></button>
+        <button type="button" class="btn aba" role="tab" aria-selected="false" data-aba="usuario"><i class="ic ic-usuario" aria-hidden="true"></i> Colaboradores <span class="aba-qtd">0</span></button>
+        <button type="button" class="btn aba" role="tab" aria-selected="false" data-aba="suporte"><i class="ic ic-fone" aria-hidden="true"></i> Suporte <span class="aba-qtd">0</span></button>
         <button type="button" class="btn aba" role="tab" aria-selected="false" data-aba="admin"><i class="ic ic-coroa" aria-hidden="true"></i> Administradores <span class="aba-qtd">0</span></button>
       </div>
     </header>
@@ -73,7 +74,9 @@
         <form class="form-conta" id="formConta" novalidate>
           <div class="segmentado" role="radiogroup" aria-label="Perfil da nova conta">
             <input type="radio" name="perfil" id="novoUsuario" value="usuario" checked />
-            <label for="novoUsuario"><i class="ic ic-usuario" aria-hidden="true"></i> Usuário</label>
+            <label for="novoUsuario"><i class="ic ic-usuario" aria-hidden="true"></i> Colaborador</label>
+            <input type="radio" name="perfil" id="novoSuporte" value="suporte" />
+            <label for="novoSuporte"><i class="ic ic-fone" aria-hidden="true"></i> Suporte</label>
             <input type="radio" name="perfil" id="novoAdmin" value="admin" />
             <label for="novoAdmin"><i class="ic ic-coroa" aria-hidden="true"></i> Administrador</label>
           </div>
@@ -153,6 +156,27 @@
     </form>
   </dialog>
 
+
+  <!-- Modal: os clientes que o crachá de SUPORTE vê (o resto nem aparece para ele) -->
+  <dialog class="modal modal-editar modal-clientes-cracha" id="modalClientes">
+    <form class="modal-conteudo" id="formClientes" novalidate>
+      <header class="modal-topo">
+        <h2><i class="ic ic-predio" aria-hidden="true"></i> Clientes que vê</h2>
+        <button type="button" class="btn btn-sm" data-fechar aria-label="Fechar"><i class="ic ic-x" aria-hidden="true"></i></button>
+      </header>
+      <p class="ics-dica">Crachá de <strong id="clientesAlvo"></strong>. Na Mesa, no Histórico e nas Estatísticas, ele só vê os tickets destes clientes (os outros nem aparecem).</p>
+      <div class="clientes-cracha-barra">
+        <input type="search" class="busca" id="clientesBusca" placeholder="Buscar cliente…" aria-label="Buscar cliente" autocomplete="off" />
+        <span class="clientes-cracha-qtd" id="clientesQtd" aria-live="polite"></span>
+      </div>
+      <ul class="clientes-cracha" id="clientesLista"></ul>
+      <p class="aviso aviso-erro" id="erroClientes" hidden></p>
+      <div class="modal-acoes">
+        <button type="button" class="btn" data-fechar>Cancelar</button>
+        <button type="submit" class="btn key--green"><i class="ic ic-check" aria-hidden="true"></i> Salvar</button>
+      </div>
+    </form>
+  </dialog>
   <!-- Modal: autorização (segurar para confirmar) -->
   <dialog class="modal modal-poder" id="modalPoder">
     <div class="modal-conteudo" id="conteudoPoder"></div>

@@ -9,7 +9,8 @@
    escritos, então nenhuma informação depende só da cor.
    ========================================================= */
 
-const usuario = Sessao.exigir(['admin']);
+const usuario = Sessao.exigir(['admin', 'suporte']);
+const SUPORTE = usuario?.perfil === 'suporte';   // o suporte vê só os números dos clientes do crachá dele (sem auditoria)
 const esc = TicketUI.esc;
 const elPainel = document.getElementById('painel');
 const elDica = document.getElementById('dicaGrafico');
@@ -463,11 +464,12 @@ function ultimasAcoes() {
 // ---------- Montagem ----------
 function renderizar() {
   // cada gráfico largo (2 colunas) ao lado de um cartão de 1 coluna: a grade fica sem buracos
+  if (SUPORTE) { elPainel.innerHTML = indicadores() + graficoDoDia() + porTipo() + grafico7Dias() + porStatus() + porLocal() + maisAntigos(); return; }   // sem cartões por cliente e sem auditoria
   elPainel.innerHTML = indicadores() + graficoDoDia() + porTipo() + grafico7Dias() + porStatus() + clientesDoDia() + porLocal() + porCliente() + maisAntigos() + ultimasAcoes();
 }
 
 async function carregar() {
-  const [rv, ra] = await Promise.all([API.volumes(), API.auditoria()]);
+  const [rv, ra] = await Promise.all([API.volumes(), SUPORTE ? { ok: false } : API.auditoria()]);
   if (!rv.ok) {
     if (rv.status === 401) Sessao.sair('expirou');
     else mostrarOffline(elOffline);

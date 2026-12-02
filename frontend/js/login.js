@@ -1,5 +1,6 @@
 /* =========================================================
-   login.js — entrada por perfil (Usuário | Administrador)
+   login.js — entrada por perfil (Colaborador | Suporte | Administrador)
+   Depois do login, a pessoa escolhe a BASE da empresa em que trabalha.
    As contas ficam no banco local (js/api.js).
    O formulário é um crachá (a cor muda com o cargo) e, ao lado,
    a salinha do Helpy: ele só muda de cara, sem mensagens.
@@ -14,7 +15,7 @@ const elBotao = document.getElementById('botaoEntrar');
 const elCracha = document.getElementById('loginCracha');
 const elCargo = document.getElementById('faixaCargo');
 
-const CARGOS = { usuario: 'Usuário', admin: 'Administrador' };
+const CARGOS = Sessao.ROTULOS;
 const params = new URLSearchParams(location.search);
 const perfilEscolhido = () => document.querySelector('input[name="perfil"]:checked').value;
 
@@ -38,8 +39,7 @@ function escolherPerfil(perfil) {
   if (radio) radio.checked = true;
   const p = perfilEscolhido();
   elCargo.textContent = CARGOS[p];
-  elCracha.classList.toggle('p-admin', p === 'admin');
-  elCracha.classList.toggle('p-usuario', p !== 'admin');
+  ['usuario', 'suporte', 'admin'].forEach((c) => elCracha.classList.toggle(`p-${c}`, p === c));
 }
 
 function mostrarAviso(texto) {
@@ -51,14 +51,46 @@ function mostrarAviso(texto) {
 /** Só aceita voltar para páginas internas conhecidas (evita redirecionamento aberto). */
 function destinoDepoisDoLogin(usuario) {
   const comuns = ['controle-nc.html', 'historico.html', 'emails.html', 'localizador-awb.html'];
-  const permitidas = usuario.perfil === 'admin'
-    ? [...comuns, 'estatisticas.html', 'clientes.html', 'criar-conta.html', 'localizar.html', 'console.html', 'auditoria.html']
-    : comuns;
+  const permitidas = {
+    admin: [...comuns, 'estatisticas.html', 'clientes.html', 'criar-conta.html', 'localizar.html', 'console.html', 'auditoria.html'],
+    suporte: ['controle-nc.html', 'historico.html', 'estatisticas.html'],
+  }[usuario.perfil] || comuns;
   const volta = params.get('volta');
   return volta && permitidas.includes(volta) ? volta : Sessao.destino(usuario);
 }
 
-// Já logado (no app e no banco online)? Vai direto para a mesa.
+// ---------- Depois do login: a BASE em que a pessoa trabalha ----------
+const elPassoBase = document.getElementById('passoBase');
+const ICONE_PIN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.6"/></svg>';
+function mostrarBases(usuario) {
+  const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  escolherPerfil(usuario.perfil);
+  elForm.hidden = true;
+  elPassoBase.hidden = false;
+  document.getElementById('faixaTitulo').textContent = 'Base';
+  document.getElementById('baseOla').innerHTML = `Oi, <strong>${esc(Helpy.apelido ? Helpy.apelido(usuario.nome) : usuario.nome)}</strong>! 👋`;
+  document.getElementById('listaBases').innerHTML = Sessao.BASES.map((b) => `
+    <button type="button" class="base-cartao" role="listitem" data-base="${b.id}" aria-label="Entrar na base ${esc(b.titulo)}">
+      <span class="base-pino">${ICONE_PIN}</span>
+      <span class="base-sigla">${esc(b.sigla)}</span>
+      <span class="base-nome"><strong>${esc(b.nome)}</strong><small>Base ${esc(b.sigla)} · ${esc(b.uf)}</small></span>
+      <span class="base-entrar" aria-hidden="true">Entrar →</span>
+    </button>`).join('');
+  helpyCara('acenando');
+  elPassoBase.querySelector('.base-cartao')?.focus();
+}
+elPassoBase.addEventListener('click', (e) => {
+  const cartao = e.target.closest('[data-base]');
+  if (!cartao) return;
+  const usuario = Sessao.usuario();
+  if (!usuario || !Sessao.escolherBase(cartao.dataset.base)) return;
+  cartao.classList.add('escolhida');
+  helpyCara('comemorando');
+  setTimeout(() => { location.href = destinoDepoisDoLogin(usuario); }, 380);
+});
+document.getElementById('baseTrocar').addEventListener('click', () => Sessao.sair());
+
+// Já logado (no app e no banco online)? Vai direto para a mesa (ou escolhe a base, se ainda não escolheu).
 const atual = Sessao.usuario();
 (async () => {
   if (!atual) return;
@@ -66,13 +98,14 @@ const atual = Sessao.usuario();
     await Nuvem.pronto;   // o Nuvem lê o login guardado
     if (!Nuvem.ligado()) { Sessao.limpar(); return; }
   }
+  if (!Sessao.base()) { mostrarBases(atual); return; }
   location.replace(Sessao.destino(atual));
 })();
 
 document.querySelectorAll('input[name="perfil"]').forEach((radio) => {
   radio.addEventListener('change', () => { escolherPerfil(radio.value); helpyCara(radio.value === 'admin' ? 'piscando' : 'feliz'); });
 });
-escolherPerfil(params.get('perfil') === 'admin' ? 'admin' : 'usuario');
+escolherPerfil(['admin', 'suporte'].includes(params.get('perfil')) ? params.get('perfil') : 'usuario');
 
 if (params.get('motivo') === 'expirou') mostrarAviso('Sua sessão terminou. Entre novamente para continuar.');
 if (params.get('motivo') === 'conectar') mostrarAviso('O M-Utility agora usa o banco online. Entre de novo (com o seu e-mail) para conectar este computador.');
@@ -133,15 +166,14 @@ elForm.addEventListener('submit', async (evento) => {
       return;
     }
     if (dados.usuario.perfil !== perfilEscolhido()) {
-      mostrarAviso(dados.usuario.perfil === 'admin'
-        ? 'Esta é uma conta de administrador. Selecione “Administrador” para entrar.'
-        : 'Esta conta não é de administrador. Selecione “Usuário” para entrar.');
+      const cargo = CARGOS[dados.usuario.perfil] || 'Colaborador';
+      mostrarAviso(`Esta é uma conta de ${cargo.toLowerCase()}. Selecione “${cargo}” para entrar.`);
       helpyCara('desconfiado');
       return;
     }
     helpyCara('comemorando');
     Sessao.salvar(dados, elLembrar.checked);
-    location.href = destinoDepoisDoLogin(dados.usuario);
+    mostrarBases(dados.usuario);   // agora escolhe a base (ETR - Extrema MG…)
   } finally {
     elBotao.disabled = false;
     elBotao.textContent = 'Entrar';

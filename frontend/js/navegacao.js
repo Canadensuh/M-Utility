@@ -25,8 +25,19 @@ const Navegacao = {
   ],
 
   itens(usuario) {
+    if (usuario.perfil === 'suporte') {
+      // o suporte confere os pendentes: a mesa da base, o histórico e as estatísticas (dos clientes do crachá)
+      const base = Sessao.base();
+      return [
+        { ...this.COMUNS[0], rotulo: base ? `Mesa ${base.sigla}` : 'Mesa', desc: base ? base.titulo : 'Volumes no setor NC' },
+        this.COMUNS[1],
+        this.ADMIN[0],
+      ];
+    }
     return usuario.perfil === 'admin' ? [...this.COMUNS, ...this.ADMIN] : this.COMUNS;
   },
+  /** Os utilitários de fora do setor NC (o suporte não tem o Localizador de AWB). */
+  utilitarios(usuario) { return usuario.perfil === 'suporte' ? [] : this.UTILITARIOS; },
 
   /** Um item do trilho. */
   _item(i, atual) {
@@ -48,8 +59,8 @@ const Navegacao = {
       <a href="${Sessao.destino(usuario)}" class="trilho-marca" title="M-Utility — início"><img src="assets/logo.png" alt="" /><span class="trilho-rotulo">M-<b>Utility</b></span></a>
       <ul>
         ${itens.map((i) => this._item(i, atual)).join('')}
-        <li class="trilho-sep" role="separator"><span class="trilho-rotulo">Utilitários</span></li>
-        ${this.UTILITARIOS.map((i) => this._item(i, atual)).join('')}
+        ${this.utilitarios(usuario).length ? `<li class="trilho-sep" role="separator"><span class="trilho-rotulo">Utilitários</span></li>` : ''}
+        ${this.utilitarios(usuario).map((i) => this._item(i, atual)).join('')}
       </ul>
       <button type="button" class="trilho-item trilho-sair" data-trilho-sair title="Sair da conta">
         <span class="trilho-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg></span>

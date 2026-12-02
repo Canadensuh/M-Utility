@@ -8,7 +8,7 @@
    ========================================================= */
 
 const Conta = {
-  ROTULOS: { usuario: 'Usuário', admin: 'Administrador' },
+  ROTULOS: { usuario: 'Colaborador', suporte: 'Suporte', admin: 'Administrador' },
   esc: (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])),
   ic: (nome) => (Conta.SVG[nome] || `<i class="ic ic-${nome}" aria-hidden="true"></i>`),
   SVG: {
@@ -158,6 +158,7 @@ const Conta = {
           ${linha('E-mail', u.email)}
           ${linha('Cargo', this.ROTULOS[u.perfil])}
           ${linha('Setor', 'Não conformidades (NC)')}
+          ${linha('Base', window.Sessao?.base()?.titulo)}
         </dl>
         <p class="conta-nota">Nome, e-mail e cargo são definidos pelo administrador, na tela de Crachás.</p>
         <form class="conta-senha" data-senha novalidate>
