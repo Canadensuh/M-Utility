@@ -87,6 +87,7 @@ function renderizar() {
       elArea.innerHTML = html;
       TicketUI.alinharPicotes(elArea);
       if (window.Anexos) Anexos.preencher(elArea);
+      if (aberto.tipo === 'pacote') ligarPacoteAberto();
       return;
     }
     aberto = null;   // não existe mais (excluído): volta para a lista
@@ -136,6 +137,38 @@ const teclaH = (classe, atributos, html) => `<button type="button" class="btn ${
 const membrosDe = (id, fora = aberto?.id === id ? aberto.fora : undefined) => todos
   .filter((v) => v.pacote === id && (fora === undefined || Catalogo.saiu(v) === fora)).sort((a, b) => (a.id_ciclo ?? a.numero) - (b.id_ciclo ?? b.numero));
 
+/* ---------- Editar o pacote inteiro e buscar dentro dele (igual à Minha Mesa) ---------- */
+let editandoPac = false;
+const buscaPac = PacoteEditar.criarBusca(() => { if (aberto?.tipo === 'pacote') PacoteEditar.filtrar(buscaPac, elArea, membrosDe(aberto.id)); });
+function ligarPacoteAberto() {
+  const membros = membrosDe(aberto.id);
+  const vaga = elArea.querySelector('[data-vaga-busca-pacote]');
+  if (vaga) {
+    const campo = buscaPac.querySelector('input');
+    const estava = document.activeElement === campo;
+    vaga.replaceWith(buscaPac);
+    if (estava) campo.focus();
+  }
+  PacoteEditar.filtrar(buscaPac, elArea, membros);
+  if (!editandoPac) return;
+  PacoteEditar.ligar(elArea, membros, {
+    aoFechar: () => { editandoPac = false; renderizar(); },
+    aoSalvar: async (atualizados, { trocouStatus }) => {
+      editandoPac = false;
+      const id = aberto.id;
+      await carregar();
+      // os tickets podem ter mudado de lado (saíram ou voltaram para a mesa): o pacote abre com eles
+      const fora = atualizados.every((d) => Catalogo.saiu(d)) ? true : atualizados.every((d) => !Catalogo.saiu(d)) ? false : undefined;
+      aberto = { tipo: 'pacote', id, fora };
+      renderizar();
+      const codigo = TicketUI.codigoPacote(id);
+      const st = [...new Set(atualizados.map((d) => d.status_titulo))].join(' / ');
+      Efeitos.toast(fora ? `${esc(codigo)} carimbado como <b>${esc(st)}</b>` : `Pacote <b>${esc(codigo)}</b> atualizado (${atualizados.length} tickets)`, { icone: ic(fora ? 'carimbo' : 'check'), tipo: 'sucesso' });
+      if (trocouStatus) await PacoteEditar.oferecerEtiqueta(atualizados);
+    },
+  });
+}
+
 function abrir(numero) {
   const doPacote = aberto?.tipo === 'pacote' ? aberto.id : null;
   aberto = { tipo: 'ticket', numero: Number(numero), doPacote, fora: doPacote ? aberto.fora : undefined };
@@ -143,7 +176,8 @@ function abrir(numero) {
   elArea.scrollTop = 0;
 }
 function abrirPacote(id, fora) {
-  if (aberto?.id !== id || aberto?.fora !== fora) { visaoPacote = 'tickets'; marcadosPac.clear(); }
+  if (aberto?.id !== id || aberto?.fora !== fora) { visaoPacote = 'tickets'; marcadosPac.clear(); buscaPac.querySelector('input').value = ''; }
+  editandoPac = false;
   aberto = { tipo: 'pacote', id, fora };
   renderizar();
   elArea.scrollTop = 0;
@@ -184,11 +218,12 @@ function telaAberta() {
     </span>
     ${teclaH('key--icon', 'data-pac-imprimir title="Imprimir de novo a etiqueta do pacote" aria-label="Imprimir de novo a etiqueta do pacote"', ic('impressora'))}
     ${teclaH('key--icon btn-baixar-mesa', `data-pac-baixar title="Baixar o pacote como planilha ou imagem${visaoPacote === 'tickets' ? ' (abre a Tabela)' : ''}" aria-label="Baixar o pacote como planilha ou imagem"`, ic('baixar-planilha'))}
+    ${teclaH(`key--icon ${editandoPac ? 'ativo' : ''}`, `data-pac-editar title="Editar o pacote inteiro (status, local, AWB…)" aria-label="Editar o pacote inteiro" aria-pressed="${editandoPac}"`, ic('caneta'))}
     ${n
       ? teclaH('key--red btn-excluir-marcados com-marcados', `data-pac-excluir-marcados title="Excluir os tickets marcados" aria-label="Excluir ${n} ticket${n > 1 ? 's' : ''} marcado${n > 1 ? 's' : ''}"`, `${ic('x')}<span class="excluir-qtd">${n}</span>`)
       : teclaH('key--red key--icon', 'data-pac-excluir title="Excluir o pacote (todos os tickets de dentro)" aria-label="Excluir o pacote"', ic('x'))}`;
   const quem = !v.criado_por || v.criado_por === usuario?.nome ? 'você' : esc(Helpy?.apelido ? Helpy.apelido(v.criado_por) : v.criado_por);
-  return `${barra(teclaH('btn-voltar', 'data-h-voltar', '← Voltar para o histórico'), dir)}
+  return `${barra(teclaH('btn-voltar', 'data-h-voltar', '← Voltar para o histórico') + '<span data-vaga-busca-pacote></span>', dir)}
     <div class="etapa-cabeca pacote-cabeca">
       <span class="pacote-cabeca-ico">${ic('pacote')}</span>
       <div>
@@ -196,6 +231,7 @@ function telaAberta() {
         <p>${esc(v.tipo_titulo)} · ${esc(TicketUI.faixaCodigos(membros))} · registrado por ${quem} em ${esc(TicketUI.dataHoraBr(v.data_entrada))}</p>
       </div>
     </div>
+    ${editandoPac ? PacoteEditar.html(membros) : ''}
     ${visaoPacote === 'tabela'
       ? `<div class="mesa-tabela pacote-tabela">${tabela(membros, { conjunto: marcadosPac, attr: 'data-pac-marcar', attrTodos: 'data-pac-marcar-todos' })}</div>`
       : `<ul class="lista-tickets desktop-tickets pacote-grade">${membros.map((m, i) => TicketUI.padrao(m, { i, giro: ((m.numero * 37) % 5 - 2) * .6, caixa: 'mesa', marcado: marcadosPac.has(m.numero), classe: 'com-caixa' }).replace(/data-marcar="/g, 'data-pac-marcar="')).join('')}</ul>`}`;
@@ -216,7 +252,8 @@ elArea.addEventListener('click', async (e) => {
     return;
   }
   const membros = membrosDe(aberto.id);
-  if (alvo('[data-pac-visao]')) { visaoPacote = alvo('[data-pac-visao]').dataset.pacVisao; renderizar(); }
+  if (alvo('[data-pac-editar]')) { editandoPac = !editandoPac; renderizar(); if (editandoPac) setTimeout(() => elArea.querySelector('.pac-editar')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 120); }
+  else if (alvo('[data-pac-visao]')) { visaoPacote = alvo('[data-pac-visao]').dataset.pacVisao; renderizar(); }
   else if (alvo('[data-pac-baixar]')) {
     // de dentro do pacote: planilha ou imagem (com tickets marcados, vão só eles)
     if (visaoPacote !== 'tabela') { visaoPacote = 'tabela'; renderizar(); }
@@ -253,7 +290,11 @@ elArea.addEventListener('change', (e) => {
   if (um || todosCx) renderizar();
 });
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && aberto && !document.querySelector('dialog[open]')) voltarH();
+  if (e.key === 'Escape' && aberto && !document.querySelector('dialog[open]')) {
+    if (e.target.closest?.('.busca-pacote')) return;   // Esc na busca só limpa a busca
+    if (editandoPac) { editandoPac = false; renderizar(); return; }
+    voltarH();
+  }
 });
 
 /** Baixa o ticket aberto como imagem PNG (igual à mesa). */

@@ -137,6 +137,8 @@ const TicketUI = {
   /** Marcador do mês: do mês anterior = carimbo desbotado com o nome do mês ("NOVEMBRO"); na consulta, só o mês. */
   marcaMes(v, mostrar = false) {
     if (!v.ciclo_titulo || (!v.anterior && !mostrar)) return '';
+    // já carimbado (Tratado, Devolução…): fica só o carimbo de saída, o do mês anterior some
+    if (v.anterior && Catalogo.saiu(v)) return '';
     if (v.anterior) return this.mesVelho(v);
     return `<span class="tkp-mes" title="${this.esc(`Mês: ${v.ciclo_titulo}`)}">${ic('relogio')}${this.esc(v.ciclo_titulo)}</span>`;
   },
@@ -181,7 +183,7 @@ const TicketUI = {
         : `<span><span class="tag ${classeStatus(v.status)}">${esc(v.status_titulo)}</span> ${this.tempoNoSetor(v)}</span>
          <span>${ic(this.iconeLocal(v.local))} ${esc(v.local_titulo)}</span>`;
     return `
-      <li class="tkp-item ${comCarimbo ? 'tkp-hist' : ''} ${enxuto ? 'tkp-enxuto' : ''} ${marcado ? 'marcado' : ''} ${v.anterior ? 'tkp-antigo' : ''} ${this.classesExtras(v)} ${classe}" style="--i:${i}; --giro:${giro}deg" data-numero="${v.numero}">
+      <li class="tkp-item ${comCarimbo ? 'tkp-hist' : ''} ${enxuto ? 'tkp-enxuto' : ''} ${marcado ? 'marcado' : ''} ${v.anterior && !comCarimbo ? 'tkp-antigo' : ''} ${this.classesExtras(v)} ${classe}" style="--i:${i}; --giro:${giro}deg" data-numero="${v.numero}">
         <div class="tkp-sombra">
           <article class="tkp ticket pri-cliente" style="${Catalogo.estiloCliente(v.cliente_cor)}">
             <header class="tkp-faixa"><span class="tkp-codigo">${esc(v.codigo)}</span>
@@ -231,11 +233,13 @@ const TicketUI = {
     return saida;
   },
 
-  /** "#013 a #016" (ou a lista, se os #IDs não forem seguidos). */
+  /** "#324 a 329": do menor ao maior #ID do pacote (mesmo que algum ticket tenha saído do meio). */
   faixaCodigos(membros) {
-    const ids = membros.map((v) => v.id_ciclo ?? v.numero);
-    const seguidos = ids.every((n, i) => i === 0 || n === ids[i - 1] + 1);
-    return seguidos ? `${membros[0].codigo} a ${membros[membros.length - 1].codigo}` : membros.map((v) => v.codigo).join(', ');
+    if (!membros.length) return '';
+    const ordem = membros.slice().sort((a, b) => (a.id_ciclo ?? a.numero) - (b.id_ciclo ?? b.numero));
+    const primeiro = ordem[0].codigo;
+    const ultimo = ordem[ordem.length - 1].codigo;
+    return ordem.length === 1 || primeiro === ultimo ? primeiro : `${primeiro} a ${String(ultimo).replace(/^#/, '')}`;
   },
 
   /** "pct-007" → "PCT 007" (pacotes antigos, sem número, ficam só "Pacote"). */
@@ -262,7 +266,8 @@ const TicketUI = {
     const umCliente = clientes.length === 1;
     const corPacote = umCliente ? v.cliente_cor : '';
     const nomeCliente = umCliente ? clientes[0] : `${clientes.length} clientes`;
-    const antigo = membros.find((x) => x.anterior);
+    // carimbado (todos saíram): o carimbo de saída fica no lugar do carimbo do mês anterior
+    const antigo = saiu ? null : membros.find((x) => x.anterior);
     return `
       <li class="tkp-item tkp-pacote-item ${saiu ? 'tkp-hist' : ''} ${caixa ? 'com-caixa' : ''} ${marcado ? 'marcado' : ''} ${antigo ? 'tkp-antigo' : ''} ${classe}" style="--i:${i}; --giro:${giro}deg" data-numero="p:${esc(v.pacote)}" data-pacote="${esc(v.pacote)}" data-membros="${membros.map((x) => x.numero).join(',')}">
         <div class="tkp-sombra">
@@ -281,6 +286,7 @@ const TicketUI = {
             <span class="pacote-barbante" aria-hidden="true"></span>
             <span class="pacote-etiqueta" aria-hidden="true">${n}</span>
             ${antigo ? this.mesDoPacoteVelho(antigo) : ''}
+            ${saiu ? this.carimbo(membros.slice().sort((a, b) => String(b.data_saida || '').localeCompare(String(a.data_saida || '')))[0]) : ''}
           </article>
           <button type="button" class="tkp-abrir" data-abrir-pacote="${esc(v.pacote)}" data-pacote-fora="${saiu ? 1 : 0}" aria-label="${esc(rotulo)}. Abrir o pacote"></button>
           ${caixa ? `<label class="tkp-caixa" title="Marcar o pacote inteiro (${n} tickets) para excluir">
@@ -343,7 +349,7 @@ const TicketUI = {
       compacto, codigo: v.codigo, tipo: v.tipo, status: v.status,
       clienteCor: v.cliente_cor, clienteNome: v.cliente_nome,
       dados: this.dadosDe(v), nota: v.nota, carimbo: this.carimbo(v, true), codigoCaixa: this.codigoDe(v),
-      aviso: this.aviso(v) + this.marcaMes(v), extra: `${this.classesExtras(v)} ${v.anterior ? 'tk-antigo' : ''}`,
+      aviso: this.aviso(v) + this.marcaMes(v), extra: `${this.classesExtras(v)} ${v.anterior && !Catalogo.saiu(v) ? 'tk-antigo' : ''}`,
     });
   },
 

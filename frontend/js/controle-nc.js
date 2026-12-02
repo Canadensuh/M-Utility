@@ -182,6 +182,14 @@ function renderizarCabecalho() {
   const cursor = digitando ? elInputBusca.selectionStart : null;
   elAcao.innerHTML = botoesDaEtapa();
   if (SUPORTE) elAcao.querySelectorAll(SO_QUEM_INSERE).forEach((b) => b.remove());   // o suporte não insere nem exclui
+  const vagaPacote = elAcao.querySelector('[data-vaga-busca-pacote]');
+  if (vagaPacote) {
+    const campo = elBuscaPacote.querySelector('input');
+    const estava = document.activeElement === campo;
+    const pos = estava ? campo.selectionStart : null;
+    vagaPacote.replaceWith(elBuscaPacote);
+    if (estava) { campo.focus(); campo.setSelectionRange(pos, pos); }
+  }
   const vaga = elAcao.querySelector('[data-vaga-busca]');
   if (vaga) {
     vaga.replaceWith(elBuscaMesa);
@@ -226,6 +234,7 @@ document.addEventListener('click', (e) => {
   else if (alvo('[data-baixar-pacote]')) baixarPacote();
   else if (alvo('[data-excluir-pacote]')) pedirExclusao(membrosDoPacote(pacoteAberto).map((v) => v.numero), 'mesa');
   else if (alvo('[data-excluir-no-pacote]')) pedirExclusao(membrosDoPacote(pacoteAberto).filter((v) => selecionados.has(v.numero)).map((v) => v.numero), 'mesa');
+  else if (alvo('[data-editar-pacote]')) alternarEdicaoPacote();
   else if (alvo('[data-editar]')) alternarEdicao();
   else if (alvo('[data-menu-locais]')) irPara('locais', 'esq', { falar: false });
   else if (alvo('[data-filtro]')) escolherFiltro(alvo('[data-filtro]').dataset.filtro);
@@ -329,7 +338,8 @@ const membrosDoPacote = (id) => noSetor().filter((v) => v.pacote === id)
   .sort((a, b) => (a.id_ciclo ?? a.numero) - (b.id_ciclo ?? b.numero));
 
 function abrirPacote(id) {
-  if (id !== pacoteAberto) visaoPacote = 'tickets';
+  if (id !== pacoteAberto) { visaoPacote = 'tickets'; elBuscaPacote.querySelector('input').value = ''; }
+  editandoPacote = false;
   pacoteAberto = id;
   irPara('pacote', 'dir');
 }
@@ -353,6 +363,7 @@ function telaPacote() {
         <p>${esc(v.tipo_titulo)} · ${esc(TicketUI.faixaCodigos(membros))} · registrado por ${quem} em ${esc(TicketUI.dataHoraBr(v.data_entrada))}</p>
       </div>
     </div>
+    ${editandoPacote ? PacoteEditar.html(membros) : ''}
     ${visaoPacote === 'tabela'
       ? `<div class="mesa-tabela pacote-tabela">${tabelaMesa(membros)}</div>`
       : `<ul class="lista-tickets desktop-tickets pacote-grade">
@@ -360,6 +371,49 @@ function telaPacote() {
     </ul>`}`;
 }
 let visaoPacote = 'tickets';
+
+/* ---------- Editar o pacote inteiro e buscar dentro dele ---------- */
+let editandoPacote = false;
+const elBuscaPacote = PacoteEditar.criarBusca(() => filtrarPacote());
+function filtrarPacote() {
+  if (etapaAtual === 'pacote') PacoteEditar.filtrar(elBuscaPacote, elPalco, membrosDoPacote(pacoteAberto));
+}
+function alternarEdicaoPacote(abrir = !editandoPacote) {
+  editandoPacote = abrir;
+  irPara('pacote', 'dir', { falar: false });
+  if (abrir) setTimeout(() => elPalco.querySelector('.pac-editar')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 260);
+}
+function ligarPacote() {
+  filtrarPacote();
+  if (!editandoPacote) return;
+  const membros = membrosDoPacote(pacoteAberto);
+  PacoteEditar.ligar(elPalco, membros, {
+    helpy,
+    aoFechar: () => alternarEdicaoPacote(false),
+    aoSalvar: async (atualizados, { trocouStatus, saiu }) => {
+      editandoPacote = false;
+      const codigo = TicketUI.codigoPacote(atualizados[0].pacote);
+      const st = [...new Set(atualizados.map((d) => d.status_titulo))].join(' / ');
+      await atualizar(true);
+      if (saiu) {
+        // o pacote inteiro saiu do NC: carimbado (o carimbo do mês anterior some) e vai para o Histórico
+        Efeitos.toast(`${esc(codigo)} carimbado como <b>${esc(st)}</b>`, { icone: ic('carimbo'), tipo: 'sucesso' });
+        helpy.dizer(`<p>Carimbado! 🎉 O pacote <strong>${esc(codigo)}</strong> saiu inteirinho como <strong>${esc(st)}</strong> 📦</p>${Helpy.listaTickets(atualizados.map((d) => ({ codigo: d.codigo, extra: d.awb || '' })))}<p>Já tá no <a href="historico.html">Histórico de Tickets</a> 😉</p>`, { humor: 'comemorando', tipo: 'sucesso' });
+        await PacoteEditar.oferecerEtiqueta(atualizados);
+        if (etapaAtual === 'pacote') { if (membrosDoPacote(pacoteAberto).length) irPara('pacote', 'dir', { falar: false }); else fecharPacote(); }
+        return;
+      }
+      Efeitos.toast(`Pacote <b>${esc(codigo)}</b> atualizado (${atualizados.length} tickets)`, { icone: ic('check'), tipo: 'sucesso' });
+      irPara('pacote', 'dir', { falar: false });
+      if (trocouStatus) {
+        helpy.dizer(`Prontinho! Os <strong>${atualizados.length}</strong> tickets do <strong>${esc(codigo)}</strong> agora estão como <strong>${esc(st)}</strong> 👍`, { humor: 'feliz' });
+        await new Promise((ok) => setTimeout(ok, 500));
+        await PacoteEditar.oferecerEtiqueta(atualizados);
+      }
+    },
+  });
+}
+
 /** Baixar de dentro do pacote: planilha (.xlsx) ou imagem (.png). Com tickets marcados, vão só eles. */
 function baixarPacote() {
   if (visaoPacote !== 'tabela') alternarVisaoPacote('tabela');
@@ -561,9 +615,11 @@ const RENDER = {
   mesa: telaMesa, locais: telaLocais, tipo: telaTipo, status: telaStatus, dados: telaDados,
   local: telaLocal, nota: telaNota, revisao: telaRevisao, ver: telaVer, pacote: telaPacote,
 };
+LIGAR_EXTRAS.pacote = ligarPacote;
 TITULOS_EXTRAS.pacote = () => `${ic('pacote')} Pacote de tickets`;
 BARRAS_EXTRAS.pacote = ({ esq, dir, tecla }) => {
   esq.push(tecla('btn-voltar', 'data-fechar-pacote', '← Voltar para a mesa'));
+  esq.push('<span data-vaga-busca-pacote></span>');
   dir.push(
     `<span class="nc-visao" role="radiogroup" aria-label="Forma de ver o pacote">
       ${tecla(`btn-sm ${visaoPacote === 'tickets' ? 'ativo' : ''}`, `data-visao-pacote="tickets" role="radio" aria-checked="${visaoPacote === 'tickets'}"`, `${ic('ticket')} Tickets`)}
@@ -571,6 +627,7 @@ BARRAS_EXTRAS.pacote = ({ esq, dir, tecla }) => {
     </span>`,
     tecla('key--icon', 'data-imprimir-pacote title="Imprimir de novo a etiqueta do pacote" aria-label="Imprimir de novo a etiqueta do pacote"', ic('impressora')),
     tecla('key--icon btn-baixar-mesa', `data-baixar-pacote aria-label="Baixar o pacote como planilha ou imagem" title="Baixar o pacote como planilha ou imagem${visaoPacote === 'tickets' ? ' (abre a Tabela)' : ''}"`, ic('baixar-planilha')),
+    tecla(`key--icon ${editandoPacote ? 'ativo' : ''}`, `data-editar-pacote title="Editar o pacote inteiro (status, local, AWB…)" aria-label="Editar o pacote inteiro" aria-pressed="${editandoPacote}"`, ic('caneta')),
   );
   // X: com tickets marcados, exclui só eles; sem marcação, o pacote inteiro
   const marcados = membrosDoPacote(pacoteAberto).filter((v) => selecionados.has(v.numero)).length;

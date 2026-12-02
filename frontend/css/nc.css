@@ -2107,3 +2107,17 @@ body.seq-escuro .seq-galpao .seq-item.falha { background: rgba(196, 69, 44, .18)
 /* Crachá de SUPORTE: confere os pendentes; não insere volume nem exclui ticket */
 html.perfil-suporte :is([data-abrir], [data-excluir], [data-excluir-marcados], [data-excluir-pacote], [data-excluir-no-pacote],
   [data-h-excluir], [data-pac-excluir], [data-pac-excluir-marcados], #excluirMarcados) { display: none !important; }
+
+/* ---------- Pacote: editar o pacote inteiro, busca dentro dele e carimbo de saída ---------- */
+.pac-editar { margin: 1rem 0 1.2rem; }
+.pac-editar .bloco-titulo > span { color: var(--text-muted); font-size: .82rem; }
+.pac-editar .nc-editar-sub .campo-ajuda { font-weight: 600; margin-left: .35rem; }
+.pacote-tabela tr.apagado { display: none; }
+.acao-lado .busca-pacote { width: min(300px, 26vw); flex: 0 1 300px; }
+/* pacote carimbado: o carimbo de saída fica no canto de baixo (o do mês anterior some) */
+.tkp-pacote .carimbo-resolvido { right: 12px; bottom: 10px; z-index: 3; }
+.tkp-pacote-item.tkp-hist .tkp-rodape > span { max-width: 54%; }
+/* pop-up "imprimir a etiqueta do pacote?" com o pacote já atualizado */
+.modal-pacote-salvo { width: min(480px, calc(100vw - 32px)); }
+.pacote-salvo-previa { list-style: none; margin: 0 auto .3rem; padding: 0; display: grid; justify-items: center; }
+.pacote-salvo-previa .tkp-item { animation: none !important; }

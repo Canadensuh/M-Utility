@@ -233,6 +233,7 @@ arquivos são baixados.
 3. o que está no setor passa para o mês novo **com o mesmo #ID**, com o mesmo visual de sempre e só o carimbo do mês (ex.: "OUTUBRO")
    no ticket e no pacote, e ganha um cartão próprio
    ("Mês de Outubro") na escolha da Minha Mesa;
+   quando o ticket ou o pacote é carimbado (Tratado, Devolução…), o carimbo do mês some e fica só o de saída;
 4. o #ID recomeça do **#001**.
 
 **Consultar meses anteriores**: em Localizar, **Importar planilhas** (.csv ou .backup.json, vários de uma vez) ou
@@ -298,6 +299,10 @@ As colunas ficam em `js/planilha.js`, na ordem das colunas **B a L** da planilha
   com cabeçalho, bordas e filtro), **Imagem** (.png, cantos transparentes) ou **CSV** (Histórico). No modo Tickets,
   ele troca sozinho para a Tabela, que é o que vai no arquivo. Dentro de um **pacote** (Minha Mesa e Histórico) também
   tem o botão: baixa os tickets do pacote (ou só os marcados).
+- **Dentro do pacote** (Minha Mesa e Histórico): **busca** só nos tickets do pacote (#ID, AWB, DANFE, NF…) e o **lápis**
+  para editar o pacote inteiro (status, tipo, local, AWB e nota para todos; "Manter…" ou em branco deixa o de cada ticket).
+  Trocou o status: pergunta se imprime a etiqueta do pacote com o status novo. No cartão, os #IDs aparecem como
+  faixa ("#324 a 329"), do menor ao maior, mesmo que algum ticket tenha saído do meio.
 - **#ID igual ao da planilha**: no Console, `nextid` mostra o próximo número e `nextid 250`
   faz a numeração continuar do 250 (precisa ser maior que o último #ID do sistema).
 - Sincronizar sozinho com o SharePoint exige Microsoft Graph (app registrado no Azure AD da empresa)
