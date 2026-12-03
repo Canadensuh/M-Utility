@@ -455,6 +455,8 @@ const Banco = (() => {
     return v;
   }
 
+  /** "pct-031" → "PCT 031" (linha do tempo e auditoria). */
+  const nomePacote = (id) => { const m = /^pct-(\d+)$/.exec(String(id || '')); return m ? `PCT ${m[1]}` : 'pacote'; };
   const ROTULOS_CAMPO = {
     id_ciclo: '#ID', status: 'Status', tipo: 'Tipo', local: 'Local', awb: 'AWB', nota: 'Nota', nf: 'NF', serie: 'Série',
     cnpj: 'CNPJ', cliente_nome: 'Cliente', chave: 'DANFE', pedido: 'Pedido', data_saida: 'DATA (S)',
@@ -622,6 +624,18 @@ const Banco = (() => {
       v.criado_em = v.data_entrada;
       v.atualizado_em = v.data_entrada;
       v.historico = [{ em: v.data_entrada, por: conta.nome, texto: `Inserido no setor NC (${Catalogo.statusDe(v.status).titulo})` }];
+      // nasceu dentro de um pacote: anota nele. Pacote com 1 peça só ainda é ticket solto, então
+      // a primeira peça ganha a anotação quando chega a segunda (o pacote passa a existir)
+      if (v.pacote) {
+        const irmaos = db.volumes.filter((x) => x.pacote === v.pacote);
+        if (irmaos.length) {
+          const texto = `Adicionado ao pacote ${nomePacote(v.pacote)}`;
+          v.historico.push({ em: v.data_entrada, por: conta.nome, texto });
+          irmaos.filter((x) => !(x.historico || []).some((h) => h.texto === texto)).forEach((x) => {
+            x.historico = [...(x.historico || []), { em: v.data_entrada, por: conta.nome, texto }];
+          });
+        }
+      }
       db.volumes.push(v);
       registrar(db, conta, 'Inseriu um volume', cod(v),
         `${Catalogo.tipo(v.tipo).titulo} · ${Catalogo.statusDe(v.status).titulo} · ${Catalogo.local(v.local).titulo}`);
@@ -660,19 +674,19 @@ const Banco = (() => {
       const novo = pacote ? String(pacote).replace(/[^\w-]/g, '').slice(0, 40) : null;
       const lista = (Array.isArray(numeros) ? numeros : []).map((n) => buscarVolume(db, Number(n), conta));
       if (!lista.length) throw invalido('Nenhum ticket marcado.');
-      const nomePct = (id) => { const m = /^pct-(\d+)$/.exec(String(id || '')); return m ? `PCT ${m[1]}` : 'pacote'; };
+      const nomePct = nomePacote;
       const em = agora();
       const nota = (v, texto) => { v.atualizado_em = em; v.historico = [...(v.historico || []), { em, por: conta.nome, texto }]; };
       const antigos = new Set();
       lista.forEach((v) => {
         if ((v.pacote || null) === novo) return;
         if (v.pacote) antigos.add(v.pacote);
-        nota(v, novo ? `Entrou no pacote ${nomePct(novo)}${v.pacote ? ` (saiu do ${nomePct(v.pacote)})` : ''}` : `Saiu do pacote ${nomePct(v.pacote)}`);
+        nota(v, novo ? `Adicionado ao pacote ${nomePct(novo)}${v.pacote ? ` (removido do ${nomePct(v.pacote)})` : ''}` : `Removido do pacote ${nomePct(v.pacote)}`);
         if (novo) v.pacote = novo; else delete v.pacote;
       });
       antigos.forEach((id) => {
         const sobra = db.volumes.filter((v) => v.pacote === id);
-        if (sobra.length === 1) { nota(sobra[0], `Saiu do pacote ${nomePct(id)} (o pacote se desfez)`); delete sobra[0].pacote; }
+        if (sobra.length === 1) { nota(sobra[0], `Removido do pacote ${nomePct(id)} (o pacote se desfez)`); delete sobra[0].pacote; }
       });
       registrar(db, conta, novo ? 'Montou um pacote de tickets' : 'Tirou tickets do pacote',
         novo ? nomePct(novo) : [...antigos].map(nomePct).join(', '), lista.map(cod).join(', '));
@@ -683,6 +697,17 @@ const Banco = (() => {
       const conta = contaDoToken(db, token); naoSuporte(conta, 'O crachá de suporte não exclui tickets.');
       const v = buscarVolume(db, numero, conta);
       db.volumes = db.volumes.filter((x) => x !== v);
+      // o pacote que ficar com 1 ticket só se desfaz: o que sobrou volta a ser ticket solto
+      if (v.pacote) {
+        const sobra = db.volumes.filter((x) => x.pacote === v.pacote);
+        if (sobra.length === 1) {
+          const em = agora();
+          sobra[0].atualizado_em = em;
+          sobra[0].historico = [...(sobra[0].historico || []),
+            { em, por: conta.nome, texto: `Removido do pacote ${nomePacote(v.pacote)} (o pacote se desfez: ${cod(v)} foi excluído)` }];
+          delete sobra[0].pacote;
+        }
+      }
       registrar(db, conta, 'Excluiu um volume', cod(v),
         `${Catalogo.tipo(v.tipo)?.titulo || v.tipo} · ${v.chave || v.pedido}`);
       return { ok: true };
