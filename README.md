@@ -163,7 +163,9 @@ do navegador depois de abrir a imagem pela primeira vez.
 
 - **Centro — Minha Mesa**: os volumes que estão no setor, com busca por #ID, NF, DANFE, AWB, cliente ou tipo.
   `#001` acha o ticket e `PCT 030` acha o pacote (vale também no Histórico; `PCT` sozinho mostra só os pacotes).
-  Ao lado do título, o marcador **Mostrando tudo** / **Filtrado pelo Helpy BOT** (clique nele para tirar o filtro).
+  Filtro do Helpy BOT: **Apenas pacotes** / **Apenas tickets** e, separado, o tipo de NC; ligado, o nome aparece ao lado do título e o botão de filtro ganha um pontinho vermelho.
+  Reorganizar: #ID mais novo, #ID mais velho, Mais antigo, Mais recente, A - Z, Tipo, Tickets > Pacotes, Pacotes > Tickets.
+  **Módulo de segurança** (js/guarda-saida.js): no Registro em sequência e no Localizador de AWB, com peça bipada e não registrada, sair pelo menu, pelo filtro/reorganizar ou fechando a aba pergunta antes. Cancelar e Registrar continuam diretos.
   Na Tabela (mesa, pacote e Histórico), a caixinha do título marca todas as linhas e a última coluna tem **Copiar** a DANFE/pedido.
   Cabem 4 colunas × 3 linhas sem rolagem (os tickets encolhem para caber). O ícone na faixa mostra
   onde a caixa está. Dá para arrastar os tickets e excluir (caixinha + X).

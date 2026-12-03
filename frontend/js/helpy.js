@@ -288,6 +288,8 @@ class Helpy {
           linha.className = `helpy-acoes ${layout ? `helpy-acoes-${layout}` : ''}`;
           if (layout === 'lado') linha.style.setProperty('--colunas', acoes.length);
           acoes.forEach((acao) => {
+            // { separador: true }: uma linha separando grupos de botões
+            if (acao.separador) { const sep = document.createElement('hr'); sep.className = 'helpy-acoes-sep'; linha.appendChild(sep); return; }
             const botao = document.createElement('button');
             botao.type = 'button';
             botao.className = `helpy-acao ${acao.destaque ? 'helpy-acao-destaque' : ''}`;

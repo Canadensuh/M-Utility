@@ -163,20 +163,12 @@ function alternarBandeja(abrir = !document.body.classList.contains('coluna-abert
 }
 document.addEventListener('click', (e) => { if (e.target.closest('[data-alternar-coluna]')) alternarBandeja(); });
 
-/** Marcador no título da Minha Mesa: avisa se o Helpy BOT está filtrando (clique tira) ou se aparece tudo. */
-function marcaFiltroHelpy() {
-  if (filtroTipo === 'todos') return ' <span class="marca-filtro" title="Nenhum filtro do Helpy BOT ligado">Mostrando tudo</span>';
-  return ` <button type="button" class="marca-filtro ligado" data-tipo-todos title="Tirar o filtro do Helpy BOT e mostrar tudo">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h18l-7 8.5V19l-4 2v-8.5z"/></svg>
-    Filtrado pelo Helpy BOT ${ic('x')}</button>`;
-}
-
 function renderizarCabecalho() {
   atualizarBandejaVisivel();
   // Registro em sequência: só a tela de bipagem ("Bipe a DANFE…") fica com a mesa escura
   document.body.classList.toggle("seq-escuro", etapaAtual === "bipagem");
   if (etapaAtual === 'mesa') {
-    elTitulo.innerHTML = `${ic('pacote')} ${esc(NOME_MESA)}${filtroLocal === 'todos' ? '' : ` <span class="titulo-filtro">· ${esc(filtroAtual().titulo)}</span>`}${filtroTipo === 'todos' ? '' : ` <span class="titulo-filtro">· ${esc(tituloFiltroTipo(filtroTipo))}</span>`}${marcaFiltroHelpy()}`;
+    elTitulo.innerHTML = `${ic('pacote')} ${esc(NOME_MESA)}${filtroLocal === 'todos' ? '' : ` <span class="titulo-filtro">· ${esc(filtroAtual().titulo)}</span>`}${filtroTipo === 'todos' ? '' : ` <span class="titulo-filtro">· ${esc(tituloFiltroTipo(filtroTipo))}</span>`}`;
     document.getElementById('botaoFiltro')?.classList.toggle('filtro-ligado', filtroTipo !== 'todos');
   } else if (etapaAtual === 'locais') {
     elTitulo.innerHTML = `${ic('pacote')} ${esc(NOME_MESA)}`;
@@ -612,6 +604,7 @@ function confirmarCancelarSequencia() {
     fim();
     if (b.dataset.resposta !== 'sim') { document.getElementById('seqDanfe')?.focus(); return; }
     if (typeof seqItens !== 'undefined') seqItens = [];
+    ['seqDanfe', 'seqAwb'].forEach((id) => { const el = document.getElementById(id); if (el) el.value = ''; });   // cancelou: o módulo de segurança não pergunta de novo
     estado = novoEstado();
     irPara('mesa', 'esq', { falar: false });
     helpy.dizer('Tudo bem, cancelei o registro em sequência 👍 Quando quiser, é só começar de novo.', { humor: 'feliz' });
@@ -654,7 +647,39 @@ BARRAS_EXTRAS.pacote = ({ esq, dir, tecla }) => {
     : tecla('key--red key--icon', 'data-excluir-pacote title="Excluir o pacote (todos os tickets de dentro)" aria-label="Excluir o pacote"', ic('x')));
 };
 
+/* ---------- Módulo de segurança (js/guarda-saida.js): peças bipadas e não registradas ---------- */
+const ETAPAS_SEQUENCIA = ['seqregra', 'seqcliente', 'sequencia', 'seqdestino', 'bipagem'];
+function pendentesSequencia() {
+  if (!ETAPAS_SEQUENCIA.includes(etapaAtual)) return 0;
+  const naLista = (typeof seqItens !== 'undefined' ? seqItens : []).filter((x) => x.estado === 'ok' || x.estado === 'falha').length;
+  // DANFE ou AWB já bipada no visor, esperando a outra (Reimpressão, bloqueio…)
+  const noVisor = ['seqDanfe', 'seqAwb'].some((id) => document.getElementById(id)?.value.trim()) ? 1 : 0;
+  return naLista + noVisor;
+}
+GuardaSaida.vigiar(() => {
+  const n = pendentesSequencia();
+  if (!n) return null;
+  return {
+    titulo: 'Sair sem registrar as peças?',
+    texto: `${n > 1 ? `Tem <b>${n}</b> peças bipadas` : 'Tem <b>1</b> peça bipada'} no Registro em sequência que ${n > 1 ? 'ainda não foram registradas' : 'ainda não foi registrada'}. Se sair agora, ${n > 1 ? 'elas se perdem' : 'ela se perde'}.<br>Para guardar, clique em <b>Registrar peças</b>.`,
+  };
+});
+
 function irPara(etapa, direcao = 'dir', { falar = true } = {}) {
+  // Saindo do Registro em sequência para outra tela da mesa (filtro, reorganizar, menu…) com peças bipadas: pergunta antes
+  if (ETAPAS_SEQUENCIA.includes(etapaAtual) && !ETAPAS_SEQUENCIA.includes(etapa) && etapa !== 'seqpacote') {
+    const p = GuardaSaida.pendente();
+    if (p) {
+      GuardaSaida.perguntar(p).then((sair) => {
+        if (!sair) { document.getElementById('seqDanfe')?.focus(); return; }
+        if (typeof seqItens !== 'undefined') seqItens = [];
+        ['seqDanfe', 'seqAwb'].forEach((id) => { const el = document.getElementById(id); if (el) el.value = ''; });
+        estado = novoEstado();
+        irPara(etapa, direcao, { falar });
+      });
+      return;
+    }
+  }
   helpy.calar();
   if (etapa !== 'ver') visto = null;
   if (etapa !== 'ver' && etapa !== 'pacote') pacoteAberto = null;   // saiu do pacote
@@ -718,8 +743,10 @@ const combinaFiltro = (v, id) => (id === 'todos' || (id.startsWith('mes:') ? v.a
 const CHAVE_TIPO = 'mutility-mesa-tipo';
 // "pacotes": só os pacotes de tickets (Registro em sequência), qualquer tipo
 const FILTRO_PACOTES = 'pacotes';
-let filtroTipo = (() => { const t = lerPreferencia(CHAVE_TIPO, 'todos'); return t === 'todos' || t === FILTRO_PACOTES || Catalogo.tipos.some((x) => x.id === t) ? t : 'todos'; })();
-const tituloFiltroTipo = (id) => (id === FILTRO_PACOTES ? 'Só pacotes' : Catalogo.tipo(id)?.titulo || '');
+// "tickets": só os tickets soltos (fora de pacote), qualquer tipo
+const FILTRO_TICKETS = 'tickets';
+let filtroTipo = (() => { const t = lerPreferencia(CHAVE_TIPO, 'todos'); return t === 'todos' || t === FILTRO_PACOTES || t === FILTRO_TICKETS || Catalogo.tipos.some((x) => x.id === t) ? t : 'todos'; })();
+const tituloFiltroTipo = (id) => (id === FILTRO_PACOTES ? 'Apenas pacotes' : id === FILTRO_TICKETS ? 'Apenas tickets' : Catalogo.tipo(id)?.titulo || '');
 /** Aplica o filtro de tipo (ou de pacotes) numa lista de volumes. Pacote = 2 ou mais tickets da mesma leva. */
 function filtrarTipo(lista) {
   if (filtroTipo === 'todos') return lista;
@@ -727,6 +754,11 @@ function filtrarTipo(lista) {
     const n = {};
     lista.forEach((v) => { if (v.pacote) n[v.pacote] = (n[v.pacote] || 0) + 1; });
     return lista.filter((v) => v.pacote && n[v.pacote] > 1);
+  }
+  if (filtroTipo === FILTRO_TICKETS) {
+    const n = {};
+    lista.forEach((v) => { if (v.pacote) n[v.pacote] = (n[v.pacote] || 0) + 1; });
+    return lista.filter((v) => !(v.pacote && n[v.pacote] > 1));
   }
   return lista.filter((v) => v.tipo === filtroTipo);
 }
@@ -738,6 +770,7 @@ function escolherTipo(id) {
   salvarPreferencia(CHAVE_TIPO, id);
   irPara('mesa', 'dir', { falar: false });
   if (id === FILTRO_PACOTES) helpy.dizer('Pronto! Só os <strong>pacotes de tickets</strong> na mesa agora 📦 Clica no filtro da minha mesinha de novo pra tirar.', { humor: 'piscando', atraso: 250 });
+  else if (id === FILTRO_TICKETS) helpy.dizer('Pronto! Só os <strong>tickets soltos</strong> na mesa agora 🎫 Os pacotes ficaram escondidos. Clica no filtro da minha mesinha de novo pra tirar.', { humor: 'piscando', atraso: 250 });
   else if (id !== 'todos') helpy.dizer(`Pronto! Só <strong>${esc(tituloFiltroTipo(id))}</strong> na mesa agora 🔍 Clica no filtro da minha mesinha de novo pra tirar.`, { humor: 'piscando', atraso: 250 });
   else {
     const n = naMesa().length;
@@ -750,19 +783,29 @@ function escolherTipo(id) {
  */
 function oferecerFiltroTipo() {
   const aqui = noLocal();
-  const opcoes = Catalogo.tipos.map((t) => ({ t, n: aqui.filter((v) => v.tipo === t.id).length })).filter((x) => x.n);
+  const opcoes = Catalogo.tipos.map((t) => ({ t, n: aqui.filter((v) => v.tipo === t.id).length })).filter((x) => x.n).sort((a, b) => b.n - a.n);   // o tipo com mais volumes primeiro
   helpy.calar();
   if (!aqui.length) {
     helpy.dizer('Ainda não tem volume nesse lugar pra filtrar 📭', { humor: 'pensando', atraso: 150 });
     return;
   }
   const pacotes = contarPacotes(aqui);
-  helpy.dizer(`<p>Quer ver só um <strong>tipo de NC</strong> ou só os <strong>pacotes</strong>? 🔍</p><p>${filtroTipo === 'todos' ? 'Escolhe aí:' : `Agora tá filtrado em <strong>${esc(tituloFiltroTipo(filtroTipo))}</strong>.`}</p>`, {
+  const naPacote = {};
+  aqui.forEach((v) => { if (v.pacote) naPacote[v.pacote] = (naPacote[v.pacote] || 0) + 1; });
+  const soltos = aqui.filter((v) => !(v.pacote && naPacote[v.pacote] > 1)).length;
+  // 1º grupo: pacotes ou tickets · 2º grupo: o tipo de NC (com uma linha separando)
+  const forma = [
+    ...(pacotes && filtroTipo !== FILTRO_PACOTES ? [{ rotulo: `${ic('pacote')} Apenas pacotes (${pacotes})`, fn: () => escolherTipo(FILTRO_PACOTES) }] : []),
+    ...(soltos && filtroTipo !== FILTRO_TICKETS ? [{ rotulo: `${ic('ticket')} Apenas tickets (${soltos})`, fn: () => escolherTipo(FILTRO_TICKETS) }] : []),
+  ];
+  const tipos = opcoes.filter((x) => x.t.id !== filtroTipo).map((x) => ({ rotulo: `${esc(x.t.titulo)} (${x.n})`, fn: () => escolherTipo(x.t.id) }));
+  helpy.dizer(`<p>Filtrar a mesa por quê? 🔍</p><p>${filtroTipo === 'todos' ? 'Escolhe aí:' : `Agora tá filtrado em <strong>${esc(tituloFiltroTipo(filtroTipo))}</strong>.`}</p>`, {
     humor: 'piscando', atraso: 150, layout: 'coluna',
     acoes: [
-      ...(filtroTipo !== 'todos' ? [{ rotulo: `${ic('x')} Todos os tipos (${aqui.length})`, destaque: true, fn: () => escolherTipo('todos') }] : []),
-      ...(pacotes && filtroTipo !== FILTRO_PACOTES ? [{ rotulo: `${ic('pacote')} Só pacotes (${pacotes})`, fn: () => escolherTipo(FILTRO_PACOTES) }] : []),
-      ...opcoes.filter((x) => x.t.id !== filtroTipo).map((x) => ({ rotulo: `${esc(x.t.titulo)} (${x.n})`, fn: () => escolherTipo(x.t.id) })),
+      ...(filtroTipo !== 'todos' ? [{ rotulo: `${ic('x')} Mostrar tudo (${aqui.length})`, destaque: true, fn: () => escolherTipo('todos') }] : []),
+      ...forma,
+      ...(forma.length && tipos.length ? [{ separador: true }] : []),
+      ...tipos,
     ],
   });
 }
@@ -774,14 +817,14 @@ let ordemMesa = lerPreferencia(CHAVE_ORDEM, '');
 const idGlobal = (v) => Number(String(v.ciclo || '').replace(/\D/g, '') || 0) * 100000 + (v.id_ciclo ?? v.numero);
 const entrada = (v) => new Date(v.data_entrada || 0).getTime();
 const ORDENS_MESA = [
-  { id: 'id-novo', rotulo: '#ID mais novo primeiro', fala: 'o <strong>#ID mais novo</strong> no primeiro lugar', cmp: (a, b) => idGlobal(b) - idGlobal(a) },
-  { id: 'id-velho', rotulo: '#ID mais velho primeiro', fala: 'o <strong>#ID mais velho</strong> no primeiro lugar', cmp: (a, b) => idGlobal(a) - idGlobal(b) },
-  { id: 'mais-tempo', rotulo: 'Há mais tempo na mesa primeiro', fala: 'quem tá <strong>há mais tempo na mesa</strong> primeiro, e o que entrou hoje por último', cmp: (a, b) => entrada(a) - entrada(b) || idGlobal(a) - idGlobal(b) },
-  { id: 'recente', rotulo: 'Data mais recente primeiro', fala: 'a <strong>data mais recente</strong> em cima e a mais antiga embaixo', cmp: (a, b) => entrada(b) - entrada(a) || idGlobal(b) - idGlobal(a) },
-  { id: 'cliente', rotulo: 'Por cliente (A → Z)', fala: 'por <strong>cliente</strong>, de A a Z', cmp: (a, b) => (a.cliente_nome || '~').localeCompare(b.cliente_nome || '~', 'pt-BR') || idGlobal(a) - idGlobal(b) },
-  { id: 'tipo', rotulo: 'Por tipo de NC', fala: 'por <strong>tipo de NC</strong>', cmp: (a, b) => (a.tipo_titulo || '').localeCompare(b.tipo_titulo || '', 'pt-BR') || idGlobal(a) - idGlobal(b) },
-  { id: 'tickets-cima', rotulo: 'Tickets em cima, pacotes embaixo', fala: 'os <strong>tickets em cima</strong> e os <strong>pacotes embaixo</strong>', pacote: 1, cmp: (a, b) => idGlobal(a) - idGlobal(b) },
-  { id: 'pacotes-cima', rotulo: 'Pacotes em cima, tickets embaixo', fala: 'os <strong>pacotes em cima</strong> e os <strong>tickets embaixo</strong>', pacote: -1, cmp: (a, b) => idGlobal(a) - idGlobal(b) },
+  { id: 'id-novo', rotulo: '#ID mais novo', fala: 'o <strong>#ID mais novo</strong> no primeiro lugar', cmp: (a, b) => idGlobal(b) - idGlobal(a) },
+  { id: 'id-velho', rotulo: '#ID mais velho', fala: 'o <strong>#ID mais velho</strong> no primeiro lugar', cmp: (a, b) => idGlobal(a) - idGlobal(b) },
+  { id: 'mais-tempo', rotulo: 'Mais antigo', fala: 'quem tá <strong>há mais tempo na mesa</strong> primeiro, e o que entrou hoje por último', cmp: (a, b) => entrada(a) - entrada(b) || idGlobal(a) - idGlobal(b) },
+  { id: 'recente', rotulo: 'Mais recente', fala: 'a <strong>data mais recente</strong> em cima e a mais antiga embaixo', cmp: (a, b) => entrada(b) - entrada(a) || idGlobal(b) - idGlobal(a) },
+  { id: 'cliente', rotulo: 'A - Z', fala: 'por <strong>cliente</strong>, de A a Z', cmp: (a, b) => (a.cliente_nome || '~').localeCompare(b.cliente_nome || '~', 'pt-BR') || idGlobal(a) - idGlobal(b) },
+  { id: 'tipo', rotulo: 'Tipo', fala: 'por <strong>tipo de NC</strong>', cmp: (a, b) => (a.tipo_titulo || '').localeCompare(b.tipo_titulo || '', 'pt-BR') || idGlobal(a) - idGlobal(b) },
+  { id: 'tickets-cima', rotulo: 'Tickets > Pacotes', fala: 'os <strong>tickets em cima</strong> e os <strong>pacotes embaixo</strong>', pacote: 1, cmp: (a, b) => idGlobal(a) - idGlobal(b) },
+  { id: 'pacotes-cima', rotulo: 'Pacotes > Tickets', fala: 'os <strong>pacotes em cima</strong> e os <strong>tickets embaixo</strong>', pacote: -1, cmp: (a, b) => idGlobal(a) - idGlobal(b) },
 ];
 const ordemDe = (id) => ORDENS_MESA.find((o) => o.id === id);
 /** Ordena as peças (tickets soltos e pacotes) pelo critério. O pacote vale pelo 1º ticket dele. */
@@ -1041,7 +1084,7 @@ function mesaVazia() {
     return `
     <div class="mesa-vazia mesa-vazia-centro">
       <span class="mesa-vazia-ico">${ic('etiqueta')}</span>
-      <strong>Nenhum ${filtroTipo === FILTRO_PACOTES ? 'pacote de tickets' : esc(tituloFiltroTipo(filtroTipo))} ${filtroLocal === 'todos' ? 'no setor' : `em ${esc(f.titulo)}`}</strong>
+      <strong>Nenhum ${filtroTipo === FILTRO_PACOTES ? 'pacote de tickets' : filtroTipo === FILTRO_TICKETS ? 'ticket fora de pacote' : esc(tituloFiltroTipo(filtroTipo))} ${filtroLocal === 'todos' ? 'no setor' : `em ${esc(f.titulo)}`}</strong>
       <span>O filtro de tipo está ligado. Volte para "Todos os tipos" para ver o resto da mesa.</span>
       <button type="button" class="btn" data-tipo-todos>${ic('x')} Tirar o filtro de tipo</button>
     </div>`;

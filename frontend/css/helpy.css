@@ -727,3 +727,5 @@ body.com-carregando { overflow: hidden; }
 .helpy-msg-ordem .helpy-config-estado { font-size: .8rem; padding: .3rem .5rem; }
 .btn-mesinha.btn-reorganizar:hover svg { transform: none; animation: mesinha-ordem .6s ease-in-out; }
 @keyframes mesinha-ordem { 35% { transform: scaleY(-1); } 70% { transform: scaleY(1) translateY(-1px); } }
+/* linha separando grupos de botões no balão (filtro: pacotes/tickets · tipos de NC) */
+.helpy-acoes .helpy-acoes-sep { grid-column: 1 / -1; width: 100%; margin: .25rem 0; border: 0; border-top: 2px dashed rgba(0, 0, 0, .22); }

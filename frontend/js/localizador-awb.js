@@ -72,6 +72,16 @@ let clientes = [];
 const indice = () => new Map(estado.itens.map((it, i) => [chaveAwb(it.awb), i]));
 const encontrados = () => estado.itens.filter((it) => it.achado).length;
 
+/* Módulo de segurança (js/guarda-saida.js): já bipou e a separação não terminou → pergunta antes de sair da página */
+GuardaSaida.vigiar(() => {
+  const bipadas = estado.leituras.length;
+  if (!bipadas || !estado.itens.length || encontrados() >= estado.itens.length) return null;
+  return {
+    titulo: 'Sair no meio da separação?',
+    texto: `Você já bipou <b>${plural(bipadas, 'AWB', 'AWBs')}</b> e a separação ainda não terminou (<b>${encontrados()}</b> de <b>${estado.itens.length}</b> encontradas).<br>A lista fica guardada neste computador, mas confira se não clicou sem querer.`,
+  };
+});
+
 /* ---------- Sons (arquivos em assets/sons) ---------- */
 const SONS = {
   encontrado: 'assets/sons/encontrado.mp3',          // também INTEGRAL e PARCIAL
