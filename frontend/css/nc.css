@@ -2202,3 +2202,25 @@ html.perfil-suporte :is([data-abrir], [data-excluir], [data-excluir-marcados], [
 .btn-criar-pacote .excluir-qtd, .btn-tirar-pacote .excluir-qtd { background: #23291B; color: #FFF7E6; }
 /* com o botão de tirar do pacote, quem encolhe é a busca (o Voltar não quebra linha) */
 .desktop-acao [data-fechar-pacote] { white-space: nowrap; flex-shrink: 0; }
+
+/* Histórico · Iguais: tickets com a mesma DANFE ou AWB, agrupados pelo valor repetido */
+.btn-iguais.ativo {   /* ligada, a tecla fica "apertada", como Tickets | Tabela */
+  --k-top: #b4cd7c; --k-top-2: #8fa858; --k-side: #5f7536; --k-edge: #3d4c22; --k-text: #141a0d;
+  transform: translateY(var(--key-depth));
+  box-shadow: 0 0 0 var(--k-side), 0 1px 0 var(--k-edge), inset 0 2px 4px rgba(0, 0, 0, .14);
+}
+@media (max-width: 1500px) { .tela-historico .filtros-barra .btn-iguais .rot { display: none; } }
+.iguais-cabeca {
+  display: flex; align-items: center; gap: .55rem; flex-wrap: wrap;
+  padding: .5rem .8rem; border-radius: 10px;
+  background: color-mix(in srgb, var(--surface) 70%, transparent);
+  border: 2px dashed rgba(0, 0, 0, .22);
+  font-size: .86rem; color: var(--text);
+}
+.iguais-cabeca > .ic { color: var(--primary); flex: none; }
+.iguais-rotulos { display: flex; flex-wrap: wrap; gap: .25rem .9rem; min-width: 0; }
+.iguais-rotulos code { font-family: var(--font-mono); font-size: .8rem; word-break: break-all; }
+.iguais-cabeca small { margin-left: auto; color: var(--muted); font-weight: 700; white-space: nowrap; }
+.desktop-tickets > .iguais-grupo { grid-column: 1 / -1; list-style: none; }
+.desktop-tickets > .iguais-grupo:not(:first-child) { margin-top: .6rem; }
+.tabela-papel tr.linha-iguais td { padding: .6rem .4rem .3rem; background: transparent; border-bottom: 0; }

@@ -2277,12 +2277,12 @@ function falarDaMesa() {
   if (vencidos.length) {
     helpy.dizer(`<p>Ihh 😬 ${vencidos.length > 1 ? 'Esses aqui passaram' : 'Esse aqui passou'} dos <strong>${Catalogo.PRAZO_DIAS} dias</strong> sem integração:</p>${listaHelpy(maisAntigos(vencidos))}
       <p>${vencidos.length > 1 ? 'Eles precisam' : 'Ele precisa'} virar <strong>devolução</strong>, tá?</p>`, {
-      tipo: 'alerta', humor: 'triste',
+      tipo: 'alerta', humor: 'triste', layout: 'coluna',
       acoes: [{ rotulo: `${ic('olho')} Ver ${vencidos[0].codigo}`, destaque: true, fn: () => abrirVolume(vencidos[0].numero) }],
     });
   } else if (atencao.length) {
     helpy.dizer(`<p>Ó, ${atencao.length > 1 ? 'esses tão quase' : 'esse tá quase'} batendo os ${Catalogo.PRAZO_DIAS} dias ⏳</p>${listaHelpy(maisAntigos(atencao))}`, {
-      tipo: 'alerta', humor: 'desconfiado',
+      tipo: 'alerta', humor: 'desconfiado', layout: 'coluna',
       acoes: [{ rotulo: `${ic('olho')} Ver ${atencao[0].codigo}`, fn: () => abrirVolume(atencao[0].numero) }],
     });
   }
@@ -2303,7 +2303,7 @@ function lembrarEmails(emails = noSetor().filter((v) => v.status === 'enviar-ema
   const ordem = maisAntigos(emails);
   helpy.dizer(`<p>Ei, não esquece o e-mail! 📧</p>
     <p>${ordem.length > 1 ? `${ordem.length} volumes estão` : 'Um volume está'} esperando em <strong>Enviar e-mail</strong>:</p>${listaHelpy(ordem)}`, {
-    tipo: 'alerta', humor: 'pensando',
+    tipo: 'alerta', humor: 'pensando', layout: 'coluna',
     acoes: [
       { rotulo: `${ic('check')} Já enviei, marcar ${emails.length > 1 ? 'todos ' : ''}como E-mail enviado`, destaque: true, fn: () => marcarEmailsEnviados(emails) },
       { rotulo: `${ic('envelope')} Montar o e-mail por cliente`, fn: () => { location.href = 'emails.html'; } },
@@ -2323,7 +2323,7 @@ function lembrarIntegracao(lista = noSetor().filter((v) => v.tipo === 'sem-integ
   const ordem = maisAntigos(lista);
   helpy.dizer(`<p>Dá uma olhada se já integrou! 🔄</p>
     <p>${ordem.length > 1 ? `${ordem.length} volumes estão` : 'Um volume está'} sem integração:</p>${listaHelpy(ordem)}`, {
-    tipo: 'alerta', humor: 'pensando',
+    tipo: 'alerta', humor: 'pensando', layout: 'coluna',
     acoes: [{ rotulo: `${ic('olho')} Ver ${ordem[0].codigo}`, destaque: true, fn: () => abrirVolume(ordem[0].numero) }],
   });
   return true;
@@ -2338,7 +2338,7 @@ function lembrarAguardando(lista = noSetor().filter((v) => v.status === 'aguarda
   const ordem = maisAntigos(lista);
   helpy.dizer(`<p>Dá uma olhada para ver se já foi entregue! 🚚</p>
     <p>${ordem.length > 1 ? `${ordem.length} volumes estão` : 'Um volume está'} em <strong>Aguardando entrega realizada</strong>:</p>${listaHelpy(ordem)}`, {
-    tipo: 'alerta', humor: 'pensando',
+    tipo: 'alerta', humor: 'pensando', layout: 'coluna',
     acoes: [{ rotulo: `${ic('olho')} Ver ${ordem[0].codigo}`, destaque: true, fn: () => abrirVolume(ordem[0].numero) }],
   });
   return true;

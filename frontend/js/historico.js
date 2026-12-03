@@ -47,22 +47,65 @@ function montarFiltros() {
   manter(elCliente, TicketUI.opcoes(todos.map((v) => v.cliente_nome), 'Todos os clientes'));
 }
 
-const filtrados = () => TicketUI.filtrar(todos, {
+const comFiltros = () => TicketUI.filtrar(todos, {
   termo: elBusca.value, situacao: elSituacao.value, tipo: elTipo.value, status: elStatus.value, cliente: elCliente.value,
+});
+// com "Iguais" ligado, a lista (e o que vai para Copiar, Baixar e Marcar todos) são só os repetidos
+const filtrados = () => (soIguais ? unicos(gruposIguais(comFiltros())) : comFiltros());
+
+/* ---------- Iguais: tickets com a mesma DANFE ou AWB ----------
+   Um pacote conta como um só (as peças dele dividem a mesma nota de propósito):
+   só é "igual" quando o valor aparece em dois tickets/pacotes diferentes. */
+let soIguais = false;
+const elIguais = document.getElementById('verIguais');
+const CAMPOS_IGUAIS = [
+  { titulo: 'DANFE', valor: (v) => v.chave || v.pedido },
+  { titulo: 'AWB', valor: (v) => v.awb },
+];
+const normalizar = (s) => String(s ?? '').replace(/\s+/g, '').toUpperCase();
+const unicos = (grupos) => [...new Map(grupos.flatMap((g) => g.volumes).map((v) => [v.numero, v])).values()];
+
+/** [{ rotulos: [{ titulo, valor }], volumes }], os mais recentes primeiro. */
+function gruposIguais(lista) {
+  const porMembros = new Map();   // DANFE e AWB com os mesmos tickets viram um grupo só
+  for (const campo of CAMPOS_IGUAIS) {
+    const mapa = new Map();
+    lista.forEach((v) => { const k = normalizar(campo.valor(v)); if (k) (mapa.get(k) || mapa.set(k, []).get(k)).push(v); });
+    for (const volumes of mapa.values()) {
+      if (new Set(volumes.map((v) => (v.pacote ? `p${v.pacote}` : `t${v.numero}`))).size < 2) continue;
+      const chave = volumes.map((v) => v.numero).sort((a, b) => a - b).join(',');
+      const g = porMembros.get(chave) || porMembros.set(chave, { rotulos: [], volumes, ordem: lista.indexOf(volumes[0]) }).get(chave);
+      g.rotulos.push({ titulo: campo.titulo, valor: String(campo.valor(volumes[0])).trim() });
+    }
+  }
+  return [...porMembros.values()].sort((a, b) => a.ordem - b.ordem);
+}
+
+function cabecaIguais(g) {
+  return `${ic('copiar')}<span class="iguais-rotulos">${g.rotulos.map((r) => `<span><b>${r.titulo}</b> <code>${esc(r.valor)}</code></span>`).join('')}</span>
+    <small>${g.volumes.length} tickets</small>`;
+}
+
+elIguais.addEventListener('click', () => {
+  soIguais = !soIguais;
+  elIguais.classList.toggle('ativo', soIguais);
+  elIguais.setAttribute('aria-pressed', String(soIguais));
+  renderizar();
 });
 
 function vazio() {
+  if (soIguais && todos.length) {
+    return `<li class="mesa-vazia mesa-vazia-centro"><span class="mesa-vazia-ico">${ic('copiar')}</span>
+      <strong>Nenhum ticket repetido</strong>
+      <span>Não achei DANFE nem AWB iguais${comFiltros().length < todos.length ? ' com esses filtros' : ''}. Tudo certinho! ✨</span></li>`;
+  }
   return `<li class="mesa-vazia mesa-vazia-centro"><span class="mesa-vazia-ico">${ic('arquivo')}</span>
     <strong>${todos.length ? 'Nada encontrado' : 'O histórico está vazio'}</strong>
     <span>${todos.length ? 'Tente outra busca ou limpe os filtros.' : 'Cada volume inserido no Controle NC aparece aqui.'}</span></li>`;
 }
 
-function tabela(lista, { conjunto = marcados, attr = "data-marcar", attrTodos = "data-marcar-todos" } = {}) {
-  return `
-    <div class="tabela-rolagem">
-      <table class="tabela-papel">
-        <thead><tr><th scope="col" class="col-caixa"><label class="email-caixa caixa-tabela" title="Marcar todos"><input type="checkbox" ${attrTodos} ${lista.length && lista.every((v) => conjunto.has(v.numero)) ? "checked" : ""} aria-label="Marcar todos" /></label></th>${Planilha.COLUNAS.map((c) => `<th scope="col">${c.titulo}</th>`).join('')}${TicketUI.thCopiar}</tr></thead>
-        <tbody>${lista.map((v) => `
+function tabela(lista, { conjunto = marcados, attr = "data-marcar", attrTodos = "data-marcar-todos", grupos = null } = {}) {
+  const linha = (v) => `
           <tr data-ver="${v.numero}" class="${conjunto.has(v.numero) ? "marcado" : ""} ${Catalogo.prazo(v) === 'vencido' ? 'linha-vencida' : ''}" tabindex="0">
             <td class="col-caixa"><label class="email-caixa caixa-tabela" title="Marcar"><input type="checkbox" ${attr}="${v.numero}" ${conjunto.has(v.numero) ? "checked" : ""} aria-label="Marcar ${esc(v.codigo)}" /></label></td>
             ${Planilha.COLUNAS.map((c, i) => {
@@ -71,7 +114,15 @@ function tabela(lista, { conjunto = marcados, attr = "data-marcar", attrTodos = 
               if (c.titulo === '#ID') return `<td><b class="cliente-ponto" style="--cor:${v.cliente_cor || '#A39A7C'}"></b> <b>${valor}</b></td>`;
               return `<td class="${i === 4 || c.titulo === 'AWB' ? 'mono' : ''}">${valor || '—'}</td>`;
             }).join('')}${TicketUI.tdCopiar(v)}
-          </tr>`).join('')}
+          </tr>`;
+  const corpo = grupos
+    ? grupos.map((g) => `<tr class="linha-iguais"><td colspan="${Planilha.COLUNAS.length + 2}"><div class="iguais-cabeca">${cabecaIguais(g)}</div></td></tr>${g.volumes.map(linha).join('')}`).join('')
+    : lista.map(linha).join('');
+  return `
+    <div class="tabela-rolagem">
+      <table class="tabela-papel">
+        <thead><tr><th scope="col" class="col-caixa"><label class="email-caixa caixa-tabela" title="Marcar todos"><input type="checkbox" ${attrTodos} ${lista.length && lista.every((v) => conjunto.has(v.numero)) ? "checked" : ""} aria-label="Marcar todos" /></label></th>${Planilha.COLUNAS.map((c) => `<th scope="col">${c.titulo}</th>`).join('')}${TicketUI.thCopiar}</tr></thead>
+        <tbody>${corpo}
         </tbody>
       </table>
     </div>`;
@@ -94,7 +145,8 @@ function renderizar() {
   }
   elFiltros.style.display = '';
   elArea.classList.remove('h-aberto');
-  const lista = filtrados();
+  const grupos = soIguais ? gruposIguais(comFiltros()) : null;
+  const lista = grupos ? unicos(grupos) : comFiltros();
   const contador = document.getElementById('contador');
   if (contador) contador.textContent = lista.length;
   document.querySelectorAll('[data-visao]').forEach((b) => {
@@ -102,16 +154,23 @@ function renderizar() {
     b.classList.toggle('ativo', ativo);
     b.setAttribute('aria-checked', String(ativo));
   });
+  elIguais.title = soIguais
+    ? `${grupos.length} grupo${grupos.length === 1 ? '' : 's'} com DANFE ou AWB iguais · clique para ver todos de novo`
+    : 'Ver só os tickets com a mesma DANFE ou AWB';
   if (visao === 'tabela') {
-    elArea.innerHTML = lista.length ? tabela(lista) : `<ul class="lista-tickets desktop-tickets vazia" id="lista">${vazio()}</ul>`;
+    elArea.innerHTML = lista.length ? tabela(lista, { grupos }) : `<ul class="lista-tickets desktop-tickets vazia" id="lista">${vazio()}</ul>`;
     atualizarBotaoExcluir();
     return;
   }
   // as peças do mesmo Registro em sequência aparecem juntas, num pacote de tickets
+  let i = 0;
+  const cartoes = (vs) => TicketUI.agrupar(vs).map((g) => (g.membros
+    ? TicketUI.pacote(g.membros, { i: i++, caixa: true, marcado: g.membros.every((m) => marcados.has(m.numero)) })
+    : TicketUI.padrao(g.volume, { i: i++, caixa: 'mesa', marcado: marcados.has(g.volume.numero), classe: 'com-caixa' }))).join('');
   elArea.innerHTML = `<ul class="lista-tickets desktop-tickets ${lista.length ? '' : 'vazia'}" id="lista">${
-    lista.length ? TicketUI.agrupar(lista).map((g, i) => (g.membros
-      ? TicketUI.pacote(g.membros, { i, caixa: true, marcado: g.membros.every((m) => marcados.has(m.numero)) })
-      : TicketUI.padrao(g.volume, { i, caixa: 'mesa', marcado: marcados.has(g.volume.numero), classe: 'com-caixa' }))).join('') : vazio()}</ul>`;
+    !lista.length ? vazio()
+      : grupos ? grupos.map((g) => `<li class="iguais-cabeca iguais-grupo">${cabecaIguais(g)}</li>${cartoes(g.volumes)}`).join('')
+        : cartoes(lista)}</ul>`;
   atualizarBotaoExcluir();
 }
 
