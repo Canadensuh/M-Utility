@@ -61,7 +61,7 @@ function tabela(lista, { conjunto = marcados, attr = "data-marcar", attrTodos = 
   return `
     <div class="tabela-rolagem">
       <table class="tabela-papel">
-        <thead><tr><th scope="col" class="col-caixa"><label class="email-caixa caixa-tabela" title="Marcar todos"><input type="checkbox" ${attrTodos} ${lista.length && lista.every((v) => conjunto.has(v.numero)) ? "checked" : ""} aria-label="Marcar todos" /></label></th>${Planilha.COLUNAS.map((c) => `<th scope="col">${c.titulo}</th>`).join('')}</tr></thead>
+        <thead><tr><th scope="col" class="col-caixa"><label class="email-caixa caixa-tabela" title="Marcar todos"><input type="checkbox" ${attrTodos} ${lista.length && lista.every((v) => conjunto.has(v.numero)) ? "checked" : ""} aria-label="Marcar todos" /></label></th>${Planilha.COLUNAS.map((c) => `<th scope="col">${c.titulo}</th>`).join('')}${TicketUI.thCopiar}</tr></thead>
         <tbody>${lista.map((v) => `
           <tr data-ver="${v.numero}" class="${conjunto.has(v.numero) ? "marcado" : ""} ${Catalogo.prazo(v) === 'vencido' ? 'linha-vencida' : ''}" tabindex="0">
             <td class="col-caixa"><label class="email-caixa caixa-tabela" title="Marcar"><input type="checkbox" ${attr}="${v.numero}" ${conjunto.has(v.numero) ? "checked" : ""} aria-label="Marcar ${esc(v.codigo)}" /></label></td>
@@ -70,7 +70,7 @@ function tabela(lista, { conjunto = marcados, attr = "data-marcar", attrTodos = 
               if (c.titulo === 'STATUS') return `<td><span class="tag ${classeStatus(v.status)}">${valor}</span></td>`;
               if (c.titulo === '#ID') return `<td><b class="cliente-ponto" style="--cor:${v.cliente_cor || '#A39A7C'}"></b> <b>${valor}</b></td>`;
               return `<td class="${i === 4 || c.titulo === 'AWB' ? 'mono' : ''}">${valor || '—'}</td>`;
-            }).join('')}
+            }).join('')}${TicketUI.tdCopiar(v)}
           </tr>`).join('')}
         </tbody>
       </table>
@@ -286,7 +286,9 @@ elArea.addEventListener('change', (e) => {
   const um = e.target.closest('[data-pac-marcar]');
   const todosCx = e.target.closest('[data-pac-marcar-todos]');
   if (um) { if (um.checked) marcadosPac.add(Number(um.dataset.pacMarcar)); else marcadosPac.delete(Number(um.dataset.pacMarcar)); }
-  if (todosCx) membrosDe(aberto.id).forEach((m) => (todosCx.checked ? marcadosPac.add(m.numero) : marcadosPac.delete(m.numero)));
+  // marcar todos: as linhas que a busca do pacote está mostrando
+  if (todosCx) [...todosCx.closest('table').querySelectorAll('tbody tr:not(.apagado) [data-pac-marcar]')].map((c) => Number(c.dataset.pacMarcar))
+    .forEach((n) => (todosCx.checked ? marcadosPac.add(n) : marcadosPac.delete(n)));
   if (um || todosCx) renderizar();
 });
 document.addEventListener('keydown', (e) => {
@@ -316,7 +318,7 @@ async function baixarFoto(numero, botao, modal) {
 elArea.addEventListener('click', async (e) => {
   const botaoImprimir = e.target.closest('[data-imprimir]');
   if (botaoImprimir) { await imprimirDeNovo(Number(botaoImprimir.dataset.imprimir), botaoImprimir); return; }
-  if (e.target.closest('.caixa-tabela, .tkp-caixa')) return;   // caixinha: só marca
+  if (e.target.closest('.caixa-tabela, .tkp-caixa, [data-copiar]')) return;   // caixinha só marca · Copiar só copia
   const pacote = e.target.closest('[data-abrir-pacote]');
   if (pacote) { abrirPacote(pacote.dataset.abrirPacote, pacote.dataset.pacoteFora === '1'); return; }
   const alvo = e.target.closest('[data-ver]');
@@ -324,7 +326,7 @@ elArea.addEventListener('click', async (e) => {
 });
 
 elArea.addEventListener('keydown', (e) => {
-  const linha = e.target.closest('tr[data-ver]');
+  const linha = e.target.closest('button, input, label') ? null : e.target.closest('tr[data-ver]');
   if (linha && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); abrir(linha.dataset.ver); }
 });
 

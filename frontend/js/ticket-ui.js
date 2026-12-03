@@ -38,6 +38,12 @@ const Busca = {
   volume(v, consulta) {
     // DANFE / CNPJ digitados com espaço, ponto ou barra ("3526 1144 …", "11.222.333/0001-44") viram um número só
     const bruto = String(consulta ?? '').trim();
+    // "PCT 030" / "pct030" / "PCT-30" → o pacote 030 · "PCT" sozinho → todos os pacotes
+    const pct = /^pct\s*-?\s*(\d*)$/i.exec(bruto);
+    if (pct) {
+      const m = /^pct-(\d+)$/.exec(String(v.pacote || ''));
+      return pct[1] ? !!m && Number(m[1]) === Number(pct[1]) : !!v.pacote;
+    }
     const soNumero = /^[\d\s.\-/]+$/.test(bruto) && bruto.replace(/\D/g, '').length >= 10;
     const termos = soNumero ? [bruto.replace(/\D/g, '')] : this.normalizar(consulta).split(' ').filter(Boolean);
     if (!termos.length) return true;
@@ -445,6 +451,13 @@ Object.assign(TicketUI, {
     if (v.chave) return { rotulo: 'DANFE', texto: Catalogo.formatarChave(v.chave), copiar: v.chave };
     if (v.pedido) return { rotulo: 'Pedido', texto: v.pedido, copiar: v.pedido };
     return null;
+  },
+  /** Última coluna das tabelas (mesa, pacote, histórico): copiar a DANFE (ou pedido) da linha sem abrir o ticket. */
+  thCopiar: '<th scope="col" class="col-copiar">COPIAR</th>',
+  tdCopiar(v) {
+    const c = this.codigoDe(v);
+    if (!c) return '<td class="col-copiar">—</td>';
+    return `<td class="col-copiar"><button type="button" class="btn btn-sm tk-copiar tab-copiar" data-copiar="${this.esc(c.copiar)}" title="Copiar ${this.esc(c.rotulo)} do ${this.esc(v.codigo)}" aria-label="Copiar ${this.esc(c.rotulo)} do ${this.esc(v.codigo)}">${ic('copiar')} Copiar</button></td>`;
   },
   codigoCaixa(c) {
     if (!c) return '';

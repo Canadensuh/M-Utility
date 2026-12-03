@@ -163,12 +163,21 @@ function alternarBandeja(abrir = !document.body.classList.contains('coluna-abert
 }
 document.addEventListener('click', (e) => { if (e.target.closest('[data-alternar-coluna]')) alternarBandeja(); });
 
+/** Marcador no título da Minha Mesa: avisa se o Helpy BOT está filtrando (clique tira) ou se aparece tudo. */
+function marcaFiltroHelpy() {
+  if (filtroTipo === 'todos') return ' <span class="marca-filtro" title="Nenhum filtro do Helpy BOT ligado">Mostrando tudo</span>';
+  return ` <button type="button" class="marca-filtro ligado" data-tipo-todos title="Tirar o filtro do Helpy BOT e mostrar tudo">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h18l-7 8.5V19l-4 2v-8.5z"/></svg>
+    Filtrado pelo Helpy BOT ${ic('x')}</button>`;
+}
+
 function renderizarCabecalho() {
   atualizarBandejaVisivel();
   // Registro em sequência: só a tela de bipagem ("Bipe a DANFE…") fica com a mesa escura
   document.body.classList.toggle("seq-escuro", etapaAtual === "bipagem");
   if (etapaAtual === 'mesa') {
-    elTitulo.innerHTML = `${ic('pacote')} ${esc(NOME_MESA)}${filtroLocal === 'todos' ? '' : ` <span class="titulo-filtro">· ${esc(filtroAtual().titulo)}</span>`}${filtroTipo === 'todos' ? '' : ` <span class="titulo-filtro">· ${esc(tituloFiltroTipo(filtroTipo))}</span>`}`;
+    elTitulo.innerHTML = `${ic('pacote')} ${esc(NOME_MESA)}${filtroLocal === 'todos' ? '' : ` <span class="titulo-filtro">· ${esc(filtroAtual().titulo)}</span>`}${filtroTipo === 'todos' ? '' : ` <span class="titulo-filtro">· ${esc(tituloFiltroTipo(filtroTipo))}</span>`}${marcaFiltroHelpy()}`;
+    document.getElementById('botaoFiltro')?.classList.toggle('filtro-ligado', filtroTipo !== 'todos');
   } else if (etapaAtual === 'locais') {
     elTitulo.innerHTML = `${ic('pacote')} ${esc(NOME_MESA)}`;
   } else if (TITULOS_EXTRAS[etapaAtual]) {
@@ -217,7 +226,7 @@ elPassos.addEventListener('click', (e) => {
 // Botões que aparecem em vários lugares (barra da mesa, mesa vazia, tickets, bandeja, Helpy)
 document.addEventListener('click', (e) => {
   const alvo = (seletor) => e.target.closest(seletor);
-  if (alvo('.caixa-tabela')) return;   // caixinha da tabela: marca, não abre o volume
+  if (alvo('.caixa-tabela, [data-copiar]')) return;   // caixinha da tabela marca e o Copiar copia: nenhum dos dois abre o volume
   if (alvo('[data-abrir]')) iniciarVolume();
   else if (alvo('[data-inserir-no-pacote]')) iniciarVolume({ pacote: pacoteAberto });
   else if (alvo('[data-cancelar]')) cancelarVolume();
@@ -265,8 +274,9 @@ document.addEventListener('change', (e) => {
   const conjunto = daBandeja ? marcadosHist : selecionados;
   if (caixa.checked) conjunto.add(numero); else conjunto.delete(numero);
   caixa.closest('.tkp-item, tr')?.classList.toggle('marcado', caixa.checked);
-  const todos = document.querySelector('[data-marcar-todos-mesa]');
-  if (todos) todos.checked = [...document.querySelectorAll('#tabelaSetor [data-marcar]')].every((c) => c.checked);
+  const tabelaDa = caixa.closest('table');   // mesa ou pacote: a caixinha do título acompanha a tabela dela
+  const todos = tabelaDa?.querySelector('[data-marcar-todos-mesa]');
+  if (todos) todos.checked = [...tabelaDa.querySelectorAll('tbody [data-marcar]')].every((c) => c.checked);
   if (daBandeja) atualizarBotaoBandeja(); else renderizarCabecalho();
 });
 // Caixinha do PACOTE: marca (ou desmarca) todos os tickets de dentro de uma vez
@@ -283,7 +293,8 @@ document.addEventListener('change', (e) => {
 document.addEventListener('change', (e) => {
   const todos = e.target.closest('[data-marcar-todos-mesa]');
   if (!todos) return;
-  document.querySelectorAll('#tabelaSetor tr[data-numero]:not(.apagado) [data-marcar]').forEach((c) => {
+  // vale para a tabela da mesa e para a do pacote aberto (só as linhas que a busca mostra)
+  todos.closest('table').querySelectorAll('tr[data-numero]:not(.apagado) [data-marcar]').forEach((c) => {
     c.checked = todos.checked;
     if (todos.checked) selecionados.add(Number(c.dataset.marcar)); else selecionados.delete(Number(c.dataset.marcar));
     c.closest('tr').classList.toggle('marcado', todos.checked);
@@ -953,7 +964,7 @@ function tabelaMesa(lista) {
   return `
     <div class="tabela-rolagem">
       <table class="tabela-papel tabela-mesa">
-        <thead><tr><th scope="col" class="col-caixa"><label class="email-caixa caixa-tabela" title="Marcar todos"><input type="checkbox" data-marcar-todos-mesa ${lista.length && lista.every((v) => selecionados.has(v.numero)) ? 'checked' : ''} aria-label="Marcar todos" /></label></th>${Planilha.COLUNAS.map((c) => `<th scope="col">${c.titulo}</th>`).join('')}</tr></thead>
+        <thead><tr><th scope="col" class="col-caixa"><label class="email-caixa caixa-tabela" title="Marcar todos"><input type="checkbox" data-marcar-todos-mesa ${lista.length && lista.every((v) => selecionados.has(v.numero)) ? 'checked' : ''} aria-label="Marcar todos" /></label></th>${Planilha.COLUNAS.map((c) => `<th scope="col">${c.titulo}</th>`).join('')}${TicketUI.thCopiar}</tr></thead>
         <tbody>${lista.map((v) => `
           <tr data-ver="${v.numero}" data-numero="${v.numero}" class="${selecionados.has(v.numero) ? 'marcado' : ''} ${Catalogo.prazo(v) === 'vencido' ? 'linha-vencida' : ''} ${v.anterior ? 'linha-antiga' : ''}" tabindex="0">
             <td class="col-caixa"><label class="email-caixa caixa-tabela" title="Marcar"><input type="checkbox" data-marcar="${v.numero}" ${selecionados.has(v.numero) ? 'checked' : ''} aria-label="Marcar ${esc(v.codigo)}" /></label></td>
@@ -964,7 +975,7 @@ function tabelaMesa(lista) {
               if (c.titulo === 'CNPJ') return `<td>${valor.replace('/', '/<wbr>') || '—'}</td>`;
               const classe = c.titulo.startsWith('DANFE') ? 'mono' : ['CLIENTE', 'TIPO DE NC'].includes(c.titulo) ? 'quebra' : '';
               return `<td class="${classe}">${valor || '—'}</td>`;
-            }).join('')}
+            }).join('')}${TicketUI.tdCopiar(v)}
           </tr>`).join('')}
         </tbody>
       </table>
@@ -1166,7 +1177,7 @@ document.fonts?.ready.then(refazerGrade);
 const elBuscaMesa = document.createElement('label');
 elBuscaMesa.className = 'busca-campo busca-mesa';
 elBuscaMesa.innerHTML = `${ic('olho')}<input class="input" id="buscaMesa" type="search" autocomplete="off"
-  placeholder="Buscar por #ID, NF, AWB, cliente, tipo…" aria-label="Buscar volume na mesa" />
+  placeholder="Buscar #ID, PCT 030, NF, AWB, cliente…" aria-label="Buscar volume ou pacote na mesa (#001 para ticket, PCT 030 para pacote)" title="#001 acha o ticket · PCT 030 acha o pacote" />
   <span class="busca-resultado" id="buscaResultado" hidden></span>`;
 const elInputBusca = elBuscaMesa.querySelector('input');
 elInputBusca.addEventListener('input', filtrarMesa);
