@@ -2190,6 +2190,15 @@ html.perfil-suporte :is([data-abrir], [data-excluir], [data-excluir-marcados], [
 .pacote-cliente-chip small { padding: 0 .35rem; border-radius: 99px; background: rgba(255, 253, 246, .9); color: #23291B; font-size: .68rem; }
 
 /* botões de montar / desmontar pacote (barra da mesa e do pacote) */
-.btn-criar-pacote, .btn-tirar-pacote { position: relative; }
-.btn-criar-pacote .excluir-qtd, .btn-tirar-pacote .excluir-qtd { position: static; margin-left: .2rem; }
+/* só o ícone + o número de marcados, igual ao envelope e ao X */
+.desktop-acao .btn-criar-pacote, .desktop-acao .btn-tirar-pacote {
+  position: relative; display: inline-flex; align-items: center; justify-content: center; gap: .15rem;
+  width: auto; min-width: 46px; height: 44px; padding: 0 .8rem;
+  animation: x-chama .5s cubic-bezier(.3, 1.6, .5, 1);
+}
+.desktop-acao .btn-criar-pacote .ic, .desktop-acao .btn-tirar-pacote .ic { width: 1.2rem; height: 1.2rem; }
+@media (max-height: 820px) { .tela-mesa .desktop-acao .btn-criar-pacote { height: 38px; min-width: 40px; padding: 0 .65rem; } }
+@media (prefers-reduced-motion: reduce) { .btn-criar-pacote, .btn-tirar-pacote { animation: none !important; } }
 .btn-criar-pacote .excluir-qtd, .btn-tirar-pacote .excluir-qtd { background: #23291B; color: #FFF7E6; }
+/* com o botão de tirar do pacote, quem encolhe é a busca (o Voltar não quebra linha) */
+.desktop-acao [data-fechar-pacote] { white-space: nowrap; flex-shrink: 0; }

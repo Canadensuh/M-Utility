@@ -99,7 +99,7 @@ function botoesDaEtapa() {
       }
       dir.push(tecla('btn-primary', 'data-abrir', `${ic('mais')} Inserir volume`));
       // 2 ou mais tickets marcados: junta eles num pacote novo (os que estavam em outro pacote saem de lá)
-      if (tem && n >= 2) dir.push(tecla('btn-criar-pacote com-marcados', `data-criar-pacote title="Juntar os ${n} tickets marcados num pacote novo" aria-label="Criar um pacote com os ${n} tickets marcados"`, `${ic('pacote')} Criar pacote <span class="excluir-qtd">${n}</span>`));
+      if (tem && n >= 2) dir.push(tecla('key--icon btn-criar-pacote com-marcados', `data-criar-pacote title="Juntar os ${n} tickets marcados num pacote novo" aria-label="Criar um pacote com os ${n} tickets marcados"`, `${ic('pacote')}<span class="excluir-qtd">${n}</span>`));
       if (tem) {
         // envelope: monta o e-mail com os tickets marcados (só o ícone)
         dir.push(tecla(`btn-email-marcados ${n ? 'com-marcados' : ''}`,
@@ -756,7 +756,7 @@ BARRAS_EXTRAS.pacote = ({ esq, dir, tecla }) => {
   // X: com tickets marcados, exclui só eles; sem marcação, o pacote inteiro
   const marcados = membrosDoPacote(pacoteAberto).filter((v) => selecionados.has(v.numero)).length;
   // tickets marcados: podem sair do pacote e ir soltos para a mesa
-  if (marcados && !editandoPacote) dir.push(tecla('btn-tirar-pacote com-marcados', `data-tirar-do-pacote title="Tirar os tickets marcados do pacote (eles vão soltos para a ${NOME_MESA})" aria-label="Tirar ${marcados} ticket${marcados > 1 ? 's' : ''} do pacote"`, `${ic('seta-cima')} Tirar do pacote <span class="excluir-qtd">${marcados}</span>`));
+  if (marcados && !editandoPacote) dir.push(tecla('key--icon btn-tirar-pacote com-marcados', `data-tirar-do-pacote title="Tirar os tickets marcados do pacote (eles vão soltos para a ${NOME_MESA})" aria-label="Tirar ${marcados} ticket${marcados > 1 ? 's' : ''} do pacote"`, `${ic('seta-cima')}<span class="excluir-qtd">${marcados}</span>`));
   dir.push(marcados
     ? tecla('key--red btn-excluir-marcados com-marcados', `data-excluir-no-pacote title="Excluir os tickets marcados" aria-label="Excluir ${marcados} ticket${marcados > 1 ? 's' : ''} marcado${marcados > 1 ? 's' : ''}"`, `${ic('x')}<span class="excluir-qtd">${marcados}</span>`)
     : tecla('key--red key--icon', 'data-excluir-pacote title="Excluir o pacote (todos os tickets de dentro)" aria-label="Excluir o pacote"', ic('x')));
