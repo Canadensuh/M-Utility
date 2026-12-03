@@ -261,6 +261,15 @@ const TicketUI = {
     return m ? `PCT ${m[1]}` : 'Pacote';
   },
 
+  /** Cabeça do pacote aberto com vários clientes: um chip (na cor) por cliente. Um cliente só: nada. */
+  clientesDoPacote(membros) {
+    const vistos = new Map();
+    membros.forEach((x) => { const nome = x.cliente_nome || 'Sem cliente'; if (!vistos.has(nome)) vistos.set(nome, { cor: x.cliente_cor, n: 0 }); vistos.get(nome).n += 1; });
+    if (vistos.size < 2) return '';
+    return `<p class="pacote-clientes" aria-label="Pacote com ${vistos.size} clientes">${ic('equipe')} <b>${vistos.size} clientes</b>
+      ${[...vistos].map(([nome, c]) => `<span class="pacote-cliente-chip" style="${Catalogo.estiloCliente(c.cor)}">${this.esc(nome)} <small>${c.n}</small></span>`).join('')}</p>`;
+  },
+
   /**
    * Cartão do pacote: tickets empilhados e amarrados com barbante. Mesmo tamanho de um ticket.
    * caixa: mostra a caixinha de seleção (marca todos os tickets do pacote de uma vez).
@@ -279,14 +288,18 @@ const TicketUI = {
     const umCliente = clientes.length === 1;
     const corPacote = umCliente ? v.cliente_cor : '';
     const nomeCliente = umCliente ? clientes[0] : `${clientes.length} clientes`;
+    // vários clientes: a faixa fica listrada na diagonal com a cor de cada um (até 4) e o cartão fica cinza, com borda tracejada
+    const coresMistas = umCliente ? [] : [...new Set(membros.map((x) => (/^#[0-9a-f]{6}$/i.test(x.cliente_cor || '') ? x.cliente_cor : '#A39A7C')))].slice(0, 4);
+    const faixaMista = coresMistas.length
+      ? `--faixa-mista:repeating-linear-gradient(135deg,${coresMistas.map((c, k) => `${c} ${k * 16}px ${(k + 1) * 16}px`).join(',')});` : '';
     // carimbado (todos saíram): o carimbo de saída fica no lugar do carimbo do mês anterior
     const antigo = saiu ? null : membros.find((x) => x.anterior);
     return `
       <li class="tkp-item tkp-pacote-item ${saiu ? 'tkp-hist' : ''} ${caixa ? 'com-caixa' : ''} ${marcado ? 'marcado' : ''} ${antigo ? 'tkp-antigo' : ''} ${classe}" style="--i:${i}; --giro:${giro}deg" data-numero="p:${esc(v.pacote)}" data-pacote="${esc(v.pacote)}" data-membros="${membros.map((x) => x.numero).join(',')}">
         <div class="tkp-sombra">
-          <article class="tkp ticket tkp-pacote pri-cliente ${corPacote ? 'com-cor' : ''}" style="${corPacote ? Catalogo.estiloCliente(corPacote) : ''}">
+          <article class="tkp ticket tkp-pacote pri-cliente ${corPacote ? 'com-cor' : ''} ${umCliente ? '' : 'pacote-misto'}" style="${corPacote ? Catalogo.estiloCliente(corPacote) : faixaMista}">
             <header class="tkp-faixa"><span class="tkp-codigo">${ic('pacote')} ${esc(this.codigoPacote(v.pacote))}</span>
-              <span class="tkp-faixa-dir"><span class="pacote-cliente" title="${esc(clientes.join(', '))}">${esc(nomeCliente)}</span></span></header>
+              <span class="tkp-faixa-dir"><span class="pacote-cliente" title="${esc(clientes.join(', '))}">${umCliente ? '' : ic('equipe')}${esc(nomeCliente)}</span></span></header>
             <div class="tkp-corpo">
               <span class="mini-ico">${Catalogo.icone(v.tipo)}</span>
               <div class="tkp-tipo"><strong>${esc(v.tipo_titulo)}</strong><span class="tk-mono">${esc(this.faixaCodigos(membros))}</span></div>

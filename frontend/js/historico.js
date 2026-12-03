@@ -230,6 +230,7 @@ function telaAberta() {
       <div>
         <h1><span class="acento">${esc(TicketUI.codigoPacote(aberto.id))}</span> · ${membros.length} tickets</h1>
         <p>${esc(v.tipo_titulo)} · ${esc(TicketUI.faixaCodigos(membros))} · registrado por ${quem} em ${esc(TicketUI.dataHoraBr(v.data_entrada))}</p>
+        ${TicketUI.clientesDoPacote(membros)}
       </div>
     </div>
     ${editandoPac ? PacoteEditar.html(membros) : visaoPacote === 'tabela'

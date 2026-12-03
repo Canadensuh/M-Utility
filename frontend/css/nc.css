@@ -2151,3 +2151,45 @@ html.perfil-suporte :is([data-abrir], [data-excluir], [data-excluir-marcados], [
 .tela-historico .h-aberto .etapa-cabeca h1 { color: var(--text); }
 .tela-historico .h-aberto .etapa-cabeca h1 .acento { color: var(--primary-dark); }
 .tela-historico .h-aberto .etapa-cabeca p { color: var(--text); opacity: .8; font-weight: 600; }
+
+/* =========================================================
+   Pacote com CLIENTES DIFERENTES (ex.: Newell Brands + SCS-2 + IZU-STD)
+   Faixa listrada com a cor de cada cliente, código numa plaquinha,
+   cartão kraft acinzentado com borda tracejada: dá para ver de longe.
+   ========================================================= */
+.tkp.tkp-pacote.pacote-misto {
+  background:
+    repeating-linear-gradient(-45deg, rgba(60, 70, 90, .07) 0 6px, transparent 6px 12px),
+    #DCD6C4;
+  box-shadow: inset 0 0 0 3px #DCD6C4, inset 0 0 0 5px rgba(59, 42, 18, .55);
+}
+.tkp-pacote.pacote-misto .tkp-faixa {
+  background: var(--faixa-mista, #8A8070);
+  color: #23291B;
+  border-bottom: 2px dashed rgba(35, 41, 27, .55);
+}
+.tkp-pacote.pacote-misto .tkp-codigo, .tkp-pacote.pacote-misto .pacote-cliente { box-shadow: 0 2px 0 rgba(0, 0, 0, .3); }
+.tkp-pacote.pacote-misto .tkp-codigo {
+  padding: .1rem .5rem; border-radius: 99px;
+  background: rgba(255, 253, 246, .94); border: 1.5px solid #23291B; color: #23291B;
+}
+.tkp-pacote.pacote-misto .pacote-cliente { display: inline-flex; align-items: center; gap: .3rem; background: #23291B; color: #FFF7E6; border-color: #FFF7E6; }
+.tkp-pacote.pacote-misto .pacote-cliente .ic { width: .85rem; height: .85rem; }
+
+/* cabeça do pacote aberto: um chip por cliente, na cor dele */
+.pacote-clientes {
+  display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; margin-top: .4rem;
+}
+.pacote-clientes .ic { width: 1rem; height: 1rem; }
+.pacote-cliente-chip {
+  display: inline-flex; align-items: center; gap: .3rem;
+  padding: .12rem .55rem; border-radius: 99px;
+  background: var(--pri); color: var(--pri-tinta); border: 1.5px solid #23291B;
+  font-size: .72rem; font-weight: 900; letter-spacing: .04em; text-transform: uppercase;
+}
+.pacote-cliente-chip small { padding: 0 .35rem; border-radius: 99px; background: rgba(255, 253, 246, .9); color: #23291B; font-size: .68rem; }
+
+/* botões de montar / desmontar pacote (barra da mesa e do pacote) */
+.btn-criar-pacote, .btn-tirar-pacote { position: relative; }
+.btn-criar-pacote .excluir-qtd, .btn-tirar-pacote .excluir-qtd { position: static; margin-left: .2rem; }
+.btn-criar-pacote .excluir-qtd, .btn-tirar-pacote .excluir-qtd { background: #23291B; color: #FFF7E6; }

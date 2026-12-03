@@ -651,6 +651,34 @@ const Banco = (() => {
       return { id: `pct-${String(db.seq.pacote).padStart(3, '0')}`, numero: db.seq.pacote };
     },
 
+    /**
+     * Coloca (pacote = "pct-031") ou tira (pacote = null) tickets de um pacote.
+     * O pacote antigo que ficar com 1 ticket só se desfaz (o que sobrou volta a ser ticket solto).
+     */
+    moverParaPacote(db, token, { numeros, pacote = null }) {
+      const conta = contaDoToken(db, token); naoSuporte(conta, 'O crachá de suporte não mexe nos pacotes.');
+      const novo = pacote ? String(pacote).replace(/[^\w-]/g, '').slice(0, 40) : null;
+      const lista = (Array.isArray(numeros) ? numeros : []).map((n) => buscarVolume(db, Number(n), conta));
+      if (!lista.length) throw invalido('Nenhum ticket marcado.');
+      const nomePct = (id) => { const m = /^pct-(\d+)$/.exec(String(id || '')); return m ? `PCT ${m[1]}` : 'pacote'; };
+      const em = agora();
+      const nota = (v, texto) => { v.atualizado_em = em; v.historico = [...(v.historico || []), { em, por: conta.nome, texto }]; };
+      const antigos = new Set();
+      lista.forEach((v) => {
+        if ((v.pacote || null) === novo) return;
+        if (v.pacote) antigos.add(v.pacote);
+        nota(v, novo ? `Entrou no pacote ${nomePct(novo)}${v.pacote ? ` (saiu do ${nomePct(v.pacote)})` : ''}` : `Saiu do pacote ${nomePct(v.pacote)}`);
+        if (novo) v.pacote = novo; else delete v.pacote;
+      });
+      antigos.forEach((id) => {
+        const sobra = db.volumes.filter((v) => v.pacote === id);
+        if (sobra.length === 1) { nota(sobra[0], `Saiu do pacote ${nomePct(id)} (o pacote se desfez)`); delete sobra[0].pacote; }
+      });
+      registrar(db, conta, novo ? 'Montou um pacote de tickets' : 'Tirou tickets do pacote',
+        novo ? nomePct(novo) : [...antigos].map(nomePct).join(', '), lista.map(cod).join(', '));
+      return { pacote: novo, volumes: lista.map((v) => volumeDict(db, v)) };
+    },
+
     excluirVolume(db, token, { numero }) {
       const conta = contaDoToken(db, token); naoSuporte(conta, 'O crachá de suporte não exclui tickets.');
       const v = buscarVolume(db, numero, conta);
@@ -993,6 +1021,7 @@ const API = {
   atualizarVolume(numero, campos) { return Banco.chamar('atualizarVolume', { numero, ...campos }); },
   excluirVolume(numero) { return Banco.chamar('excluirVolume', { numero }); },
   novoPacote() { return Banco.chamar('novoPacote'); },
+  moverParaPacote(numeros, pacote = null) { return Banco.chamar('moverParaPacote', { numeros, pacote }); },
   tirarDaBandeja(numero) { return Banco.chamar('tirarDaBandeja', { numero }); },
 
   // Clientes

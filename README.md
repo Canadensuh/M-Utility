@@ -167,6 +167,9 @@ do navegador depois de abrir a imagem pela primeira vez.
   Reorganizar: #ID mais novo, #ID mais velho, Mais antigo, Mais recente, A - Z, Tipo, Tickets > Pacotes, Pacotes > Tickets.
   **Módulo de segurança** (js/guarda-saida.js): no Registro em sequência e no Localizador de AWB, com peça bipada e não registrada, sair pelo menu, pelo filtro/reorganizar ou fechando a aba pergunta antes. Cancelar e Registrar continuam diretos.
   Na Tabela (mesa, pacote e Histórico), a caixinha do título marca todas as linhas e a última coluna tem **Copiar** a DANFE/pedido.
+  **Montar pacote**: na mesa, marque 2 ou mais tickets (ou pacotes) e clique em **Criar pacote**; os que estavam em outro pacote mudam para o novo.
+  **Tirar do pacote**: dentro do pacote, marque os tickets e clique em **Tirar do pacote**; eles vão soltos para a mesa (pacote que fica com 1 ticket só se desfaz).
+  Pacote com **clientes diferentes**: faixa listrada na diagonal com a cor de cada cliente, cartão cinza com borda tracejada e, aberto, um chip por cliente.
   Cabem 4 colunas × 3 linhas sem rolagem (os tickets encolhem para caber). O ícone na faixa mostra
   onde a caixa está. Dá para arrastar os tickets e excluir (caixinha + X).
   O botão de **menu** (canto esquerdo) volta para a escolha: Todos · Pallet de fora · Prateleira · Pallet de dentro.

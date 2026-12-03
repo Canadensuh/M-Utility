@@ -31,7 +31,7 @@ const helpy = new Helpy(document.getElementById('helpyRaiz'), document.getElemen
 const SUPORTE = usuario?.perfil === 'suporte';
 window.SUPORTE = SUPORTE;
 const NOME_MESA = SUPORTE ? `Mesa ${Sessao.base()?.titulo || ''}`.trim() : 'Minha Mesa';
-const SO_QUEM_INSERE = '[data-abrir], [data-inserir-no-pacote], [data-excluir], [data-excluir-marcados], [data-excluir-pacote], [data-excluir-no-pacote]';
+const SO_QUEM_INSERE = '[data-abrir], [data-inserir-no-pacote], [data-excluir], [data-excluir-marcados], [data-excluir-pacote], [data-excluir-no-pacote], [data-criar-pacote], [data-tirar-do-pacote]';
 if (SUPORTE) {
   const dizer = helpy.dizer.bind(helpy);
   const proibida = (a) => a.fn === iniciarVolume || (a.fn && a.fn === window.iniciarSequencia) || /Inserir volume|Montar o e-mail por cliente|Bipar mais/.test(String(a.rotulo || ''));
@@ -98,6 +98,8 @@ function botoesDaEtapa() {
         </span>`);
       }
       dir.push(tecla('btn-primary', 'data-abrir', `${ic('mais')} Inserir volume`));
+      // 2 ou mais tickets marcados: junta eles num pacote novo (os que estavam em outro pacote saem de lá)
+      if (tem && n >= 2) dir.push(tecla('btn-criar-pacote com-marcados', `data-criar-pacote title="Juntar os ${n} tickets marcados num pacote novo" aria-label="Criar um pacote com os ${n} tickets marcados"`, `${ic('pacote')} Criar pacote <span class="excluir-qtd">${n}</span>`));
       if (tem) {
         // envelope: monta o e-mail com os tickets marcados (só o ícone)
         dir.push(tecla(`btn-email-marcados ${n ? 'com-marcados' : ''}`,
@@ -237,6 +239,8 @@ document.addEventListener('click', (e) => {
   else if (alvo('[data-excluir-pacote]')) pedirExclusao(membrosDoPacote(pacoteAberto).map((v) => v.numero), 'mesa');
   else if (alvo('[data-excluir-no-pacote]')) pedirExclusao(membrosDoPacote(pacoteAberto).filter((v) => selecionados.has(v.numero)).map((v) => v.numero), 'mesa');
   else if (alvo('[data-editar-pacote]')) alternarEdicaoPacote();
+  else if (alvo('[data-criar-pacote]')) criarPacoteMarcados();
+  else if (alvo('[data-tirar-do-pacote]')) tirarDoPacote();
   else if (alvo('[data-editar]')) alternarEdicao();
   else if (alvo('[data-menu-locais]')) irPara('locais', 'esq', { falar: false });
   else if (alvo('[data-filtro]')) escolherFiltro(alvo('[data-filtro]').dataset.filtro);
@@ -367,6 +371,7 @@ function telaPacote() {
       <div>
         <h1><span class="acento">${esc(TicketUI.codigoPacote(v.pacote))}</span> · ${membros.length} tickets</h1>
         <p>${esc(v.tipo_titulo)} · ${esc(TicketUI.faixaCodigos(membros))} · registrado por ${quem} em ${esc(TicketUI.dataHoraBr(v.data_entrada))}</p>
+        ${TicketUI.clientesDoPacote(membros)}
       </div>
     </div>
     ${editandoPacote ? PacoteEditar.html(membros) : visaoPacote === 'tabela'
@@ -443,6 +448,114 @@ function baixarPacote() {
 function alternarVisaoPacote(visao) {
   visaoPacote = visao;
   irPara('pacote', 'dir', { falar: false });
+}
+
+/* ---------- Montar e desmontar pacotes ----------
+   Na mesa: marca 2 ou mais tickets → "Criar pacote" (os que estavam em outro pacote mudam para o novo).
+   Dentro do pacote: marca tickets → "Tirar do pacote" (eles vão soltos para a mesa).
+   Pacote que fica com 1 ticket só se desfaz: o que sobrou volta a ser ticket solto. */
+function perguntarPacote({ titulo, texto, previa, sim, icone = 'pacote' }) {
+  return new Promise((resolver) => {
+    const d = document.createElement('dialog');
+    d.className = 'modal modal-pergunta modal-pacote-salvo';
+    d.innerHTML = `
+      <div class="modal-conteudo">
+        ${previa ? `<ul class="lista-tickets pacote-salvo-previa">${previa}</ul>` : ''}
+        <h2>${titulo}</h2>
+        <p>${texto}</p>
+        <div class="modal-acoes">
+          <button type="button" class="btn" data-resposta="nao">Agora não</button>
+          <button type="button" class="btn btn-primary btn-lg" data-resposta="sim">${ic(icone)} ${sim}</button>
+        </div>
+      </div>`;
+    let feito = false;
+    const responder = (v) => { if (feito) return; feito = true; d.close(); d.remove(); resolver(v); };
+    d.addEventListener('click', (e) => { const b = e.target.closest('[data-resposta]'); if (b) responder(b.dataset.resposta === 'sim'); });
+    d.addEventListener('cancel', (e) => { e.preventDefault(); responder(false); });
+    document.body.appendChild(d);
+    d.showModal();
+    d.querySelector('[data-resposta="sim"]').focus();
+  });
+}
+const semAbrir = (html) => html.replace(/<button type="button" class="tkp-abrir"[^>]*><\/button>/g, '');
+const listaClientes = (lista) => [...new Set(lista.map((v) => v.cliente_nome || 'Sem cliente'))];
+
+async function criarPacoteMarcados() {
+  const marcados = naMesa().filter((v) => selecionados.has(v.numero)).sort((a, b) => a.numero - b.numero);
+  if (marcados.length < 2) { helpy.dizer('Marca pelo menos <strong>2 tickets</strong> pra eu montar um pacote 📦', { humor: 'piscando' }); return; }
+  const deOutro = [...new Set(marcados.filter((v) => v.pacote).map((v) => v.pacote))];
+  if (deOutro.length === 1 && marcados.every((v) => v.pacote === deOutro[0]) && membrosDoPacote(deOutro[0]).length === marcados.length) {
+    helpy.dizer(`Esses tickets já são o pacote <strong>${esc(TicketUI.codigoPacote(deOutro[0]))}</strong> inteirinho 😄`, { humor: 'piscando' });
+    return;
+  }
+  const clientes = listaClientes(marcados);
+  const sim = await perguntarPacote({
+    titulo: `Criar um pacote com ${marcados.length} tickets?`,
+    texto: `${esc(TicketUI.faixaCodigos(marcados))} · ${clientes.length > 1 ? `<b>${clientes.length} clientes</b> (${clientes.map(esc).join(', ')})` : `<b>${esc(clientes[0])}</b>`}`
+      + (deOutro.length ? `<br>${deOutro.length > 1 ? 'Os pacotes' : 'O pacote'} <b>${deOutro.map((p) => esc(TicketUI.codigoPacote(p))).join(', ')}</b> ${deOutro.length > 1 ? 'perdem' : 'perde'} os tickets que vierem para o novo.` : ''),
+    previa: semAbrir(TicketUI.pacote(marcados.map((v) => ({ ...v, pacote: 'novo' })))),
+    sim: 'Criar pacote',
+  });
+  if (!sim) return;
+  let pacote = null; let erro = '';
+  await API.emLote(async () => {
+    const np = await API.novoPacote();
+    if (!np.ok) { erro = np.dados?.erro || 'não consegui pegar o número do pacote.'; return; }
+    const r = await API.moverParaPacote(marcados.map((v) => v.numero), np.dados.id);
+    if (r.ok) pacote = np.dados.id; else erro = r.dados?.erro || 'não foi possível criar o pacote.';
+  });
+  if (!pacote) { Efeitos.toast(`Não criou o pacote: ${esc(erro)}`, { icone: ic('alerta'), tipo: 'alerta', duracao: 8000 }); return; }
+  // o pacote novo fica na casa do primeiro ticket marcado (a peça mais em cima da mesa)
+  const posicoes = casasDaVisao();
+  const casas = marcados.map((v) => posicoes[v.pacote && membrosDoPacote(v.pacote).length > 1 ? `p:${v.pacote}` : v.numero]).filter(Number.isInteger);
+  if (casas.length) { const primeira = Math.min(...casas); Object.keys(posicoes).forEach((k) => { if (posicoes[k] === primeira) delete posicoes[k]; }); posicoes[`p:${pacote}`] = primeira; }
+  marcados.forEach((v) => selecionados.delete(v.numero));
+  destaque = marcados[0].numero;
+  await atualizar(true);   // a mesa se redesenha com o pacote novo chegando
+  renderizarCabecalho();
+  const codigo = TicketUI.codigoPacote(pacote);
+  Efeitos.toast(`Pacote <b>${esc(codigo)}</b> criado com ${marcados.length} tickets`, { icone: ic('pacote'), tipo: 'sucesso' });
+  helpy.dizer(`<p>Prontinho! 📦 Juntei os <strong>${marcados.length}</strong> tickets no pacote <strong>${esc(codigo)}</strong>${clientes.length > 1 ? ` (tem <strong>${clientes.length} clientes</strong> misturados, por isso ele ficou com a faixa listrada 🎨)` : ''}.</p>${Helpy.listaTickets(marcados.map((v) => ({ codigo: v.codigo, extra: v.cliente_nome || '' })))}`, {
+    humor: 'comemorando', tipo: 'sucesso',
+    acoes: [
+      { rotulo: `${ic('olho')} Abrir o ${esc(codigo)}`, destaque: true, fn: () => abrirPacote(pacote) },
+      { rotulo: `${ic('impressora')} Imprimir a etiqueta`, fn: () => imprimirPacoteNovo(pacote) },
+    ],
+  });
+}
+async function imprimirPacoteNovo(id) {
+  const membros = membrosDoPacote(id);
+  if (!membros.length) return;
+  const r = await Impressao.imprimirPacote(membros).catch((e) => ({ ok: false, erro: e.message }));
+  if (r?.ok && r.via !== 'nenhum') Efeitos.toast(`Etiqueta do pacote <b>${esc(TicketUI.codigoPacote(id))}</b> enviada para a impressora`, { icone: ic('impressora'), tipo: 'sucesso' });
+  else if (!r?.ok) Efeitos.toast(`Não imprimiu o pacote: ${esc(r?.erro || 'impressora indisponível')}`, { icone: ic('alerta'), tipo: 'alerta', duracao: 8000 });
+}
+
+async function tirarDoPacote() {
+  const id = pacoteAberto;
+  const membros = membrosDoPacote(id);
+  const marcados = membros.filter((v) => selecionados.has(v.numero));
+  if (!marcados.length) return;
+  const codigo = TicketUI.codigoPacote(id);
+  const sobra = membros.length - marcados.length;
+  const sim = await perguntarPacote({
+    titulo: `Tirar ${marcados.length > 1 ? `${marcados.length} tickets` : marcados[0].codigo} do ${esc(codigo)}?`,
+    texto: `${marcados.length > 1 ? 'Eles vão' : 'Ele vai'} soltos para a <b>${esc(NOME_MESA)}</b>.`
+      + (sobra === 0 ? ' O pacote fica vazio e se desfaz.' : sobra === 1 ? ' Só vai sobrar 1 ticket, então o pacote se desfaz e ele também fica solto.' : ` O pacote continua com <b>${sobra}</b> tickets.`),
+    previa: marcados.slice(0, 3).map((v) => semAbrir(TicketUI.padrao(v, { clique: false }))).join(''),
+    sim: 'Tirar do pacote', icone: 'seta-cima',
+  });
+  if (!sim) return;
+  const r = await API.moverParaPacote(marcados.map((v) => v.numero), null);
+  if (!r.ok) { Efeitos.toast(`Não tirou do pacote: ${esc(r.dados?.erro || 'tente de novo')}`, { icone: ic('alerta'), tipo: 'alerta', duracao: 8000 }); return; }
+  marcados.forEach((v) => selecionados.delete(v.numero));
+  destaque = marcados[0].numero;
+  await atualizar();
+  if (membrosDoPacote(id).length > 1) irPara('pacote', 'dir', { falar: false });
+  else fecharPacote();
+  renderizarCabecalho();
+  Efeitos.toast(`${marcados.length > 1 ? `${marcados.length} tickets saíram` : `<b>${esc(marcados[0].codigo)}</b> saiu`} do pacote <b>${esc(codigo)}</b>`, { icone: ic('seta-cima'), tipo: 'sucesso' });
+  helpy.dizer(`<p>Feito! 👍 ${marcados.length > 1 ? 'Tirei esses tickets' : 'Tirei esse ticket'} do <strong>${esc(codigo)}</strong> e ${marcados.length > 1 ? 'eles foram soltos' : 'ele foi solto'} pra <strong>${esc(NOME_MESA)}</strong>:</p>${Helpy.listaTickets(marcados.map((v) => ({ codigo: v.codigo, extra: v.cliente_nome || '' })))}${sobra <= 1 ? '<p>O pacote ficou sem companhia e se desfez 👋</p>' : ''}`, { humor: 'feliz' });
 }
 /** Imprime de novo a etiqueta do PACOTE (o design próprio, com o #ID do pacote). */
 async function reimprimirPacote(botao) {
@@ -642,6 +755,8 @@ BARRAS_EXTRAS.pacote = ({ esq, dir, tecla }) => {
   );
   // X: com tickets marcados, exclui só eles; sem marcação, o pacote inteiro
   const marcados = membrosDoPacote(pacoteAberto).filter((v) => selecionados.has(v.numero)).length;
+  // tickets marcados: podem sair do pacote e ir soltos para a mesa
+  if (marcados && !editandoPacote) dir.push(tecla('btn-tirar-pacote com-marcados', `data-tirar-do-pacote title="Tirar os tickets marcados do pacote (eles vão soltos para a ${NOME_MESA})" aria-label="Tirar ${marcados} ticket${marcados > 1 ? 's' : ''} do pacote"`, `${ic('seta-cima')} Tirar do pacote <span class="excluir-qtd">${marcados}</span>`));
   dir.push(marcados
     ? tecla('key--red btn-excluir-marcados com-marcados', `data-excluir-no-pacote title="Excluir os tickets marcados" aria-label="Excluir ${marcados} ticket${marcados > 1 ? 's' : ''} marcado${marcados > 1 ? 's' : ''}"`, `${ic('x')}<span class="excluir-qtd">${marcados}</span>`)
     : tecla('key--red key--icon', 'data-excluir-pacote title="Excluir o pacote (todos os tickets de dentro)" aria-label="Excluir o pacote"', ic('x')));
