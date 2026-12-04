@@ -2384,3 +2384,19 @@ html.perfil-suporte :is([data-abrir], [data-excluir], [data-excluir-marcados], [
   .tk:not(.tk-compacto).tk-com-logo .tk-tipo { padding-right: 0; }
   .tk-compacto.tk-com-logo:has(.carimbo-resolvido.grande) .tk-cabeca { padding-right: 0; }
 }
+
+/* Logo do cliente: tamanho, rotação e posição escolhidos em Clientes (--lt, --lr, --lx, --ly vêm do cadastro).
+   No ticket aberto, que é maior, o deslocamento acompanha a escala. */
+.tkp-v2 .tkp-logo {
+  transform: translate(calc(var(--lx, 0) * 1px), calc(var(--ly, 0) * 1px)) rotate(var(--lr, 0deg)) scale(var(--lt, 1));
+  transform-origin: center;
+}
+.tk-lado .tk-logo {
+  transform: translate(calc(var(--lx, 0) * 1.4px), calc(var(--ly, 0) * 1.4px)) rotate(var(--lr, 0deg)) scale(var(--lt, 1));
+  transform-origin: center;
+}
+.cli-ajustes { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem 1rem; margin: .35rem 0 .5rem; }
+.cli-ajuste { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .1rem .5rem; font-size: .82rem; font-weight: 700; }
+.cli-ajuste input[type="range"] { grid-column: 1; width: 100%; accent-color: var(--primary); }
+.cli-ajuste output { grid-column: 2; grid-row: 2; min-width: 3.4rem; text-align: right; font: 700 .78rem var(--font-mono); color: var(--muted); }
+#campoAjusteLogo .btn { justify-self: start; width: fit-content; }

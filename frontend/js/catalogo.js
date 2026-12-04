@@ -310,8 +310,19 @@ const Catalogo = {
    */
   visualDe(x) {
     if (!x || typeof x === 'string') return { cor: x || '', cor2: '', estilo: 'lisa', logo: '' };
-    if ('cliente_cor' in x || 'cliente_nome' in x) return { cor: x.cliente_cor, cor2: x.cliente_cor2, estilo: x.cliente_estilo, logo: x.cliente_logo };
-    return { cor: x.cor, cor2: x.cor2, estilo: x.estilo, logo: x.logo };
+    if ('cliente_cor' in x || 'cliente_nome' in x) return { cor: x.cliente_cor, cor2: x.cliente_cor2, estilo: x.cliente_estilo, logo: x.cliente_logo, ajuste: x.cliente_logo_ajuste };
+    return { cor: x.cor, cor2: x.cor2, estilo: x.estilo, logo: x.logo, ajuste: x.logo_ajuste };
+  },
+
+  /** Ajuste da logo no ticket: [mínimo, máximo, padrão]. tam em %, rot em graus, x/y em px (no ticket da mesa). */
+  LOGO_AJUSTE: { tam: [50, 160, 100], rot: [-45, 45, 0], x: [-80, 20, 0], y: [-20, 30, 0] },
+  ajusteLogo(a) {
+    const r = {};
+    Object.entries(this.LOGO_AJUSTE).forEach(([k, [min, max, padrao]]) => {
+      const n = Number(a?.[k]);
+      r[k] = Number.isFinite(n) && a?.[k] !== '' && a?.[k] != null ? Math.min(max, Math.max(min, Math.round(n))) : padrao;
+    });
+    return r;
   },
 
   /** Só aceita logo que é imagem embutida (data URL), para não virar porta de entrada de HTML. */

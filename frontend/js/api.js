@@ -370,6 +370,7 @@ const Banco = (() => {
       cliente_cor2: cliente?.cor2 || '',
       cliente_estilo: cliente?.estilo || 'lisa',
       cliente_logo: cliente?.logo || '',
+      cliente_logo_ajuste: cliente?.logo_ajuste || null,
       tipo_titulo: Catalogo.tipo(v.tipo)?.titulo || v.tipo,
       status_titulo: Catalogo.statusDe(v.status)?.titulo || v.status,
       local_titulo: Catalogo.local(v.local)?.titulo || v.local,
@@ -748,7 +749,7 @@ const Banco = (() => {
 
     // Clientes
     clientes(db, token) { const s = clientesVisiveis(contaDoToken(db, token)); return copia(s ? db.clientes.filter((c) => s.has(c.id)) : db.clientes); },
-    salvarCliente(db, token, { id, nome, cnpj = '', cor, cor2 = '', estilo = 'lisa', logo = '' }) {
+    salvarCliente(db, token, { id, nome, cnpj = '', cor, cor2 = '', estilo = 'lisa', logo = '', logo_tam, logo_rot, logo_x, logo_y }) {
       const adm = contaDoToken(db, token); exigirAdmin(adm);
       nome = String(nome || '').trim();
       const d = Catalogo.somenteDigitos(cnpj);
@@ -761,7 +762,11 @@ const Banco = (() => {
       const cor2Ok = estiloOk !== 'lisa' && /^#[0-9a-f]{6}$/i.test(cor2 || '') ? cor2 : '';
       if (logo && !Catalogo.logoOk(logo)) throw invalido('A logo precisa ser uma imagem PNG, JPG ou WEBP.');
       if (logo && logo.length > 120000) throw invalido('A logo ficou grande demais. Tente uma imagem mais simples.');
-      const visual = { cor: corOk, cor2: cor2Ok, estilo: cor2Ok ? estiloOk : 'lisa', logo: logo || '' };
+      const visual = {
+        cor: corOk, cor2: cor2Ok, estilo: cor2Ok ? estiloOk : 'lisa', logo: logo || '',
+        // tamanho, rotação e posição da logo no ticket (sempre dentro dos limites do Catalogo)
+        logo_ajuste: logo ? Catalogo.ajusteLogo({ tam: logo_tam, rot: logo_rot, x: logo_x, y: logo_y }) : null,
+      };
       let cli = db.clientes.find((c) => c.id === Number(id));
       if (cli) {
         Object.assign(cli, { nome, cnpj: d, ...visual });

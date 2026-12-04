@@ -106,8 +106,12 @@ const TicketUI = {
   /** Logo do cliente (cadastrada em Clientes) num quadradinho branco, ao lado do nome. */
   temLogo(x) { return !!Catalogo.logoOk(Catalogo.visualDe(x).logo); },
   logoMini(x, classe = '') {
-    const logo = Catalogo.logoOk(Catalogo.visualDe(x).logo);
-    return logo ? `<img class="cli-logo-mini ${classe}" src="${logo}" alt="" draggable="false" />` : '';
+    const visual = Catalogo.visualDe(x);
+    const logo = Catalogo.logoOk(visual.logo);
+    if (!logo) return '';
+    // tamanho, rotação e posição escolhidos em Clientes (só o ticket, o pacote e o ticket aberto usam)
+    const a = Catalogo.ajusteLogo(visual.ajuste);
+    return `<img class="cli-logo-mini ${classe}" src="${logo}" alt="" draggable="false" style="--lt:${a.tam / 100};--lr:${a.rot}deg;--lx:${a.x};--ly:${a.y}" />`;
   },
 
   /** Relógio dos Sem integração (passe o mouse: quanto falta para os 10 dias) e selo do Extravio. */

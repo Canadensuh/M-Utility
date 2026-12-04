@@ -123,6 +123,7 @@ function abrirModal(c = null) {
   paleta('cores2Cliente', 'cor2', dados.cor2 ? cor2 : '');
   escolherEstilo(dados.cor2 && dados.estilo ? dados.estilo : 'lisa');
   definirLogo(dados.logo || '');
+  definirAjuste(dados.logo_ajuste);
   const qtd = c ? volumes.filter((v) => v.cliente_id === c.id).length : 0;
   document.getElementById('infoCliente').textContent = c ? `${qtd} volume${qtd === 1 ? '' : 's'} com este cliente` : '';
   document.getElementById('removerCliente').hidden = !c;
@@ -156,8 +157,28 @@ function definirLogo(logo) {
   previa.innerHTML = logo ? `<img src="${Catalogo.logoOk(logo)}" alt="" />` : ic('predio');
   previa.classList.toggle('vazia', !logo);
   document.getElementById('tirarLogo').hidden = !logo;
+  document.getElementById('campoAjusteLogo').hidden = !logo;
   document.getElementById('rotuloLogo').textContent = logo ? 'Trocar imagem' : 'Escolher imagem';
 }
+
+// ---------- Ajuste da logo no ticket: tamanho, rotação e posição (a prévia acompanha) ----------
+const AJUSTES_LOGO = [
+  { k: 'tam', rot: 'Tamanho', un: '%' },
+  { k: 'rot', rot: 'Rotação', un: '°' },
+  { k: 'x', rot: 'Horizontal', un: ' px' },
+  { k: 'y', rot: 'Vertical', un: ' px' },
+];
+function definirAjuste(ajuste) {
+  const a = Catalogo.ajusteLogo(ajuste);
+  document.getElementById('ajustesLogo').innerHTML = AJUSTES_LOGO.map(({ k, rot, un }) => {
+    const [min, max] = Catalogo.LOGO_AJUSTE[k];
+    return `<label class="cli-ajuste">${rot}
+      <input type="range" name="logo_${k}" min="${min}" max="${max}" step="1" value="${a[k]}" data-un="${un}" />
+      <output for="logo_${k}">${a[k]}${un}</output></label>`;
+  }).join('');
+}
+const lerAjuste = () => Catalogo.ajusteLogo(Object.fromEntries(AJUSTES_LOGO.map(({ k }) => [k, elForm.elements[`logo_${k}`]?.value])));
+document.getElementById('zerarAjusteLogo').addEventListener('click', () => { definirAjuste(null); atualizarAmostra(); });
 
 async function reduzirLogo(arquivo) {
   if (!/^image\/(png|jpeg|webp|svg\+xml)$/.test(arquivo.type)) throw new Error('Escolha uma imagem PNG, JPG, WEBP ou SVG.');
@@ -208,7 +229,7 @@ document.getElementById('tirarLogo').addEventListener('click', () => { definirLo
 const visualDoForm = () => ({
   nome: elForm.elements.nome.value.trim(), cor: elForm.elements.cor.value,
   cor2: elForm.elements.estilo.value === 'lisa' ? '' : elForm.elements.cor2.value,
-  estilo: elForm.elements.estilo.value, logo: elForm.elements.logo.value,
+  estilo: elForm.elements.estilo.value, logo: elForm.elements.logo.value, logo_ajuste: lerAjuste(),
 });
 
 function atualizarAmostra() {
@@ -230,6 +251,7 @@ elForm.addEventListener('input', (e) => {
     const d = Catalogo.somenteDigitos(e.target.value).slice(0, 14);
     if (d.length === 14) e.target.value = Catalogo.formatarCnpj(d);
   }
+  if (e.target.type === 'range') e.target.nextElementSibling.textContent = `${e.target.value}${e.target.dataset.un || ''}`;
   if (e.target.type !== 'file') atualizarAmostra();
 });
 elForm.addEventListener('click', (e) => {

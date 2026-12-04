@@ -2696,7 +2696,7 @@ async function atualizar(forcar = false) {
   elOffline.hidden = true;
   volumes = rv.dados.slice().reverse();
   clientes = rc.ok ? rc.dados : [];
-  const nova = JSON.stringify(volumes.map((v) => [v.numero, v.status, v.atualizado_em, v.oculto_bandeja, v.cliente_cor, v.cliente_cor2, v.cliente_estilo, (v.cliente_logo || '').length]))
+  const nova = JSON.stringify(volumes.map((v) => [v.numero, v.status, v.atualizado_em, v.oculto_bandeja, v.cliente_cor, v.cliente_cor2, v.cliente_estilo, (v.cliente_logo || '').length, v.cliente_logo_ajuste]))
     + new Date().toDateString();
   if (!forcar && nova === assinatura) return;
   assinatura = nova;
