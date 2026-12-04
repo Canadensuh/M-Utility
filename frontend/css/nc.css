@@ -2404,3 +2404,23 @@ html.perfil-suporte :is([data-abrir], [data-excluir], [data-excluir-marcados], [
 /* Faixa com desenho (degradê, listras, metade…): o desenho fica à esquerda e a direita fica lisa.
    O #ID (à esquerda) usa a cor de texto do lado esquerdo; o nome do cliente (à direita), a da cor principal. */
 .tkp-faixa .tkp-codigo, .tk-faixa .tk-marca { color: var(--pri-tinta-esq, inherit); }
+
+/* Ticket aberto: a logo (e os dias restantes) ficam PRESOS embaixo do nome do cliente, no canto direito,
+   em qualquer largura de tela; o ajuste da logo (tamanho, rotação, posição) parte sempre desse mesmo ponto. */
+.tk-faixa { position: relative; }
+.tk-faixa .tk-lado {
+  position: absolute; top: calc(100% + 10px); right: 1.5rem; z-index: 2;
+  display: flex; flex-direction: column; align-items: flex-end; gap: .45rem;
+}
+.tk-faixa .tk-lado:empty { display: none; }
+.tk-faixa .tk-lado .nc-relogio, .tk-faixa .tk-lado .nc-prazo { position: static; max-width: none; }
+.tk-faixa .tk-lado .tk-logo {
+  height: auto; width: auto; max-height: 54px; max-width: 140px;
+  padding: 0; border-radius: 0; background: none; box-shadow: none;
+  transform: translate(calc(var(--lx, 0) * 1.4px), calc(var(--ly, 0) * 1.4px)) rotate(var(--lr, 0deg)) scale(var(--lt, 1));
+  transform-origin: center;
+}
+/* telas estreitas: o número e o tipo não passam por baixo da logo */
+@media (max-width: 1000px) {
+  .tk.tk-com-logo .tk-cabeca, .tk:has(.tk-lado .nc-relogio) .tk-cabeca { padding-right: 170px; }
+}

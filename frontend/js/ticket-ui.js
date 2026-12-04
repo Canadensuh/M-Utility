@@ -422,6 +422,8 @@ const TicketUI = {
           <header class="tk-faixa">
             <span class="tk-marca">M-<b>Utility</b> · Controle NC</span>
             ${this.nomeNaFaixa(d.clienteNome || 'Sem cliente')}
+            <!-- presa embaixo do nome do cliente, à direita (não depende da largura da tela): a logo e, embaixo dela, os dias restantes -->
+            <div class="tk-lado">${this.temLogo(d.clienteCor) ? this.logoMini(d.clienteCor, 'tk-logo') : ''}${d.aviso || ''}</div>
           </header>
           <div class="tk-cabeca">
             <div class="tk-numero ${d.codigo ? '' : 'rascunho'}" data-numero>${d.codigo ? esc(d.codigo) : '#···'}</div>
@@ -430,8 +432,6 @@ const TicketUI = {
               <div><strong>${esc(Catalogo.tipo(d.tipo)?.titulo || '')}</strong>
                 <span class="tk-st">${this.statusIcone(d.status)}</span></div>
             </div>
-            <!-- à direita, embaixo do nome do cliente: a logo e, embaixo dela, os dias restantes -->
-            <div class="tk-lado">${this.temLogo(d.clienteCor) ? this.logoMini(d.clienteCor, 'tk-logo') : ''}${d.aviso || ''}</div>
           </div>
           <span class="ticket-picote"></span>
           <dl class="tk-dados">${d.dados.map(([r, v]) => `<div><dt>${r}</dt><dd>${v}</dd></div>`).join('')}</dl>
