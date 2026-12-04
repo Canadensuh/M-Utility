@@ -24,7 +24,7 @@ function amostra(c, extra = {}) {
   return {
     numero: 0, codigo: '#000', tipo: 'duplicidade', tipo_titulo: 'Duplicidade', status: 'aguardando-entrega',
     status_titulo: 'Aguardando entrega realizada', local: 'pallet-fora', local_titulo: 'Pallet de fora', nf: '123456',
-    cliente_nome: c.nome || 'Cliente', cliente_cor: c.cor, cliente_cor2: c.cor2, cliente_estilo: c.estilo, cliente_logo: c.logo,
+    cliente_nome: c.nome || 'Cliente', cliente_cor: c.cor, cliente_cor2: c.cor2, cliente_estilo: c.estilo, cliente_logo: c.logo, cliente_logo_ajuste: c.logo_ajuste,
     data_entrada: new Date(Date.now() - 3 * 86400000).toISOString(), awb: '', ...extra,
   };
 }

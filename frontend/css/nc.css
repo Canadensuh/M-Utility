@@ -2400,3 +2400,7 @@ html.perfil-suporte :is([data-abrir], [data-excluir], [data-excluir-marcados], [
 .cli-ajuste input[type="range"] { grid-column: 1; width: 100%; accent-color: var(--primary); }
 .cli-ajuste output { grid-column: 2; grid-row: 2; min-width: 3.4rem; text-align: right; font: 700 .78rem var(--font-mono); color: var(--muted); }
 #campoAjusteLogo .btn { justify-self: start; width: fit-content; }
+
+/* Faixa com desenho (degradê, listras, metade…): o desenho fica à esquerda e a direita fica lisa.
+   O #ID (à esquerda) usa a cor de texto do lado esquerdo; o nome do cliente (à direita), a da cor principal. */
+.tkp-faixa .tkp-codigo, .tk-faixa .tk-marca { color: var(--pri-tinta-esq, inherit); }

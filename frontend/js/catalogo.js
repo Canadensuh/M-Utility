@@ -336,23 +336,26 @@ const Catalogo = {
     const hex = (h) => /^#[0-9a-f]{6}$/i.test(h || '');
     const { cor, cor2, estilo } = this.visualDe(cliente);
     const c = hex(cor) ? cor : '#A39A7C';
+    /* O desenho fica do lado ESQUERDO da faixa; a direita (onde vai o nome do cliente) fica lisa
+       na cor principal, para o nome ler bem. "esq" = cor que domina atrás do #ID (define a cor do #ID). */
+    const apaga = `linear-gradient(${angulo}deg,transparent 0 42%,${c} 60%)`;   // some com o desenho na direita
     const fundos = {
-      degrade: `linear-gradient(${angulo}deg,${c} 15%,${cor2} 85%)`,
-      listras: `repeating-linear-gradient(135deg,${c} 0 14px,${cor2} 14px 22px)`,
-      // metade: a cor principal à esquerda (onde fica o #ID) e a segunda à direita, com corte reto
-      metade: `linear-gradient(${angulo}deg,${c} 0 56%,${cor2} 56% 100%)`,
-      // borda: a faixa na cor principal com um friso grosso da segunda cor embaixo
-      borda: `linear-gradient(0deg,${cor2} 0 7px,${c} 7px 100%)`,
-      bolinhas: `radial-gradient(circle,${cor2} 0 3px,transparent 3.6px) 0 0/13px 13px,${c}`,
-      xadrez: `repeating-conic-gradient(${c} 0 25%,${this.meioDe(c, cor2 || c)} 0 50%) 0 0/14px 14px`,
-      diagonal: `linear-gradient(115deg,${c} 0 62%,${cor2} 62% 70%,${c} 70% 76%,${cor2} 76% 100%)`,
+      degrade: { fundo: `linear-gradient(${angulo}deg,${cor2} 5%,${c} 62%)`, esq: cor2 },
+      listras: { fundo: `${apaga},repeating-linear-gradient(135deg,${c} 0 14px,${cor2} 14px 22px)`, esq: c },
+      // metade: a segunda cor à esquerda (atrás do #ID), corte reto, e a principal à direita
+      metade: { fundo: `linear-gradient(${angulo}deg,${cor2} 0 40%,${c} 40% 100%)`, esq: cor2 },
+      // borda: friso grosso da segunda cor embaixo, só do lado esquerdo
+      borda: { fundo: `linear-gradient(${angulo}deg,transparent 0 55%,${c} 55%),linear-gradient(0deg,${cor2} 0 7px,${c} 7px 100%)`, esq: c },
+      bolinhas: { fundo: `${apaga},radial-gradient(circle,${cor2} 0 3px,transparent 3.6px) 0 0/13px 13px,${c}`, esq: c },
+      xadrez: { fundo: `${apaga},repeating-conic-gradient(${c} 0 25%,${this.meioDe(c, hex(cor2) ? cor2 : c)} 0 50%) 0 0/14px 14px`, esq: c },
+      diagonal: { fundo: `linear-gradient(115deg,${cor2} 0 24%,${c} 24% 30%,${cor2} 30% 38%,${c} 38% 100%)`, esq: cor2 },
     };
     if (!hex(cor2) || cor2.toLowerCase() === c.toLowerCase() || !fundos[estilo]) {
       return `--pri:${c};--pri-2:${c};--pri-tinta:${this.tintaPara(c)};--pri-fundo:${c};`;
     }
-    const fundo = fundos[estilo];
-    const tinta = this.tintaPara(estilo === 'degrade' ? this.meioDe(c, cor2) : c);
-    return `--pri:${c};--pri-2:${cor2};--pri-tinta:${tinta};--pri-fundo:${fundo};`;
+    const { fundo, esq } = fundos[estilo];
+    // --pri-tinta: texto sobre a cor principal (nome do cliente, à direita) · --pri-tinta-esq: o #ID, à esquerda
+    return `--pri:${c};--pri-2:${cor2};--pri-tinta:${this.tintaPara(c)};--pri-tinta-esq:${this.tintaPara(esq)};--pri-fundo:${fundo};`;
   },
 };
 
