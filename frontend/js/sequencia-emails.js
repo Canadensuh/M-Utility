@@ -116,14 +116,14 @@ LIGAR_EXTRAS.seqregra = () => {
 // Tela 1: o cliente (cartões do cadastro de Clientes, com busca)
 const normalizarSeq = (t) => String(t ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
 function cartaoClienteSeq(c, i) {
-  const cor = c.cor || '#7FB069';
   const nome = nomeSeq(c);
   const cnpj = c.cnpj ? Catalogo.formatarCnpj(c.cnpj) : '';
+  // o mesmo cartão da tela Clientes: lateral na cor (degradê/listras) e a logo no lugar da letra
   return `<button type="button" class="cli-card seq-cli-card ${seq.cliente === nome ? 'selecionada' : ''}" data-cliente-seq="${esc(nome)}"
-      data-busca="${esc(normalizarSeq(`${c.nome} ${c.cnpj || ''} ${cnpj}`))}" style="--cor:${esc(cor)};--cor-tinta:${Catalogo.tintaPara(cor)};--i:${Math.min(i, 12)}">
+      data-busca="${esc(normalizarSeq(`${c.nome} ${c.cnpj || ''} ${cnpj}`))}" style="${TicketUI.estiloCartaoCliente(c)} --i:${Math.min(i, 12)}">
     <span class="cli-faixa" aria-hidden="true"></span>
     <span class="cli-topo">
-      <span class="cli-inicial" aria-hidden="true">${esc(String(c.nome).trim().charAt(0).toUpperCase())}</span>
+      ${TicketUI.inicialCliente(c)}
       <span class="cli-nome"><strong>${esc(c.nome)}</strong><span class="tk-mono">${cnpj ? esc(cnpj) : 'Sem CNPJ'}</span></span>
     </span>
   </button>`;

@@ -63,11 +63,11 @@ const ICONES_NC = {
 /* ---------- Tipos de não conformidade ----------
    status: com quais status o volume pode ENTRAR (na edição dá para trocar depois).
    locais(status): para onde o volume pode ir. Uma opção só = a etapa é preenchida e pulada. */
-/* Todos os tipos aceitam os quatro status do "Sem integração": Enviar e-mail · E-mail enviado · Tratado · Devolução.
-   Cada tipo pode ter um status a mais (Duplicidade: Aguardando entrega · Extravio: GRIS).
+/* Todos os tipos aceitam: Enviar e-mail · E-mail enviado · Aguardando entrega realizada · Tratado · Devolução.
+   O Extravio tem um status a mais (GRIS).
    O destino padrão de cada status (quando o tipo não define um próprio):
      e-mail (enviar/enviado) → Prateleira ou Pallet de dentro · Tratado → Crossdocking · Devolução → setor de Devolução */
-const STATUS_PADRAO = ['enviar-email', 'email-enviado', 'tratado', 'devolucao'];
+const STATUS_PADRAO = ['enviar-email', 'email-enviado', 'aguardando-entrega', 'tratado', 'devolucao'];
 const localPadrao = (st) => (st === 'tratado' ? ['crossdocking'] : st === 'devolucao' ? ['setor-devolucao']
   : st === 'aguardando-entrega' ? ['pallet-fora'] : st === 'gris' ? ['gris'] : ['prateleira', 'pallet-dentro']);
 /** Destino: o próprio do tipo para os status que ele já tinha; o padrão para os demais. */

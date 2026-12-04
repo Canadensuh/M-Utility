@@ -1760,7 +1760,7 @@ function ligarCampoCliente(input, aoMudar) {
     if (!achados.length) { fechar(); return; }
     lista.innerHTML = achados.map((c, i) => `
       <li role="option" id="${input.id}Op${i}" data-cliente-id="${c.id}" class="${i === marcado ? 'marcado' : ''}">
-        <span class="cliente-ponto" style="--cor:${esc(c.cor)}"></span><b>${esc(c.nome)}</b>${c.cnpj ? `<small>${esc(Catalogo.formatarCnpj(c.cnpj))}</small>` : ''}
+        <span class="cliente-ponto" style="--cor:${esc(c.cor)}"></span>${TicketUI.logoMini(c)}<b>${esc(c.nome)}</b>${c.cnpj ? `<small>${esc(Catalogo.formatarCnpj(c.cnpj))}</small>` : ''}
       </li>`).join('');
     lista.hidden = false;
     input.setAttribute('aria-expanded', 'true');

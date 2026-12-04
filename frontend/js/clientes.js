@@ -29,14 +29,9 @@ function amostra(c, extra = {}) {
   };
 }
 
-/** Bolinha/quadradinho do cliente: a inicial na cor dele, ou a logo, se tiver. */
-function inicial(c) {
-  const logo = Catalogo.logoOk(c.logo);
-  return logo
-    ? `<span class="cli-inicial com-logo" aria-hidden="true"><img src="${logo}" alt="" draggable="false" /></span>`
-    : `<span class="cli-inicial" aria-hidden="true">${esc((c.nome || '?').trim().charAt(0).toUpperCase())}</span>`;
-}
-const estiloCartao = (c) => `--cor:${c.cor || '#A39A7C'}; --cor-tinta:${Catalogo.tintaPara(c.cor || '#A39A7C')}; ${Catalogo.estiloCliente(c, { angulo: 180 })}`;
+/** Quadradinho do cliente (a logo, ou a inicial na cor dele) e a cor do cartão: os mesmos do Registrar em sequência. */
+const inicial = (c) => TicketUI.inicialCliente(c);
+const estiloCartao = (c) => TicketUI.estiloCartaoCliente(c);
 const ticketAmostra = (c) => TicketUI.padrao(amostra(c), { clique: false });
 /** Pacote de amostra: 3 tickets do cliente, um deles já com o e-mail enviado. */
 const pacoteAmostra = (c) => TicketUI.pacote([

@@ -181,6 +181,19 @@ const TicketUI = {
     return `<span class="tkp-pri tkp-cliente" title="${this.esc(nome)}">${icone}${this.esc(nome)}</span>`;
   },
 
+  /** Cartão de cliente (tela Clientes, Registrar em sequência…): o quadradinho com a logo, ou a inicial na cor dele. */
+  inicialCliente(c) {
+    const logo = Catalogo.logoOk(c?.logo);
+    return logo
+      ? `<span class="cli-inicial com-logo" aria-hidden="true"><img src="${logo}" alt="" draggable="false" /></span>`
+      : `<span class="cli-inicial" aria-hidden="true">${this.esc(String(c?.nome || '?').trim().charAt(0).toUpperCase())}</span>`;
+  },
+  /** style="" do cartão de cliente: a cor (e o degradê/listras) do cadastro na lateral e na inicial. */
+  estiloCartaoCliente(c) {
+    const cor = /^#[0-9a-f]{6}$/i.test(c?.cor || '') ? c.cor : '#A39A7C';
+    return `--cor:${cor}; --cor-tinta:${Catalogo.tintaPara(cor)}; ${Catalogo.estiloCliente(c, { angulo: 180 })}`;
+  },
+
   /** Lugar fixo da logo (à direita do corpo). Sem logo, o espaço fica vazio. */
   logoNoCorpo(x) {
     return `<span class="tkp-cli-logo" aria-hidden="true">${this.temLogo(x) ? this.logoMini(x, 'tkp-logo') : ''}</span>`;
@@ -411,7 +424,7 @@ const TicketUI = {
             <div class="tk-tipo">
               <span class="mini-ico">${Catalogo.icone(d.tipo)}</span>
               <div><strong>${esc(Catalogo.tipo(d.tipo)?.titulo || '')}</strong>
-                <span class="tk-st">${this.statusIcone(d.status)}<span class="tag ${st?.tag || ''}" title="${esc(st?.titulo || '')}">${esc(this.statusCurto(d.status))}</span></span></div>
+                <span class="tk-st">${this.statusIcone(d.status)}</span></div>
             </div>
             <!-- à direita, embaixo do nome do cliente: a logo e, embaixo dela, os dias restantes -->
             <div class="tk-lado">${this.temLogo(d.clienteCor) ? this.logoMini(d.clienteCor, 'tk-logo') : ''}${d.aviso || ''}</div>
