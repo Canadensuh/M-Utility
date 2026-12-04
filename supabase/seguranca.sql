@@ -149,9 +149,9 @@ create policy "suporte lê só os clientes do crachá" on public.mutility_regist
     and not apagado
     and (
       (colecao = 'volumes' and case when dados ->> 'cliente_id' ~ '^\d+$'
-         then (dados ->> 'cliente_id')::int = any ((select public.mutility_clientes_suporte())) else false end)
+         then (dados ->> 'cliente_id')::int = any (public.mutility_clientes_suporte()) else false end)
       or (colecao = 'clientes' and case when id ~ '^\d+$'
-         then id::int = any ((select public.mutility_clientes_suporte())) else false end)
+         then id::int = any (public.mutility_clientes_suporte()) else false end)
       or (colecao = 'contas' and lower(dados ->> 'email') = (select public.mutility_email()))
       or (colecao = 'meta' and id = 'geral')
     )
