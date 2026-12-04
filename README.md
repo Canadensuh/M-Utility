@@ -35,11 +35,14 @@ Os dados ficam num banco online no **Supabase**, e todos os computadores veem as
 
 Cada pessoa entra com o **e-mail e a senha do seu login no Supabase** (Authentication › Users).
 Sem esse login o banco não abre, mesmo com o endereço e a chave pública que estão no código.
-Depois do primeiro login num computador, o nome de usuário também serve para entrar, e dá para
-entrar sem internet.
+Depois do primeiro login num computador, o nome de usuário também serve para entrar, e a equipe
+consegue entrar sem internet (o computador guarda só o **hash** da senha, nunca a senha em texto).
+**Nenhuma senha fica no código.**
 
-- **Crachá novo**: crie o crachá em **Crachás** (cargo e foto) **e** o login dele no Supabase
-  (**Authentication › Users › Add user**, com o mesmo e-mail e *Auto Confirm User* marcado).
+- **Crachá novo**: crie o crachá em **Crachás** (cargo e foto), o login dele no Supabase
+  (**Authentication › Users › Add user**, com o mesmo e-mail e *Auto Confirm User* marcado) **e** libere o
+  acesso no SQL Editor (veja [Segurança](#segurança)): sem isso o login entra no Supabase, mas o M-Utility
+  não abre nada.
 - **Trocar a própria senha**: em **Configurações** (cartão do usuário); a troca vale no Supabase.
 - **Senha de outra pessoa**: no painel do Supabase (**Authentication › Users** › ⋯).
 - Os cadastros novos pelo próprio Supabase ficam **desligados** (só o administrador cria logins).
@@ -52,12 +55,21 @@ No login há três cargos: **Colaborador** (Rafaela S.B, Total Guest e CROSS ETR
 (Murilo N.B). Depois de entrar, a pessoa escolhe a **base** em que trabalha (por enquanto só
 **ETR - Extrema MG**); a base fica no cartão do usuário e nas Configurações.
 
-- **Suporte** (crachá `SUPORTE CX`, `suportecx@mutility.com.br`): confere os pendentes de alguns clientes.
-  Vê a **Mesa ETR - Extrema MG**, o **Histórico** e as **Estatísticas**, mas só com os tickets dos clientes
-  do crachá dele (os outros nem aparecem, nem nas listas de cliente). Não insere volume, não exclui ticket
-  e não tem o Localizador de AWB nem o Enviar E-mail.
+- **Suporte** (crachá `SUPORTE CX`, `suportecx@mutility.com.br`): uma pessoa **de fora do setor** (suporte ao
+  cliente) que só **acompanha** as peças e o status delas. Vê a **Mesa ETR - Extrema MG**, o **Histórico** e as
+  **Estatísticas**, só com os tickets dos clientes do crachá dele (hoje só a **NEWELL BRANDS**).
+  - **Pode**: ver como Tickets ou Tabela, abrir o ticket, buscar, copiar para a planilha e **baixar como planilha ou imagem**.
+  - **Não pode** (as teclas nem aparecem, o clique é barrado e o banco online recusa): inserir, editar, excluir,
+    mexer em pacote, imprimir, montar e-mail, tirar da bandeja, Localizador de AWB, Enviar E-mail.
+  - **Estatísticas**: só os gráficos **No setor por tipo de NC**, **Entradas e saídas da semana** e
+    **Há mais tempo no setor** (dos clientes do crachá).
+  - **Helpy**: fala de outro jeito com ele. Nada de cobrança interna (e-mail pendente, "virar devolução",
+    conferir integração, inserir volume) nem dos horários do time (almoço, saída, hora extra): só o resumo das
+    peças e, ao abrir um ticket, quando entrou e o status atual.
+  - Só entra **com internet**, não guarda senha no computador e, ao sair, a cópia dos dados do navegador é apagada.
+    As **fotos dos anexos** não abrem para ele.
 - Os clientes que o suporte vê ficam em **Crachás › engrenagem do crachá › Clientes que vê**
-  (começa só com a **NEWELL BRANDS**).
+  (começa só com a **NEWELL BRANDS**). O banco online usa essa mesma lista para decidir o que ele pode baixar.
 - O Helpy do suporte e o do Total Guest já começam como **Helpy BOT** com a skin **Total Express**.
   A skin agora é de cada crachá (no mesmo computador, cada um tem a sua).
 - O login do suporte no Supabase também precisa existir (Authentication › Users › Add user).
@@ -66,6 +78,44 @@ No login há três cargos: **Colaborador** (Rafaela S.B, Total Guest e CROSS ETR
   com a skin Total Express. O login dele no Supabase também precisa existir.
 - Crachás "sérios" (Suporte e CROSS ETR) não têm o **Desafio da Água**: no lugar do mini jogo, o Helpy só
   lembra de beber água de vez em quando (a cada 1 h a 1 h 40, mais ou menos). A garrafa continua na mesinha.
+
+## Segurança
+
+O site é público (GitHub Pages) e o código também: **o endereço e a chave pública do Supabase ficam no
+código de propósito**, isso é normal. Quem protege os dados são as **regras do banco (RLS)**, que valem no
+servidor: nada que alguém mude no navegador (console, localStorage, chamar a API direto) passa por elas.
+
+**Uma vez (e sempre que mudar quem tem acesso)**: abra `supabase/seguranca.sql`, cole no **Supabase › SQL
+Editor** e clique em **Run**. Ele:
+
+1. cria a tabela `mutility_acessos` (e-mail → `equipe` ou `suporte`). **Só entra quem estiver nela**;
+2. deixa a **equipe** ler e gravar como sempre;
+3. deixa o **suporte** só **ler**, e só os volumes e o cadastro dos clientes do crachá dele, o próprio crachá e o mês
+   aberto. Ele não vê outros clientes, outros crachás, a auditoria, as etiquetas nem as fotos, e não grava nada
+   (a auditoria dele sobe pela função `mutility_auditar`, com o e-mail do login);
+4. apaga as regras antigas dessas tabelas (uma regra "todo logado pode tudo" liberaria o suporte).
+
+Antes de rodar, confira os e-mails em **Authentication › Users**. Para liberar um crachá novo:
+`insert into public.mutility_acessos values ('email@mutility.com.br', 'equipe');` (ou `'suporte'`).
+Para tirar o acesso de alguém: `delete from public.mutility_acessos where email = '...';`.
+
+No app, além disso:
+
+- o `js/api.js` só aceita do suporte as rotas de leitura (`ROTAS_DO_SUPORTE`), e o `js/nuvem.js` nunca envia
+  volumes, crachás ou clientes do computador dele;
+- a mesa e o Histórico escondem as teclas de edição do suporte e barram o clique (`perfil-suporte`);
+- nenhuma senha fica no código; o login sem internet guarda só o hash (SHA-256) da senha do último login online;
+- usuário e senha do **ICS** não ficam no código (o administrador cadastra em Crachás).
+
+**Ainda depende de você, no painel do Supabase**:
+
+- **Troque as senhas** que já estiveram no código em versões antigas (o histórico do Git é público): a do administrador e a padrão `1234`.
+- Em **Authentication › Providers › Email**, deixe *Allow new users to sign up* **desligado**.
+- A função `mutility_proximo` (reserva do #ID) não está no `seguranca.sql`: veja o fim do arquivo para travá-la para a equipe.
+- Se o `seguranca.sql` não conseguir trocar as regras do **Storage**, apague em **Storage › Policies** as regras
+  antigas do bucket `anexos`.
+- Os PINs (ICS e etiquetas, padrão `0109`) são uma trava a mais **para quem já entrou**, não substituem o login.
+  Troque o PIN das etiquetas no Painel do administrador.
 
 ## Controle NC
 
@@ -283,11 +333,11 @@ Ao gerar o ticket (e no botão **Imprimir ticket** de um volume) sai uma etiquet
 
 | Tela | Quem vê | O que faz |
 |---|---|---|
-| `controle-nc.html` | Todos | A mesa do setor NC (no Suporte: "Mesa ETR - Extrema MG", só os clientes do crachá, sem inserir nem excluir) |
-| `historico.html` | Todos (Suporte: só os clientes do crachá, sem excluir) | Todos os volumes (tickets ou tabela), filtros, **copiar para a planilha**, **exportar CSV** e marcar (caixinha) + **X** para excluir |
+| `controle-nc.html` | Todos | A mesa do setor NC (no Suporte: "Mesa ETR - Extrema MG", só os clientes do crachá, só acompanhar) |
+| `historico.html` | Todos (Suporte: só os clientes do crachá, só ver, copiar e baixar) | Todos os volumes (tickets ou tabela), filtros, **copiar para a planilha**, **exportar CSV** e marcar (caixinha) + **X** para excluir |
 | `crossdocking.html` | CROSS ETR e Administrador | Crossdocking: as etiquetas (cartões ou tabela, excluir; aberta: copiar o código, baixar a imagem, imprimir de novo 1, 4 ou a quantidade), a impressora (1, 4 ou Qtd, o mesmo código), o botão de configurações (rota e próxima com PIN) e o painel do administrador |
 | `emails.html` | Colaborador e Administrador | Enviar E-mail: tickets em "Enviar e-mail" por cliente, tabela para o e-mail e marcar como enviado |
-| `estatisticas.html` | Administrador e Suporte (só os clientes do crachá) | Indicadores e gráficos (cada um vira Barras, Colunas, Pizza ou Rosca; 7 dias em Colunas ou Linhas) e **Exportar imagem** (PNG) |
+| `estatisticas.html` | Administrador e Suporte (só os clientes do crachá e só 3 gráficos: tipo de NC, semana e há mais tempo) | Indicadores e gráficos (cada um vira Barras, Colunas, Pizza ou Rosca; 7 dias em Colunas ou Linhas) e **Exportar imagem** (PNG) |
 | `clientes.html` | Administrador | Nome, CNPJ e cor; **Novo cliente** e o **lápis** do ticket abrem o mesmo pop-up |
 | `localizar.html` | Administrador | O mês aberto, **fechar o ciclo**, a pasta dos arquivos, restaurar backup e a consulta dos meses anteriores |
 | `criar-conta.html` | Administrador | Crachás: emitir, editar, trocar cargo, suspender, ICS (o login de cada crachá é criado no Supabase) |

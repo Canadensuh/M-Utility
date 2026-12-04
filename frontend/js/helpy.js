@@ -477,6 +477,9 @@ class Helpy {
         this.dizer(`Ainda aqui, ${nome}?! 😳 Isso tá estranho... Vai descansar, amigo! 🛌`, { humor: 'surpreso' }) },
     ];
 
+    // o suporte é de fora do setor: nada de almoço, horário de saída e hora extra do time
+    if (window.Sessao?.usuario()?.perfil === "suporte") momentos.length = 0;
+
     // Desafio da Água (js/agua.js): a garrafa na mesinha e os convites ao longo do dia
     // Crachá sério (suporte, CROSS ETR): sem o jogo, só um lembrete de se hidratar de vez em quando
     const agua = Helpy.serio() ? this._lembretesAgua(nome) : window.DesafioAgua ? DesafioAgua.ligar(this, { nome, chave: usuarioId }) : null;

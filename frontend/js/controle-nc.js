@@ -31,7 +31,19 @@ const helpy = new Helpy(document.getElementById('helpyRaiz'), document.getElemen
 const SUPORTE = usuario?.perfil === 'suporte';
 window.SUPORTE = SUPORTE;
 const NOME_MESA = SUPORTE ? `Mesa ${Sessao.base()?.titulo || ''}`.trim() : 'Minha Mesa';
-const SO_QUEM_INSERE = '[data-abrir], [data-inserir-no-pacote], [data-excluir], [data-excluir-marcados], [data-excluir-pacote], [data-excluir-no-pacote], [data-criar-pacote], [data-tirar-do-pacote]';
+// tudo o que muda alguma coisa (inserir, editar, excluir, pacote, imprimir, e-mail, bandeja): o suporte só acompanha
+const SO_QUEM_INSERE = '[data-abrir], [data-inserir-no-pacote], [data-excluir], [data-excluir-marcados], [data-excluir-pacote], [data-excluir-no-pacote], [data-criar-pacote], [data-tirar-do-pacote], '
+  + '[data-editar], [data-editar-pacote], [data-imprimir], [data-imprimir-pacote], [data-abrir-emails], [data-excluir-hist], [data-gerar], [data-tirar-bandeja], #excluirHist';
+if (SUPORTE) {
+  document.body.classList.add('perfil-suporte');
+  // trava no clique (antes de qualquer outro): mesmo um botão que escapou de ser escondido não faz nada
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest(SO_QUEM_INSERE);
+    if (!b) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    Efeitos.toast('Este acesso é só para acompanhar os tickets 👀', { icone: ic('olho') });
+  }, true);
+}
 if (SUPORTE) {
   const dizer = helpy.dizer.bind(helpy);
   const proibida = (a) => a.fn === iniciarVolume || (a.fn && a.fn === window.iniciarSequencia) || /Inserir volume|Montar o e-mail por cliente|Bipar mais/.test(String(a.rotulo || ''));
@@ -619,7 +631,7 @@ function atualizarBotaoBandeja() {
 }
 
 function pedirExclusao(numeros, modo) {
-  if (SUPORTE && modo === 'mesa') return;   // nem exclui tickets
+  if (SUPORTE) return;   // o suporte não exclui nem tira da bandeja
   const regra = MODOS_EXCLUSAO[modo];
   const lista = numeros.map((n) => volumes.find((v) => v.numero === n)).filter((v) => v && regra.pode(v));
   if (!lista.length) {
@@ -2206,6 +2218,7 @@ function falarSobre(etapa) {
  */
 function falarDoTicket(v) {
   if (!v) return;
+  if (SUPORTE) { falarDoTicketSuporte(v); return; }
   const dias = Catalogo.dias({ data_entrada: v.data_entrada });
   const hora = new Date(v.data_entrada).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
   const quando = dias === 0 ? `hoje, às ${hora}` : dias === 1 ? 'ontem' : dias <= 6 ? `há ${dias} dias` : `lá no dia ${TicketUI.dataBr(v.data_entrada)}`;
@@ -2249,8 +2262,35 @@ function falarDoTicket(v) {
   helpy.dizer(partes.map((p) => `<p>${p}</p>`).join(''), { humor });
 }
 
+/* ---------- Helpy do SUPORTE ----------
+   Quem usa é uma pessoa de fora do setor que só ACOMPANHA as peças do cliente dela.
+   Nada de cobrança interna (e-mail pendente, virar devolução, conferir integração, inserir volume):
+   só o que está acontecendo com as peças, num tom cordial. */
+function falarDaMesaSuporte() {
+  const setor = noSetor();
+  const saidas = saidasHoje().length;
+  const clientesDele = [...new Set(volumes.map((v) => v.cliente_nome).filter(Boolean))];
+  const quem = clientesDele.length === 1 ? `da <strong>${esc(clientesDele[0])}</strong>` : "dos seus clientes";
+  helpy.dizer(`<p>${helpy.oi(esc(primeiroNome()))}</p>
+    <p>Aqui você acompanha as peças ${quem} na base <strong>${esc(Sessao.base()?.titulo || "")}</strong> 📦</p>
+    <p>${setor.length ? `Agora tem <strong>${setor.length} peça${setor.length > 1 ? "s" : ""}</strong> no setor` : "Nenhuma peça no setor agora 😌"}${saidas ? ` e <strong>${saidas}</strong> ${saidas > 1 ? "saíram" : "saiu"} hoje.` : "."}</p>`, {
+    humor: "acenando", layout: "coluna",
+    acoes: setor.length ? [{ rotulo: `${ic("duvida")} Resumo do setor`, destaque: true, fn: () => atalho("resumo") }] : [],
+  });
+}
+/** Ao abrir um ticket (suporte): só os fatos da peça. */
+function falarDoTicketSuporte(v) {
+  const quando = TicketUI.dataHoraBr(v.data_entrada);
+  const partes = [`O ticket <strong>${esc(v.codigo)}</strong> (${esc(v.tipo_titulo)}) entrou no setor em <strong>${esc(quando)}</strong>.`];
+  partes.push(Catalogo.statusDe(v.status).saida
+    ? `Ele já saiu como <strong>${esc(v.status_titulo)}</strong>${v.awb ? ` (AWB ${esc(v.awb)})` : ""} ✅`
+    : `Status atual: <strong>${esc(v.status_titulo)}</strong>, ${esc(TicketUI.tempoNoSetor(v))} no setor.`);
+  helpy.dizer(partes.map((p) => `<p>${p}</p>`).join(""), { humor: "piscando" });
+}
+
 /** Na mesa o Helpy dá o resumo e cobra os pendentes (prazo e e-mail). */
 function falarDaMesa() {
+  if (SUPORTE) { falarDaMesaSuporte(); return; }
   const setor = noSetor();
   const vencidos = setor.filter((v) => Catalogo.prazo(v) === 'vencido');
   const atencao = setor.filter((v) => Catalogo.prazo(v) === 'atencao');
@@ -2299,6 +2339,7 @@ function listaHelpy(lista, { comDias = true } = {}) {
 const maisAntigos = (lista) => lista.slice().sort((a, b) => Catalogo.dias(b) - Catalogo.dias(a));
 
 function lembrarEmails(emails = noSetor().filter((v) => v.status === 'enviar-email')) {
+  if (SUPORTE) return false;   // cobrança interna: nunca vai para o suporte
   if (!emails.length) return false;
   const ordem = maisAntigos(emails);
   helpy.dizer(`<p>Ei, não esquece o e-mail! 📧</p>
@@ -2319,6 +2360,7 @@ function lembrarEmails(emails = noSetor().filter((v) => v.status === 'enviar-ema
  */
 function lembrarIntegracao(lista = noSetor().filter((v) => v.tipo === 'sem-integracao' && v.status === 'email-enviado'
   && Catalogo.dias(v) >= 1 && Catalogo.prazo(v) !== 'vencido')) {
+  if (SUPORTE) return false;
   if (!lista.length) return false;
   const ordem = maisAntigos(lista);
   helpy.dizer(`<p>Dá uma olhada se já integrou! 🔄</p>
@@ -2334,6 +2376,7 @@ function lembrarIntegracao(lista = noSetor().filter((v) => v.tipo === 'sem-integ
  * (com a entrega realizada, o volume vira devolução). Entra a partir de 1 dia no setor.
  */
 function lembrarAguardando(lista = noSetor().filter((v) => v.status === 'aguardando-entrega' && Catalogo.dias(v) >= 1)) {
+  if (SUPORTE) return false;
   if (!lista.length) return false;
   const ordem = maisAntigos(lista);
   helpy.dizer(`<p>Dá uma olhada para ver se já foi entregue! 🚚</p>

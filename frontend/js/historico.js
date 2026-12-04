@@ -9,6 +9,19 @@
 const usuario = Sessao.exigir(['usuario', 'suporte', 'admin']);
 const esc = TicketUI.esc;
 
+/* Crachá de SUPORTE: só acompanha (ver como tickets ou tabela, copiar, baixar planilha ou imagem).
+   Editar, imprimir, excluir e mexer em pacote não aparecem, e o clique é barrado aqui. */
+const SUPORTE = usuario?.perfil === "suporte";
+const SO_EQUIPE = "#excluirMarcados, [data-h-excluir], [data-h-imprimir], [data-imprimir], a[href^=\"controle-nc.html#editar\"], [data-pac-imprimir], [data-pac-editar], [data-pac-excluir], [data-pac-excluir-marcados]";
+if (SUPORTE) {
+  document.body.classList.add("perfil-suporte");
+  document.addEventListener("click", (e) => {
+    if (!e.target.closest(SO_EQUIPE)) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    Efeitos.toast("Este acesso é só para acompanhar os tickets 👀", { icone: ic("olho") });
+  }, true);
+}
+
 const elLista = document.getElementById('lista');
 const elArea = document.getElementById('areaLista');
 const elBusca = document.getElementById('busca');

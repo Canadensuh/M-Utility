@@ -60,6 +60,32 @@ const Nuvem = (() => {
   const emFila = (fn) => { const p = fila.then(fn, fn); fila = p.catch(() => {}); return p; };
   const ligado = () => !!(cliente && sessao);
 
+  /* ---------- Acesso (quem DECIDE é o banco online, não este navegador) ----------
+     'equipe' (Colaborador / Administrador) ou 'suporte'. Vem da função mutility_meu_acesso()
+     do Supabase (supabase/seguranca.sql), que lê a tabela mutility_acessos. Sem a função
+     instalada, vale o cargo do crachá (só para não travar quem ainda não rodou o SQL). */
+  const K_ACESSO = 'mutility-nuvem-acesso';
+  let acessoServidor = (() => { try { return sessionStorage.getItem(K_ACESSO) || null; } catch { return null; } })();
+  async function lerAcesso() {
+    if (!ligado()) return acessoServidor;
+    try {
+      const { data, error } = await comLimite(cliente.rpc('mutility_meu_acesso'), 6000);
+      if (!error) {
+        acessoServidor = data || 'nenhum';
+        try { sessionStorage.setItem(K_ACESSO, acessoServidor); } catch { /* só memória */ }
+      }
+    } catch { /* sem a função (SQL ainda não rodou) ou sem internet: fica o que já sabíamos */ }
+    return acessoServidor;
+  }
+  const acesso = () => acessoServidor || (window.Sessao?.usuario()?.perfil === 'suporte' ? 'suporte' : null);
+  /** O suporte só lê: nunca envia volumes, crachás ou clientes para o banco online. */
+  const soLeitura = () => acesso() === 'suporte' || acesso() === 'nenhum';
+  /** Apaga a cópia deste navegador (o suporte não deixa dados guardados no computador). */
+  function apagarCopiaLocal() {
+    [typeof Banco !== 'undefined' ? Banco.CHAVE : 'mutility-db-v1', K_ESPELHO, K_CURSOR, K_ANEXOS, 'mutility-backup-antes-da-nuvem'].filter(Boolean).forEach((k) => { try { localStorage.removeItem(k); } catch { /* nada */ } });
+    try { sessionStorage.removeItem(K_ACESSO); } catch { /* nada */ }
+  }
+
   function avisarOffline(erro) {
     console.warn('[M-Utility] banco online indisponível:', erro?.message || erro);
     if (avisouOffline) return;
@@ -77,7 +103,8 @@ const Nuvem = (() => {
     const m = new Map();
     const por = (colecao, id, dados) => m.set(`${colecao}|${id}`, { colecao, id: String(id), dados });
     (db.volumes || []).forEach((v) => por('volumes', v.numero, v));
-    (db.contas || []).forEach(({ senha, ...resto }) => por('contas', resto.id, resto));   // a senha fica só no Supabase
+    // a senha (e o hash do login sem internet) ficam só neste computador / no Supabase Auth
+    (db.contas || []).forEach(({ senha, senha_hash, ...resto }) => por('contas', resto.id, resto));
     (db.clientes || []).forEach((c) => por('clientes', c.id, c));
     (db.auditoria || []).forEach((r) => por('auditoria', r.uid, r));
     (db.etiquetas || []).forEach((e) => por('etiquetas', e.id, e));   // Crossdocking: cada etiqueta impressa
@@ -153,7 +180,10 @@ const Nuvem = (() => {
       const i = lista.findIndex((x) => chaveDe[col](x) === String(linha.id));
       if (linha.apagado) { if (i >= 0) { lista.splice(i, 1); mudou = true; } continue; }
       const novo = { ...linha.dados };
-      if (col === 'contas' && i >= 0 && lista[i].senha !== undefined) novo.senha = lista[i].senha;   // a senha local (para entrar sem internet)
+      if (col === 'contas' && i >= 0) {   // o login sem internet deste computador continua
+        if (lista[i].senha !== undefined) novo.senha = lista[i].senha;
+        if (lista[i].senha_hash !== undefined) novo.senha_hash = lista[i].senha_hash;
+      }
       if (i >= 0) lista[i] = novo; else lista.push(novo);
       mudou = true;
     }
@@ -180,7 +210,35 @@ const Nuvem = (() => {
     } catch (erro) { console.warn('[M-Utility] backup antes da nuvem falhou:', erro); }
   }
 
+  /**
+   * Suporte: baixa TUDO o que o banco online libera para ele (o Supabase só devolve os volumes e o
+   * cadastro dos clientes do crachá, e o próprio crachá) e a cópia deste navegador fica IGUAL a isso.
+   * Assim, um ticket que mudou de cliente ou foi excluído some daqui também.
+   */
+  async function puxarSuporte() {
+    const linhas = [];
+    for (let de = 0; ; de += 1000) {
+      const { data, error } = await cliente.from(TABELA).select('colecao,id,dados,apagado,atualizado_em').eq('apagado', false)
+        .in('colecao', ['volumes', 'clientes', 'contas', 'meta']).order('atualizado_em', { ascending: true }).range(de, de + 999);
+      if (error) throw error;
+      linhas.push(...data);
+      if (data.length < 1000) break;
+    }
+    const db = Banco.ler();
+    const antes = estavel({ v: db.volumes, c: db.clientes, k: db.contas });
+    const de = (col) => linhas.filter((l) => l.colecao === col).map((l) => ({ ...l.dados }));
+    db.volumes = de('volumes').sort((a, b) => a.numero - b.numero);
+    db.clientes = de('clientes').sort((a, b) => a.id - b.id);
+    db.contas = de('contas').sort((a, b) => a.id - b.id);   // só o crachá dele vem do banco online
+    db.auditoria = (db.auditoria || []).filter((r) => !ler(K_ESPELHO, {})[`auditoria|${r.uid}`]);   // a auditoria dele, só até subir
+    const geral = linhas.find((l) => l.colecao === 'meta' && l.id === 'geral');
+    if (geral) mesclarMeta(db, geral.dados || {});
+    Banco.salvar(db);
+    return estavel({ v: db.volumes, c: db.clientes, k: db.contas }) !== antes;
+  }
+
   async function puxarAgora() {
+    if (soLeitura()) return puxarSuporte();
     const cursor = ler(K_CURSOR, null);
     if (!cursor && !localStorage.getItem('mutility-backup-antes-da-nuvem')) backupAntesDaNuvem();
     const linhas = [];
@@ -203,7 +261,29 @@ const Nuvem = (() => {
     return mudou;
   }
 
+  /**
+   * Suporte: não envia NADA da cópia dele (nem volumes, nem crachás, nem clientes). Só o registro de
+   * auditoria do que ele fez (entrou, baixou planilha…), pela função mutility_auditar do banco, que
+   * grava com o e-mail do login (ele não consegue se passar por outra pessoa).
+   */
+  async function enviarSuporte() {
+    const db = Banco.ler();
+    if (garantirUids(db)) Banco.salvar(db);
+    const espelho = ler(K_ESPELHO, {});
+    let n = 0;
+    for (const r of db.auditoria || []) {
+      const k = `auditoria|${r.uid}`;
+      if (espelho[k]) continue;
+      const { error } = await cliente.rpc('mutility_auditar', { p_uid: String(r.uid), p_dados: r });
+      if (error) break;   // sem a função no banco (SQL ainda não rodou): tenta de novo depois
+      espelho[k] = 1; n += 1;
+    }
+    gravar(K_ESPELHO, espelho);
+    return n;
+  }
+
   async function enviarAgora() {
+    if (soLeitura()) return enviarSuporte();
     const db = Banco.ler();
     if (garantirUids(db)) Banco.salvar(db);
     const espelho = ler(K_ESPELHO, {});
@@ -271,6 +351,7 @@ const Nuvem = (() => {
 
   async function antesDeGravar(rota) {
     if (!ligado()) return;
+    if (soLeitura()) return;   // o suporte não grava nada no banco online (nem reserva #ID)
     try {
       if (!emLote) await comLimite(puxar());   // no lote, já puxou no começo
       if (CRIA_VOLUME.has(rota) || rota === 'novoPacote') {
@@ -296,6 +377,7 @@ const Nuvem = (() => {
 
   function depoisDeGravar(rota) {
     if (!ligado()) return;
+    if (soLeitura()) { emFila(() => enviarSuporte()).catch(() => {}); return; }   // só a auditoria dele sobe
     if (emLote && !CRIA_VARIOS.has(rota) && rota !== 'definirProximoId' && rota !== 'fecharCiclo') return;   // o lote envia tudo no fim
     if (rota === 'fecharCiclo') window.__mutilityFechandoMes = true;   // o único caso em que muitos volumes saem de uma vez
     emFila(async () => {
@@ -336,6 +418,8 @@ const Nuvem = (() => {
     canal = cliente.channel('mutility-registros')
       .on('postgres_changes', { event: '*', schema: 'public', table: TABELA }, (p) => {
         if (!p.new?.colecao) return;
+        // suporte: qualquer mudança faz baixar de novo o que ele pode ver (a cópia fica igual ao banco)
+        if (soLeitura()) { puxar().then((m) => { if (m) atualizarTela(); }).catch(() => {}); return; }
         emFila(async () => {
           const db = Banco.ler();
           if (aplicar(db, [p.new])) { Banco.salvar(db); atualizarTela(); }
@@ -351,6 +435,12 @@ const Nuvem = (() => {
       const { data, error } = await comLimite(cliente.auth.signInWithPassword({ email, password: senha }), 8000);
       if (error) return { erro: /invalid|credentials/i.test(error.message) ? 'senha' : error.message };
       sessao = data.session;
+      try { sessionStorage.removeItem(K_ACESSO); } catch { /* nada */ }
+      acessoServidor = null;
+      await lerAcesso();
+      // login sem acesso liberado no banco (fora da tabela mutility_acessos): não entra
+      if (acessoServidor === "nenhum") { await cliente.auth.signOut({ scope: "local" }).catch(() => {}); sessao = null; return { erro: "Este login não tem acesso liberado ao M-Utility. Fale com o administrador." }; }
+      if (acessoServidor === "suporte") apagarCopiaLocal();   // o suporte começa sempre do zero: só o que o banco liberar
       return { ok: true };
     } catch (erro) { return { erro: 'offline', detalhe: erro }; }
   }
@@ -369,7 +459,7 @@ const Nuvem = (() => {
 
   // ---------- fotos dos anexos (Storage) ----------
   async function enviarAnexo(id, blob) {
-    if (!ligado() || !blob) return false;
+    if (!ligado() || !blob || soLeitura()) return false;
     const { error } = await cliente.storage.from(BALDE).upload(`${id}.jpg`, blob, { upsert: true, contentType: 'image/jpeg', cacheControl: '31536000' });
     if (error) { console.warn('[M-Utility] foto não subiu:', error.message); return false; }
     const ja = new Set(ler(K_ANEXOS, [])); ja.add(id); gravar(K_ANEXOS, [...ja]);
@@ -381,12 +471,12 @@ const Nuvem = (() => {
     return error ? null : data;
   }
   async function apagarAnexos(ids) {
-    if (!ligado() || !ids?.length) return;
+    if (!ligado() || !ids?.length || soLeitura()) return;
     await cliente.storage.from(BALDE).remove(ids.map((id) => `${id}.jpg`));
   }
   /** As fotos que já estavam neste computador sobem uma vez (em segundo plano). */
   async function subirAnexosAntigos() {
-    if (!ligado() || !window.Anexos) return;
+    if (!ligado() || !window.Anexos || soLeitura()) return;
     const ja = new Set(ler(K_ANEXOS, []));
     const ids = (Banco.ler().volumes || []).flatMap((v) => (v.anexos || []).map((a) => a.id)).filter((id) => id && !ja.has(id));
     for (const id of ids) {
@@ -398,19 +488,24 @@ const Nuvem = (() => {
 
   // ---------- início em cada tela ----------
   async function iniciar() {
-    if (!cliente) return;
+    // sem a biblioteca do banco online (internet caiu, CDN bloqueada): o suporte não fica com a cópia local
+    if (!cliente) { if (window.Sessao?.usuario()?.perfil === "suporte") { apagarCopiaLocal(); Sessao.limpar?.(); location.replace("login.html"); } return; }
     try { sessao = (await cliente.auth.getSession()).data.session; } catch { sessao = null; }
     cliente.auth.onAuthStateChange((_, s) => { sessao = s; });
     const naTelaDeLogin = /login\.html$/.test(location.pathname);
     // logado no app mas sem o login do banco online: entra de novo para conectar este computador
     if (!sessao && window.Sessao?.usuario() && !naTelaDeLogin) { Sessao.sair('conectar'); return; }
     if (!sessao || naTelaDeLogin) return;
+    await lerAcesso();
+    if (acessoServidor === "nenhum") { Sessao.sair("expirou"); return; }
     try {
       const mudou = await comLimite(puxar(), 12000);
       await comLimite(enviar(), 12000);
       if (mudou) atualizarTela();
     } catch (erro) { avisarOffline(erro); }
     aoVivo();
+    // suporte: de 2 em 2 minutos confere de novo (um ticket que deixou de ser do cliente dele some)
+    if (soLeitura()) setInterval(() => puxar().then((m) => { if (m) atualizarTela(); }).catch(() => {}), 120000);
     setTimeout(() => subirAnexosAntigos().catch(() => {}), 3000);
     // voltou a internet: manda o que ficou pendente
     addEventListener('online', () => { avisouOffline = false; puxar().then(() => enviar()).then(() => atualizarTela()).catch(avisarOffline); });
@@ -419,13 +514,15 @@ const Nuvem = (() => {
   // sair do app também desconecta o login do banco neste navegador
   if (window.Sessao && cliente) {
     const sairOriginal = Sessao.sair.bind(Sessao);
-    Sessao.sair = (motivo = '') => {
-      Promise.race([cliente.auth.signOut({ scope: 'local' }), new Promise((ok) => setTimeout(ok, 800))]).finally(() => sairOriginal(motivo));
+    Sessao.sair = (motivo = "") => {
+      const suporte = soLeitura();
+      Promise.race([cliente.auth.signOut({ scope: "local" }), new Promise((ok) => setTimeout(ok, 800))])
+        .finally(() => { if (suporte) apagarCopiaLocal(); sairOriginal(motivo); });   // o suporte não deixa dados neste computador
     };
   }
 
   const api = {
-    configurado: !!cliente, ligado, iniciar, entrar, sincronizar, trocarSenha, lote,
+    configurado: !!cliente, ligado, acesso, soLeitura, iniciar, entrar, sincronizar, trocarSenha, lote,
     antesDeGravar, depoisDeGravar, enviarAnexo, baixarAnexo, apagarAnexos,
   };
   window.Nuvem = api;

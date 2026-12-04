@@ -2256,3 +2256,60 @@ html.perfil-suporte :is([data-abrir], [data-excluir], [data-excluir-marcados], [
 .cli-logo-previa.vazia { background: var(--surface-2); color: var(--muted); outline-style: dashed; }
 .cli-logo-previa.vazia .ic { width: 1.4rem; height: 1.4rem; }
 .cli-logo-campo label.btn { cursor: pointer; }
+
+/* Crachá de SUPORTE: só acompanha. Nada que edite, imprima, exclua ou mexa em pacote aparece
+   (o js de cada tela também barra o clique e o js/api.js recusa a rota). */
+.perfil-suporte :is(#excluirMarcados, #excluirHist, [data-h-excluir], [data-h-imprimir], [data-imprimir], a[href^="controle-nc.html#editar"],
+  [data-pac-imprimir], [data-pac-editar], [data-pac-excluir], [data-pac-excluir-marcados], [data-editar], [data-editar-pacote],
+  [data-imprimir-pacote], [data-abrir-emails], [data-excluir-hist], [data-abrir], [data-inserir-no-pacote], [data-excluir],
+  [data-excluir-pacote], [data-excluir-no-pacote], [data-criar-pacote], [data-tirar-do-pacote]) { display: none !important; }
+
+/* =========================================================
+   Ticket (desenho novo, .tkp-v2): cada informação no SEU lugar
+   faixa:   [caixinha] #ID · (mês) · [ícone do local]
+   corpo:   NOME DO CLIENTE / [logo do cliente]
+            [ícone do tipo] Nome do tipo / NF ······ [dias restantes]
+   rodapé:  [status atual] / entrou quando ······ (espaço do carimbo)
+   ========================================================= */
+.tkp.tkp-v2 { --tkp-corpo: 100px; }
+.tkp-v2 .tkp-faixa { gap: .45rem; }
+.tkp-v2 .tkp-faixa .tkp-codigo { flex: none; }
+.tkp-v2 .tkp-faixa-dir { margin-left: auto; flex: none; }
+/* o mês da consulta vira uma etiquetinha na própria faixa (não tampa o cliente) */
+.tkp-v2 .tkp-faixa .tkp-mes { position: static; transform: rotate(-1.5deg); min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+
+.tkp-v2 .tkp-corpo {
+  height: var(--tkp-corpo);
+  display: flex; flex-direction: column; justify-content: center; align-items: stretch; gap: 4px;
+  padding: 6px 14px 6px;
+}
+/* cliente: o nome e, embaixo, a logo (o espaço fica reservado mesmo sem logo: todo ticket tem o mesmo desenho) */
+.tkp-cli { display: grid; grid-template-rows: 14px 22px; gap: 3px; min-width: 0; }
+.tkp-cli-nome {
+  min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+  font: 800 .7rem/14px var(--font-display); letter-spacing: .06em; text-transform: uppercase; color: var(--text);
+}
+.tkp-cli-logo { display: flex; align-items: center; min-width: 0; height: 22px; }
+.tkp-v2 .tkp-logo { height: 22px; max-width: 120px; padding: 2px 4px; border-radius: 5px; }
+
+/* tipo: ícone, nome e NF; à direita, os dias restantes (relógio) ou o selo GRIS */
+.tkp-tipo-linha { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; align-items: center; gap: .55rem; height: 40px; }
+.tkp-v2 .tkp-tipo-linha .mini-ico { width: 34px; height: 34px; padding: 5px; border-radius: 9px; }
+.tkp-v2 .tkp-tipo { padding-right: 0 !important; }
+.tkp-v2 .tkp-tipo strong { font-size: .92rem; line-height: 1.2; }
+.tkp-v2 .tkp-tipo span { display: block; font-size: .74rem; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tkp-prazo { display: flex; justify-content: flex-end; min-width: 0; }
+.tkp-prazo:empty { display: none; }
+.tkp-v2 .tkp-prazo .nc-relogio, .tkp-v2 .tkp-prazo .nc-prazo { position: static; }
+
+/* rodapé: status e quando entrou à esquerda; a direita é do carimbo (saída ou mês anterior) */
+.tkp-v2 .tkp-rodape {
+  justify-content: center; gap: 4px;
+  padding: 6px 128px 8px 14px;
+}
+.tkp-v2 .tkp-rodape > span { max-width: none !important; }
+.tkp-status .tag { font-size: .68rem; padding: .08rem .5rem; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tkp-quando { font-size: .72rem; font-weight: 700; color: var(--muted); }
+.tkp-quando .ic { width: .85rem; height: .85rem; flex: none; }
+.tkp-vaga-carimbo { position: absolute; right: 10px; bottom: 8px; width: 116px; height: 46px; pointer-events: none; }
+.tkp-v2 .carimbo-resolvido { right: 12px; bottom: 9px; max-width: 116px; }

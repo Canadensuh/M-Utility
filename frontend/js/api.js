@@ -12,7 +12,8 @@
 
 const Banco = (() => {
   const CHAVE = 'mutility-db-v1';
-  const SENHA_PADRAO = '1234';
+  // sem senha no código: a senha de verdade é a do login do Supabase. Aqui só fica o hash da
+  // senha do último login online (para entrar sem internet neste computador).
   const MIN_SENHA = 4;
   // PIN da opção secreta do Helpy (duplo clique nele): mostra o usuário e a senha do ICS
   const PIN_ICS = '0109';
@@ -70,19 +71,19 @@ const Banco = (() => {
   }
   /* Contas do setor, na ordem dos IDs: Murilo N.B (0001, administrador), Rafaela S.B (0002, usuária)
      e Total Guest (0003, a conta de usuário padrão para quem não tem crachá). */
-  const CONTA_MURILO = { nome: 'Murilo N.B', email: 'murilonb@mutility.com.br', perfil: 'admin', senha: '010918', foto: 'https://github.com/Canadensuh.png?size=200' };
-  const CONTA_RAFAELA = { nome: 'Rafaela S.B', email: 'rafaelasb@mutility.com.br', perfil: 'usuario', senha: SENHA_PADRAO, foto: '' };
-  const CONTA_GUEST = { nome: 'Total Guest', email: 'totalguest@mutility.com.br', perfil: 'usuario', senha: SENHA_PADRAO, foto: 'assets/total-guest.png' };
+  const CONTA_MURILO = { nome: 'Murilo N.B', email: 'murilonb@mutility.com.br', perfil: 'admin', foto: 'https://github.com/Canadensuh.png?size=200' };
+  const CONTA_RAFAELA = { nome: 'Rafaela S.B', email: 'rafaelasb@mutility.com.br', perfil: 'usuario', foto: '' };
+  const CONTA_GUEST = { nome: 'Total Guest', email: 'totalguest@mutility.com.br', perfil: 'usuario', foto: 'assets/total-guest.png' };
   const CONTAS_PADRAO = [CONTA_MURILO, CONTA_RAFAELA, CONTA_GUEST];
   /* 02/12/2026: o crachá de SUPORTE (o pessoal da Total Express que confere os pendentes de alguns clientes).
      Começa vendo só a NEWELL BRANDS; o administrador muda em Crachás › engrenagem › Clientes que vê. */
   const CNPJ_NEWELL = '60594538000950';
-  const CONTA_SUPORTE = { nome: 'SUPORTE CX', email: 'suportecx@mutility.com.br', perfil: 'suporte', senha: SENHA_PADRAO, foto: 'assets/total-guest.png' };
-  // (a senha de verdade fica só no login do Supabase; esta é a de antes do primeiro login online neste computador)
+  const CONTA_SUPORTE = { nome: 'SUPORTE CX', email: 'suportecx@mutility.com.br', perfil: 'suporte', foto: 'assets/total-guest.png' };
+  // (a senha fica só no login do Supabase)
 
   /* 02/12/2026 (2ª): o crachá do CROSS ETR. É um Colaborador, mas com UMA função só: o Crossdocking
      (impressão das etiquetas de rota). Não vê o Controle NC nem os outros utilitários. */
-  const CONTA_CROSS = { nome: 'CROSS ETR', email: 'crossetr@mutility.com.br', perfil: 'usuario', funcoes: ['crossdocking'], senha: SENHA_PADRAO, foto: 'assets/total-guest.png' };
+  const CONTA_CROSS = { nome: 'CROSS ETR', email: 'crossetr@mutility.com.br', perfil: 'usuario', funcoes: ['crossdocking'], foto: 'assets/total-guest.png' };
 
   /** Cria um crachá padrão uma vez (e, se dois computadores criaram ao mesmo tempo, fica só o de menor ID). */
   function garantirConta(db, migracao, modelo, extras = () => ({})) {
@@ -111,14 +112,14 @@ const Banco = (() => {
     if (mudou) salvar(db);
   }
 
-  /** 25/11/2026 (2ª): a conta da Rafaela passa a ser "Rafaela S.B" (rafaelasb@), senha 1234. Uma vez só. */
+  /** 25/11/2026 (2ª): a conta da Rafaela passa a ser "Rafaela S.B" (rafaelasb@). Uma vez só. */
   function migrarRafaela(db) {
     db.migracoes = Array.isArray(db.migracoes) ? db.migracoes : [];
     if (db.migracoes.includes('rafaela-sb')) return;
     const nova = CONTA_RAFAELA;
     const conta = db.contas.find((c) => ['rafaela@mutility.com.br', nova.email].includes(chaveEmail(c.email)))
       || db.contas.find((c) => /^rafaela\b/i.test(chaveEmail(c.nome)));
-    if (conta) Object.assign(conta, { nome: nova.nome, email: nova.email, senha: nova.senha, perfil: nova.perfil });
+    if (conta) Object.assign(conta, { nome: nova.nome, email: nova.email, perfil: nova.perfil });
     else {
       db.seq.conta = Math.max(db.seq.conta || 0, ...db.contas.map((c) => c.id)) + 1;
       db.contas.push({ id: db.seq.conta, ...nova, ativo: true, criado_em: agora() });
@@ -161,7 +162,7 @@ const Banco = (() => {
     }
     const adm = porEmail('admin@mutility.com.br') || db.contas.find((c) => c.perfil === 'admin' && c.nome === murilo.nome);
     if (adm && !db.contas.some((c) => c !== adm && chaveEmail(c.email) === chaveEmail(murilo.email))) {
-      Object.assign(adm, { nome: murilo.nome, email: murilo.email, senha: murilo.senha, perfil: 'admin' });
+      Object.assign(adm, { nome: murilo.nome, email: murilo.email, perfil: 'admin' });
     } else if (!adm && !porEmail(murilo.email)) {
       db.seq.conta += 1;
       db.contas.push({ id: db.seq.conta, ...murilo, ativo: true, criado_em: agora() });
@@ -482,24 +483,42 @@ const Banco = (() => {
     return v;
   }
 
+  /* ---------- Senha local (só para entrar sem internet) ----------
+     Fica guardado o HASH da senha do último login online, nunca a senha em texto.
+     Uma senha antiga em texto (de antes desta versão) é trocada pelo hash no próximo login. */
+  function conferirSenha(conta, senha, hash) {
+    const ok = conta.senha_hash ? !!hash && conta.senha_hash === hash : !!conta.senha && conta.senha === senha;
+    if (ok && hash) gravarSenha(conta, hash);
+    return ok;
+  }
+  function gravarSenha(conta, hash) {
+    delete conta.senha;
+    if (hash) conta.senha_hash = hash; else delete conta.senha_hash;
+  }
+
   /* ---------- Rotas ---------- */
   const rotas = {
-    // Entra com o e-mail OU com o nome de usuário (ex.: "MURILO N.B"), sem ligar para maiúsculas e acentos
-    login(db, _, { email, senha }) {
+    // Entra com o e-mail OU com o nome de usuário (ex.: "MURILO N.B"), sem ligar para maiúsculas e acentos.
+    // Só é usado SEM internet (com internet quem confere é o Supabase).
+    login(db, _, { email, senha, hash }) {
       const chave = chaveEmail(email).replace(/\s+/g, ' ');
       const conta = db.contas.find((c) => chaveEmail(c.email) === chave)
         || db.contas.find((c) => chaveEmail(c.nome).replace(/\s+/g, ' ') === chave);
-      if (!conta || conta.senha !== senha) throw new ErroBanco(401, 'Usuário ou senha incorretos.');
+      // o suporte (pessoa de fora do setor) só entra com o banco online: lá o Supabase decide o que ele vê
+      if (conta?.perfil === 'suporte') throw new ErroBanco(403, 'O crachá de suporte só entra com internet. Confira a conexão e tente de novo.');
+      if (conta && !conta.senha && !conta.senha_hash) throw new ErroBanco(401, 'Sem internet não dá para entrar: na primeira vez neste computador, o login precisa ser online.');
+      if (!conta || !conferirSenha(conta, senha, hash)) throw new ErroBanco(401, 'Usuário ou senha incorretos.');
       if (!conta.ativo) throw new ErroBanco(403, 'Esta conta está suspensa. Fale com o administrador.');
       registrar(db, conta, 'Entrou no sistema');
       return { token: `local-${conta.id}`, usuario: publico(conta) };
     },
-    /** Com o banco online: o Supabase já conferiu o e-mail e a senha. Guarda a senha só aqui (para entrar sem internet). */
-    loginConfiado(db, _, { email, senha }) {
+    /** Com o banco online: o Supabase já conferiu o e-mail e a senha. Guarda só o hash (para entrar sem internet). */
+    loginConfiado(db, _, { email, hash }) {
       const conta = db.contas.find((c) => chaveEmail(c.email) === chaveEmail(email));
       if (!conta) throw new ErroBanco(404, 'O login funcionou, mas não existe crachá com esse e-mail no M-Utility. Peça ao administrador para criar.');
       if (!conta.ativo) throw new ErroBanco(403, 'Esta conta está suspensa. Fale com o administrador.');
-      conta.senha = senha;
+      // o suporte não guarda senha neste computador (ele nunca entra sem internet)
+      gravarSenha(conta, conta.perfil === 'suporte' ? '' : hash);
       registrar(db, conta, 'Entrou no sistema');
       return { token: `local-${conta.id}`, usuario: publico(conta) };
     },
@@ -519,18 +538,18 @@ const Banco = (() => {
       registrar(db, conta, 'Mudou o visual do Helpy', limpo || 'Helpy BOT', `${conta.helpy.genero === 'f' ? 'Feminino' : 'Masculino'}${corOk ? ` · cor ${corOk}` : ''}`);
       return { ...conta.helpy };
     },
-    trocarSenha(db, token, { atual, nova }) {
+    trocarSenha(db, token, { atual, nova, hashAtual, hashNova }) {
       const conta = contaDoToken(db, token);
-      if (conta.senha !== atual) throw invalido('A senha atual não confere.');
+      if (!conferirSenha(conta, atual, hashAtual)) throw invalido('A senha atual não confere.');
       if (String(nova || '').length < MIN_SENHA) throw invalido(`A nova senha precisa de pelo menos ${MIN_SENHA} caracteres.`);
-      conta.senha = nova;
+      gravarSenha(conta, conta.perfil === 'suporte' ? '' : hashNova);
       registrar(db, conta, 'Trocou a própria senha');
       return { ok: true };
     },
 
     // Crachás (contas) — administrador
     listarContas(db, token) { exigirAdmin(contaDoToken(db, token)); return db.contas.map(publico); },
-    criarConta(db, token, { nome, email, perfil = 'usuario', senha = SENHA_PADRAO }) {
+    criarConta(db, token, { nome, email, perfil = 'usuario', senha = '', hash = '' }) {
       const adm = contaDoToken(db, token); exigirAdmin(adm);
       nome = String(nome || '').trim(); email = String(email || '').trim();
       if (nome.length < 2) throw invalido('Informe o nome.');
@@ -540,7 +559,8 @@ const Banco = (() => {
       if (db.contas.some((c) => chaveEmail(c.email) === chaveEmail(email))) throw new ErroBanco(409, 'Já existe uma conta com esse e-mail.');
       if (db.contas.some((c) => chaveEmail(c.nome) === chaveEmail(nome))) throw new ErroBanco(409, 'Já existe uma conta com esse nome (o nome também serve para entrar).');
       db.seq.conta += 1;
-      const conta = { id: db.seq.conta, nome, email, perfil, senha, ativo: true, foto: '', criado_em: agora() };
+      const conta = { id: db.seq.conta, nome, email, perfil, ativo: true, foto: '', criado_em: agora() };
+      if (perfil !== 'suporte') gravarSenha(conta, hash);
       db.contas.push(conta);
       registrar(db, adm, 'Criou um crachá', nome, `${ROTULO_PERFIL[perfil]} · ${email}`);
       return publico(conta);
@@ -572,12 +592,12 @@ const Banco = (() => {
       registrar(db, adm, 'Alterou um crachá', conta.nome, mudou.join(', '));
       return publico(conta);
     },
-    redefinirSenha(db, token, { id, senha }) {
+    redefinirSenha(db, token, { id, senha, hash }) {
       const adm = contaDoToken(db, token); exigirAdmin(adm);
       const conta = db.contas.find((c) => c.id === Number(id));
       if (!conta) throw naoAchou('Conta não encontrada.');
       if (String(senha || '').length < MIN_SENHA) throw invalido(`A senha precisa de pelo menos ${MIN_SENHA} caracteres.`);
-      conta.senha = senha;
+      gravarSenha(conta, conta.perfil === 'suporte' ? '' : hash);
       registrar(db, adm, 'Gerou senha nova', conta.nome);
       return { ok: true };
     },
@@ -986,11 +1006,25 @@ const Banco = (() => {
   // estas só leem de verdade; login e registrarAcao gravam a auditoria (que também sobe para o banco online)
   const LEITURA_PURA = new Set([...SO_LEITURA].filter((r) => !['login', 'registrarAcao'].includes(r)));
 
+  /* O crachá de SUPORTE (pessoa de fora do setor) só acompanha: estas são as ÚNICAS rotas que ele usa.
+     Qualquer outra (editar, inserir, excluir, mexer em pacote, imprimir…) é recusada aqui, antes de tudo.
+     (No banco online quem garante isso é o Supabase: veja supabase/seguranca.sql.) */
+  const ROTAS_DO_SUPORTE = new Set(['login', 'loginConfiado', 'emailDoUsuario', 'eu', 'salvarHelpy', 'trocarSenha',
+    'volumes', 'volume', 'clientes', 'ciclo', 'registrarAcao']);
+  function barrarSuporte(db, rota) {
+    if (ROTAS_DO_SUPORTE.has(rota)) return;
+    const id = Number(String(window.Sessao?.token() || '').replace('local-', ''));
+    const conta = db.contas.find((c) => c.id === id);
+    if (conta?.perfil === 'suporte' || window.Nuvem?.acesso?.() === 'suporte') throw negado('O crachá de suporte só acompanha os tickets: não dá para alterar nada.');
+  }
+
   async function chamar(rota, corpo = {}) {
+    if (!rotas[rota]) return { ok: false, status: 404, dados: { erro: 'Rota desconhecida.' } };
     // banco online (js/nuvem.js): antes de gravar, puxa o que os outros computadores mudaram
     if (!SO_LEITURA.has(rota)) await window.Nuvem?.antesDeGravar(rota);
     const db = ler();
     try {
+      barrarSuporte(db, rota);
       const dados = rotas[rota](db, window.Sessao?.token(), corpo);
       salvar(db);
       // avisa quem salva os arquivos do mês na pasta (js/arquivos.js) que algo mudou
@@ -1004,35 +1038,45 @@ const Banco = (() => {
     }
   }
 
-  return { chamar, CHAVE, SENHA_PADRAO, ler, salvar };
+  return { chamar, CHAVE, ler, salvar };
 })();
+
+/** Hash da senha para o login sem internet (SHA-256; a senha em texto nunca fica guardada). */
+async function hashSenha(senha) {
+  try {
+    const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`mutility:v1:${senha}`));
+    return [...new Uint8Array(bytes)].map((b) => b.toString(16).padStart(2, '0')).join('');
+  } catch { return ''; }   // navegador sem crypto.subtle (página fora de https): fica sem login offline
+}
 
 const API = {
   // Contas e acesso
-  login(email, senha) { return Banco.chamar('login', { email, senha }); },
-  loginConfiado(email, senha) { return Banco.chamar('loginConfiado', { email, senha }); },
+  async login(email, senha) { return Banco.chamar('login', { email, senha, hash: await hashSenha(senha) }); },
+  async loginConfiado(email, senha) { return Banco.chamar('loginConfiado', { email, hash: await hashSenha(senha) }); },
   /** Várias gravações seguidas: com o banco online, puxa uma vez antes e envia uma vez no fim. */
   emLote(fn) { return window.Nuvem?.lote ? Nuvem.lote(fn) : fn(); },
   emailDoUsuario(nome) { return Banco.chamar('emailDoUsuario', { nome }); },
   eu() { return Banco.chamar('eu'); },
   salvarHelpy(nome, genero, cor = '') { return Banco.chamar('salvarHelpy', { nome, genero, cor }); },
-  /** Com o banco online, a senha de verdade é a do Supabase: troca lá e aqui. */
+  /** Com o banco online, a senha de verdade é a do Supabase: troca lá e aqui (aqui só o hash). */
   async trocarSenha(atual, nova) {
+    const [hashAtual, hashNova] = await Promise.all([hashSenha(atual), hashSenha(nova)]);
     if (window.Nuvem?.ligado()) {
       const eu = window.Sessao?.usuario();
       if (String(nova || '').length < 6) return { ok: false, status: 422, dados: { erro: 'A nova senha precisa de pelo menos 6 caracteres.' } };
       const r = await Nuvem.trocarSenha(eu?.email, atual, nova);
       if (r.erro) return { ok: false, status: 422, dados: { erro: r.erro } };
+      // o Supabase já conferiu a atual: a rota local grava o hash da nova
       const db = Banco.ler(); const conta = db.contas.find((c) => c.id === eu?.id);
-      if (conta) { conta.senha = atual; Banco.salvar(db); }   // a rota local confere a "atual" e grava a nova
+      if (conta) { delete conta.senha; conta.senha_hash = hashAtual; Banco.salvar(db); }
     }
-    return Banco.chamar('trocarSenha', { atual, nova });
+    return Banco.chamar('trocarSenha', { atual, nova, hashAtual, hashNova });
   },
   listarContas() { return Banco.chamar('listarContas'); },
   async criarConta(dados) {
-    const r = await Banco.chamar('criarConta', dados);
+    const r = await Banco.chamar('criarConta', { ...dados, hash: dados.senha ? await hashSenha(dados.senha) : '' });
     if (r.ok && window.Nuvem?.ligado()) {
-      window.Efeitos?.toast?.(`Crachá criado ✅ Crie também o login dele no Supabase: Authentication › Users › Add user, com o e-mail ${r.dados.email}.`, { tipo: 'alerta', duracao: 12000 });
+      window.Efeitos?.toast?.(`Crachá criado ✅ Falta no Supabase: 1) Authentication › Users › Add user com o e-mail ${r.dados.email}; 2) liberar o acesso no SQL Editor (README › Segurança).`, { tipo: 'alerta', duracao: 15000 });
     }
     return r;
   },
@@ -1041,7 +1085,7 @@ const API = {
     if (window.Nuvem?.ligado()) {
       return Promise.resolve({ ok: false, status: 400, dados: { erro: 'Com o banco online, a senha de outra pessoa é trocada no Supabase (Authentication › Users › ⋯ › Reset password) ou pela própria pessoa em Configurações.' } });
     }
-    return Banco.chamar('redefinirSenha', { id, senha });
+    return hashSenha(senha).then((hash) => Banco.chamar('redefinirSenha', { id, senha, hash }));
   },
   verIcs(pin) { return Banco.chamar('verIcs', { pin }); },
   icsDaConta(id) { return Banco.chamar('icsDaConta', { id }); },

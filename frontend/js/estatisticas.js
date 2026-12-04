@@ -464,7 +464,8 @@ function ultimasAcoes() {
 // ---------- Montagem ----------
 function renderizar() {
   // cada gráfico largo (2 colunas) ao lado de um cartão de 1 coluna: a grade fica sem buracos
-  if (SUPORTE) { elPainel.innerHTML = indicadores() + graficoDoDia() + porTipo() + grafico7Dias() + porStatus() + porLocal() + maisAntigos(); return; }   // sem cartões por cliente e sem auditoria
+  // suporte (só os clientes do crachá): exatamente estes três, nada do trabalho interno do setor
+  if (SUPORTE) { elPainel.innerHTML = porTipo() + grafico7Dias() + maisAntigos(); return; }
   elPainel.innerHTML = indicadores() + graficoDoDia() + porTipo() + grafico7Dias() + porStatus() + clientesDoDia() + porLocal() + porCliente() + maisAntigos() + ultimasAcoes();
 }
 
@@ -488,6 +489,11 @@ function falar() {
   if (falou) return;
   falou = true;
   const setor = noSetor();
+  if (SUPORTE) {   // o suporte só acompanha: sem alerta de prazo (é cobrança interna do setor)
+    helpy.dizer(`<p>${helpy.oi(esc(Helpy.apelido(usuario.nome)))}</p><p>Aqui estão os números das suas peças 📊</p>
+      <p>${setor.length ? `São <strong>${setor.length}</strong> no setor agora.` : "Nenhuma peça no setor agora 😌"}</p>`, { humor: "acenando" });
+    return;
+  }
   const vencidos = setor.filter((v) => Catalogo.prazo(v) === 'vencido');
   helpy.dizer(`<p>${helpy.oi(esc(Helpy.apelido(usuario.nome)))}</p><p>Olha os números do setor NC aí 📊</p>
     <p>${setor.length ? `São <strong>${setor.length}</strong> volumes no setor agora.` : 'O setor está vazio. Tudo tranquilo!'}</p>`, { humor: 'acenando' });
