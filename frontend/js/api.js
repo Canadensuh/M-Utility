@@ -366,6 +366,9 @@ const Banco = (() => {
       anterior: !!db.ciclo && ciclo !== db.ciclo.id,
       cliente_nome: cliente?.nome || v.cliente_nome || '',
       cliente_cor: cliente?.cor || '',
+      cliente_cor2: cliente?.cor2 || '',
+      cliente_estilo: cliente?.estilo || 'lisa',
+      cliente_logo: cliente?.logo || '',
       tipo_titulo: Catalogo.tipo(v.tipo)?.titulo || v.tipo,
       status_titulo: Catalogo.statusDe(v.status)?.titulo || v.status,
       local_titulo: Catalogo.local(v.local)?.titulo || v.local,
@@ -725,7 +728,7 @@ const Banco = (() => {
 
     // Clientes
     clientes(db, token) { const s = clientesVisiveis(contaDoToken(db, token)); return copia(s ? db.clientes.filter((c) => s.has(c.id)) : db.clientes); },
-    salvarCliente(db, token, { id, nome, cnpj = '', cor }) {
+    salvarCliente(db, token, { id, nome, cnpj = '', cor, cor2 = '', estilo = 'lisa', logo = '' }) {
       const adm = contaDoToken(db, token); exigirAdmin(adm);
       nome = String(nome || '').trim();
       const d = Catalogo.somenteDigitos(cnpj);
@@ -733,13 +736,19 @@ const Banco = (() => {
       if (d && d.length !== 14) throw invalido('O CNPJ precisa ter 14 dígitos.');
       if (d && db.clientes.some((c) => c.id !== Number(id) && Catalogo.somenteDigitos(c.cnpj) === d)) throw new ErroBanco(409, 'Já existe um cliente com esse CNPJ.');
       const corOk = /^#[0-9a-f]{6}$/i.test(cor || '') ? cor : Catalogo.cores[db.clientes.length % Catalogo.cores.length];
+      // faixa com duas cores (degradê ou listras) e logo: deixam os clientes de cores parecidas diferentes
+      const estiloOk = Catalogo.ESTILOS_FAIXA.some((e) => e.id === estilo) ? estilo : 'lisa';
+      const cor2Ok = estiloOk !== 'lisa' && /^#[0-9a-f]{6}$/i.test(cor2 || '') ? cor2 : '';
+      if (logo && !Catalogo.logoOk(logo)) throw invalido('A logo precisa ser uma imagem PNG, JPG ou WEBP.');
+      if (logo && logo.length > 120000) throw invalido('A logo ficou grande demais. Tente uma imagem mais simples.');
+      const visual = { cor: corOk, cor2: cor2Ok, estilo: cor2Ok ? estiloOk : 'lisa', logo: logo || '' };
       let cli = db.clientes.find((c) => c.id === Number(id));
       if (cli) {
-        Object.assign(cli, { nome, cnpj: d, cor: corOk });
+        Object.assign(cli, { nome, cnpj: d, ...visual });
         registrar(db, adm, 'Alterou um cliente', nome, d ? Catalogo.formatarCnpj(d) : 'sem CNPJ');
       } else {
         db.seq.cliente += 1;
-        cli = { id: db.seq.cliente, nome, cnpj: d, cor: corOk };
+        cli = { id: db.seq.cliente, nome, cnpj: d, ...visual };
         db.clientes.push(cli);
         registrar(db, adm, 'Cadastrou um cliente', nome, d ? Catalogo.formatarCnpj(d) : 'sem CNPJ');
       }

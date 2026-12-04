@@ -74,6 +74,23 @@
             <div class="cliente-cores"><span id="coresCliente" class="cliente-cores"></span>
               <input type="color" name="cor" value="#6E9BC4" aria-label="Outra cor" title="Outra cor" /></div>
           </div>
+          <div class="campo inteiro">Estilo da faixa <span class="campo-ajuda">com duas cores, clientes de cor parecida ficam fáceis de separar</span>
+            <span class="nc-visao cli-estilos" id="estilosCliente" role="radiogroup" aria-label="Estilo da faixa"></span>
+            <input type="hidden" name="estilo" value="lisa" />
+          </div>
+          <div class="campo inteiro" id="campoCor2" hidden>Segunda cor
+            <div class="cliente-cores"><span id="cores2Cliente" class="cliente-cores"></span>
+              <input type="color" name="cor2" value="#E3C567" aria-label="Outra segunda cor" title="Outra cor" /></div>
+          </div>
+          <div class="campo inteiro">Logo <span class="campo-ajuda">opcional · aparece no card e no canto dos tickets</span>
+            <div class="cli-logo-campo">
+              <span class="cli-logo-previa" id="previaLogo" aria-hidden="true"></span>
+              <label class="btn btn-sm" title="PNG, JPG, WEBP ou SVG"><i class="ic ic-mais" aria-hidden="true"></i> <span id="rotuloLogo">Escolher imagem</span>
+                <input type="file" id="arquivoLogo" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden /></label>
+              <button type="button" class="btn btn-sm key--red" id="tirarLogo" hidden><i class="ic ic-x" aria-hidden="true"></i> Tirar logo</button>
+            </div>
+            <input type="hidden" name="logo" value="" />
+          </div>
         </div>
       </div>
       <p class="cartao-sub" id="infoCliente"></p>

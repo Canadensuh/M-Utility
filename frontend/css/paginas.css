@@ -135,7 +135,7 @@
 .mencao {
   display: inline-flex; padding: 0 .4rem; margin: 0 .05rem;
   border-radius: 5px; border: 1.5px solid var(--tinta);
-  background: var(--pri); color: var(--pri-tinta);
+  background: var(--pri-fundo, var(--pri)); color: var(--pri-tinta);
   font: inherit; font-weight: 800; font-size: .88em; cursor: pointer;
 }
 .msg-ticket {
@@ -148,7 +148,7 @@
 .msg-ticket:hover { transform: translateY(-2px); }
 .msg-ticket-faixa {
   display: flex; justify-content: space-between; align-items: center;
-  padding: .25rem .6rem; background: var(--pri); color: var(--pri-tinta);
+  padding: .25rem .6rem; background: var(--pri-fundo, var(--pri)); color: var(--pri-tinta);
   border-bottom: 2px solid var(--tinta);
   font-size: .68rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase;
 }

@@ -2071,7 +2071,7 @@ function ticketHtml(codigo = null, dataEntrada = null) {
     codigo,
     tipo: estado.tipo,
     status: estado.status,
-    clienteCor: cli?.cor,
+    clienteCor: cli || null,
     clienteNome: cli?.nome || estado.cliente_nome,
     dados: [
       ['DATA (E)', quando],
@@ -2653,7 +2653,7 @@ async function atualizar(forcar = false) {
   elOffline.hidden = true;
   volumes = rv.dados.slice().reverse();
   clientes = rc.ok ? rc.dados : [];
-  const nova = JSON.stringify(volumes.map((v) => [v.numero, v.status, v.atualizado_em, v.oculto_bandeja, v.cliente_cor]))
+  const nova = JSON.stringify(volumes.map((v) => [v.numero, v.status, v.atualizado_em, v.oculto_bandeja, v.cliente_cor, v.cliente_cor2, v.cliente_estilo, (v.cliente_logo || '').length]))
     + new Date().toDateString();
   if (!forcar && nova === assinatura) return;
   assinatura = nova;

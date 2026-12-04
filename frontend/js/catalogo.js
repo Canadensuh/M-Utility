@@ -283,10 +283,51 @@ const Catalogo = {
     return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.28 ? '#1A1F14' : '#FFF8EE';
   },
 
-  /** style="" da faixa do ticket (cor do cliente, ou cinza sem cliente). */
-  estiloCliente(cor) {
-    const c = /^#[0-9a-f]{6}$/i.test(cor || '') ? cor : '#A39A7C';
-    return `--pri:${c};--pri-2:${c};--pri-tinta:${this.tintaPara(c)};`;
+  /* Estilos da faixa: com muitos clientes as cores ficam parecidas, então dá para
+     misturar duas cores (degradê ou listras) e anexar a logo do cliente. */
+  ESTILOS_FAIXA: [
+    { id: 'lisa', titulo: 'Lisa' },
+    { id: 'degrade', titulo: 'Degradê' },
+    { id: 'listras', titulo: 'Listrada' },
+  ],
+
+  /** Média de duas cores (o texto da faixa em degradê segue o meio dela). */
+  meioDe(a, b) {
+    const n = (h) => parseInt(h.slice(1), 16);
+    const [x, y] = [n(a), n(b)];
+    const canal = (s) => Math.round((((x >> s) & 255) + ((y >> s) & 255)) / 2);
+    return `#${[16, 8, 0].map((s) => canal(s).toString(16).padStart(2, '0')).join('')}`;
+  },
+
+  /**
+   * Visual do cliente: { cor, cor2, estilo, logo }. Aceita o cliente, um volume
+   * (campos cliente_*) ou só a cor (o jeito antigo).
+   */
+  visualDe(x) {
+    if (!x || typeof x === 'string') return { cor: x || '', cor2: '', estilo: 'lisa', logo: '' };
+    if ('cliente_cor' in x || 'cliente_nome' in x) return { cor: x.cliente_cor, cor2: x.cliente_cor2, estilo: x.cliente_estilo, logo: x.cliente_logo };
+    return { cor: x.cor, cor2: x.cor2, estilo: x.estilo, logo: x.logo };
+  },
+
+  /** Só aceita logo que é imagem embutida (data URL), para não virar porta de entrada de HTML. */
+  logoOk(logo) { return /^data:image\/(png|jpeg|webp);base64,[a-z0-9+/=]+$/i.test(logo || '') ? logo : ''; },
+
+  /**
+   * style="" da faixa do ticket (cor do cliente, ou cinza sem cliente).
+   * --pri é a cor principal (bolinhas, chips); --pri-fundo é o fundo da faixa (degradê/listras).
+   */
+  estiloCliente(cliente, { angulo = 100 } = {}) {
+    const hex = (h) => /^#[0-9a-f]{6}$/i.test(h || '');
+    const { cor, cor2, estilo } = this.visualDe(cliente);
+    const c = hex(cor) ? cor : '#A39A7C';
+    if (!hex(cor2) || cor2.toLowerCase() === c.toLowerCase() || !['degrade', 'listras'].includes(estilo)) {
+      return `--pri:${c};--pri-2:${c};--pri-tinta:${this.tintaPara(c)};--pri-fundo:${c};`;
+    }
+    const fundo = estilo === 'degrade'
+      ? `linear-gradient(${angulo}deg,${c} 15%,${cor2} 85%)`
+      : `repeating-linear-gradient(135deg,${c} 0 14px,${cor2} 14px 22px)`;
+    const tinta = this.tintaPara(estilo === 'degrade' ? this.meioDe(c, cor2) : c);
+    return `--pri:${c};--pri-2:${cor2};--pri-tinta:${tinta};--pri-fundo:${fundo};`;
   },
 };
 

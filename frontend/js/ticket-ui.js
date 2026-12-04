@@ -100,7 +100,14 @@ const TicketUI = {
   /** Selo do cliente no canto da faixa. */
   selo(v) {
     const nome = v.cliente_nome || 'Sem cliente';
-    return `<span class="tkp-pri tkp-cliente" title="${this.esc(nome)}">${this.esc(nome)}</span>`;
+    return `<span class="tkp-pri tkp-cliente ${this.temLogo(v) ? 'com-logo' : ''}" title="${this.esc(nome)}">${this.logoMini(v)}${this.esc(nome)}</span>`;
+  },
+
+  /** Logo do cliente (cadastrada em Clientes) num quadradinho branco, ao lado do nome. */
+  temLogo(x) { return !!Catalogo.logoOk(Catalogo.visualDe(x).logo); },
+  logoMini(x, classe = '') {
+    const logo = Catalogo.logoOk(Catalogo.visualDe(x).logo);
+    return logo ? `<img class="cli-logo-mini ${classe}" src="${logo}" alt="" draggable="false" />` : '';
   },
 
   /** Relógio dos Sem integração (passe o mouse: quanto falta para os 10 dias) e selo do Extravio. */
@@ -191,7 +198,7 @@ const TicketUI = {
     return `
       <li class="tkp-item ${comCarimbo ? 'tkp-hist' : ''} ${enxuto ? 'tkp-enxuto' : ''} ${marcado ? 'marcado' : ''} ${v.anterior && !comCarimbo ? 'tkp-antigo' : ''} ${this.classesExtras(v)} ${classe}" style="--i:${i}; --giro:${giro}deg" data-numero="${v.numero}">
         <div class="tkp-sombra">
-          <article class="tkp ticket pri-cliente" style="${Catalogo.estiloCliente(v.cliente_cor)}">
+          <article class="tkp ticket pri-cliente" style="${Catalogo.estiloCliente(v)}">
             <header class="tkp-faixa"><span class="tkp-codigo">${esc(v.codigo)}</span>
               <span class="tkp-faixa-dir">${this.seloLocal(v)}${this.selo(v)}</span></header>
             ${this.marcaMes(v, mes)}
@@ -264,10 +271,10 @@ const TicketUI = {
   /** Cabeça do pacote aberto com vários clientes: um chip (na cor) por cliente. Um cliente só: nada. */
   clientesDoPacote(membros) {
     const vistos = new Map();
-    membros.forEach((x) => { const nome = x.cliente_nome || 'Sem cliente'; if (!vistos.has(nome)) vistos.set(nome, { cor: x.cliente_cor, n: 0 }); vistos.get(nome).n += 1; });
+    membros.forEach((x) => { const nome = x.cliente_nome || 'Sem cliente'; if (!vistos.has(nome)) vistos.set(nome, { v: x, n: 0 }); vistos.get(nome).n += 1; });
     if (vistos.size < 2) return '';
     return `<p class="pacote-clientes" aria-label="Pacote com ${vistos.size} clientes">${ic('equipe')} <b>${vistos.size} clientes</b>
-      ${[...vistos].map(([nome, c]) => `<span class="pacote-cliente-chip" style="${Catalogo.estiloCliente(c.cor)}">${this.esc(nome)} <small>${c.n}</small></span>`).join('')}</p>`;
+      ${[...vistos].map(([nome, c]) => `<span class="pacote-cliente-chip" style="${Catalogo.estiloCliente(c.v)}">${this.logoMini(c.v)}${this.esc(nome)} <small>${c.n}</small></span>`).join('')}</p>`;
   },
 
   /**
@@ -297,9 +304,9 @@ const TicketUI = {
     return `
       <li class="tkp-item tkp-pacote-item ${saiu ? 'tkp-hist' : ''} ${caixa ? 'com-caixa' : ''} ${marcado ? 'marcado' : ''} ${antigo ? 'tkp-antigo' : ''} ${classe}" style="--i:${i}; --giro:${giro}deg" data-numero="p:${esc(v.pacote)}" data-pacote="${esc(v.pacote)}" data-membros="${membros.map((x) => x.numero).join(',')}">
         <div class="tkp-sombra">
-          <article class="tkp ticket tkp-pacote pri-cliente ${corPacote ? 'com-cor' : ''} ${umCliente ? '' : 'pacote-misto'}" style="${corPacote ? Catalogo.estiloCliente(corPacote) : faixaMista}">
+          <article class="tkp ticket tkp-pacote pri-cliente ${corPacote ? 'com-cor' : ''} ${umCliente ? '' : 'pacote-misto'}" style="${corPacote ? Catalogo.estiloCliente(v) : faixaMista}">
             <header class="tkp-faixa"><span class="tkp-codigo">${ic('pacote')} ${esc(this.codigoPacote(v.pacote))}</span>
-              <span class="tkp-faixa-dir"><span class="pacote-cliente" title="${esc(clientes.join(', '))}">${umCliente ? '' : ic('equipe')}${esc(nomeCliente)}</span></span></header>
+              <span class="tkp-faixa-dir"><span class="pacote-cliente ${umCliente && this.temLogo(v) ? 'com-logo' : ''}" title="${esc(clientes.join(', '))}">${umCliente ? this.logoMini(v) : ic('equipe')}${esc(nomeCliente)}</span></span></header>
             <div class="tkp-corpo">
               <span class="mini-ico">${Catalogo.icone(v.tipo)}</span>
               <div class="tkp-tipo"><strong>${esc(v.tipo_titulo)}</strong><span class="tk-mono">${esc(this.faixaCodigos(membros))}</span></div>
@@ -340,7 +347,7 @@ const TicketUI = {
   },
 
   /**
-   * Ticket grande. d: { codigo, tipo, status, local?, clienteCor, clienteNome, dados, nota, carimbo, compacto, aviso }
+   * Ticket grande. d: { codigo, tipo, status, local?, clienteCor (a cor, o cliente ou o volume), clienteNome, dados, nota, carimbo, compacto, aviso }
    */
   grande(d) {
     const esc = this.esc;
@@ -350,7 +357,7 @@ const TicketUI = {
         <article class="card ticket tk ${d.compacto ? 'tk-compacto' : ''} pri-cliente ${d.extra || ''}" style="${Catalogo.estiloCliente(d.clienteCor)}">
           <header class="tk-faixa">
             <span class="tk-marca">M-<b>Utility</b> · Controle NC</span>
-            <span class="tkp-pri tkp-cliente">${esc(d.clienteNome || 'Sem cliente')}</span>
+            <span class="tkp-pri tkp-cliente ${this.temLogo(d.clienteCor) ? 'com-logo' : ''}">${this.logoMini(d.clienteCor)}${esc(d.clienteNome || 'Sem cliente')}</span>
           </header>
           <div class="tk-cabeca">
             <div class="tk-numero ${d.codigo ? '' : 'rascunho'}" data-numero>${d.codigo ? esc(d.codigo) : '#···'}</div>
@@ -373,7 +380,7 @@ const TicketUI = {
   grandeDe(v, { compacto = true } = {}) {
     return this.grande({
       compacto, codigo: v.codigo, tipo: v.tipo, status: v.status,
-      clienteCor: v.cliente_cor, clienteNome: v.cliente_nome,
+      clienteCor: v, clienteNome: v.cliente_nome,
       dados: this.dadosDe(v), nota: v.nota, carimbo: this.carimbo(v, true), codigoCaixa: this.codigoDe(v),
       aviso: this.aviso(v) + this.marcaMes(v), extra: `${this.classesExtras(v)} ${v.anterior && !Catalogo.saiu(v) ? 'tk-antigo' : ''}`,
     });

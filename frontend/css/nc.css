@@ -1275,11 +1275,11 @@ body.tela-mesa.sem-bandeja.abrindo-chamado .mesa { grid-template-columns: minmax
   transition: transform .15s, box-shadow .15s;
 }
 .cli-card:hover { transform: translateY(-2px); box-shadow: 6px 7px 0 var(--sombra); }
-.cli-faixa { position: absolute; left: 0; top: 0; bottom: 0; width: 7px; background: var(--cor); }
+.cli-faixa { position: absolute; left: 0; top: 0; bottom: 0; width: 7px; background: var(--pri-fundo, var(--cor)); }
 .cli-topo { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: .7rem; }
 .cli-inicial {
   width: 42px; height: 42px; display: grid; place-items: center; border-radius: 11px;
-  background: var(--cor); color: var(--cor-tinta, #141A0D); font: 800 1.15rem var(--font-display);
+  background: var(--pri-fundo, var(--cor)); color: var(--pri-tinta, var(--cor-tinta, #141A0D)); font: 800 1.15rem var(--font-display);
   outline: 2px solid var(--tinta); box-shadow: inset 0 -3px 0 rgba(0, 0, 0, .18);
 }
 .cli-nome { display: grid; min-width: 0; gap: .1rem; }
@@ -1295,7 +1295,7 @@ body.tela-mesa.sem-bandeja.abrindo-chamado .mesa { grid-template-columns: minmax
 .cli-tabela td { vertical-align: middle; }
 .cli-tabela .cli-acao { width: 1%; text-align: right; }
 .cli-tabela .cli-lapis { width: 32px; min-width: 32px; height: 32px; }
-.cli-cor { display: inline-block; width: 18px; height: 18px; border-radius: 5px; background: var(--cor); outline: 2px solid var(--tinta); vertical-align: middle; }
+.cli-cor { display: inline-block; width: 18px; height: 18px; border-radius: 5px; background: var(--pri-fundo, var(--cor)); outline: 2px solid var(--tinta); vertical-align: middle; }
 @media (max-width: 1100px) { .tela-clientes .filtros-barra .nc-visao .rot { display: none; } }
 @media (prefers-reduced-motion: reduce) { .cli-card { animation: none; transition: none; } }
 
@@ -1666,7 +1666,7 @@ body.tela-mesa .mesa { column-gap: 1.9rem; }
 .pacote-qtd { padding: .1rem .5rem; border-radius: 99px; background: #3B2A12; color: #FFE9B8; font-size: .72rem; font-weight: 800; letter-spacing: .04em; }
 /* a faixa do pacote tem a cor do cliente e fica ACIMA do barbante (a fita não tapa o nome do cliente) */
 .tkp-pacote .tkp-faixa { position: relative; z-index: 2; }
-.tkp-pacote.com-cor .tkp-faixa { background: var(--pri); color: var(--pri-tinta); }
+.tkp-pacote.com-cor .tkp-faixa { background: var(--pri-fundo, var(--pri)); color: var(--pri-tinta); }
 .pacote-cliente {
   max-width: 9.5rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   padding: .1rem .55rem; border-radius: 99px; background: rgba(255, 253, 246, .92); color: #23291B;
@@ -2184,7 +2184,7 @@ html.perfil-suporte :is([data-abrir], [data-excluir], [data-excluir-marcados], [
 .pacote-cliente-chip {
   display: inline-flex; align-items: center; gap: .3rem;
   padding: .12rem .55rem; border-radius: 99px;
-  background: var(--pri); color: var(--pri-tinta); border: 1.5px solid #23291B;
+  background: var(--pri-fundo, var(--pri)); color: var(--pri-tinta); border: 1.5px solid #23291B;
   font-size: .72rem; font-weight: 900; letter-spacing: .04em; text-transform: uppercase;
 }
 .pacote-cliente-chip small { padding: 0 .35rem; border-radius: 99px; background: rgba(255, 253, 246, .9); color: #23291B; font-size: .68rem; }
@@ -2224,3 +2224,35 @@ html.perfil-suporte :is([data-abrir], [data-excluir], [data-excluir-marcados], [
 .desktop-tickets > .iguais-grupo { grid-column: 1 / -1; list-style: none; }
 .desktop-tickets > .iguais-grupo:not(:first-child) { margin-top: .6rem; }
 .tabela-papel tr.linha-iguais td { padding: .6rem .4rem .3rem; background: transparent; border-bottom: 0; }
+
+/* Clientes: faixa com duas cores (degradê / listras) e logo do cliente */
+.cli-logo-mini {
+  flex: none; height: 1.15rem; width: auto; max-width: 2.6rem; object-fit: contain;
+  padding: 1px; border-radius: 4px; background: #fff; box-shadow: 0 0 0 1px rgba(0, 0, 0, .28);
+  vertical-align: middle;
+}
+.tk-faixa .cli-logo-mini { height: 1.45rem; max-width: 3.4rem; }
+.tkp-cliente.com-logo { padding-left: .2rem; }
+.pacote-cliente.com-logo { display: inline-flex; align-items: center; gap: .3rem; padding-left: .2rem; }
+.pacote-cliente-chip .cli-logo-mini { height: 1rem; }
+.cli-tabela .cli-logo-mini { margin-right: .3rem; }
+.cli-inicial.com-logo { background: #fff; padding: 4px; overflow: hidden; }
+.cli-inicial.com-logo img { width: 100%; height: 100%; object-fit: contain; }
+.cli-estilo-nome { display: block; color: var(--muted); font-size: .72rem; font-weight: 700; }
+
+/* pop-up do cliente: teclas de estilo com a amostrinha da faixa, e o campo da logo */
+.cli-estilos { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .3rem; }
+.cli-estilos .btn { display: inline-flex; align-items: center; gap: .4rem; }
+.cli-estilo-amostra {
+  display: inline-block; width: 26px; height: 14px; border-radius: 4px;
+  background: var(--pri-fundo, var(--pri)); outline: 1.5px solid var(--tinta);
+}
+.cli-logo-campo { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-top: .3rem; }
+.cli-logo-previa {
+  width: 52px; height: 52px; display: grid; place-items: center; flex: none;
+  border-radius: 11px; background: #fff; outline: 2px solid var(--tinta); padding: 4px; overflow: hidden;
+}
+.cli-logo-previa img { width: 100%; height: 100%; object-fit: contain; }
+.cli-logo-previa.vazia { background: var(--surface-2); color: var(--muted); outline-style: dashed; }
+.cli-logo-previa.vazia .ic { width: 1.4rem; height: 1.4rem; }
+.cli-logo-campo label.btn { cursor: pointer; }

@@ -24,9 +24,19 @@ function amostra(c) {
   return {
     numero: 0, codigo: '#000', tipo: 'duplicidade', tipo_titulo: 'Duplicidade', status: 'aguardando-entrega',
     status_titulo: 'Aguardando entrega realizada', local: 'pallet-fora', local_titulo: 'Pallet de fora', nf: '123456',
-    cliente_nome: c.nome || 'Cliente', cliente_cor: c.cor, data_entrada: new Date().toISOString(), awb: '',
+    cliente_nome: c.nome || 'Cliente', cliente_cor: c.cor, cliente_cor2: c.cor2, cliente_estilo: c.estilo, cliente_logo: c.logo,
+    data_entrada: new Date().toISOString(), awb: '',
   };
 }
+
+/** Bolinha/quadradinho do cliente: a inicial na cor dele, ou a logo, se tiver. */
+function inicial(c) {
+  const logo = Catalogo.logoOk(c.logo);
+  return logo
+    ? `<span class="cli-inicial com-logo" aria-hidden="true"><img src="${logo}" alt="" draggable="false" /></span>`
+    : `<span class="cli-inicial" aria-hidden="true">${esc((c.nome || '?').trim().charAt(0).toUpperCase())}</span>`;
+}
+const estiloCartao = (c) => `--cor:${c.cor || '#A39A7C'}; --cor-tinta:${Catalogo.tintaPara(c.cor || '#A39A7C')}; ${Catalogo.estiloCliente(c, { angulo: 180 })}`;
 const ticketAmostra = (c) => TicketUI.padrao(amostra(c), { clique: false });
 
 const CHAVE_VISAO = 'mutility-clientes-visao';
@@ -41,10 +51,10 @@ function cartao(c, i) {
   const total = doCliente(c).length;
   const setor = noSetor(c);
   return `
-    <article class="cli-card" style="--cor:${c.cor || '#A39A7C'}; --cor-tinta:${Catalogo.tintaPara(c.cor || '#A39A7C')}; --i:${i}">
+    <article class="cli-card" style="${estiloCartao(c)} --i:${i}">
       <span class="cli-faixa" aria-hidden="true"></span>
       <header class="cli-topo">
-        <span class="cli-inicial" aria-hidden="true">${esc((c.nome || '?').trim().charAt(0).toUpperCase())}</span>
+        ${inicial(c)}
         <div class="cli-nome"><strong title="${esc(c.nome)}">${esc(c.nome)}</strong><span class="tk-mono">${cnpjDe(c)}</span></div>
         ${lapis(c)}
       </header>
@@ -62,9 +72,10 @@ function tabela(lista) {
         <thead><tr><th scope="col">Cliente</th><th scope="col">CNPJ</th><th scope="col">Cor</th><th scope="col">No setor</th><th scope="col">Total</th><th scope="col"><span class="sr-only">Editar</span></th></tr></thead>
         <tbody>${lista.map((c) => `
           <tr>
-            <td><b class="cliente-ponto" style="--cor:${c.cor || '#A39A7C'}"></b> <b>${esc(c.nome)}</b></td>
+            <td><b class="cliente-ponto" style="--cor:${c.cor || '#A39A7C'}"></b> ${TicketUI.logoMini(c)}<b>${esc(c.nome)}</b></td>
             <td class="mono">${cnpjDe(c)}</td>
-            <td><span class="cli-cor" style="--cor:${c.cor || '#A39A7C'}"></span> <span class="mono">${esc((c.cor || '').toUpperCase())}</span></td>
+            <td><span class="cli-cor" style="${estiloCartao(c)}"></span> <span class="mono">${esc([c.cor, Catalogo.estiloCliente(c).includes('gradient') ? c.cor2 : ''].filter(Boolean).join(' + ').toUpperCase())}</span>
+              ${c.estilo && c.estilo !== 'lisa' && c.cor2 ? `<small class="cli-estilo-nome">${esc(Catalogo.ESTILOS_FAIXA.find((e) => e.id === c.estilo)?.titulo || '')}</small>` : ''}</td>
             <td>${noSetor(c)}</td>
             <td>${doCliente(c).length}</td>
             <td class="cli-acao">${lapis(c)}</td>
@@ -104,8 +115,13 @@ function abrirModal(c = null) {
   elForm.elements.nome.value = dados.nome;
   elForm.elements.cnpj.value = dados.cnpj ? Catalogo.formatarCnpj(dados.cnpj) : '';
   elForm.elements.cor.value = dados.cor || '#6E9BC4';
-  document.getElementById('coresCliente').innerHTML = Catalogo.cores.map((cor) =>
-    `<button type="button" data-cor="${cor}" style="background:${cor}" class="${cor.toLowerCase() === (dados.cor || '').toLowerCase() ? 'ativo' : ''}" aria-label="Cor ${cor}"></button>`).join('');
+  paleta('coresCliente', 'cor', dados.cor);
+  // segunda cor: a que veio salva, ou uma da paleta diferente da primeira
+  const cor2 = dados.cor2 || Catalogo.cores.find((x) => x.toLowerCase() !== (dados.cor || '').toLowerCase() && Catalogo.tintaPara(x) !== Catalogo.tintaPara(dados.cor || '#6E9BC4')) || '#E3C567';
+  elForm.elements.cor2.value = cor2;
+  paleta('cores2Cliente', 'cor2', dados.cor2 ? cor2 : '');
+  escolherEstilo(dados.cor2 && dados.estilo ? dados.estilo : 'lisa');
+  definirLogo(dados.logo || '');
   const qtd = c ? volumes.filter((v) => v.cliente_id === c.id).length : 0;
   document.getElementById('infoCliente').textContent = c ? `${qtd} volume${qtd === 1 ? '' : 's'} com este cliente` : '';
   document.getElementById('removerCliente').hidden = !c;
@@ -116,25 +132,111 @@ function abrirModal(c = null) {
   setTimeout(() => elForm.elements.nome.focus(), 30);
 }
 
+/** Quadradinhos de cor da paleta (campo = 'cor' ou 'cor2'). */
+function paleta(idCaixa, campo, atual) {
+  document.getElementById(idCaixa).innerHTML = Catalogo.cores.map((cor) =>
+    `<button type="button" data-cor="${cor}" data-campo="${campo}" style="background:${cor}" class="${cor.toLowerCase() === (atual || '').toLowerCase() ? 'ativo' : ''}" aria-label="Cor ${cor}"></button>`).join('');
+}
+
+/** Lisa · Degradê · Listrada: teclas iguais às de Tickets | Tabela, cada uma com a amostra da faixa. */
+function escolherEstilo(estilo) {
+  elForm.elements.estilo.value = estilo;
+  const visual = (id) => Catalogo.estiloCliente({ cor: elForm.elements.cor.value, cor2: elForm.elements.cor2.value, estilo: id });
+  document.getElementById('estilosCliente').innerHTML = Catalogo.ESTILOS_FAIXA.map((e) => `
+    <button type="button" class="btn btn-sm ${e.id === estilo ? 'ativo' : ''}" data-estilo="${e.id}" role="radio" aria-checked="${e.id === estilo}">
+      <span class="cli-estilo-amostra" style="${visual(e.id)}" aria-hidden="true"></span> ${e.titulo}</button>`).join('');
+  document.getElementById('campoCor2').hidden = estilo === 'lisa';
+}
+
+// ---------- Logo: a imagem é reduzida aqui (no máximo 160 px) e vai junto com o cliente ----------
+function definirLogo(logo) {
+  elForm.elements.logo.value = logo;
+  const previa = document.getElementById('previaLogo');
+  previa.innerHTML = logo ? `<img src="${Catalogo.logoOk(logo)}" alt="" />` : ic('predio');
+  previa.classList.toggle('vazia', !logo);
+  document.getElementById('tirarLogo').hidden = !logo;
+  document.getElementById('rotuloLogo').textContent = logo ? 'Trocar imagem' : 'Escolher imagem';
+}
+
+async function reduzirLogo(arquivo) {
+  if (!/^image\/(png|jpeg|webp|svg\+xml)$/.test(arquivo.type)) throw new Error('Escolha uma imagem PNG, JPG, WEBP ou SVG.');
+  if (arquivo.size > 8 * 1024 * 1024) throw new Error('Essa imagem é muito grande (máximo 8 MB).');
+  const url = URL.createObjectURL(arquivo);
+  try {
+    const img = await new Promise((ok, falhou) => {
+      const i = new Image();
+      i.onload = () => ok(i);
+      i.onerror = () => falhou(new Error('Não consegui abrir essa imagem.'));
+      i.src = url;
+    });
+    for (const lado of [160, 112, 80]) {
+      const w0 = img.naturalWidth || lado;
+      const h0 = img.naturalHeight || lado;
+      const k = Math.min(1, lado / Math.max(w0, h0));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(w0 * k));
+      canvas.height = Math.max(1, Math.round(h0 * k));
+      const ctx = canvas.getContext('2d');
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      let dados = canvas.toDataURL('image/webp', 0.88);
+      if (!dados.startsWith('data:image/webp')) dados = canvas.toDataURL('image/png');   // navegador sem WEBP
+      if (dados.length <= 100000) return dados;
+    }
+    throw new Error('A logo ficou grande demais. Tente uma imagem mais simples.');
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+document.getElementById('arquivoLogo').addEventListener('change', async (e) => {
+  const arquivo = e.target.files?.[0];
+  e.target.value = '';
+  if (!arquivo) return;
+  try {
+    definirLogo(await reduzirLogo(arquivo));
+    elErro.hidden = true;
+    atualizarAmostra();
+  } catch (erro) {
+    elErro.textContent = erro.message;
+    elErro.hidden = false;
+  }
+});
+document.getElementById('tirarLogo').addEventListener('click', () => { definirLogo(''); atualizarAmostra(); });
+
+const visualDoForm = () => ({
+  nome: elForm.elements.nome.value.trim(), cor: elForm.elements.cor.value,
+  cor2: elForm.elements.estilo.value === 'lisa' ? '' : elForm.elements.cor2.value,
+  estilo: elForm.elements.estilo.value, logo: elForm.elements.logo.value,
+});
+
 function atualizarAmostra() {
   const ul = document.getElementById('amostraCliente');
-  ul.innerHTML = ticketAmostra({ nome: elForm.elements.nome.value.trim(), cor: elForm.elements.cor.value });
+  ul.innerHTML = ticketAmostra(visualDoForm());
   TicketUI.alinharPicotes(ul);
+  // as amostrinhas nas teclas de estilo acompanham as cores escolhidas
+  document.querySelectorAll('#estilosCliente [data-estilo]').forEach((b) => {
+    b.querySelector('.cli-estilo-amostra')?.setAttribute('style', Catalogo.estiloCliente({ cor: elForm.elements.cor.value, cor2: elForm.elements.cor2.value, estilo: b.dataset.estilo }));
+  });
 }
 
 elForm.addEventListener('input', (e) => {
   if (e.target.name === 'cor') document.querySelectorAll('#coresCliente [data-cor]').forEach((b) => b.classList.remove('ativo'));
+  if (e.target.name === 'cor2') document.querySelectorAll('#cores2Cliente [data-cor]').forEach((b) => b.classList.remove('ativo'));
   if (e.target.name === 'cnpj') {
     const d = Catalogo.somenteDigitos(e.target.value).slice(0, 14);
     if (d.length === 14) e.target.value = Catalogo.formatarCnpj(d);
   }
-  atualizarAmostra();
+  if (e.target.type !== 'file') atualizarAmostra();
 });
 elForm.addEventListener('click', (e) => {
+  const botaoEstilo = e.target.closest('[data-estilo]');
+  if (botaoEstilo) { escolherEstilo(botaoEstilo.dataset.estilo); atualizarAmostra(); return; }
   const botaoCor = e.target.closest('[data-cor]');
   if (!botaoCor) return;
-  elForm.elements.cor.value = botaoCor.dataset.cor;
-  document.querySelectorAll('#coresCliente [data-cor]').forEach((b) => b.classList.toggle('ativo', b === botaoCor));
+  const campo = botaoCor.dataset.campo || 'cor';
+  elForm.elements[campo].value = botaoCor.dataset.cor;
+  botaoCor.parentElement.querySelectorAll('[data-cor]').forEach((b) => b.classList.toggle('ativo', b === botaoCor));
   atualizarAmostra();
 });
 
