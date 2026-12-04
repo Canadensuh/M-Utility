@@ -57,24 +57,24 @@
 
   <p class="aviso-offline aviso-flutuante" id="avisoOffline" hidden></p>
 
-  <!-- Pop-up de cliente: o mesmo para criar (Novo cliente) e editar (lápis do cartão) -->
+  <!-- Pop-up de cliente: o mesmo para criar (Novo cliente) e editar (lápis do cartão).
+       Tamanho fixo: os campos à esquerda e, à direita, a prévia do ticket e do pacote. -->
   <dialog class="modal modal-cliente" id="modalCliente" aria-labelledby="tituloModalCliente">
     <form class="modal-conteudo" id="formCliente" novalidate>
       <header class="modal-topo">
         <h2 id="tituloModalCliente">Novo cliente</h2>
-        <button type="submit" value="cancelar" formnovalidate class="btn btn-ghost btn-sm" aria-label="Fechar"><i class="ic ic-x" aria-hidden="true"></i></button>
+        <button type="submit" value="cancelar" formnovalidate class="btn key--icon" aria-label="Fechar"><i class="ic ic-x" aria-hidden="true"></i></button>
       </header>
       <div class="cliente-modal-corpo">
-        <ul class="cliente-amostra" id="amostraCliente" aria-label="Como fica o ticket"></ul>
-        <div class="form-grade">
+        <div class="cliente-campos form-grade">
           <label class="campo inteiro">Nome<input class="input" name="nome" maxlength="60" required autocomplete="off" /></label>
-          <label class="campo inteiro">CNPJ <span class="campo-ajuda">opcional · a DANFE com esse CNPJ já vem com o cliente</span>
+          <label class="campo inteiro">CNPJ
             <input class="input tk-mono" name="cnpj" inputmode="numeric" maxlength="18" placeholder="00.000.000/0000-00" autocomplete="off" /></label>
-          <div class="campo inteiro">Cor do ticket
+          <div class="campo inteiro">Cor
             <div class="cliente-cores"><span id="coresCliente" class="cliente-cores"></span>
               <input type="color" name="cor" value="#6E9BC4" aria-label="Outra cor" title="Outra cor" /></div>
           </div>
-          <div class="campo inteiro">Estilo da faixa <span class="campo-ajuda">com duas cores, clientes de cor parecida ficam fáceis de separar</span>
+          <div class="campo inteiro">Estilo da faixa
             <span class="nc-visao cli-estilos" id="estilosCliente" role="radiogroup" aria-label="Estilo da faixa"></span>
             <input type="hidden" name="estilo" value="lisa" />
           </div>
@@ -82,7 +82,7 @@
             <div class="cliente-cores"><span id="cores2Cliente" class="cliente-cores"></span>
               <input type="color" name="cor2" value="#E3C567" aria-label="Outra segunda cor" title="Outra cor" /></div>
           </div>
-          <div class="campo inteiro">Logo <span class="campo-ajuda">opcional · aparece no card e no canto dos tickets</span>
+          <div class="campo inteiro">Logo
             <div class="cli-logo-campo">
               <span class="cli-logo-previa" id="previaLogo" aria-hidden="true"></span>
               <label class="btn btn-sm" title="PNG, JPG, WEBP ou SVG"><i class="ic ic-mais" aria-hidden="true"></i> <span id="rotuloLogo">Escolher imagem</span>
@@ -91,10 +91,16 @@
             </div>
             <input type="hidden" name="logo" value="" />
           </div>
+          <p class="cartao-sub inteiro" id="infoCliente"></p>
+          <p class="aviso aviso-erro inteiro" id="erroCliente" hidden></p>
         </div>
+        <aside class="cliente-previa" aria-label="Prévia">
+          <span class="cliente-previa-rot">Ticket</span>
+          <ul class="cliente-amostra" id="amostraCliente"></ul>
+          <span class="cliente-previa-rot">Pacote</span>
+          <ul class="cliente-amostra" id="amostraPacote"></ul>
+        </aside>
       </div>
-      <p class="cartao-sub" id="infoCliente"></p>
-      <p class="aviso aviso-erro" id="erroCliente" hidden></p>
       <div class="modal-acoes">
         <button type="button" class="btn key--red" id="removerCliente" hidden><i class="ic ic-x" aria-hidden="true"></i> Remover</button>
         <button type="submit" value="cancelar" formnovalidate class="btn">Cancelar</button>

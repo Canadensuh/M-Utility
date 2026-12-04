@@ -20,12 +20,12 @@ let volumes = [];
 let editando = null;      // null = criando; senão o id do cliente
 
 /** Volume de mentira para a amostra do ticket. */
-function amostra(c) {
+function amostra(c, extra = {}) {
   return {
     numero: 0, codigo: '#000', tipo: 'duplicidade', tipo_titulo: 'Duplicidade', status: 'aguardando-entrega',
     status_titulo: 'Aguardando entrega realizada', local: 'pallet-fora', local_titulo: 'Pallet de fora', nf: '123456',
     cliente_nome: c.nome || 'Cliente', cliente_cor: c.cor, cliente_cor2: c.cor2, cliente_estilo: c.estilo, cliente_logo: c.logo,
-    data_entrada: new Date().toISOString(), awb: '',
+    data_entrada: new Date(Date.now() - 3 * 86400000).toISOString(), awb: '', ...extra,
   };
 }
 
@@ -38,6 +38,12 @@ function inicial(c) {
 }
 const estiloCartao = (c) => `--cor:${c.cor || '#A39A7C'}; --cor-tinta:${Catalogo.tintaPara(c.cor || '#A39A7C')}; ${Catalogo.estiloCliente(c, { angulo: 180 })}`;
 const ticketAmostra = (c) => TicketUI.padrao(amostra(c), { clique: false });
+/** Pacote de amostra: 3 tickets do cliente, um deles já com o e-mail enviado. */
+const pacoteAmostra = (c) => TicketUI.pacote([
+  amostra(c, { numero: 1, codigo: '#101', pacote: 'pct-007' }),
+  amostra(c, { numero: 2, codigo: '#102', pacote: 'pct-007' }),
+  amostra(c, { numero: 3, codigo: '#103', pacote: 'pct-007', status: 'email-enviado', status_titulo: 'E-mail enviado' }),
+]);
 
 const CHAVE_VISAO = 'mutility-clientes-visao';
 let visao = (() => { try { return localStorage.getItem(CHAVE_VISAO) === 'tabela' ? 'tabela' : 'cards'; } catch { return 'cards'; } })();
@@ -212,8 +218,10 @@ const visualDoForm = () => ({
 
 function atualizarAmostra() {
   const ul = document.getElementById('amostraCliente');
-  ul.innerHTML = ticketAmostra(visualDoForm());
-  TicketUI.alinharPicotes(ul);
+  const visual = visualDoForm();
+  ul.innerHTML = ticketAmostra(visual);
+  document.getElementById('amostraPacote').innerHTML = pacoteAmostra(visual);
+  TicketUI.alinharPicotes(ul.closest('.cliente-previa'));
   // as amostrinhas nas teclas de estilo acompanham as cores escolhidas
   document.querySelectorAll('#estilosCliente [data-estilo]').forEach((b) => {
     b.querySelector('.cli-estilo-amostra')?.setAttribute('style', Catalogo.estiloCliente({ cor: elForm.elements.cor.value, cor2: elForm.elements.cor2.value, estilo: b.dataset.estilo }));

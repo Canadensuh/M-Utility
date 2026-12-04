@@ -102,7 +102,7 @@ const STATUS_NC = [
     descricao: 'Precisa pedir a integração por e-mail' },
   { id: 'email-enviado', titulo: 'E-mail enviado', ic: 'enviar', tag: 'tag-st-enviado',
     descricao: 'O e-mail já foi enviado, aguardando retorno' },
-  { id: 'aguardando-entrega', titulo: 'Aguardando entrega realizada', ic: 'relogio', tag: 'tag-st-aguardando',
+  { id: 'aguardando-entrega', titulo: 'Aguardando entrega realizada', curto: 'Aguardando...', ic: 'relogio', tag: 'tag-st-aguardando',
     descricao: 'Esperando o status de entrega para virar devolução' },
   { id: 'tratado', titulo: 'Tratado', ic: 'check-circulo', tag: 'tag-st-tratado', saida: true, awb: true,
     descricao: 'Tratado e enviado para o Crossdocking' },
@@ -289,6 +289,11 @@ const Catalogo = {
     { id: 'lisa', titulo: 'Lisa' },
     { id: 'degrade', titulo: 'Degradê' },
     { id: 'listras', titulo: 'Listrada' },
+    { id: 'metade', titulo: 'Metade' },
+    { id: 'borda', titulo: 'Borda' },
+    { id: 'bolinhas', titulo: 'Bolinhas' },
+    { id: 'xadrez', titulo: 'Xadrez' },
+    { id: 'diagonal', titulo: 'Diagonal' },
   ],
 
   /** Média de duas cores (o texto da faixa em degradê segue o meio dela). */
@@ -320,12 +325,21 @@ const Catalogo = {
     const hex = (h) => /^#[0-9a-f]{6}$/i.test(h || '');
     const { cor, cor2, estilo } = this.visualDe(cliente);
     const c = hex(cor) ? cor : '#A39A7C';
-    if (!hex(cor2) || cor2.toLowerCase() === c.toLowerCase() || !['degrade', 'listras'].includes(estilo)) {
+    const fundos = {
+      degrade: `linear-gradient(${angulo}deg,${c} 15%,${cor2} 85%)`,
+      listras: `repeating-linear-gradient(135deg,${c} 0 14px,${cor2} 14px 22px)`,
+      // metade: a cor principal à esquerda (onde fica o #ID) e a segunda à direita, com corte reto
+      metade: `linear-gradient(${angulo}deg,${c} 0 56%,${cor2} 56% 100%)`,
+      // borda: a faixa na cor principal com um friso grosso da segunda cor embaixo
+      borda: `linear-gradient(0deg,${cor2} 0 7px,${c} 7px 100%)`,
+      bolinhas: `radial-gradient(circle,${cor2} 0 3px,transparent 3.6px) 0 0/13px 13px,${c}`,
+      xadrez: `repeating-conic-gradient(${c} 0 25%,${this.meioDe(c, cor2 || c)} 0 50%) 0 0/14px 14px`,
+      diagonal: `linear-gradient(115deg,${c} 0 62%,${cor2} 62% 70%,${c} 70% 76%,${cor2} 76% 100%)`,
+    };
+    if (!hex(cor2) || cor2.toLowerCase() === c.toLowerCase() || !fundos[estilo]) {
       return `--pri:${c};--pri-2:${c};--pri-tinta:${this.tintaPara(c)};--pri-fundo:${c};`;
     }
-    const fundo = estilo === 'degrade'
-      ? `linear-gradient(${angulo}deg,${c} 15%,${cor2} 85%)`
-      : `repeating-linear-gradient(135deg,${c} 0 14px,${cor2} 14px 22px)`;
+    const fundo = fundos[estilo];
     const tinta = this.tintaPara(estilo === 'degrade' ? this.meioDe(c, cor2) : c);
     return `--pri:${c};--pri-2:${cor2};--pri-tinta:${tinta};--pri-fundo:${fundo};`;
   },

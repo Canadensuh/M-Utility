@@ -166,6 +166,26 @@ const TicketUI = {
   },
   mesDoPacoteVelho(v) { return this.mesVelho(v, true); },
 
+  /** Nome do status para os cards ("Aguardando entrega realizada" → "Aguardando..."). */
+  statusCurto(id) { const st = Catalogo.statusDe(id); return st ? (st.curto || st.titulo) : ''; },
+
+  /** Status só com o ícone colorido (as mesmas cores da escolha do status ao inserir). Passe o mouse: o nome. */
+  statusIcone(id) {
+    const st = Catalogo.statusDe(id);
+    if (!st) return '';
+    return `<span class="st-ico nc-st st-${st.id}" role="img" title="${this.esc(st.titulo)}" aria-label="Status: ${this.esc(st.titulo)}">${ic(st.ic)}</span>`;
+  },
+
+  /** Nome do cliente na faixa colorida (sem a logo: ela fica no corpo, à direita). */
+  nomeNaFaixa(nome, { icone = '' } = {}) {
+    return `<span class="tkp-pri tkp-cliente" title="${this.esc(nome)}">${icone}${this.esc(nome)}</span>`;
+  },
+
+  /** Lugar fixo da logo (à direita do corpo). Sem logo, o espaço fica vazio. */
+  logoNoCorpo(x) {
+    return `<span class="tkp-cli-logo" aria-hidden="true">${this.temLogo(x) ? this.logoMini(x, 'tkp-logo') : ''}</span>`;
+  },
+
   seloLocal(v) {
     const l = Catalogo.local(v.local);
     if (!l) return '';
@@ -186,15 +206,14 @@ const TicketUI = {
         <input type="checkbox" data-marcar="${v.numero}" ${caixa === 'hist' ? 'data-lista="hist"' : ''} ${marcado ? 'checked' : ''} aria-label="Marcar ${esc(v.codigo)}" />
         <span aria-hidden="true">${ic('check')}</span>
       </label>` : '';
-    /* Desenho do ticket: cada informação tem o SEU lugar, nada tampa nada.
-       ┌ faixa ─ [caixinha] #ID ··········· (mês) ··········· [ícone do local] ┐
-       │ NOME DO CLIENTE                                                         │
-       │ [logo do cliente]                                                       │
-       │ [ícone do tipo] Nome do tipo                          [dias restantes]  │
-       │                 NF 123456                                               │
-       ├ picote ─────────────────────────────────────────────────────────────────┤
-       │ [status atual]                                    ┌ espaço do carimbo ┐ │
-       │ quando entrou                                     └───────────────────┘ │ */
+    /* Desenho do ticket (o pacote segue o mesmo): cada informação tem o SEU lugar, nada tampa nada.
+       ┌ faixa ─ [caixinha] #ID (mês) ············· [ícone do local] NOME DO CLIENTE ┐
+       │ [ícone do tipo] Nome do tipo                                  [logo do     ] │
+       │                 NF 123456                                     [ cliente    ] │
+       │ [dias restantes]                                                             │
+       ├ picote ──────────────────────────────────────────────────────────────────────┤
+       │ [ícone do status] Entrou 12/11 · há 3 dias            ┌ espaço do carimbo ┐  │
+       └───────────────────────────────────────────────────────└───────────────────┘──┘ */
     const ref = v.nf ? `NF ${v.nf}` : v.pedido ? `Pedido ${v.pedido}` : 'NF —';
     const nomeCliente = v.cliente_nome || 'Sem cliente';
     const dias = Catalogo.dias(v);
@@ -204,32 +223,30 @@ const TicketUI = {
     const entrou = `Entrou ${new Date(v.data_entrada).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })} · ${quanto}`;
     const statusOuDestino = enxuto
       ? `<span class="tkp-destino">${ic(this.iconeLocal(v.local))} ${esc(v.local_titulo)}</span>`
-      : `<span class="tag ${classeStatus(v.status)}">${esc(v.status_titulo)}</span>`;
+      : this.statusIcone(v.status);
     // o mês anterior é um carimbo (vai no espaço do carimbo); o mês da consulta é uma etiqueta na faixa
     const mesHtml = this.marcaMes(v, mes);
     const mesNaFaixa = mesHtml && !v.anterior ? mesHtml : '';
     const mesCarimbo = mesHtml && v.anterior ? mesHtml : '';
+    const prazo = enxuto ? '' : this.aviso(v);
     return `
       <li class="tkp-item ${comCarimbo ? 'tkp-hist' : ''} ${enxuto ? 'tkp-enxuto' : ''} ${marcado ? 'marcado' : ''} ${v.anterior && !comCarimbo ? 'tkp-antigo' : ''} ${this.classesExtras(v)} ${classe}" style="--i:${i}; --giro:${giro}deg" data-numero="${v.numero}">
         <div class="tkp-sombra">
           <article class="tkp tkp-v2 ticket pri-cliente" style="${Catalogo.estiloCliente(v)}">
             <header class="tkp-faixa"><span class="tkp-codigo">${esc(v.codigo)}</span>${mesNaFaixa}
-              <span class="tkp-faixa-dir">${this.seloLocal(v)}</span></header>
-            <div class="tkp-corpo">
-              <div class="tkp-cli">
-                <span class="tkp-cli-nome" title="${esc(nomeCliente)}">${esc(nomeCliente)}</span>
-                <span class="tkp-cli-logo">${this.logoMini(v, 'tkp-logo')}</span>
-              </div>
+              <span class="tkp-faixa-dir">${this.seloLocal(v)}${this.nomeNaFaixa(nomeCliente)}</span></header>
+            <div class="tkp-corpo ${prazo ? 'com-prazo' : ''}">
               <div class="tkp-tipo-linha">
                 <span class="mini-ico">${Catalogo.icone(v.tipo)}</span>
                 <div class="tkp-tipo"><strong title="${esc(v.tipo_titulo)}">${esc(v.tipo_titulo)}</strong><span class="tk-mono">${esc(ref)}</span></div>
-                <span class="tkp-prazo">${enxuto ? '' : this.aviso(v)}</span>
               </div>
+              ${this.logoNoCorpo(v)}
+              <span class="tkp-prazo">${prazo}</span>
             </div>
             <span class="ticket-picote"></span>
             <footer class="tkp-rodape">
-              <span class="tkp-status">${statusOuDestino}</span>
-              <span class="tkp-quando" title="${esc(`Entrou em ${this.dataHoraBr(v.data_entrada)}`)}">${ic('relogio')} ${esc(entrou)}</span>
+              <span class="tkp-linha-st">${statusOuDestino}
+                <span class="tkp-quando" title="${esc(`Entrou em ${this.dataHoraBr(v.data_entrada)}`)}">${esc(entrou)}</span></span>
             </footer>
             <span class="tkp-vaga-carimbo" aria-hidden="true"></span>
             ${comCarimbo ? this.carimbo(v) : mesCarimbo}
@@ -310,8 +327,6 @@ const TicketUI = {
     const n = membros.length;
     const saiu = membros.every((x) => Catalogo.saiu(x));
     const status = [...new Set(membros.map((x) => x.status_titulo))].join(' / ');
-    const local = [...new Set(membros.map((x) => x.local_titulo))].join(' / ');
-    const quando = this.dataBr(v.data_entrada);
     const rotulo = `Pacote de ${n} tickets ${this.faixaCodigos(membros)}: ${v.tipo_titulo}, ${status}`;
     // o cliente do pacote: nome no canto e a cor dele na faixa de cima (vários clientes: cor neutra)
     const clientes = [...new Set(membros.map((x) => x.cliente_nome || 'Sem cliente'))];
@@ -324,20 +339,29 @@ const TicketUI = {
       ? `--faixa-mista:repeating-linear-gradient(135deg,${coresMistas.map((c, k) => `${c} ${k * 16}px ${(k + 1) * 16}px`).join(',')});` : '';
     // carimbado (todos saíram): o carimbo de saída fica no lugar do carimbo do mês anterior
     const antigo = saiu ? null : membros.find((x) => x.anterior);
+    const statusIds = [...new Set(membros.map((x) => x.status))];
+    const locais = [...new Map(membros.map((x) => [x.local, x])).values()];
+    const dias = Catalogo.dias(v);
+    const entrou = `Entrou ${new Date(v.data_entrada).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })} · ${dias === 0 ? 'hoje' : dias === 1 ? 'ontem' : `há ${dias} dias`}`;
     return `
       <li class="tkp-item tkp-pacote-item ${saiu ? 'tkp-hist' : ''} ${caixa ? 'com-caixa' : ''} ${marcado ? 'marcado' : ''} ${antigo ? 'tkp-antigo' : ''} ${classe}" style="--i:${i}; --giro:${giro}deg" data-numero="p:${esc(v.pacote)}" data-pacote="${esc(v.pacote)}" data-membros="${membros.map((x) => x.numero).join(',')}">
         <div class="tkp-sombra">
-          <article class="tkp ticket tkp-pacote pri-cliente ${corPacote ? 'com-cor' : ''} ${umCliente ? '' : 'pacote-misto'}" style="${corPacote ? Catalogo.estiloCliente(v) : faixaMista}">
+          <article class="tkp tkp-v2 ticket tkp-pacote pri-cliente ${corPacote ? 'com-cor' : ''} ${umCliente ? '' : 'pacote-misto'}" style="${corPacote ? Catalogo.estiloCliente(v) : faixaMista}">
             <header class="tkp-faixa"><span class="tkp-codigo">${ic('pacote')} ${esc(this.codigoPacote(v.pacote))}</span>
-              <span class="tkp-faixa-dir"><span class="pacote-cliente ${umCliente && this.temLogo(v) ? 'com-logo' : ''}" title="${esc(clientes.join(', '))}">${umCliente ? this.logoMini(v) : ic('equipe')}${esc(nomeCliente)}</span></span></header>
+              <span class="tkp-faixa-dir">${locais.map((x) => this.seloLocal(x)).join('')}${umCliente
+                ? this.nomeNaFaixa(nomeCliente)
+                : `<span class="pacote-cliente" title="${esc(clientes.join(', '))}">${ic('equipe')}${esc(nomeCliente)}</span>`}</span></header>
             <div class="tkp-corpo">
-              <span class="mini-ico">${Catalogo.icone(v.tipo)}</span>
-              <div class="tkp-tipo"><strong>${esc(v.tipo_titulo)}</strong><span class="tk-mono">${esc(this.faixaCodigos(membros))}</span></div>
+              <div class="tkp-tipo-linha">
+                <span class="mini-ico">${Catalogo.icone(v.tipo)}</span>
+                <div class="tkp-tipo"><strong title="${esc(v.tipo_titulo)}">${esc(v.tipo_titulo)}</strong><span class="tk-mono">${esc(this.faixaCodigos(membros))}</span></div>
+              </div>
+              ${umCliente ? this.logoNoCorpo(v) : '<span class="tkp-cli-logo" aria-hidden="true"></span>'}
             </div>
             <span class="ticket-picote"></span>
             <footer class="tkp-rodape">
-              <span><span class="tag ${classeStatus(v.status)}">${esc(status)}</span> ${esc(quando)}</span>
-              <span>${ic(this.iconeLocal(v.local))} ${esc(local)}</span>
+              <span class="tkp-linha-st">${statusIds.map((s) => this.statusIcone(s)).join('')}
+                <span class="tkp-quando" title="${esc(`Entrou em ${this.dataHoraBr(v.data_entrada)}`)}">${esc(entrou)}</span></span>
             </footer>
             <span class="pacote-barbante" aria-hidden="true"></span>
             <span class="pacote-etiqueta" aria-hidden="true">${n}</span>
@@ -377,18 +401,20 @@ const TicketUI = {
     const st = Catalogo.statusDe(d.status);
     return `
       <div class="ticket-palco">
-        <article class="card ticket tk ${d.compacto ? 'tk-compacto' : ''} pri-cliente ${d.extra || ''}" style="${Catalogo.estiloCliente(d.clienteCor)}">
+        <article class="card ticket tk ${d.compacto ? 'tk-compacto' : ''} ${this.temLogo(d.clienteCor) ? 'tk-com-logo' : ''} pri-cliente ${d.extra || ''}" style="${Catalogo.estiloCliente(d.clienteCor)}">
           <header class="tk-faixa">
             <span class="tk-marca">M-<b>Utility</b> · Controle NC</span>
-            <span class="tkp-pri tkp-cliente ${this.temLogo(d.clienteCor) ? 'com-logo' : ''}">${this.logoMini(d.clienteCor)}${esc(d.clienteNome || 'Sem cliente')}</span>
+            ${this.nomeNaFaixa(d.clienteNome || 'Sem cliente')}
           </header>
           <div class="tk-cabeca">
             <div class="tk-numero ${d.codigo ? '' : 'rascunho'}" data-numero>${d.codigo ? esc(d.codigo) : '#···'}</div>
             <div class="tk-tipo">
               <span class="mini-ico">${Catalogo.icone(d.tipo)}</span>
-              <div><strong>${esc(Catalogo.tipo(d.tipo)?.titulo || '')}</strong><span><span class="tag ${st?.tag || ''}">${esc(st?.titulo || '')}</span></span></div>
+              <div><strong>${esc(Catalogo.tipo(d.tipo)?.titulo || '')}</strong>
+                <span class="tk-st">${this.statusIcone(d.status)}<span class="tag ${st?.tag || ''}" title="${esc(st?.titulo || '')}">${esc(this.statusCurto(d.status))}</span></span></div>
             </div>
-            ${d.aviso || ''}
+            <!-- à direita, embaixo do nome do cliente: a logo e, embaixo dela, os dias restantes -->
+            <div class="tk-lado">${this.temLogo(d.clienteCor) ? this.logoMini(d.clienteCor, 'tk-logo') : ''}${d.aviso || ''}</div>
           </div>
           <span class="ticket-picote"></span>
           <dl class="tk-dados">${d.dados.map(([r, v]) => `<div><dt>${r}</dt><dd>${v}</dd></div>`).join('')}</dl>
