@@ -2409,7 +2409,7 @@ html.perfil-suporte :is([data-abrir], [data-excluir], [data-excluir-marcados], [
    em qualquer largura de tela; o ajuste da logo (tamanho, rotação, posição) parte sempre desse mesmo ponto. */
 .tk-faixa { position: relative; }
 .tk-faixa .tk-lado {
-  position: absolute; top: calc(100% + 26px); right: 1.5rem; z-index: 2;
+  position: absolute; top: calc(100% + 32px); right: 1.5rem; z-index: 2;
   display: flex; flex-direction: column; align-items: flex-end; gap: .45rem;
 }
 .tk-faixa .tk-lado:empty { display: none; }
