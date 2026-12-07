@@ -1,0 +1,435 @@
+/* =========================================================
+   controle-nf.js — Controle de NF
+   Os PDFs das notas fiscais de UMA pasta do computador viram tickets,
+   como os do Controle NC. Tudo local: a pasta fica guardada no navegador
+   (IndexedDB) e os arquivos são lidos direto dela; nada vai para o banco.
+   Só os CLIENTES (cor e logo) vêm do cadastro, para pintar o ticket.
+
+   Do nome do arquivo sai o que der: a chave de acesso (44 dígitos →
+   CNPJ, série, número e mês), o número da NF e o cliente.
+   ========================================================= */
+
+const usuario = Sessao.exigir(['usuario', 'admin']);
+const esc = TicketUI.esc;
+const elLista = document.getElementById('listaNf');
+const elBarra = document.getElementById('barraNf');
+const elBusca = document.getElementById('buscaNf');
+const elContagem = document.getElementById('contagemNf');
+const elModal = document.getElementById('modalNf');
+
+document.getElementById('helpyAvatar').outerHTML = Helpy.avatar('acenando');
+const helpy = new Helpy(document.getElementById('helpyRaiz'), document.getElementById('helpyFeed'), { balao: true });
+const apelido = usuario ? esc(Helpy.apelido(usuario.nome)) : '';
+if (usuario) helpy.viver({ nome: apelido, id: usuario.id });
+const escritorio = Escritorio.montar();
+
+const NOME_PASTA = 'Notas Fiscais';
+const suportado = typeof window.showDirectoryPicker === 'function';
+let pasta = null;          // FileSystemDirectoryHandle
+let notas = [];            // [{ id, nome, caminho, handle, tamanho, modificado, chave, nf, serie, cnpj, emissao, cliente }]
+let clientes = [];
+let assinatura = '';       // muda quando a pasta muda (lida de tempos em tempos)
+let lendo = false;
+
+/* ---------- A pasta escolhida, guardada no IndexedDB ---------- */
+const Guarda = {
+  async _idb(modo, fn) {
+    const db = await new Promise((ok, falha) => {
+      const p = indexedDB.open('mutility-nf', 1);
+      p.onupgradeneeded = () => p.result.createObjectStore('config');
+      p.onsuccess = () => ok(p.result);
+      p.onerror = () => falha(p.error);
+      setTimeout(() => falha(new Error('IndexedDB não respondeu')), 1500);
+    });
+    return new Promise((ok, falha) => {
+      const tx = db.transaction('config', modo);
+      const req = fn(tx.objectStore('config'));
+      tx.oncomplete = () => ok(req?.result);
+      tx.onerror = () => falha(tx.error);
+    });
+  },
+  async ler() { try { return (await this._idb('readonly', (s) => s.get('pasta'))) || null; } catch { return null; } },
+  async gravar(p) { try { await this._idb('readwrite', (s) => s.put(p, 'pasta')); } catch { /* fica só nesta aba */ } },
+};
+
+/** 'sem-suporte' | 'sem-pasta' | 'permitir' (precisa de um clique) | 'ok' */
+async function estado() {
+  if (!suportado) return 'sem-suporte';
+  if (!pasta) return 'sem-pasta';
+  try { return (await pasta.queryPermission({ mode: 'read' })) === 'granted' ? 'ok' : 'permitir'; } catch { return 'permitir'; }
+}
+
+/* ---------- Escolher / criar a pasta (sempre dentro de um clique) ---------- */
+async function usarPasta(p, { criada = false } = {}) {
+  pasta = p;
+  await Guarda.gravar(p);
+  assinatura = '';
+  await ler();
+  const n = notas.length;
+  helpy.limpar();
+  helpy.dizer(criada
+    ? `<p>Prontinho! 🎉 Criei a pasta <strong>${esc(p.name)}</strong> e já deixei ela setada.</p><p>Agora é só jogar os PDFs das notas lá dentro que eu monto os tickets sozinho 😉</p>`
+    : n
+      ? `<p>Achei <strong>${n}</strong> nota${n > 1 ? 's' : ''} na pasta <strong>${esc(p.name)}</strong>! 📄✨</p><p>Clica num ticket pra abrir ou imprimir a nota.</p>`
+      : `<p>Pasta <strong>${esc(p.name)}</strong> setada! 📂 Mas ela tá vazinha 📭</p><p>Coloca os PDFs das notas lá que eu vou montando os tickets 😉</p>`,
+  { humor: 'comemorando', tipo: 'sucesso', atraso: 200 });
+}
+
+function erroPasta(erro, criando) {
+  if (erro?.name === 'AbortError') return;
+  console.warn(erro);
+  helpy.limpar();
+  helpy.dizer(criando
+    ? `<p>Eita, o navegador não deixou eu criar a pasta aí 😅</p><p>Faz assim: na janela, clica em <strong>Nova pasta</strong>, chama ela de <strong>${NOME_PASTA}</strong> e clica em <strong>Selecionar pasta</strong>. Eu cuido do resto!</p>`
+    : '<p>Não consegui abrir essa pasta 😕 Tenta escolher outra?</p>',
+  { humor: 'triste', acoes: [{ rotulo: `${ic('pastas')} Tentar de novo`, destaque: true, fn: () => (criando ? criarPasta() : procurarPasta()) }] });
+}
+
+/** Já tem a pasta: procura e seleciona. */
+async function procurarPasta() {
+  try {
+    const p = await window.showDirectoryPicker({ id: 'mutility-nf', mode: 'read', startIn: 'desktop' });
+    await usarPasta(p);
+  } catch (erro) { erroPasta(erro, false); }
+}
+
+/** Não tem a pasta: o Helpy cria "Notas Fiscais" onde a pessoa escolher (a Área de Trabalho já vem aberta). */
+async function criarPasta() {
+  // o picker abre já no clique; o balão aparece junto, explicando o que fazer na janela
+  const janela = window.showDirectoryPicker({ id: 'mutility-nf', mode: 'readwrite', startIn: 'desktop' });
+  helpy.limpar();
+  helpy.dizer(`<p>Abri a sua Área de Trabalho 🖥️ Clica em <strong>Nova pasta</strong>, chama de <strong>${NOME_PASTA}</strong> e depois em <strong>Selecionar pasta</strong>.</p><p>Se escolher outra pasta, eu crio a ${NOME_PASTA} dentro dela 😉</p>`, { humor: 'piscando', atraso: 100 });
+  try {
+    const onde = await janela;
+    // a pasta escolhida já é a das notas (nome de nota ou vazia, recém-criada na janela): usa ela mesma
+    let vazia = true;
+    for await (const _ of onde.keys()) { vazia = false; break; }
+    if (vazia || /nota|nf|danfe/i.test(onde.name)) { await usarPasta(onde, { criada: true }); return; }
+    const nova = await onde.getDirectoryHandle(NOME_PASTA, { create: true });
+    await usarPasta(nova, { criada: true });
+  } catch (erro) { erroPasta(erro, true); }
+}
+
+async function permitir() {
+  try {
+    if ((await pasta.requestPermission({ mode: 'read' })) === 'granted') {
+      await ler();
+      helpy.limpar();
+      helpy.dizer(`<p>Valeu! 😄 Voltei a ler a pasta <strong>${esc(pasta.name)}</strong>: ${notas.length} nota${notas.length === 1 ? '' : 's'} por aqui.</p>`, { humor: 'feliz', atraso: 150 });
+    }
+  } catch (erro) { erroPasta(erro, false); }
+}
+
+/* ---------- O que dá para tirar do nome do arquivo ---------- */
+const digitos = (s) => String(s || '').replace(/\D/g, '');
+function lerNome(nome) {
+  const base = nome.replace(/\.pdf$/i, '');
+  const chave = (base.replace(/[\s.\-_]/g, '').match(/\d{44}/) || [])[0] || '';
+  if (chave) {
+    // chave de acesso: UF(2) AAMM(4) CNPJ(14) modelo(2) série(3) número(9) …
+    return {
+      chave, cnpj: chave.slice(6, 20), serie: String(Number(chave.slice(22, 25))), nf: String(Number(chave.slice(25, 34))),
+      emissao: `${chave.slice(4, 6)}/20${chave.slice(2, 4)}`,
+    };
+  }
+  const cnpj = (base.match(/\d{2}\.?\d{3}\.?\d{3}\/?\d{4}-?\d{2}/) || [])[0] || '';
+  const semCnpj = cnpj ? base.replace(cnpj, ' ') : base;
+  // "NF 123456", "NFe-123456", "Nota 123456", "DANFE_123456"… senão, o maior número do nome (3 a 9 dígitos)
+  const marcado = semCnpj.match(/(?:nf-?e?|nota(?:\s*fiscal)?|danfe|n[ºo°])[\s._#:-]*(\d{1,9})/i);
+  const numeros = (semCnpj.match(/\d{3,9}/g) || []).sort((a, b) => b.length - a.length);
+  const serie = (semCnpj.match(/s[ée]rie[\s._#:-]*(\d{1,3})/i) || [])[1] || '';
+  return { chave: '', cnpj: digitos(cnpj), serie, nf: marcado ? String(Number(marcado[1])) : numeros[0] ? String(Number(numeros[0])) : '', emissao: '' };
+}
+
+function clienteDe(info, nome) {
+  if (info.cnpj) {
+    const c = clientes.find((x) => digitos(x.cnpj) === info.cnpj);
+    if (c) return c;
+  }
+  const n = Busca.normalizar(nome);
+  return clientes.filter((x) => x.nome && n.includes(Busca.normalizar(x.nome)))
+    .sort((a, b) => b.nome.length - a.nome.length)[0] || null;
+}
+
+/* ---------- Ler a pasta ---------- */
+async function listar(dir, caminho = '', prof = 0, saida = []) {
+  for await (const [nome, h] of dir.entries()) {
+    if (nome.startsWith('.')) continue;
+    if (h.kind === 'directory' && prof < 3) await listar(h, `${caminho}${nome}/`, prof + 1, saida);
+    else if (h.kind === 'file' && /\.pdf$/i.test(nome)) saida.push({ nome, caminho, handle: h });
+  }
+  return saida;
+}
+
+async function ler({ silencioso = false } = {}) {
+  if (lendo) return;
+  if ((await estado()) !== 'ok') { renderizar(); return; }
+  lendo = true;
+  try {
+    const achados = await listar(pasta);
+    const lidos = await Promise.all(achados.map(async (a) => {
+      const f = await a.handle.getFile();
+      return { ...a, tamanho: f.size, modificado: f.lastModified };
+    }));
+    const nova = lidos.map((a) => `${a.caminho}${a.nome}:${a.tamanho}:${a.modificado}`).sort().join('|');
+    if (silencioso && nova === assinatura) return;
+    const antes = notas.length;
+    assinatura = nova;
+    notas = lidos.sort((a, b) => b.modificado - a.modificado).map((a, i) => {
+      const info = lerNome(a.nome);
+      return { ...a, ...info, id: i + 1, cliente: clienteDe(info, a.nome) };
+    });
+    renderizar();
+    if (silencioso && notas.length > antes) {
+      const n = notas.length - antes;
+      helpy.limpar();
+      helpy.dizer(`<p>Chegou${n > 1 ? 'aram' : ''} <strong>${n}</strong> nota${n > 1 ? 's' : ''} nova${n > 1 ? 's' : ''} na pasta! 📬 Já virou ticket 😉</p>`, { humor: 'feliz', atraso: 150 });
+    }
+  } catch (erro) {
+    console.warn('Não leu a pasta:', erro);
+    if (!silencioso) Efeitos.toast('Não consegui ler a pasta das notas.', { icone: ic('alerta'), tipo: 'alerta' });
+  } finally { lendo = false; }
+}
+
+/* ---------- Tickets ---------- */
+const tamanhoTexto = (b) => (b >= 1048576 ? `${(b / 1048576).toFixed(1).replace('.', ',')} MB` : `${Math.max(1, Math.round(b / 1024))} KB`);
+const dataCurta = (ms) => new Date(ms).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+const dataHora = (ms) => `${new Date(ms).toLocaleDateString('pt-BR')} às ${new Date(ms).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`;
+const semPdf = (nome) => nome.replace(/\.pdf$/i, '');
+
+/** O "volume" que o TicketUI entende para cor e logo do cliente. */
+function visual(n) {
+  const c = n.cliente;
+  return {
+    cliente_nome: c?.nome || '', cliente_cor: c?.cor || '#8C8577', cliente_cor2: c?.cor2 || '', cliente_estilo: c?.estilo || 'lisa',
+    cliente_logo: c?.logo || '', cliente_logo_ajuste: c?.logo_ajuste || null,
+  };
+}
+
+function ticket(n, i) {
+  const v = visual(n);
+  const nomeCliente = n.cliente?.nome || 'Nota fiscal';
+  const dias = Math.floor((Date.now() - n.modificado) / 86400000);
+  const quando = dias <= 0 ? 'hoje' : dias === 1 ? 'ontem' : `há ${dias} dias`;
+  return `
+    <li class="tkp-item tkp-nf" style="--i:${Math.min(i, 12)}; --giro:0deg" data-nf="${n.id}">
+      <div class="tkp-sombra">
+        <article class="tkp tkp-v2 ticket pri-cliente" style="${Catalogo.estiloCliente(v)}">
+          <header class="tkp-faixa"><span class="tkp-codigo">${n.nf ? `NF ${esc(n.nf)}` : 'NF'}</span>
+            <span class="tkp-faixa-dir">${TicketUI.nomeNaFaixa(nomeCliente)}</span></header>
+          <div class="tkp-corpo">
+            <div class="tkp-tipo-linha">
+              <span class="mini-ico">${ic('documento')}</span>
+              <div class="tkp-tipo"><strong title="${esc(n.nome)}">${esc(semPdf(n.nome))}</strong>
+                <span class="tk-mono">${esc([n.serie ? `Série ${n.serie}` : '', n.emissao, n.caminho ? n.caminho.replace(/\/$/, '') : ''].filter(Boolean).join(' · ') || 'PDF')}</span></div>
+            </div>
+            ${TicketUI.logoNoCorpo(v)}
+          </div>
+          <span class="ticket-picote"></span>
+          <footer class="tkp-rodape">
+            <span class="tkp-linha-st"><span class="st-ico nf-pdf" role="img" title="PDF" aria-label="PDF">${ic('documento')}</span>
+              <span class="tkp-quando" title="${esc(`Salva em ${dataHora(n.modificado)}`)}">${esc(`Salva ${dataCurta(n.modificado)} · ${quando} · ${tamanhoTexto(n.tamanho)}`)}</span></span>
+          </footer>
+        </article>
+        <button type="button" class="tkp-abrir" data-ver-nf="${n.id}" aria-label="${esc(`${n.nome}. Abrir`)}"></button>
+      </div>
+    </li>`;
+}
+
+function filtradas() {
+  const termos = Busca.normalizar(elBusca.value).split(' ').filter(Boolean);
+  if (!termos.length) return notas;
+  return notas.filter((n) => {
+    const texto = Busca.normalizar([n.nome, n.caminho, n.nf && `nf ${n.nf}`, n.serie, n.chave, n.cnpj, n.cliente?.nome].filter(Boolean).join(' '));
+    const numeros = digitos([n.nome, n.chave, n.cnpj].join(' '));
+    return termos.every((t) => texto.includes(t) || (/^\d+$/.test(t) && numeros.includes(t)));
+  });
+}
+
+async function renderizar() {
+  const st = await estado();
+  elBarra.hidden = st !== 'ok';
+  if (st !== 'ok') { elLista.classList.add('vazia'); elLista.innerHTML = telaPasta(st); return; }
+  document.getElementById('nomePastaNf').textContent = pasta.name;
+  const lista = filtradas();
+  elContagem.textContent = `${lista.length} nota${lista.length === 1 ? '' : 's'}${elBusca.value.trim() ? ` de ${notas.length}` : ''}`;
+  elLista.classList.toggle('vazia', !lista.length);
+  elLista.innerHTML = lista.length
+    ? lista.slice(0, 400).map(ticket).join('')
+    : notas.length
+      ? '<li class="vazio">Nenhuma nota com essa busca.</li>'
+      : `<li class="mesa-vazia mesa-vazia-centro"><span class="mesa-vazia-ico">${ic('pasta')}</span>
+          <strong>A pasta ${esc(pasta.name)} está vazia</strong>
+          <span>Coloque os PDFs das notas fiscais nela.</span></li>`;
+}
+
+/** O pedido da pasta, no centro da tela. */
+function telaPasta(st) {
+  if (st === 'sem-suporte') {
+    return `<li class="mesa-vazia mesa-vazia-centro nf-pasta"><span class="mesa-vazia-ico">${ic('alerta')}</span>
+      <strong>Abra no Chrome ou no Edge</strong>
+      <span>Este navegador não deixa ler uma pasta do computador.</span></li>`;
+  }
+  if (st === 'permitir') {
+    return `<li class="mesa-vazia mesa-vazia-centro nf-pasta"><span class="mesa-vazia-ico">${ic('pasta')}</span>
+      <strong>Pasta ${esc(pasta.name)}</strong>
+      <span>O navegador pede para liberar o acesso de novo.</span>
+      <div class="nf-pasta-acoes">
+        <button type="button" class="btn btn-primary" data-pasta="permitir">${ic('check')} Permitir acesso</button>
+        <button type="button" class="btn" data-pasta="procurar">${ic('pastas')} Trocar pasta</button>
+      </div></li>`;
+  }
+  return `<li class="mesa-vazia mesa-vazia-centro nf-pasta"><span class="mesa-vazia-ico">${ic('pastas')}</span>
+    <strong>Selecione a pasta das notas fiscais</strong>
+    <span>Os PDFs dessa pasta viram tickets.</span>
+    <div class="nf-pasta-acoes">
+      <button type="button" class="btn btn-primary" data-pasta="criar">${ic('mais')} Criar a pasta na Área de Trabalho</button>
+      <button type="button" class="btn" data-pasta="procurar">${ic('pastas')} Já tenho a pasta</button>
+    </div></li>`;
+}
+
+elLista.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-pasta]');
+  if (b) {
+    ({ criar: criarPasta, procurar: procurarPasta, permitir })[b.dataset.pasta]();
+    return;
+  }
+  const t = e.target.closest('[data-ver-nf]');
+  const n = t && notas.find((x) => x.id === Number(t.dataset.verNf));
+  if (n) abrirNota(n);
+});
+
+/* ---------- Ticket aberto: abrir e imprimir a nota ---------- */
+let aberta = null;
+function abrirNota(n) {
+  aberta = n;
+  const v = visual(n);
+  const temLogo = TicketUI.temLogo(v);
+  const dados = [
+    ['Arquivo', esc(n.nome)],
+    ['Pasta', esc(`${pasta.name}/${n.caminho}`)],
+    ['Cliente', esc(n.cliente?.nome || '—')],
+    ['CNPJ', esc(n.cnpj ? Catalogo.formatarCnpj(n.cnpj) : '—')],
+    ['Nota fiscal', esc(n.nf || '—')],
+    ['Série', esc(n.serie || '—')],
+    ['Emissão', esc(n.emissao || '—')],
+    ['Tamanho', esc(tamanhoTexto(n.tamanho))],
+    ['Salva em', esc(dataHora(n.modificado))],
+  ];
+  if (n.chave) dados.push(['Chave de acesso', `<span class="tk-mono nf-chave">${esc(n.chave.replace(/(\d{4})(?=\d)/g, '$1 '))}</span>`]);
+  document.getElementById('tituloModalNf').innerHTML = `${ic('olho')} ${n.nf ? `NF ${esc(n.nf)}` : esc(semPdf(n.nome))}`;
+  document.getElementById('barraModalNf').innerHTML = `
+    <button type="button" class="btn key--icon" data-nf-abrir title="Abrir a nota fiscal (PDF)" aria-label="Abrir a nota fiscal">${ic('documento')}</button>
+    <button type="button" class="btn key--icon" data-nf-imprimir title="Imprimir a nota fiscal" aria-label="Imprimir a nota fiscal">${ic('impressora')}</button>
+    <button type="button" class="btn key--icon" data-fechar-nf title="Fechar" aria-label="Fechar">${ic('x')}</button>`;
+  document.getElementById('ticketNf').innerHTML = `
+    <div class="ticket-palco">
+      <article class="card ticket tk tk-compacto ${temLogo ? 'tk-com-logo' : ''} pri-cliente" style="${Catalogo.estiloCliente(v)}">
+        <header class="tk-faixa">
+          <span class="tk-marca">M-<b>Utility</b> · Controle de NF</span>
+          ${TicketUI.nomeNaFaixa(n.cliente?.nome || 'Nota fiscal')}
+          <div class="tk-lado">${temLogo ? TicketUI.logoMini(v, 'tk-logo') : ''}</div>
+        </header>
+        <div class="tk-cabeca">
+          <div class="tk-numero">${n.nf ? esc(n.nf) : 'NF'}</div>
+          <div class="tk-tipo">
+            <span class="mini-ico">${ic('documento')}</span>
+            <div><strong>Nota fiscal</strong><span class="tk-st"><span class="st-ico nf-pdf" role="img" title="PDF" aria-label="PDF">${ic('documento')}</span></span></div>
+          </div>
+        </div>
+        <span class="ticket-picote"></span>
+        <dl class="tk-dados">${dados.map(([r, x]) => `<div><dt>${r}</dt><dd>${x}</dd></div>`).join('')}</dl>
+      </article>
+    </div>`;
+  elModal.showModal();
+  TicketUI.alinharPicotes(elModal);
+}
+
+async function urlDa(n) {
+  const f = await n.handle.getFile();
+  return URL.createObjectURL(new Blob([f], { type: 'application/pdf' }));
+}
+
+async function abrirPdf(n) {
+  const janela = window.open('', '_blank');   // abre já no clique (senão o navegador bloqueia)
+  try {
+    const url = await urlDa(n);
+    if (janela) janela.location.href = url; else location.href = url;
+    setTimeout(() => URL.revokeObjectURL(url), 120000);
+  } catch (erro) {
+    janela?.close();
+    Efeitos.toast('Não consegui abrir o arquivo. Ele ainda está na pasta?', { icone: ic('alerta'), tipo: 'alerta' });
+    ler();
+  }
+}
+
+async function imprimirPdf(n) {
+  try {
+    const url = await urlDa(n);
+    document.getElementById('quadroImprimirNf')?.remove();
+    const quadro = document.createElement('iframe');
+    quadro.id = 'quadroImprimirNf';
+    quadro.className = 'nf-quadro-imprimir';
+    quadro.setAttribute('aria-hidden', 'true');
+    quadro.onload = () => setTimeout(() => {
+      try { quadro.contentWindow.focus(); quadro.contentWindow.print(); }
+      catch { window.open(url, '_blank'); }   // sem impressão direta: abre o PDF (Ctrl+P lá)
+    }, 400);
+    quadro.src = url;
+    document.body.appendChild(quadro);
+    setTimeout(() => { quadro.remove(); URL.revokeObjectURL(url); }, 600000);
+  } catch (erro) {
+    Efeitos.toast('Não consegui imprimir. O arquivo ainda está na pasta?', { icone: ic('alerta'), tipo: 'alerta' });
+    ler();
+  }
+}
+
+elModal.addEventListener('click', (e) => {
+  if (e.target === elModal || e.target.closest('[data-fechar-nf]')) { elModal.close(); return; }
+  if (!aberta) return;
+  if (e.target.closest('[data-nf-abrir]')) abrirPdf(aberta);
+  if (e.target.closest('[data-nf-imprimir]')) imprimirPdf(aberta);
+});
+
+/* ---------- Barra ---------- */
+elBusca.addEventListener('input', renderizar);
+document.getElementById('lerDeNovo').addEventListener('click', async () => {
+  assinatura = '';
+  await ler();
+  Efeitos.toast(`Li a pasta de novo: ${notas.length} nota${notas.length === 1 ? '' : 's'}.`, { icone: ic('check'), tipo: 'sucesso' });
+});
+document.getElementById('trocarPasta').addEventListener('click', procurarPasta);
+
+// a pasta é lida de novo a cada 10 s (e ao voltar para a aba): nota nova vira ticket sozinha
+setInterval(() => { if (!document.hidden && !elModal.open) ler({ silencioso: true }); }, 10000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) ler({ silencioso: true }); });
+
+/* ---------- Começo ---------- */
+async function iniciar() {
+  Sessao.montarMenu(usuario);
+  const r = await API.clientes();
+  clientes = r.ok ? r.dados : [];
+  pasta = suportado ? await Guarda.ler() : null;
+  const st = await estado();
+  if (st === 'ok') await ler(); else renderizar();
+  const oi = `<p>${helpy.oi(apelido)}</p>`;
+  if (st === 'sem-suporte') {
+    helpy.dizer(`${oi}<p>Esse navegador não me deixa ler pastas do computador 😕 Abre o M-Utility no <strong>Chrome</strong> ou no <strong>Edge</strong> que eu consigo!</p>`, { humor: 'triste' });
+  } else if (st === 'sem-pasta') {
+    helpy.dizer(`${oi}<p>Pra eu montar os tickets das notas fiscais, preciso de uma pasta com os PDFs 📂</p><p>Quer que eu crie a pasta <strong>${NOME_PASTA}</strong> na sua Área de Trabalho?</p>`, {
+      humor: 'acenando', layout: 'coluna',
+      acoes: [
+        { rotulo: `${ic('mais')} Pode criar!`, destaque: true, fn: () => criarPasta() },
+        { rotulo: `${ic('pastas')} Já tenho uma pasta`, fn: () => procurarPasta() },
+      ],
+    });
+  } else if (st === 'permitir') {
+    helpy.dizer(`${oi}<p>O navegador pediu pra liberar a pasta <strong>${esc(pasta.name)}</strong> de novo 🔐 É só um clique!</p>`, {
+      humor: 'piscando', acoes: [{ rotulo: `${ic('check')} Permitir acesso`, destaque: true, fn: () => permitir() }],
+    });
+  } else {
+    helpy.dizer(`${oi}<p>Tem <strong>${notas.length}</strong> nota${notas.length === 1 ? '' : 's'} na pasta <strong>${esc(pasta.name)}</strong> 📄 Pesquisa pelo nome do arquivo, NF ou cliente que eu acho pra você 😉</p>`, { humor: 'feliz' });
+  }
+}
+
+if (usuario) iniciar();

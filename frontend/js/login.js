@@ -50,7 +50,7 @@ function mostrarAviso(texto) {
 
 /** Só aceita voltar para páginas internas conhecidas (evita redirecionamento aberto). */
 function destinoDepoisDoLogin(usuario) {
-  const comuns = ['controle-nc.html', 'historico.html', 'emails.html', 'localizador-awb.html'];
+  const comuns = ['controle-nc.html', 'historico.html', 'emails.html', 'localizador-awb.html', 'controle-nf.html'];
   const permitidas = {
     admin: [...comuns, 'crossdocking.html', 'estatisticas.html', 'clientes.html', 'criar-conta.html', 'localizar.html', 'console.html', 'auditoria.html'],
     suporte: ['controle-nc.html', 'historico.html', 'estatisticas.html'],

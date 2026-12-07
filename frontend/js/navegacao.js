@@ -14,6 +14,7 @@ const Navegacao = {
   // Outros utilitários do M-Utility (fora do setor NC), para todos os perfis
   UTILITARIOS: [
     { href: 'localizador-awb.html', ic: 'localizador', rotulo: 'Localizador de AWB', desc: 'Separação por lista' },
+    { href: 'controle-nf.html', ic: 'documento', rotulo: 'Controle de NF', desc: 'Notas fiscais da pasta' },
   ],
   // Crossdocking: as etiquetas de rota (o CROSS ETR só tem esta; o administrador tem tudo)
   CROSS: { href: 'crossdocking.html', ic: 'etiqueta', rotulo: 'Crossdocking', desc: 'Etiquetas de rota' },

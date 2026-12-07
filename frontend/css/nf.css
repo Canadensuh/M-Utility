@@ -1,0 +1,28 @@
+/* =========================================================
+   nf.css — Controle de NF (os PDFs da pasta viram tickets)
+   O ticket é o mesmo .tkp-v2 do Controle NC (nc.css); aqui só o que muda.
+   ========================================================= */
+
+/* pedido da pasta, no centro da tela */
+.nf-pasta { width: min(100%, 520px); text-align: center; }
+.nf-pasta-acoes { display: flex; flex-wrap: wrap; justify-content: center; gap: .6rem; margin-top: .4rem; }
+.nf-pasta-acoes .btn { margin-top: 0; }
+
+/* o nome do arquivo pode ser comprido: até 2 linhas no ticket */
+.tkp-nf .tkp-tipo strong {
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+  white-space: normal; overflow: hidden; word-break: break-word; font-size: .86rem;
+}
+.tkp-nf .tkp-tipo-linha { grid-row: 1 / 3; }
+
+/* o ícone do PDF no lugar do ícone do status: vermelhinho, como o de um PDF */
+.st-ico.nf-pdf { --st: #E8796B; --st-tinta: #5C1610; color: var(--st-tinta); cursor: default; }
+
+.tela-nf .filtros-barra .cartao-sub { white-space: nowrap; }
+.tela-nf #trocarPasta span { max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.modal-nf .tk-dados dd { word-break: break-word; }
+.nf-chave { font-size: .78rem; letter-spacing: .02em; }
+
+/* a nota vai para a impressão por um quadro escondido */
+.nf-quadro-imprimir { position: fixed; right: 0; bottom: 0; width: 1px; height: 1px; border: 0; opacity: 0; pointer-events: none; }
