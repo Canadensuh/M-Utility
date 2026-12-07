@@ -75,11 +75,21 @@ function crachaHtml(conta, { previa = false } = {}) {
         <span class="cracha-cargo">${ROTULOS[conta.perfil]}</span>
         <span class="cracha-email">${esc(conta.email || 'email@mutility.com.br')}</span>
         <span class="cracha-senha" aria-label="Senha oculta">Senha <b>••••••••</b></span>
-        <span class="cracha-id">ID ${String(conta.id ?? 0).padStart(4, '0')} · ${conta.perfil === 'suporte' && !previa ? `${(conta.clientes || []).length} cliente${(conta.clientes || []).length === 1 ? '' : 's'}` : Array.isArray(conta.funcoes) && conta.funcoes.includes('crossdocking') && !conta.funcoes.includes('nc') ? 'Crossdocking' : 'Setor NC'}</span>
+        <span class="cracha-id">ID ${String(conta.id ?? 0).padStart(4, '0')} · ${previa ? 'Setor NC' : rotuloAcesso(conta)}</span>
         <span class="codigo-barras" aria-hidden="true"></span>
         ${suspenso ? '<span class="cracha-suspenso">SUSPENSO</span>' : ''}
       </article>
     </li>`;
+}
+
+/** Pé do crachá: o que ele vê (uma página só = o nome dela) e quantos clientes, se tiver limite. */
+function rotuloAcesso(conta) {
+  if (conta.perfil === 'admin') return 'Setor NC';
+  const pags = Sessao.paginas(conta) || [];
+  const nomes = pags.map((h) => Sessao.PAGINAS.find((p) => p.href === h)?.rotulo).filter(Boolean);
+  const onde = nomes.length === 1 ? nomes[0] : pags.some((h) => Sessao.PAGINAS.find((p) => p.href === h)?.funcao === 'nc') ? 'Setor NC' : `${nomes.length} páginas`;
+  const n = Array.isArray(conta.clientes) ? conta.clientes.length : null;
+  return n === null ? onde : `${onde} · ${n} cliente${n === 1 ? '' : 's'}`;
 }
 
 function renderizarPrevia() {
@@ -104,7 +114,8 @@ function abrirMenu(botao) {
     <span class="menu-titulo">${esc(conta.nome)}</span>
     ${item('editar', 'caneta', 'Editar nome e e-mail')}
     ${item('senha', 'dado', 'Gerar senha nova')}
-    ${conta.perfil === 'suporte' ? item('clientes', 'predio', 'Clientes que vê') : item('ics', 'chave', 'Editar usuário e senha do ICS')}
+    ${conta.perfil !== 'admin' ? `${item('paginas', 'janela', 'Páginas que vê')}${item('clientes', 'predio', 'Clientes que vê')}` : ''}
+    ${conta.perfil !== 'suporte' ? item('ics', 'chave', 'Editar usuário e senha do ICS') : ''}
     ${eu ? '' : `<span class="menu-separador" role="separator"></span>
     ${outros.map((o) => item(`cargo-${o}`, ICONES_CARGO[o], `Tornar ${ROTULOS[o].toLowerCase()}`)).join('')}
     <span class="menu-separador" role="separator"></span>
@@ -290,6 +301,7 @@ async function aplicarPoder(tipo, id) {
   if (tipo === 'editar') { abrirEdicao(conta); return; }
   if (tipo === 'ics') { abrirIcs(conta); return; }
   if (tipo === 'clientes') { abrirClientes(conta); return; }
+  if (tipo === 'paginas') { abrirPaginas(conta); return; }
 
   if (tipo.startsWith('cargo-')) {
     const novo = tipo.slice(6);
@@ -554,6 +566,11 @@ async function abrirClientes(conta) {
   contaClientes = conta;
   todosClientes = dados.slice().sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
   marcadosClientes = new Set((conta.clientes || []).map(Number));
+  const todos = conta.perfil !== 'suporte' && !Array.isArray(conta.clientes);
+  document.getElementById('clientesTodosCampo').hidden = conta.perfil === 'suporte';
+  document.getElementById('clientesTodos').checked = todos;
+  document.getElementById('clientesTodosCampo').classList.toggle('marcado', todos);
+  modalClientes.classList.toggle('com-todos', todos);
   document.getElementById('clientesAlvo').textContent = conta.nome;
   document.getElementById('clientesBusca').value = '';
   document.getElementById('erroClientes').hidden = true;
@@ -561,6 +578,10 @@ async function abrirClientes(conta) {
   modalClientes.showModal();
 }
 document.getElementById('clientesBusca').addEventListener('input', desenharClientes);
+document.getElementById('clientesTodos').addEventListener('change', (e) => {
+  modalClientes.classList.toggle('com-todos', e.target.checked);
+  document.getElementById('clientesTodosCampo').classList.toggle('marcado', e.target.checked);
+});
 document.getElementById('clientesLista').addEventListener('change', (e) => {
   const caixa = e.target.closest('[data-cliente-cracha]');
   if (!caixa) return;
@@ -575,16 +596,58 @@ document.getElementById('formClientes').addEventListener('submit', async (e) => 
   const conta = contaClientes;
   if (!conta) return;
   const erro = document.getElementById('erroClientes');
-  if (!marcadosClientes.size) { erro.textContent = 'Marque pelo menos um cliente (sem nenhum, a mesa dele fica vazia).'; erro.hidden = false; return; }
-  const { ok, dados } = await API.atualizarConta(conta.id, { clientes: [...marcadosClientes] });
+  const todos = conta.perfil !== 'suporte' && document.getElementById('clientesTodos').checked;
+  if (!todos && !marcadosClientes.size) { erro.textContent = 'Marque pelo menos um cliente (ou Todos os clientes).'; erro.hidden = false; return; }
+  const { ok, dados } = await API.atualizarConta(conta.id, { clientes: todos ? null : [...marcadosClientes] });
   if (!ok) { erro.textContent = dados.erro || 'Não foi possível salvar.'; erro.hidden = false; return; }
   modalClientes.close();
-  const nomes = todosClientes.filter((c) => marcadosClientes.has(c.id)).map((c) => esc(c.nome));
+  const nomes = todos ? ['todos os clientes'] : todosClientes.filter((c) => marcadosClientes.has(c.id)).map((c) => esc(c.nome));
   Efeitos.toast(`<strong>${esc(conta.nome)}</strong> agora vê: ${nomes.join(', ')}`, { icone: ic('predio'), tipo: 'sucesso', duracao: 6000 });
   await carregar();
   elLista.querySelector(`[data-id="${conta.id}"] .cracha`)?.classList.add('recebeu-poder');
 });
 modalClientes.addEventListener('close', () => { contaClientes = null; });
+
+// ---------- Páginas que o crachá vê ----------
+const modalPaginas = document.getElementById('modalPaginas');
+let contaPaginas = null;
+function abrirPaginas(conta) {
+  contaPaginas = conta;
+  const vistas = new Set(Sessao.paginas(conta) || []);
+  const icones = Object.fromEntries([...Navegacao.COMUNS, ...Navegacao.UTILITARIOS, Navegacao.CROSS, ...Navegacao.ADMIN].map((i) => [i.href, i.ic]));
+  document.getElementById('paginasAlvo').textContent = conta.nome;
+  document.getElementById('erroPaginas').hidden = true;
+  document.getElementById('paginasLista').innerHTML = Sessao.PAGINAS.filter((p) => p.perfis.includes(conta.perfil)).map((p) => `
+    <li><label class="cliente-cracha ${vistas.has(p.href) ? 'marcado' : ''}">
+      <input type="checkbox" data-pagina-cracha="${p.href}" ${vistas.has(p.href) ? 'checked' : ''} />
+      ${ic(icones[p.href] || 'janela')}
+      <span class="cliente-cracha-nome"><strong>${esc(p.rotulo)}</strong></span>
+    </label></li>`).join('');
+  modalPaginas.showModal();
+}
+document.getElementById('paginasLista').addEventListener('change', (e) => {
+  const caixa = e.target.closest('[data-pagina-cracha]');
+  if (caixa) caixa.closest('.cliente-cracha').classList.toggle('marcado', caixa.checked);
+});
+async function salvarPaginas(paginas) {
+  const conta = contaPaginas;
+  if (!conta) return;
+  const erro = document.getElementById('erroPaginas');
+  if (paginas && !paginas.length) { erro.textContent = 'Marque pelo menos uma página.'; erro.hidden = false; return; }
+  const { ok, dados } = await API.atualizarConta(conta.id, { paginas });
+  if (!ok) { erro.textContent = dados.erro || 'Não foi possível salvar.'; erro.hidden = false; return; }
+  modalPaginas.close();
+  const nomes = (Sessao.paginas(dados) || []).map((h) => esc(Sessao.PAGINAS.find((p) => p.href === h)?.rotulo || h));
+  Efeitos.toast(`<strong>${esc(conta.nome)}</strong> agora vê: ${nomes.join(', ')}`, { icone: ic('janela'), tipo: 'sucesso', duracao: 6000 });
+  await carregar();
+  elLista.querySelector(`[data-id="${conta.id}"] .cracha`)?.classList.add('recebeu-poder');
+}
+document.getElementById('formPaginas').addEventListener('submit', (e) => {
+  e.preventDefault();
+  salvarPaginas([...document.querySelectorAll('[data-pagina-cracha]:checked')].map((c) => c.dataset.paginaCracha));
+});
+document.getElementById('paginasPadrao').addEventListener('click', () => salvarPaginas(null));
+modalPaginas.addEventListener('close', () => { contaPaginas = null; });
 
 // ---------- Início ----------
 if (usuario) {

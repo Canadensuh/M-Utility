@@ -50,11 +50,8 @@ function mostrarAviso(texto) {
 
 /** Só aceita voltar para páginas internas conhecidas (evita redirecionamento aberto). */
 function destinoDepoisDoLogin(usuario) {
-  const comuns = ['controle-nc.html', 'historico.html', 'emails.html', 'localizador-awb.html', 'controle-nf.html'];
-  const permitidas = {
-    admin: [...comuns, 'crossdocking.html', 'estatisticas.html', 'clientes.html', 'criar-conta.html', 'localizar.html', 'console.html', 'auditoria.html'],
-    suporte: ['controle-nc.html', 'historico.html', 'estatisticas.html'],
-  }[usuario.perfil] || (Sessao.soCross(usuario) ? ['crossdocking.html'] : comuns);
+  // as páginas que o crachá vê (Crachás › Páginas que vê); o administrador vê todas
+  const permitidas = Sessao.paginas(usuario) || [...Sessao.PAGINAS.map((p) => p.href), 'clientes.html', 'criar-conta.html', 'localizar.html', 'console.html', 'auditoria.html'];
   const volta = params.get('volta');
   return volta && permitidas.includes(volta) ? volta : Sessao.destino(usuario);
 }
@@ -99,6 +96,8 @@ const atual = Sessao.usuario();
     if (!Nuvem.ligado()) { Sessao.limpar(); return; }
   }
   if (!Sessao.base()) { mostrarBases(atual); return; }
+  // crachá sem nenhuma página liberada: sai (senão o login e a página ficariam se mandando um para o outro)
+  if (/^login\.html/.test(Sessao.destino(atual))) { Sessao.limpar(); mostrarAviso('Este crachá ainda não tem nenhuma página liberada. Fale com o administrador.'); return; }
   location.replace(Sessao.destino(atual));
 })();
 

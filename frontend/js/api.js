@@ -85,6 +85,11 @@ const Banco = (() => {
      (impressão das etiquetas de rota). Não vê o Controle NC nem os outros utilitários. */
   const CONTA_CROSS = { nome: 'CROSS ETR', email: 'crossetr@mutility.com.br', perfil: 'usuario', funcoes: ['crossdocking'], foto: 'assets/total-guest.png' };
 
+  /* 07/12/2026: o crachá da MANU S.S. Colaborador que vê SÓ o Controle de NF. */
+  const CONTA_MANU = { nome: 'MANU S.S', email: 'manoelass@mutility.com.br', perfil: 'usuario', funcoes: ['nf'], paginas: ['controle-nf.html'], foto: 'assets/total-guest.png' };
+  // a foto de todo crachá novo (dá para trocar depois)
+  const FOTO_PADRAO = 'assets/total-guest.png';
+
   /** Cria um crachá padrão uma vez (e, se dois computadores criaram ao mesmo tempo, fica só o de menor ID). */
   function garantirConta(db, migracao, modelo, extras = () => ({})) {
     db.migracoes = Array.isArray(db.migracoes) ? db.migracoes : [];
@@ -107,6 +112,15 @@ const Banco = (() => {
       return { clientes: newell ? [newell.id] : [] };
     });
     if (garantirConta(db, 'cross-etr', CONTA_CROSS)) mudou = true;
+    if (garantirConta(db, 'manu-ss', CONTA_MANU)) mudou = true;
+    // se o crachá já existia (criado em Crachás), passa a ver só o Controle de NF (uma vez só)
+    // (pelo ID: se dois computadores criaram e ficou o outro, ele também recebe)
+    const manu = db.contas.find((c) => chaveEmail(c.email) === CONTA_MANU.email);
+    if (manu && !db.migracoes.includes(`manu-ss-paginas-${manu.id}`)) {
+      Object.assign(manu, { funcoes: [...CONTA_MANU.funcoes], paginas: [...CONTA_MANU.paginas], foto: manu.foto || FOTO_PADRAO });
+      db.migracoes.push(`manu-ss-paginas-${manu.id}`);
+      mudou = true;
+    }
     if (!Array.isArray(db.etiquetas)) { db.etiquetas = []; mudou = true; }
     if (!db.etiqueta_seq || typeof db.etiqueta_seq !== 'object') { db.etiqueta_seq = {}; mudou = true; }
     if (mudou) salvar(db);
@@ -292,8 +306,9 @@ const Banco = (() => {
   }
   const publico = (c) => ({
     id: c.id, nome: c.nome, email: c.email, perfil: c.perfil, ativo: c.ativo, foto: c.foto || '', criado_em: c.criado_em, helpy: c.helpy || null,
-    ...(c.perfil === 'suporte' ? { clientes: [...(c.clientes || [])] } : {}),
+    ...(c.perfil === 'suporte' ? { clientes: [...(c.clientes || [])] } : c.perfil !== 'admin' && Array.isArray(c.clientes) ? { clientes: [...c.clientes] } : {}),
     ...(Array.isArray(c.funcoes) && c.funcoes.length ? { funcoes: [...c.funcoes] } : {}),
+    ...(c.perfil !== 'admin' && Array.isArray(c.paginas) ? { paginas: [...c.paginas] } : {}),
   });
   const exigirAdmin = (conta) => { if (conta.perfil !== 'admin') throw negado(); };
   /**
@@ -309,7 +324,8 @@ const Banco = (() => {
   };
   /** O suporte só enxerga os clientes do crachá dele (os outros nem aparecem). null = vê tudo. */
   const clientesVisiveis = (conta) => (conta.perfil === 'suporte' ? new Set((conta.clientes || []).map(Number))
-    : !usaFuncao(conta, 'nc') ? new Set() : null);
+    : conta.perfil !== 'admin' && Array.isArray(conta.clientes) ? new Set(conta.clientes.map(Number))
+      : !['nc', 'nf', 'awb'].some((f) => usaFuncao(conta, f)) ? new Set() : null);
   const podeVer = (conta, v) => { const s = clientesVisiveis(conta); return !s || s.has(Number(v.cliente_id)); };
   const volumesVisiveis = (db, conta) => db.volumes.filter((v) => podeVer(conta, v));
 
@@ -560,7 +576,7 @@ const Banco = (() => {
       if (db.contas.some((c) => chaveEmail(c.email) === chaveEmail(email))) throw new ErroBanco(409, 'Já existe uma conta com esse e-mail.');
       if (db.contas.some((c) => chaveEmail(c.nome) === chaveEmail(nome))) throw new ErroBanco(409, 'Já existe uma conta com esse nome (o nome também serve para entrar).');
       db.seq.conta += 1;
-      const conta = { id: db.seq.conta, nome, email, perfil, ativo: true, foto: '', criado_em: agora() };
+      const conta = { id: db.seq.conta, nome, email, perfil, ativo: true, foto: FOTO_PADRAO, criado_em: agora() };
       if (perfil !== 'suporte') gravarSenha(conta, hash);
       db.contas.push(conta);
       registrar(db, adm, 'Criou um crachá', nome, `${ROTULO_PERFIL[perfil]} · ${email}`);
@@ -583,11 +599,32 @@ const Banco = (() => {
         if (db.contas.some((c) => c.id !== conta.id && chaveEmail(c.email) === chaveEmail(campos.email))) throw new ErroBanco(409, 'Já existe uma conta com esse e-mail.');
         conta.email = String(campos.email).trim(); mudou.push('e-mail');
       }
-      if ('perfil' in campos && PERFIS.includes(campos.perfil)) { conta.perfil = campos.perfil; mudou.push(`cargo: ${ROTULO_PERFIL[campos.perfil]}`); }
-      if ('clientes' in campos && Array.isArray(campos.clientes)) {
+      if ('perfil' in campos && PERFIS.includes(campos.perfil)) {
+        // trocou de cargo: as páginas voltam para o padrão do cargo novo
+        if (campos.perfil !== conta.perfil) { delete conta.paginas; delete conta.funcoes; }
+        conta.perfil = campos.perfil; mudou.push(`cargo: ${ROTULO_PERFIL[campos.perfil]}`);
+      }
+      if ('clientes' in campos && campos.clientes === null && conta.perfil !== 'suporte') {
+        delete conta.clientes; mudou.push('clientes que vê: todos');
+      } else if ('clientes' in campos && Array.isArray(campos.clientes)) {
         const ids = [...new Set(campos.clientes.map(Number))].filter((id) => db.clientes.some((c) => c.id === id));
         conta.clientes = ids;
         mudou.push(`clientes que vê: ${ids.map((id) => db.clientes.find((c) => c.id === id).nome).join(', ') || 'nenhum'}`);
+      }
+      // páginas que vê (Crachás › Páginas que vê): as funções do crachá saem delas. null = o padrão do cargo
+      if ('paginas' in campos && conta.perfil !== 'admin') {
+        const PAGS = window.Sessao?.PAGINAS || [];
+        if (campos.paginas === null) {
+          delete conta.paginas; delete conta.funcoes; mudou.push('páginas que vê: o padrão do cargo');
+        } else if (Array.isArray(campos.paginas)) {
+          const doCargo = PAGS.filter((p) => p.perfis.includes(conta.perfil));
+          const marcadas = doCargo.filter((p) => campos.paginas.includes(p.href));
+          if (!marcadas.length) throw invalido('Marque pelo menos uma página.');
+          conta.paginas = marcadas.map((p) => p.href);
+          if (conta.perfil === 'suporte') delete conta.funcoes;
+          else conta.funcoes = [...new Set(marcadas.map((p) => p.funcao))];
+          mudou.push(`páginas que vê: ${marcadas.map((p) => p.rotulo).join(', ')}`);
+        }
       }
       if ('ativo' in campos) { conta.ativo = !!campos.ativo; mudou.push(conta.ativo ? 'reativada' : 'suspensa'); }
       registrar(db, adm, 'Alterou um crachá', conta.nome, mudou.join(', '));

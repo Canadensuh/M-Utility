@@ -28,7 +28,8 @@ const Navegacao = {
   ],
 
   itens(usuario) {
-    if (Sessao.soCross(usuario)) return [this.CROSS];
+    if (usuario.perfil === 'admin') return [...this.COMUNS, ...this.ADMIN];
+    const pode = (i) => Sessao.podeAbrir(usuario, i.href);
     if (usuario.perfil === 'suporte') {
       // o suporte confere os pendentes: a mesa da base, o histórico e as estatísticas (dos clientes do crachá)
       const base = Sessao.base();
@@ -36,14 +37,20 @@ const Navegacao = {
         { ...this.COMUNS[0], rotulo: base ? `Mesa ${base.sigla}` : 'Mesa', desc: base ? base.titulo : 'Volumes no setor NC' },
         this.COMUNS[1],
         this.ADMIN[0],
-      ];
+      ].filter(pode);
     }
-    return usuario.perfil === 'admin' ? [...this.COMUNS, ...this.ADMIN] : this.COMUNS;
+    const comuns = this.COMUNS.filter(pode);
+    // sem nenhuma página do setor NC (ex.: CROSS ETR, só o Controle de NF): os utilitários sobem para o lugar delas
+    return comuns.length ? comuns : this._utilitarios(usuario);
   },
-  /** Os utilitários de fora do setor NC (o suporte não tem o Localizador de AWB). */
+  /** Os utilitários de fora do setor NC, só os que o crachá vê (Crachás › Páginas que vê). */
+  _utilitarios(usuario) {
+    const todos = [...this.UTILITARIOS, this.CROSS];
+    return usuario.perfil === 'admin' ? todos : todos.filter((i) => Sessao.podeAbrir(usuario, i.href));
+  },
   utilitarios(usuario) {
-    if (usuario.perfil === 'suporte' || Sessao.soCross(usuario)) return [];
-    return [...this.UTILITARIOS, ...(usuario.perfil === 'admin' || Sessao.usa(usuario, 'crossdocking') ? [this.CROSS] : [])];
+    if (usuario.perfil !== 'admin' && !this.COMUNS.some((i) => Sessao.podeAbrir(usuario, i.href))) return [];   // já estão em itens()
+    return usuario.perfil === 'suporte' ? [] : this._utilitarios(usuario);
   },
 
   /** Um item do trilho. */

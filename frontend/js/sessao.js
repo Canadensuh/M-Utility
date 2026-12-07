@@ -83,11 +83,43 @@ const Sessao = {
   /** Crachá que só usa o Crossdocking (CROSS ETR). */
   soCross(usuario) { return !!usuario && usuario.perfil !== 'admin' && this.usa(usuario, 'crossdocking') && !this.usa(usuario, 'nc'); },
 
-  /** Tela inicial de cada perfil depois do login. */
+  /* ---------- Páginas que cada crachá vê ----------
+     O administrador escolhe em Crachás › engrenagem › Páginas que vê (campo "paginas" da conta).
+     Sem a escolha, vale o padrão do cargo. O administrador sempre vê tudo.
+     funcao: o que a página usa no banco (as funções do crachá saem das páginas marcadas). */
+  PAGINAS: [
+    { href: 'controle-nc.html', rotulo: 'Controle NC', funcao: 'nc', perfis: ['usuario', 'suporte'] },
+    { href: 'historico.html', rotulo: 'Histórico de Tickets', funcao: 'nc', perfis: ['usuario', 'suporte'] },
+    { href: 'emails.html', rotulo: 'Enviar E-mail', funcao: 'nc', perfis: ['usuario'] },
+    { href: 'estatisticas.html', rotulo: 'Estatísticas', funcao: 'nc', perfis: ['suporte'] },
+    { href: 'localizador-awb.html', rotulo: 'Localizador de AWB', funcao: 'awb', perfis: ['usuario'] },
+    { href: 'controle-nf.html', rotulo: 'Controle de NF', funcao: 'nf', perfis: ['usuario'] },
+    { href: 'crossdocking.html', rotulo: 'Crossdocking', funcao: 'crossdocking', perfis: ['usuario'] },
+  ],
+  /** As páginas que dá para liberar para um cargo. */
+  paginasDoCargo(perfil) { return this.PAGINAS.filter((p) => p.perfis.includes(perfil)).map((p) => p.href); },
+  /** As páginas que este crachá vê (null = administrador, vê tudo). */
+  paginas(usuario) {
+    if (!usuario) return [];
+    if (usuario.perfil === 'admin') return null;
+    const doCargo = this.paginasDoCargo(usuario.perfil);
+    if (Array.isArray(usuario.paginas)) return doCargo.filter((h) => usuario.paginas.includes(h));
+    if (usuario.perfil === 'suporte') return doCargo;
+    if (this.soCross(usuario)) return ['crossdocking.html'];
+    return doCargo.filter((h) => h !== 'crossdocking.html' || this.usa(usuario, 'crossdocking'));
+  },
+  podeAbrir(usuario, href) {
+    const lista = this.paginas(usuario);
+    return lista === null || lista.includes(href);
+  },
+
+  /** Tela inicial de cada perfil depois do login: a primeira página que o crachá vê. */
   destino(usuario) {
     if (!this.ler()?.base) return 'login.html?base=1';   // ainda não escolheu a base em que trabalha
-    if (this.soCross(usuario)) return 'crossdocking.html';
-    return ['usuario', 'suporte', 'admin'].includes(usuario.perfil) ? 'controle-nc.html' : 'login.html';
+    if (!['usuario', 'suporte', 'admin'].includes(usuario?.perfil)) return 'login.html';
+    const lista = this.paginas(usuario);
+    if (lista === null) return 'controle-nc.html';
+    return lista[0] || 'login.html?motivo=sem-paginas';
   },
 
   /**
@@ -102,7 +134,10 @@ const Sessao = {
       return null;
     }
     if (!this.base()) { location.replace('login.html?base=1'); return null; }   // escolhe a base antes de entrar
-    if (!perfisPermitidos.includes(usuario.perfil) || !this.usa(usuario, funcao)) {
+    // página da lista (Controle NC, Controle de NF…): vale o que o crachá vê; as outras, a função
+    const pagina = location.pathname.split('/').pop() || 'index.html';
+    const conhecida = this.PAGINAS.some((p) => p.href === pagina);
+    if (!perfisPermitidos.includes(usuario.perfil) || !(conhecida ? this.podeAbrir(usuario, pagina) : this.usa(usuario, funcao))) {
       location.replace(this.destino(usuario));
       return null;
     }
@@ -118,14 +153,15 @@ const Sessao = {
       if (status === 401) { this.sair('expirou'); return; }
       // o Helpy desta pessoa mudou (em outro computador, por exemplo): aplica aqui também
       // o administrador mudou os clientes do crachá de suporte: a tela recarrega com os novos
-      if (ok && dados.perfil === 'suporte' && JSON.stringify(dados.clientes || []) !== JSON.stringify(this.usuario()?.clientes || [])) {
-        this.atualizarUsuario({ clientes: dados.clientes || [] });
+      if (ok && dados.perfil !== 'admin' && JSON.stringify(dados.clientes ?? null) !== JSON.stringify(this.usuario()?.clientes ?? null)) {
+        this.atualizarUsuario({ clientes: dados.clientes ?? null });
         window.dispatchEvent(new CustomEvent('mutility:nuvem'));
         if (typeof window.atualizar === 'function') window.atualizar(); else if (typeof window.carregar === 'function') window.carregar();
       }
       // o administrador mudou as funções do crachá: volta para a tela inicial dele
-      if (ok && JSON.stringify(dados.funcoes || null) !== JSON.stringify(this.usuario()?.funcoes || null)) {
-        this.atualizarUsuario({ funcoes: dados.funcoes || null });
+      if (ok && (JSON.stringify(dados.funcoes || null) !== JSON.stringify(this.usuario()?.funcoes || null)
+        || JSON.stringify(dados.paginas || null) !== JSON.stringify(this.usuario()?.paginas || null))) {
+        this.atualizarUsuario({ funcoes: dados.funcoes || null, paginas: dados.paginas || null });
         location.replace(this.destino(this.usuario()));
         return;
       }

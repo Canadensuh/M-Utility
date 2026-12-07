@@ -9,7 +9,7 @@
    CNPJ, série, número e mês), o número da NF e o cliente.
    ========================================================= */
 
-const usuario = Sessao.exigir(['usuario', 'admin']);
+const usuario = Sessao.exigir(['usuario', 'admin'], { funcao: 'nf' });
 const esc = TicketUI.esc;
 const elLista = document.getElementById('listaNf');
 const elBarra = document.getElementById('barraNf');

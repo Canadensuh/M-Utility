@@ -372,3 +372,11 @@
 .clientes-cracha-vazio { padding: .8rem; text-align: center; color: var(--muted); }
 .modal-clientes-cracha .busca { background: #fff; color: var(--text); border: 2px solid var(--tinta); border-radius: 10px; }
 .modal-clientes-cracha .busca::placeholder { color: #9A957E; }
+
+/* Clientes que vê: "Todos os clientes" (sem limite) apaga a lista de baixo */
+.cliente-cracha-todos { grid-template-columns: auto minmax(0, 1fr); }
+.cliente-cracha-todos[hidden] { display: none; }
+.modal-clientes-cracha.com-todos .clientes-cracha,
+.modal-clientes-cracha.com-todos .clientes-cracha-barra { opacity: .4; pointer-events: none; }
+/* Páginas que vê: o ícone da página no lugar da cor do cliente */
+#paginasLista .cliente-cracha .ic { width: 18px; height: 18px; }

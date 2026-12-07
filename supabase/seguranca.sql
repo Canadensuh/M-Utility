@@ -42,6 +42,7 @@ insert into public.mutility_acessos (email, perfil) values
   ('rafaelasb@mutility.com.br',  'equipe'),
   ('totalguest@mutility.com.br', 'equipe'),
   ('crossetr@mutility.com.br',   'equipe'),
+  ('manoelass@mutility.com.br',  'equipe'),
   ('suportecx@mutility.com.br',  'suporte')
 on conflict (email) do update set perfil = excluded.perfil;
 

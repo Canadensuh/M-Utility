@@ -164,7 +164,11 @@
         <h2><i class="ic ic-predio" aria-hidden="true"></i> Clientes que vê</h2>
         <button type="button" class="btn btn-sm" data-fechar aria-label="Fechar"><i class="ic ic-x" aria-hidden="true"></i></button>
       </header>
-      <p class="ics-dica">Crachá de <strong id="clientesAlvo"></strong>. Na Mesa, no Histórico e nas Estatísticas, ele só vê os tickets destes clientes (os outros nem aparecem).</p>
+      <p class="ics-dica">Crachá de <strong id="clientesAlvo"></strong>. Ele só vê os tickets e o cadastro destes clientes (os outros nem aparecem).</p>
+      <label class="cliente-cracha cliente-cracha-todos" id="clientesTodosCampo">
+        <input type="checkbox" id="clientesTodos" />
+        <span class="cliente-cracha-nome"><strong>Todos os clientes</strong><small>Sem limite (inclui os clientes novos)</small></span>
+      </label>
       <div class="clientes-cracha-barra">
         <input type="search" class="busca" id="clientesBusca" placeholder="Buscar cliente…" aria-label="Buscar cliente" autocomplete="off" />
         <span class="clientes-cracha-qtd" id="clientesQtd" aria-live="polite"></span>
@@ -172,6 +176,23 @@
       <ul class="clientes-cracha" id="clientesLista"></ul>
       <p class="aviso aviso-erro" id="erroClientes" hidden></p>
       <div class="modal-acoes">
+        <button type="button" class="btn" data-fechar>Cancelar</button>
+        <button type="submit" class="btn key--green"><i class="ic ic-check" aria-hidden="true"></i> Salvar</button>
+      </div>
+    </form>
+  </dialog>
+  <!-- Modal: as páginas que o crachá vê (o menu e o acesso seguem esta lista) -->
+  <dialog class="modal modal-editar modal-clientes-cracha" id="modalPaginas">
+    <form class="modal-conteudo" id="formPaginas" novalidate>
+      <header class="modal-topo">
+        <h2><i class="ic ic-janela" aria-hidden="true"></i> Páginas que vê</h2>
+        <button type="button" class="btn btn-sm" data-fechar aria-label="Fechar"><i class="ic ic-x" aria-hidden="true"></i></button>
+      </header>
+      <p class="ics-dica">Crachá de <strong id="paginasAlvo"></strong>. O menu dele mostra só estas páginas.</p>
+      <ul class="clientes-cracha" id="paginasLista"></ul>
+      <p class="aviso aviso-erro" id="erroPaginas" hidden></p>
+      <div class="modal-acoes">
+        <button type="button" class="btn" id="paginasPadrao">Padrão do cargo</button>
         <button type="button" class="btn" data-fechar>Cancelar</button>
         <button type="submit" class="btn key--green"><i class="ic ic-check" aria-hidden="true"></i> Salvar</button>
       </div>
