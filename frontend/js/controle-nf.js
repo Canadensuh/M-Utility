@@ -602,16 +602,30 @@ async function blocosDoPdf(n, { max = 20, ladoPx = 1400, imagens = false, recort
       await pg.render({ canvasContext: ctx, viewport: vp }).promise;
       pg.cleanup();
       let regioes = [{ x0: 0, y0: 0, x1: W - 1, y1: H - 1 }];
+      const px = (quadrante || recortar) ? ctx.getImageData(0, 0, W, H).data : null;
+      const tinta = (x, y) => { const k = (y * W + x) * 4; return px[k] * .3 + px[k + 1] * .59 + px[k + 2] * .11 < 200; };
+      // folha grande (A4/Carta) impressa pelo navegador: a data/título em cima e o link embaixo não são da etiqueta
+      const faixa = Math.max(base.width, base.height) > 700 ? Math.round(H * .035) : 0;
+      const folga = Math.round(ladoPx * .004);
+      /** Corta o branco em volta, dentro da região (sem a faixa do cabeçalho/rodapé do navegador). */
+      const aparar = (r) => {
+        let x0 = W; let x1 = -1; let y0 = H; let y1 = -1;
+        for (let y = Math.max(r.y0, faixa); y <= Math.min(r.y1, H - 1 - faixa); y++) {
+          for (let x = r.x0; x <= r.x1; x++) if (tinta(x, y)) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; y1 = y; }
+        }
+        if (x1 < 0) return r;   // região em branco: vai como está
+        return { x0: Math.max(r.x0, x0 - folga), y0: Math.max(r.y0, y0 - folga), x1: Math.min(r.x1, x1 + folga), y1: Math.min(r.y1, y1 + folga) };
+      };
       if (quadrante) {
-        // a folha em 4: A B (em cima) / C D (embaixo), como ela aparece na tela
+        // a folha em 4: A B (em cima) / C D (embaixo), como ela aparece na tela; depois corta o branco do canto
         const dir = quadrante === 'B' || quadrante === 'D'; const baixo = quadrante === 'C' || quadrante === 'D';
         const mx = Math.floor(W / 2); const my = Math.floor(H / 2);
-        regioes = [{ x0: dir ? mx : 0, x1: dir ? W - 1 : mx - 1, y0: baixo ? my : 0, y1: baixo ? H - 1 : my - 1 }];
+        // a etiqueta pode passar um tiquinho do meio da folha: o canto vai 1% além do meio
+        const sx = Math.round(W * .01); const sy = Math.round(H * .01);
+        regioes = [aparar({ x0: dir ? mx - sx : 0, x1: dir ? W - 1 : mx - 1 + sx, y0: baixo ? my - sy : 0, y1: baixo ? H - 1 : my - 1 + sy })];
       } else if (recortar) {
-        const px = ctx.getImageData(0, 0, W, H).data;
-        const tinta = (x, y) => { const k = (y * W + x) * 4; return px[k] * .3 + px[k + 1] * .59 + px[k + 2] * .11 < 200; };
         const linhas = new Uint32Array(H);
-        for (let y = 0; y < H; y++) { let c = 0; for (let x = 0; x < W; x++) if (tinta(x, y)) c++; linhas[y] = c; }
+        for (let y = faixa; y < H - faixa; y++) { let c = 0; for (let x = 0; x < W; x++) if (tinta(x, y)) c++; linhas[y] = c; }
         // blocos de linhas com tinta, separados por faixas brancas de ~2,5% da página
         const vao = Math.max(8, Math.round(H * .025));
         const blocos = [];
@@ -624,7 +638,6 @@ async function blocosDoPdf(n, { max = 20, ladoPx = 1400, imagens = false, recort
         const maior = Math.max(0, ...blocos.map((b) => b.soma));
         const bons = blocos.filter((b) => b.soma >= maior * .2 && b.y1 - b.y0 > H * .02);
         if (bons.length) {
-          const folga = Math.round(ladoPx * .006);
           regioes = bons.map((b) => {
             let x0 = W; let x1 = -1;
             for (let y = b.y0; y <= b.y1; y++) for (let x = 0; x < W; x++) if (tinta(x, y)) { if (x < x0) x0 = x; if (x > x1) x1 = x; }
@@ -673,8 +686,11 @@ async function pdfDaEtiqueta(n, t) {
   // onde está a etiqueta em cada página: o canto escolhido (direto, sem o leitor de PDF), achar sozinho ou a página inteira
   let blocos = null;
   const canto = Etiqueta.quadrante(t.c);
-  if (canto) blocos = origem.getPageIndices().map((p) => ({ pagina: p, caixa: cantoNoPdf(origem.getPage(p), canto) }));
-  else if (t.c === 'auto') blocos = await blocosDoPdf(n).catch((erro) => { console.warn('Não achei a etiqueta na página:', erro); return null; });
+  if (canto) {
+    // o canto, já sem o branco em volta (sem o leitor de PDF: o canto inteiro)
+    blocos = await blocosDoPdf(n, { quadrante: canto }).catch((erro) => { console.warn('Não cortei o branco do canto:', erro); return null; })
+      || origem.getPageIndices().map((p) => ({ pagina: p, caixa: cantoNoPdf(origem.getPage(p), canto) }));
+  } else if (t.c === 'auto') blocos = await blocosDoPdf(n).catch((erro) => { console.warn('Não achei a etiqueta na página:', erro); return null; });
   blocos ||= origem.getPageIndices().map((p) => ({ pagina: p, caixa: null }));
   blocos = blocos.slice(0, 30);
   const novo = await PDFDocument.create();
@@ -904,7 +920,10 @@ async function imprimirEtiqueta(n) {
   if (deu) {
     const folhas = r.etiquetas;
     const direto = r.via === 'zebra' || r.via === 'rede';
-    helpy.dizer(`<p>Etiqueta da <strong>${esc(nome)}</strong> saiu${direto ? ' direto na Zebra' : ''}! 🏷️✨</p><p>${folhas > 1 ? `Foram <strong>${folhas}</strong> etiquetas.` : `Tamanho <strong>${Etiqueta.texto(t)}</strong>.`} Se ficar torta ou cortada, ajusta na engrenagem da minha mesinha 😉</p>`, { humor: 'comemorando', tipo: 'sucesso', atraso: 150 });
+    helpy.dizer(direto
+      ? `<p>Etiqueta da <strong>${esc(nome)}</strong> saiu direto na Zebra! 🏷️✨</p><p>${folhas > 1 ? `Foram <strong>${folhas}</strong> etiquetas.` : `Tamanho <strong>${Etiqueta.texto(t)}</strong>.`} Se ficar torta ou cortada, ajusta na engrenagem da minha mesinha 😉</p>`
+      : `<p>Etiqueta da <strong>${esc(nome)}</strong> pronta! 🏷️ A página já vai com <strong>${Etiqueta.texto(t)}</strong>.</p><p>Na janela de impressão, confere em <strong>Mais definições</strong>:<br>📄 Tamanho do papel: <strong>${Etiqueta.texto(t)}</strong><br>🔍 Escala: <strong>Ajustar à área de impressão</strong><br>Se o papel estiver em outro tamanho (tipo a etiqueta pequena do NC), ela sai encolhida ou de lado 😉</p>`,
+    { humor: 'comemorando', tipo: 'sucesso', atraso: 150 });
   } else if (r?.via === 'nenhum') {
     helpy.dizer('A impressão tá desligada na configuração da impressora, então foi só a animação 😉', { humor: 'piscando', atraso: 150 });
   } else {
