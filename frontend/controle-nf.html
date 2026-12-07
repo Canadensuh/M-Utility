@@ -13,6 +13,7 @@
   <link rel="stylesheet" href="css/icones.css" />
   <link rel="stylesheet" href="css/helpy.css" />
   <link rel="stylesheet" href="css/painel.css" />
+  <link rel="stylesheet" href="css/chat.css" />
   <link rel="stylesheet" href="css/mesa.css" />
   <link rel="stylesheet" href="css/paginas.css" />
   <link rel="stylesheet" href="css/teclas.css" />
@@ -78,6 +79,40 @@
     </aside>
   </main>
 
+
+  <!-- Etiqueta da nota (DANFE): medidas da impressão (engrenagem da mesinha do Helpy) -->
+  <dialog class="modal modal-nf-etiqueta" id="modalEtiquetaNf" aria-labelledby="tituloEtiquetaNf">
+    <div class="modal-conteudo">
+      <header class="modal-topo">
+        <h2 id="tituloEtiquetaNf"><i class="ic ic-etiqueta" aria-hidden="true"></i> Etiqueta da nota fiscal</h2>
+        <button type="button" class="btn key--icon btn-sm" data-fechar-etq aria-label="Fechar"><i class="ic ic-x" aria-hidden="true"></i></button>
+      </header>
+      <div class="nf-etq-grade">
+        <div>
+          <fieldset class="nf-etq-tamanhos">
+            <legend>Tamanho da etiqueta</legend>
+            <div class="nf-etq-lista" id="etqTamanhos"></div>
+            <div class="nf-etq-medida">
+              <label>Largura <span><input class="input" type="number" id="etqLargura" min="30" max="300" inputmode="numeric" /> mm</span></label>
+              <span aria-hidden="true">×</span>
+              <label>Altura <span><input class="input" type="number" id="etqAltura" min="30" max="300" inputmode="numeric" /> mm</span></label>
+              <label>Margem <span><input class="input" type="number" id="etqMargem" min="0" max="15" inputmode="numeric" /> mm</span></label>
+            </div>
+          </fieldset>
+          <p class="nf-etq-ajuda">A nota inteira é encaixada na etiqueta (cada página do PDF vira uma etiqueta). Se a nota estiver deitada, ela é girada sozinha.</p>
+          <p class="nf-etq-ajuda">Na janela de impressão, escolha a impressora de etiquetas e deixe a <b>escala em 100%</b> (ou "tamanho real").</p>
+        </div>
+        <div class="nf-etq-previa">
+          <div class="nf-etq-previa-caixa" id="etqPrevia"></div>
+          <p class="etq-previa-legenda" id="etqLegenda"></p>
+        </div>
+      </div>
+      <div class="modal-acoes">
+        <button type="button" class="btn" id="etqPadrao"><i class="ic ic-atualizar" aria-hidden="true"></i> Voltar ao padrão</button>
+        <button type="button" class="btn btn-primary" data-fechar-etq><i class="ic ic-check" aria-hidden="true"></i> Pronto</button>
+      </div>
+    </div>
+  </dialog>
 
   <!-- Véu do foco no Helpy -->
   <div class="foco-veu" id="focoVeu" aria-hidden="true"></div>

@@ -25,7 +25,10 @@ document.getElementById('helpyAvatar').outerHTML = Helpy.avatar('acenando');
 const helpy = new Helpy(document.getElementById('helpyRaiz'), document.getElementById('helpyFeed'), { balao: true });
 const apelido = usuario ? esc(Helpy.apelido(usuario.nome)) : '';
 if (usuario) helpy.viver({ nome: apelido, id: usuario.id });
-const escritorio = Escritorio.montar();
+// engrenagem da mesinha: as medidas da etiqueta da nota (DANFE)
+const escritorio = Escritorio.montar({
+  config: [{ rotulo: `${ic('etiqueta')} Tamanho da etiqueta da nota`, fn: () => { abrirConfigEtiqueta(); helpy.dizer('Abri o ajuste da etiqueta 📏 O padrão é 100 × 150 mm, o tamanho da etiqueta de DANFE.', { humor: 'feliz', atraso: 200 }); } }],
+});
 
 const NOME_PASTA = 'Notas Fiscais';
 const LIXEIRA = 'Lixeira';
@@ -314,7 +317,7 @@ function tabela(lista) {
 }
 
 /* ---------- Ticket aberto (na mesa, igual ao Controle NC) ---------- */
-function telaVer(n) {
+function ticketGrande(n) {
   const v = visual(n);
   const temLogo = TicketUI.temLogo(v);
   const dados = [
@@ -324,9 +327,7 @@ function telaVer(n) {
     ['Tamanho', esc(tamanhoTexto(n.tamanho))],
     ['Salva em', esc(dataHora(n.modificado))],
   ];
-  const historico = [{ em: new Date(n.modificado).toISOString(), texto: 'Salva na pasta', por: '' }, ...Tempo.de(n.chave)];
   return `
-    <div class="nc-ver nf-ver">
       <div class="ticket-palco">
         <article class="card ticket tk tk-compacto ${temLogo ? 'tk-com-logo' : ''} pri-cliente" style="${Catalogo.estiloCliente(v)}">
           <header class="tk-faixa">
@@ -345,9 +346,15 @@ function telaVer(n) {
           <dl class="tk-dados">${dados.map(([r, x]) => `<div><dt>${r}</dt><dd>${x}</dd></div>`).join('')}</dl>
           <div class="codigo-barras"></div>
         </article>
-      </div>
+      </div>`;
+}
+function telaVer(n) {
+  const historico = [{ em: new Date(n.modificado).toISOString(), texto: 'Salva na pasta', por: '' }, ...Tempo.de(n.chave)];
+  return `
+    <section class="etapa-tela nc-ver nf-ver">
+      ${ticketGrande(n)}
       <details class="nc-tempo-caixa"><summary>${ic('relogio')} Linha do tempo (${historico.length})</summary>${TicketUI.linhaDoTempo({ historico })}</details>
-    </div>`;
+    </section>`;
 }
 
 /* ---------- Barra da mesa (botões em cima) ---------- */
@@ -368,7 +375,8 @@ function barra() {
     dir.push(
       tecla('key--icon', 'data-nf-abrir title="Abrir a nota fiscal (PDF)" aria-label="Abrir a nota fiscal"', ic('documento')),
       tecla('key--icon', 'data-nf-foto title="Baixar a imagem do ticket (PNG)" aria-label="Baixar a imagem do ticket"', ic('download')),
-      tecla('key--icon', 'data-nf-imprimir title="Imprimir a nota fiscal" aria-label="Imprimir a nota fiscal"', ic('impressora')),
+      tecla('key--icon', 'data-nf-imprimir title="Imprimir a nota fiscal (folha A4)" aria-label="Imprimir a nota fiscal"', ic('impressora')),
+      tecla('key--icon', `data-nf-etiqueta title="Imprimir etiqueta (${Etiqueta.texto()})" aria-label="Imprimir etiqueta"`, ic('etiqueta')),
       tecla('key--red key--icon', 'data-nf-excluir title="Excluir a nota (vai para a Lixeira da pasta)" aria-label="Excluir a nota"', ic('x')),
     );
   } else {
@@ -510,6 +518,240 @@ async function imprimirPdf(n) {
     ler();
   }
 }
+
+/* ---------- Etiqueta da nota (tamanho de etiqueta de DANFE) ----------
+   Cada página do PDF vira uma imagem (pdf.js) encaixada numa etiqueta do
+   tamanho escolhido na engrenagem do Helpy; a impressão sai por um quadro
+   escondido, com @page do tamanho da etiqueta. */
+const Etiqueta = {
+  CHAVE: 'mutility-nf-etiqueta',
+  PADRAO: { w: 100, h: 150, m: 2 },
+  TAMANHOS: [
+    { w: 100, h: 150, nome: '100 × 150 mm', dica: 'Etiqueta de DANFE · padrão' },
+    { w: 100, h: 100, nome: '100 × 100 mm', dica: 'Quadrada' },
+    { w: 105, h: 148, nome: '105 × 148 mm', dica: 'A6' },
+  ],
+  limitar: (x, min, max, padrao) => (Number.isFinite(Number(x)) && String(x).trim() !== '' ? Math.min(max, Math.max(min, Math.round(Number(x)))) : padrao),
+  tamanho() {
+    let t = {};
+    try { t = JSON.parse(localStorage.getItem(this.CHAVE) || '{}') || {}; } catch { /* padrão */ }
+    return { w: this.limitar(t.w, 30, 300, this.PADRAO.w), h: this.limitar(t.h, 30, 300, this.PADRAO.h), m: this.limitar(t.m, 0, 15, this.PADRAO.m) };
+  },
+  salvar(t) {
+    const atual = this.tamanho();
+    const novo = { w: this.limitar(t.w, 30, 300, atual.w), h: this.limitar(t.h, 30, 300, atual.h), m: this.limitar(t.m, 0, 15, atual.m) };
+    try { localStorage.setItem(this.CHAVE, JSON.stringify(novo)); } catch { /* fica só agora */ }
+    return novo;
+  },
+  texto(t = this.tamanho()) { return `${t.w} × ${t.h} mm`; },
+};
+
+const PDFJS = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/';
+let pdfjsCarregando = null;
+function carregarPdfJs() {
+  if (window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
+  pdfjsCarregando ||= new Promise((ok, falha) => {
+    const s = document.createElement('script');
+    s.src = `${PDFJS}pdf.min.js`;
+    s.onload = () => {
+      if (!window.pdfjsLib) { falha(new Error('O leitor de PDF não carregou.')); return; }
+      window.pdfjsLib.GlobalWorkerOptions.workerSrc = `${PDFJS}pdf.worker.min.js`;
+      ok(window.pdfjsLib);
+    };
+    s.onerror = () => { pdfjsCarregando = null; s.remove(); falha(new Error('Não consegui carregar o leitor de PDF. A internet está ok?')); };
+    document.head.appendChild(s);
+  });
+  return pdfjsCarregando;
+}
+
+/** As páginas do PDF como imagens: [{ src, w, h }]. ladoPx = tamanho do lado maior. */
+async function paginasDoPdf(n, { ladoPx = 1800, max = 10 } = {}) {
+  const lib = await carregarPdfJs();
+  const dados = await (await n.handle.getFile()).arrayBuffer();
+  const doc = await lib.getDocument({ data: dados }).promise;
+  try {
+    const saida = [];
+    for (let i = 1; i <= Math.min(doc.numPages, max); i++) {
+      const pg = await doc.getPage(i);
+      const base = pg.getViewport({ scale: 1 });
+      const vp = pg.getViewport({ scale: ladoPx / Math.max(base.width, base.height) });
+      const tela = document.createElement('canvas');
+      tela.width = Math.ceil(vp.width); tela.height = Math.ceil(vp.height);
+      const ctx = tela.getContext('2d');
+      ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, tela.width, tela.height);
+      await pg.render({ canvasContext: ctx, viewport: vp }).promise;
+      saida.push({ src: tela.toDataURL('image/png'), w: tela.width, h: tela.height });
+      pg.cleanup();
+    }
+    return saida;
+  } finally { doc.destroy(); }
+}
+
+/** Uma etiqueta: a página encaixada inteira (e girada se estiver deitada numa etiqueta em pé, ou o contrário). u = mm → medida CSS. */
+function folhaEtiqueta(p, t, u) {
+  const iw = Math.max(1, t.w - 2 * t.m);
+  const ih = Math.max(1, t.h - 2 * t.m);
+  const girar = !!p && p.w !== p.h && t.w !== t.h && (p.h > p.w) !== (t.h > t.w);
+  const img = p ? `<img src="${p.src}" alt="" style="display:block;flex:none;object-fit:contain;width:${u(girar ? ih : iw)};height:${u(girar ? iw : ih)};${girar ? 'transform:rotate(90deg);' : ''}" />` : '';
+  return `<div class="nf-folha" style="width:${u(t.w)};height:${u(t.h)};padding:${u(t.m)};box-sizing:border-box;display:flex;align-items:center;justify-content:center;overflow:hidden;background:#fff;">${img}</div>`;
+}
+
+/** Manda as etiquetas para a janela de impressão (quadro escondido do tamanho da etiqueta). */
+function imprimirFolhas(paginas, t) {
+  return new Promise((ok, falha) => {
+    document.getElementById('quadroEtiquetaNf')?.remove();
+    const quadro = document.createElement('iframe');
+    quadro.id = 'quadroEtiquetaNf';
+    quadro.className = 'nf-quadro-imprimir';
+    quadro.setAttribute('aria-hidden', 'true');
+    quadro.srcdoc = `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Etiqueta</title><style>
+      @page { size: ${t.w}mm ${t.h}mm; margin: 0; }
+      html, body { margin: 0; padding: 0; background: #fff; }
+      .nf-folha { break-after: page; page-break-after: always; }
+      .nf-folha:last-child { break-after: auto; page-break-after: auto; }
+      * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    </style></head><body>${paginas.map((p) => folhaEtiqueta(p, t, (mm) => `${mm}mm`)).join('')}</body></html>`;
+    quadro.onload = () => setTimeout(() => {
+      try { quadro.contentWindow.focus(); quadro.contentWindow.print(); ok(); }
+      catch (erro) { falha(erro); }
+      setTimeout(() => quadro.remove(), 60000);
+    }, 250);
+    document.body.appendChild(quadro);
+  });
+}
+
+const espera = (ms) => new Promise((r) => setTimeout(r, ms));
+let imprimindoEtiqueta = false;
+
+/** Imprimir etiqueta: a mesma animação da impressora do Controle NC, e a etiqueta sai do tamanho configurado. */
+async function imprimirEtiqueta(n) {
+  if (imprimindoEtiqueta) return;
+  imprimindoEtiqueta = true;
+  const t = Etiqueta.tamanho();
+  const nome = n.nf ? `NF ${n.nf}` : semPdf(n.nome);
+  const pronto = paginasDoPdf(n, { ladoPx: Math.round(Math.max(t.w, t.h) / 25.4 * 300) }).catch((erro) => ({ erro }));   // já vai lendo o PDF durante a animação
+  helpy.calar();
+  elAcao.innerHTML = '';
+  elPalco.innerHTML = `
+    <section class="etapa-tela entra-dir">
+      <div class="envio-cena nf-envio" id="cenaNf">
+        <div class="envio-impressao">
+          <div class="impressora"><span class="impressora-luz"></span></div>
+          <div class="saida-papel">${ticketGrande(n)}</div>
+          <p class="envio-status" id="envioStatusNf">Imprimindo a etiqueta…</p>
+        </div>
+      </div>
+    </section>`;
+  TicketUI.alinharPicotes(elPalco);
+  elPalco.scrollTop = 0;
+  const cena = document.getElementById('cenaNf');
+  const status = document.getElementById('envioStatusNf');
+  helpy.dizer(`Imprimindo a etiqueta da <strong>${esc(nome)}</strong> (${Etiqueta.texto(t)})… <i class="ic ic-impressora" aria-hidden="true"></i>`, { humor: 'pensando', atraso: 200 });
+  requestAnimationFrame(() => cena.classList.add('imprimindo'));
+  setTimeout(() => { status.textContent = `Etiqueta da ${nome} pronta!`; }, 1700);
+
+  const [paginas] = await Promise.all([pronto, espera(2000)]);
+  let deu = false;
+  if (paginas?.erro || !paginas?.length) {
+    console.warn('Etiqueta da nota:', paginas?.erro);
+    Efeitos.toast(esc(paginas?.erro?.message || 'Não consegui ler o PDF da nota.'), { icone: ic('alerta'), tipo: 'alerta', duracao: 8000 });
+  } else {
+    status.textContent = 'Mandando a etiqueta para a impressora…';
+    cena.classList.add('impresso');   // a janela de impressão não pode reiniciar a animação
+    try {
+      await imprimirFolhas(paginas, t);
+      deu = true;
+      Tempo.anotar(n.chave, `Imprimiu a etiqueta (${Etiqueta.texto(t)})`);
+      status.innerHTML = `${ic('check-circulo')} Etiqueta enviada!`;
+    } catch (erro) {
+      console.warn('Não imprimiu a etiqueta:', erro);
+      Efeitos.toast('Não consegui abrir a janela de impressão.', { icone: ic('alerta'), tipo: 'alerta' });
+    }
+    await espera(700);
+  }
+  imprimindoEtiqueta = false;
+  if (!notaDe(n.chave)) vendo = null;
+  renderizar();
+  helpy.limpar();
+  if (deu) {
+    const folhas = paginas.length;
+    helpy.dizer(`<p>Etiqueta da <strong>${esc(nome)}</strong> saiu! 🏷️✨</p><p>${folhas > 1 ? `Foram <strong>${folhas}</strong> etiquetas, uma por página da nota.` : `Tamanho <strong>${Etiqueta.texto(t)}</strong>.`} Se ficar torta ou cortada, ajusta na engrenagem da minha mesinha 😉</p>`, { humor: 'comemorando', tipo: 'sucesso', atraso: 150 });
+  } else {
+    helpy.dizer('Eita, a etiqueta não saiu 😕 Tenta de novo?', { humor: 'triste', atraso: 150, acoes: [{ rotulo: `${ic('etiqueta')} Tentar de novo`, destaque: true, fn: () => { const x = notaDe(n.chave); if (x) imprimirEtiqueta(x); } }] });
+  }
+}
+
+/* ---------- Configurar a etiqueta (engrenagem do Helpy) ---------- */
+const modalEtq = document.getElementById('modalEtiquetaNf');
+const previas = new Map();   // chave da nota → 1ª página em tamanho de prévia
+let previaPedida = 0;
+function abrirConfigEtiqueta() {
+  const t = Etiqueta.tamanho();
+  document.getElementById('etqLargura').value = t.w;
+  document.getElementById('etqAltura').value = t.h;
+  document.getElementById('etqMargem').value = t.m;
+  desenharTamanhosEtq();
+  previaEtiqueta();
+  if (!modalEtq.open) modalEtq.showModal();
+}
+function desenharTamanhosEtq() {
+  const t = Etiqueta.tamanho();
+  const igual = (x) => x.w === t.w && x.h === t.h;
+  const outro = !Etiqueta.TAMANHOS.some(igual);
+  document.getElementById('etqTamanhos').innerHTML = [
+    ...Etiqueta.TAMANHOS.map((x) => `<button type="button" class="nf-etq-tam ${igual(x) ? 'ativo' : ''}" data-etq-tam="${x.w}x${x.h}" aria-pressed="${igual(x)}">
+      <span class="nf-etq-forma" style="--a:${(x.h / x.w).toFixed(3)}"></span><b>${x.nome}</b><small>${x.dica}</small></button>`),
+    `<button type="button" class="nf-etq-tam ${outro ? 'ativo' : ''}" data-etq-tam="outro" aria-pressed="${outro}"><span class="nf-etq-forma nf-etq-livre"></span><b>Personalizado</b><small>Largura × altura em mm</small></button>`,
+  ].join('');
+}
+async function previaEtiqueta() {
+  const t = Etiqueta.tamanho();
+  const k = Math.min(300 / t.w, 300 / t.h);
+  const px = (mm) => `${(mm * k).toFixed(1)}px`;
+  const caixa = document.getElementById('etqPrevia');
+  const n = (vendo && notaDe(vendo)) || filtradas()[0] || null;
+  document.getElementById('etqLegenda').textContent = `${Etiqueta.texto(t)} · margem ${t.m} mm${t.w === Etiqueta.PADRAO.w && t.h === Etiqueta.PADRAO.h ? ' · padrão' : ''}${n ? ` · prévia: ${n.nf ? `NF ${n.nf}` : semPdf(n.nome)}` : ''}`;
+  const p = n ? previas.get(n.chave) : null;
+  caixa.innerHTML = folhaEtiqueta(p, t, px);
+  if (!n || p) return;
+  caixa.firstElementChild.insertAdjacentHTML('beforeend', `<span class="nf-etq-carregando">${ic('relogio')} Lendo a nota…</span>`);
+  const pedido = ++previaPedida;
+  try {
+    const [pg] = await paginasDoPdf(n, { ladoPx: 700, max: 1 });
+    previas.set(n.chave, pg);
+  } catch (erro) {
+    console.warn('Prévia da etiqueta:', erro);
+    previas.set(n.chave, null);
+    if (pedido === previaPedida) caixa.querySelector('.nf-etq-carregando')?.replaceChildren(document.createTextNode('Sem prévia da nota (o tamanho vale igual).'));
+    return;
+  }
+  if (pedido === previaPedida && modalEtq.open) previaEtiqueta();
+}
+modalEtq.addEventListener('click', (e) => {
+  if (e.target === modalEtq || e.target.closest('[data-fechar-etq]')) { modalEtq.close(); return; }
+  const tam = e.target.closest('[data-etq-tam]');
+  if (tam) {
+    if (tam.dataset.etqTam === 'outro') {
+      modalEtq.querySelectorAll('.nf-etq-tam').forEach((b) => { b.classList.toggle('ativo', b === tam); b.setAttribute('aria-pressed', String(b === tam)); });
+      document.getElementById('etqLargura').focus();
+      return;
+    }
+    const [w, h] = tam.dataset.etqTam.split('x').map(Number);
+    Etiqueta.salvar({ w, h });
+    abrirConfigEtiqueta();
+    return;
+  }
+  if (e.target.closest('#etqPadrao')) {
+    try { localStorage.removeItem(Etiqueta.CHAVE); } catch { /* ok */ }
+    abrirConfigEtiqueta();
+    Efeitos.toast(`Etiqueta de volta ao padrão: ${Etiqueta.texto()}.`, { icone: ic('check'), tipo: 'sucesso' });
+  }
+});
+['etqLargura', 'etqAltura', 'etqMargem'].forEach((id) => document.getElementById(id).addEventListener('change', () => {
+  Etiqueta.salvar({ w: document.getElementById('etqLargura').value, h: document.getElementById('etqAltura').value, m: document.getElementById('etqMargem').value });
+  abrirConfigEtiqueta();
+}));
+modalEtq.addEventListener('close', () => { if (estadoAtual === 'ok' && !imprimindoEtiqueta) desenharBarra(); });   // o título da tecla mostra o tamanho
 
 async function baixarFoto(botao, n) {
   const el = elPalco.querySelector('.nf-ver .ticket-palco .tk');
@@ -666,14 +908,15 @@ elAcao.addEventListener('click', (e) => {
   if (!n) return;
   if (alvo('[data-nf-abrir]')) abrirPdf(n);
   else if (alvo('[data-nf-imprimir]')) imprimirPdf(n);
+  else if (alvo('[data-nf-etiqueta]')) imprimirEtiqueta(n);
   else if (alvo('[data-nf-foto]')) baixarFoto(alvo('[data-nf-foto]'), n);
   else if (alvo('[data-nf-excluir]')) excluir([n]);
 });
 
 // a pasta é lida de novo a cada 10 s (e ao voltar para a aba): nota nova vira ticket sozinha
-const ocupado = () => document.hidden || !!document.querySelector('dialog[open]') || !!document.querySelector('.menu-baixar');
+const ocupado = () => document.hidden || imprimindoEtiqueta || !!document.querySelector('dialog[open]') || !!document.querySelector('.menu-baixar');
 setInterval(() => { if (!ocupado()) ler({ silencioso: true }); }, 10000);
-document.addEventListener('visibilitychange', () => { if (!document.hidden) ler({ silencioso: true }); });
+document.addEventListener('visibilitychange', () => { if (!ocupado()) ler({ silencioso: true }); });
 
 /* ---------- Começo ---------- */
 async function iniciar() {

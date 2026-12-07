@@ -31,3 +31,40 @@
 
 /* a nota vai para a impressão por um quadro escondido */
 .nf-quadro-imprimir { position: fixed; right: 0; bottom: 0; width: 1px; height: 1px; border: 0; opacity: 0; pointer-events: none; }
+
+/* ticket aberto: respiro em cima (a logo e a sombra) e embaixo (a linha do tempo) */
+.nf-ver { padding: .6rem 0 1.4rem; }
+
+/* imprimir etiqueta: a mesma impressora do Controle NC, sem a dica do Helpy ao lado */
+.nf-envio { grid-template-columns: 1fr; justify-items: center; min-height: 460px; }
+.nf-envio .tk-compacto { width: 480px; max-width: 100%; }
+
+/* ---------- Modal: tamanho da etiqueta da nota ---------- */
+.modal-nf-etiqueta { width: min(860px, calc(100vw - 32px)); }
+.modal-nf-etiqueta .modal-conteudo { text-align: left; }
+.modal-nf-etiqueta .modal-topo h2 { display: flex; align-items: center; gap: .5rem; }
+.nf-etq-grade { display: grid; grid-template-columns: minmax(280px, 1fr) minmax(260px, 340px); gap: 1.4rem; align-items: start; }
+.nf-etq-tamanhos { margin: 0; padding: 0; border: 0; display: grid; gap: .7rem; }
+.nf-etq-tamanhos legend { padding: 0; margin-bottom: .45rem; font-weight: 700; }
+.nf-etq-lista { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: .5rem; }
+.nf-etq-tam {
+  display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; column-gap: .55rem; align-items: center;
+  padding: .55rem .65rem; border-radius: 10px; cursor: pointer; text-align: left; color: var(--text);
+  background: var(--surface-2); border: 2px solid var(--border); font: inherit;
+}
+.nf-etq-tam b { font-size: .88rem; }
+.nf-etq-tam small { grid-column: 2; color: var(--muted); font-size: .72rem; }
+.nf-etq-tam.ativo { border-color: var(--mostarda); box-shadow: 0 0 0 2px var(--mostarda) inset; }
+.nf-etq-forma { grid-row: span 2; width: calc(26px / var(--a, 1)); max-width: 26px; height: 26px; background: #fff; border: 2px solid var(--tinta); border-radius: 2px; justify-self: center; }
+.nf-etq-livre { width: 22px; height: 22px; background: repeating-linear-gradient(45deg, #fff 0 4px, #cfc8b4 4px 8px); }
+.nf-etq-medida { display: flex; flex-wrap: wrap; align-items: end; gap: .6rem; }
+.nf-etq-medida label { display: grid; gap: .2rem; font-size: .8rem; color: var(--muted); }
+.nf-etq-medida label span { display: flex; align-items: center; gap: .35rem; color: var(--text); }
+.nf-etq-medida .input { width: 84px; }
+.nf-etq-medida > span { padding-bottom: .6rem; }
+.nf-etq-ajuda { margin: .8rem 0 0; font-size: .84rem; color: var(--muted); }
+.nf-etq-previa { display: grid; justify-items: center; gap: .5rem; }
+.nf-etq-previa-caixa { display: grid; place-items: center; width: 100%; min-height: 330px; padding: 14px; border-radius: 12px; background: repeating-linear-gradient(45deg, var(--surface-2) 0 10px, var(--surface) 10px 20px); border: 2px solid var(--tinta); }
+.nf-etq-previa-caixa .nf-folha { position: relative; box-shadow: 3px 3px 0 var(--sombra); outline: 1px dashed #9a9480; }
+.nf-etq-carregando { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: .35rem; padding: .5rem; text-align: center; font-size: .78rem; font-weight: 700; color: #625E4A; }
+@media (max-width: 720px) { .nf-etq-grade { grid-template-columns: 1fr; } }
