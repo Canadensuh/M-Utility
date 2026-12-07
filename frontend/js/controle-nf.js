@@ -686,6 +686,7 @@ const modalEtq = document.getElementById('modalEtiquetaNf');
 const previas = new Map();   // chave da nota → 1ª página em tamanho de prévia
 let previaPedida = 0;
 function abrirConfigEtiqueta() {
+  if (!modalEtq) { Efeitos.toast('Recarregue a página (Ctrl+F5) para ajustar a etiqueta.', { icone: ic('alerta') }); return; }
   const t = Etiqueta.tamanho();
   document.getElementById('etqLargura').value = t.w;
   document.getElementById('etqAltura').value = t.h;
@@ -727,7 +728,7 @@ async function previaEtiqueta() {
   }
   if (pedido === previaPedida && modalEtq.open) previaEtiqueta();
 }
-modalEtq.addEventListener('click', (e) => {
+modalEtq?.addEventListener('click', (e) => {
   if (e.target === modalEtq || e.target.closest('[data-fechar-etq]')) { modalEtq.close(); return; }
   const tam = e.target.closest('[data-etq-tam]');
   if (tam) {
@@ -747,11 +748,11 @@ modalEtq.addEventListener('click', (e) => {
     Efeitos.toast(`Etiqueta de volta ao padrão: ${Etiqueta.texto()}.`, { icone: ic('check'), tipo: 'sucesso' });
   }
 });
-['etqLargura', 'etqAltura', 'etqMargem'].forEach((id) => document.getElementById(id).addEventListener('change', () => {
+['etqLargura', 'etqAltura', 'etqMargem'].forEach((id) => document.getElementById(id)?.addEventListener('change', () => {
   Etiqueta.salvar({ w: document.getElementById('etqLargura').value, h: document.getElementById('etqAltura').value, m: document.getElementById('etqMargem').value });
   abrirConfigEtiqueta();
 }));
-modalEtq.addEventListener('close', () => { if (estadoAtual === 'ok' && !imprimindoEtiqueta) desenharBarra(); });   // o título da tecla mostra o tamanho
+modalEtq?.addEventListener('close', () => { if (estadoAtual === 'ok' && !imprimindoEtiqueta) desenharBarra(); });   // o título da tecla mostra o tamanho
 
 async function baixarFoto(botao, n) {
   const el = elPalco.querySelector('.nf-ver .ticket-palco .tk');
