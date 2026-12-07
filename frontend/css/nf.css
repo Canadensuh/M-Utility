@@ -68,3 +68,6 @@
 .nf-etq-previa-caixa .nf-folha { position: relative; box-shadow: 3px 3px 0 var(--sombra); outline: 1px dashed #9a9480; }
 .nf-etq-carregando { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: .35rem; padding: .5rem; text-align: center; font-size: .78rem; font-weight: 700; color: #625E4A; }
 @media (max-width: 720px) { .nf-etq-grade { grid-template-columns: 1fr; } }
+
+/* "Imprimir etiqueta" escrito, na mesma altura das teclas do ticket aberto */
+.tela-nf .desktop-acao .nf-btn-etiqueta { height: 44px; min-height: 44px; display: inline-flex; align-items: center; gap: .45rem; padding-inline: 1rem; white-space: nowrap; }

@@ -376,7 +376,7 @@ function barra() {
       tecla('key--icon', 'data-nf-abrir title="Abrir a nota fiscal (PDF)" aria-label="Abrir a nota fiscal"', ic('documento')),
       tecla('key--icon', 'data-nf-foto title="Baixar a imagem do ticket (PNG)" aria-label="Baixar a imagem do ticket"', ic('download')),
       tecla('key--icon', 'data-nf-imprimir title="Imprimir a nota fiscal (folha A4)" aria-label="Imprimir a nota fiscal"', ic('impressora')),
-      tecla('key--icon', `data-nf-etiqueta title="Imprimir etiqueta (${Etiqueta.texto()})" aria-label="Imprimir etiqueta"`, ic('etiqueta')),
+      tecla('btn-primary nf-btn-etiqueta', `data-nf-etiqueta title="Imprimir a etiqueta da nota (${Etiqueta.texto()})"`, `${ic('etiqueta')} Imprimir etiqueta`),
       tecla('key--red key--icon', 'data-nf-excluir title="Excluir a nota (vai para a Lixeira da pasta)" aria-label="Excluir a nota"', ic('x')),
     );
   } else {
