@@ -123,7 +123,9 @@ async function entrarComNuvem(entrada, senha) {
   const n = await Nuvem.entrar(email, senha);
   if (n.erro === 'senha') return { ok: false, dados: { erro: 'Usuário ou senha incorretos.' } };
   if (n.erro === 'offline') return API.login(email, senha);   // sem internet: a senha deste computador
-  if (n.erro) return { ok: false, dados: { erro: `O banco online recusou: ${n.erro}` } };
+  // nada de termo técnico para quem está entrando: o detalhe fica só no console
+  if (n.erro === 'sem-acesso') return { ok: false, dados: { erro: 'Seu acesso ao M-Utility ainda não foi liberado. Peça ao administrador para liberar o seu login.' } };
+  if (n.erro) { console.warn('Login online recusado:', n.erro); return { ok: false, dados: { erro: 'Não consegui entrar agora. Confira o e-mail e a senha e tente de novo em instantes.' } }; }
   elBotao.textContent = 'Sincronizando…';
   await Nuvem.sincronizar();
   return API.loginConfiado(email, senha);

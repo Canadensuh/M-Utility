@@ -439,7 +439,7 @@ const Nuvem = (() => {
       acessoServidor = null;
       await lerAcesso();
       // login sem acesso liberado no banco (fora da tabela mutility_acessos): não entra
-      if (acessoServidor === "nenhum") { await cliente.auth.signOut({ scope: "local" }).catch(() => {}); sessao = null; return { erro: "Este login não tem acesso liberado ao M-Utility. Fale com o administrador." }; }
+      if (acessoServidor === "nenhum") { await cliente.auth.signOut({ scope: "local" }).catch(() => {}); sessao = null; return { erro: "sem-acesso" }; }
       if (acessoServidor === "suporte") apagarCopiaLocal();   // o suporte começa sempre do zero: só o que o banco liberar
       return { ok: true };
     } catch (erro) { return { erro: 'offline', detalhe: erro }; }
