@@ -466,7 +466,7 @@ function alternarVisaoPacote(visao) {
    Na mesa: marca 2 ou mais tickets → "Criar pacote" (os que estavam em outro pacote mudam para o novo).
    Dentro do pacote: marca tickets → "Tirar do pacote" (eles vão soltos para a mesa).
    Pacote que fica com 1 ticket só se desfaz: o que sobrou volta a ser ticket solto. */
-function perguntarPacote({ titulo, texto, previa, sim, icone = 'pacote' }) {
+function perguntarPacote({ titulo, texto, previa, sim, icone = 'pacote', outro = '' }) {
   return new Promise((resolver) => {
     const d = document.createElement('dialog');
     d.className = 'modal modal-pergunta modal-pacote-salvo';
@@ -477,12 +477,14 @@ function perguntarPacote({ titulo, texto, previa, sim, icone = 'pacote' }) {
         <p>${texto}</p>
         <div class="modal-acoes">
           <button type="button" class="btn" data-resposta="nao">Agora não</button>
+          ${outro ? `<button type="button" class="btn" data-resposta="outro">${outro}</button>` : ''}
           <button type="button" class="btn btn-primary btn-lg" data-resposta="sim">${ic(icone)} ${sim}</button>
         </div>
       </div>`;
     let feito = false;
     const responder = (v) => { if (feito) return; feito = true; d.close(); d.remove(); resolver(v); };
-    d.addEventListener('click', (e) => { const b = e.target.closest('[data-resposta]'); if (b) responder(b.dataset.resposta === 'sim'); });
+    // "outro" (o botão do meio, quando tem): devolve 'outro'
+    d.addEventListener('click', (e) => { const b = e.target.closest('[data-resposta]'); if (b) responder(b.dataset.resposta === 'sim' ? true : b.dataset.resposta === 'outro' ? 'outro' : false); });
     d.addEventListener('cancel', (e) => { e.preventDefault(); responder(false); });
     document.body.appendChild(d);
     d.showModal();
@@ -533,6 +535,39 @@ async function criarPacoteMarcados() {
       { rotulo: `${ic('olho')} Abrir o ${esc(codigo)}`, destaque: true, fn: () => abrirPacote(pacote) },
       { rotulo: `${ic('impressora')} Imprimir a etiqueta`, fn: () => imprimirPacoteNovo(pacote) },
     ],
+  });
+}
+/** Arrastou um ticket da mesa para cima de um pacote: coloca nele (ou só troca de lugar). */
+async function colocarNoPacote(numero, pacote, casa) {
+  const v = noSetor().find((x) => x.numero === numero);
+  const membros = membrosDoPacote(pacote);
+  if (!v || !membros.length) return;
+  const codigo = TicketUI.codigoPacote(pacote);
+  const cliente = v.cliente_nome || 'Sem cliente';
+  const outroCliente = !listaClientes(membros).includes(cliente);
+  const resposta = await perguntarPacote({
+    titulo: `Colocar ${esc(v.codigo)} no ${esc(codigo)}?`,
+    texto: `O pacote passa a ter <b>${membros.length + 1}</b> tickets.`
+      + (outroCliente ? ` <b>${esc(cliente)}</b> é de outro cliente: o pacote fica misto.` : ''),
+    previa: semAbrir(TicketUI.pacote([...membros, v].map((x) => ({ ...x, pacote })))),
+    sim: 'Colocar no pacote', outro: `${ic('atualizar')} Só trocar de lugar`,
+  });
+  if (resposta === 'outro') { trocarDeCasa(String(numero), casa); return; }
+  if (!resposta) return;
+  const r = await API.moverParaPacote([numero], pacote);
+  if (!r.ok) { Efeitos.toast(`Não colocou no pacote: ${esc(r.dados?.erro || 'tente de novo')}`, { icone: ic('alerta'), tipo: 'alerta', duracao: 8000 }); return; }
+  // a casa do ticket fica livre: agora ele mora dentro do pacote
+  const posicoes = casasDaVisao();
+  delete posicoes[String(numero)];
+  salvarPosicoes();
+  selecionados.delete(numero);
+  destaque = numero;
+  await atualizar(true);
+  renderizarCabecalho();
+  Efeitos.toast(`<b>${esc(v.codigo)}</b> entrou no pacote <b>${esc(codigo)}</b>`, { icone: ic('pacote'), tipo: 'sucesso' });
+  helpy.dizer(`<p>Pronto! 📦 Joguei o <strong>${esc(v.codigo)}</strong> dentro do <strong>${esc(codigo)}</strong>, que agora tem <strong>${membros.length + 1}</strong> tickets${outroCliente ? ' (com cliente misturado, por isso a faixa listrada 🎨)' : ''} 😉</p>`, {
+    humor: 'comemorando', tipo: 'sucesso',
+    acoes: [{ rotulo: `${ic('olho')} Abrir o ${esc(codigo)}`, destaque: true, fn: () => abrirPacote(pacote) }],
   });
 }
 async function imprimirPacoteNovo(id) {
@@ -1296,36 +1331,53 @@ function preencherMesa() {
 Arrastar.ligar(elPalco, {
   item: '#listaSetor .tkp-item',
   ignorar: 'input, label, a, .tkp-caixa, button:not(.tkp-abrir)',
-  aoMover({ alvo }) {
-    const casa = alvo?.closest('#listaSetor [data-casa]');
-    document.querySelectorAll('#listaSetor .casa-alvo').forEach((el) => { if (el !== casa) el.classList.remove('casa-alvo'); });
+  aoMover({ el, alvo }) {
+    // ticket solto em cima de um pacote: o pacote "abre a boca" (soltando, pergunta se coloca nele)
+    const pacote = !el.dataset.numero.startsWith('p:') && alvo?.closest('#listaSetor .tkp-pacote-item');
+    document.querySelectorAll('#listaSetor .pacote-alvo').forEach((x) => { if (x !== pacote) x.classList.remove('pacote-alvo'); });
+    if (pacote && !!SUPORTE) return;
+    pacote?.classList.add('pacote-alvo');
+    const casa = pacote ? null : alvo?.closest('#listaSetor [data-casa]');
+    document.querySelectorAll('#listaSetor .casa-alvo').forEach((x) => { if (x !== casa) x.classList.remove('casa-alvo'); });
     casa?.classList.add('casa-alvo');
   },
   aoSoltar({ el, alvo }) {
+    const numero = el.dataset.numero;   // "12" (ticket) ou "p:…" (pacote)
+    const pacote = !numero.startsWith('p:') && !SUPORTE && alvo?.closest('#listaSetor .tkp-pacote-item');
+    if (pacote) {
+      // a cópia assenta no pacote; depois vem a pergunta (colocar nele ou só trocar de lugar)
+      setTimeout(() => colocarNoPacote(Number(numero), pacote.dataset.pacote, Number(pacote.dataset.casa)), 0);
+      return pacote;
+    }
     const casa = alvo?.closest('#listaSetor [data-casa]');
     if (!casa) return null;
-    const numero = el.dataset.numero;   // "12" (ticket) ou "p:…" (pacote)
-    const posicoes = casasDaVisao();   // só a visão que está aberta
-    const de = posicoes[numero];
-    const para = Number(casa.dataset.casa);
-    if (de === para) return casa;
-    const naGrade = new Set(pecasDaMesa(naMesa()).map((pc) => pc.chave));
-    const vizinho = Object.keys(posicoes).find((n) => n !== numero && posicoes[n] === para && naGrade.has(n));
-    posicoes[numero] = para;
-    if (vizinho) posicoes[vizinho] = de;
-    salvarPosicoes();
-    Arrastar.ativo = false;
-    preencherMesa();
-    const novo = document.querySelector(`#listaSetor .tkp-item[data-numero="${numero}"]`);
-    novo?.classList.add('arrasto-origem');
-    if (vizinho) document.querySelector(`#listaSetor .tkp-item[data-numero="${vizinho}"]`)?.classList.add('trocou');
-    return novo;
+    return trocarDeCasa(numero, Number(casa.dataset.casa));
   },
   aoTerminar() {
-    document.querySelectorAll('#listaSetor .arrasto-origem, #listaSetor .casa-alvo').forEach((el) => el.classList.remove('arrasto-origem', 'casa-alvo'));
+    document.querySelectorAll('#listaSetor .arrasto-origem, #listaSetor .casa-alvo, #listaSetor .pacote-alvo').forEach((el) => el.classList.remove('arrasto-origem', 'casa-alvo', 'pacote-alvo'));
     if (mesaPendente) { mesaPendente = false; preencherMesa(); }
   },
 });
+
+/** Leva a peça (ticket ou "p:pacote") para a casa "para"; quem estava lá vai para a casa dela. */
+function trocarDeCasa(numero, para) {
+  const posicoes = casasDaVisao();   // só a visão que está aberta
+  const de = posicoes[numero];
+  if (de === para) return document.querySelector(`#listaSetor [data-casa="${para}"]`);
+  const naGrade = new Set(pecasDaMesa(naMesa()).map((pc) => pc.chave));
+  const vizinho = Object.keys(posicoes).find((n) => n !== numero && posicoes[n] === para && naGrade.has(n));
+  posicoes[numero] = para;
+  if (vizinho) posicoes[vizinho] = de;
+  salvarPosicoes();
+  const ativo = Arrastar.ativo;
+  Arrastar.ativo = false;
+  preencherMesa();
+  Arrastar.ativo = ativo;
+  const novo = document.querySelector(`#listaSetor .tkp-item[data-numero="${numero}"]`);
+  if (ativo) novo?.classList.add('arrasto-origem');
+  if (vizinho) document.querySelector(`#listaSetor .tkp-item[data-numero="${vizinho}"]`)?.classList.add('trocou');
+  return novo;
+}
 
 let timerGrade = null;
 const refazerGrade = () => {

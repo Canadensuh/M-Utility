@@ -922,3 +922,9 @@
 .trilho-sep::before { content: ''; position: absolute; left: 4px; right: 4px; top: 50%; border-top: 2px dashed rgba(236, 239, 220, .2); }
 .trilho-sep .trilho-rotulo { position: relative; padding: 0 .4rem; margin-left: 10px; background: #12160D; color: #A9B48E; font-size: .66rem; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; }
 @media (max-width: 760px) { .trilho-sep { display: none; } }
+
+/* Arrastando um ticket por cima de um PACOTE: o pacote se destaca (soltando, pergunta se coloca nele) */
+.tkp-item.pacote-alvo:not(.arrasto-origem) .tkp-sombra { transform: translateY(-8px) rotate(0deg) scale(1.05); transition: transform .15s; }
+.tkp-item.pacote-alvo .tkp { outline: 3px dashed var(--oliva-escura); outline-offset: 5px; }
+.tkp-item.pacote-alvo .pacote-etiqueta { animation: pacote-chama .5s ease-in-out infinite alternate; }
+@keyframes pacote-chama { to { transform: scale(1.25) rotate(-8deg); } }
