@@ -23,7 +23,7 @@
   <link rel="stylesheet" href="css/nc.css" />
   <link rel="stylesheet" href="css/nf.css" />
 </head>
-<body class="tela-mesa tela-pagina tela-controle tela-nf">
+<body class="tela-mesa tela-colab sem-bandeja tela-nf">
 
   <header class="mesa-topo">
     <a href="controle-nc.html" class="brand" data-inicio><img src="assets/logo.png" alt="" /><span class="brand-nome">M-<b>Utility</b></span></a>
@@ -43,19 +43,10 @@
       <header class="area-topo centro-topo">
         <h2 id="tituloPagina"><i class="ic ic-documento" aria-hidden="true"></i> Controle de NF</h2>
       </header>
-      <div class="tampo pagina-tampo">
-        <div class="filtros-barra" id="barraNf" hidden>
-          <label class="busca-campo"><i class="ic ic-olho" aria-hidden="true"></i>
-            <input id="buscaNf" class="input" type="search" placeholder="Nome do arquivo, NF, chave, cliente…" autocomplete="off" /></label>
-          <span class="cartao-sub" id="contagemNf"></span>
-          <div class="acao-lado acao-dir">
-            <button type="button" class="btn key--icon" id="lerDeNovo" title="Ler a pasta de novo" aria-label="Ler a pasta de novo"><i class="ic ic-atualizar" aria-hidden="true"></i></button>
-            <button type="button" class="btn" id="trocarPasta" title="Trocar a pasta das notas"><i class="ic ic-pasta" aria-hidden="true"></i> <span id="nomePastaNf"></span></button>
-          </div>
-        </div>
-        <div class="grade-rolagem" id="areaNf">
-          <ul class="lista-tickets desktop-tickets" id="listaNf"></ul>
-        </div>
+      <!-- Igual ao Controle NC: os botões em cima, a mesa embaixo (tickets, tabela ou o ticket aberto) -->
+      <div class="tampo desktop" id="tampo">
+        <div class="desktop-acao" id="acaoNf"></div>
+        <div class="palco" id="palcoNf" aria-live="polite"></div>
       </div>
     </section>
 
@@ -87,17 +78,6 @@
     </aside>
   </main>
 
-  <!-- Ticket da nota aberto -->
-  <dialog class="modal modal-ticket modal-nf" id="modalNf" aria-labelledby="tituloModalNf">
-    <div class="modal-conteudo">
-      <header class="modal-topo com-barra">
-        <h2 id="tituloModalNf"></h2>
-        <div class="modal-barra" id="barraModalNf"></div>
-      </header>
-      <div id="ticketNf"></div>
-      <div class="modal-acoes"><button type="button" class="btn" data-fechar-nf>Fechar</button></div>
-    </div>
-  </dialog>
 
   <!-- Véu do foco no Helpy -->
   <div class="foco-veu" id="focoVeu" aria-hidden="true"></div>
@@ -114,6 +94,8 @@
   <script src="js/agua.js"></script>
   <script src="js/escritorio.js"></script>
   <script src="js/ticket-ui.js"></script>
+  <script src="js/planilha.js"></script>
+  <script src="js/foto.js"></script>
   <script src="js/controle-nf.js"></script>
 </body>
 </html>

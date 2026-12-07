@@ -5,17 +5,21 @@
    (IndexedDB) e os arquivos são lidos direto dela; nada vai para o banco.
    Só os CLIENTES (cor e logo) vêm do cadastro, para pintar o ticket.
 
+   Igual ao Controle NC: os botões em cima (barra da mesa), os tickets
+   (ou a tabela) na mesa, a caixinha para marcar, o X para excluir (o
+   Helpy joga na lixeira) e o ticket aberto na própria mesa, com a linha
+   do tempo embaixo. Excluir = o PDF vai para a subpasta "Lixeira" da
+   pasta das notas (dá para recuperar de lá).
+
    Do nome do arquivo sai o que der: a chave de acesso (44 dígitos →
    CNPJ, série, número e mês), o número da NF e o cliente.
    ========================================================= */
 
 const usuario = Sessao.exigir(['usuario', 'admin'], { funcao: 'nf' });
 const esc = TicketUI.esc;
-const elLista = document.getElementById('listaNf');
-const elBarra = document.getElementById('barraNf');
-const elBusca = document.getElementById('buscaNf');
-const elContagem = document.getElementById('contagemNf');
-const elModal = document.getElementById('modalNf');
+const elAcao = document.getElementById('acaoNf');
+const elPalco = document.getElementById('palcoNf');
+const elTitulo = document.getElementById('tituloPagina');
 
 document.getElementById('helpyAvatar').outerHTML = Helpy.avatar('acenando');
 const helpy = new Helpy(document.getElementById('helpyRaiz'), document.getElementById('helpyFeed'), { balao: true });
@@ -24,12 +28,19 @@ if (usuario) helpy.viver({ nome: apelido, id: usuario.id });
 const escritorio = Escritorio.montar();
 
 const NOME_PASTA = 'Notas Fiscais';
+const LIXEIRA = 'Lixeira';
+const CHAVE_VISAO = 'mutility-nf-visao';
+const CHAVE_TEMPO = 'mutility-nf-tempo';
 const suportado = typeof window.showDirectoryPicker === 'function';
 let pasta = null;          // FileSystemDirectoryHandle
-let notas = [];            // [{ id, nome, caminho, handle, tamanho, modificado, chave, nf, serie, cnpj, emissao, cliente }]
+let notas = [];            // [{ id, chave, nome, caminho, handle, dir, tamanho, modificado, nf, serie, cnpj, chaveAcesso, emissao, cliente }]
 let clientes = [];
 let assinatura = '';       // muda quando a pasta muda (lida de tempos em tempos)
 let lendo = false;
+let visao = lerPreferencia(CHAVE_VISAO, 'tickets') === 'tabela' ? 'tabela' : 'tickets';
+let vendo = null;          // chave (caminho + nome) da nota aberta na mesa
+const marcados = new Set();   // chaves das notas marcadas
+const ids = new Map();     // chave → número fixo (não muda quando a pasta é lida de novo)
 
 /* ---------- A pasta escolhida, guardada no IndexedDB ---------- */
 const Guarda = {
@@ -58,12 +69,28 @@ async function estado() {
   if (!pasta) return 'sem-pasta';
   try { return (await pasta.queryPermission({ mode: 'read' })) === 'granted' ? 'ok' : 'permitir'; } catch { return 'permitir'; }
 }
+let estadoAtual = 'sem-pasta';
+
+/* ---------- Linha do tempo de cada nota (fica neste navegador) ---------- */
+const Tempo = {
+  _ler() { try { return JSON.parse(localStorage.getItem(CHAVE_TEMPO) || '{}') || {}; } catch { return {}; } },
+  de(chave) { return this._ler()[chave] || []; },
+  anotar(chave, texto) {
+    const t = this._ler();
+    (t[chave] ||= []).push({ em: new Date().toISOString(), texto, por: usuario?.nome || '' });
+    t[chave] = t[chave].slice(-40);
+    try { localStorage.setItem(CHAVE_TEMPO, JSON.stringify(t)); } catch { /* sem espaço: segue sem anotar */ }
+  },
+  /** Primeira vez que a nota aparece na pasta: anota (só uma vez). */
+  chegou(chave) { if (!this.de(chave).length) this.anotar(chave, 'Apareceu no Controle de NF'); },
+};
 
 /* ---------- Escolher / criar a pasta (sempre dentro de um clique) ---------- */
 async function usarPasta(p, { criada = false } = {}) {
   pasta = p;
   await Guarda.gravar(p);
   assinatura = '';
+  vendo = null; marcados.clear();
   await ler();
   const n = notas.length;
   helpy.limpar();
@@ -128,7 +155,7 @@ function lerNome(nome) {
   if (chave) {
     // chave de acesso: UF(2) AAMM(4) CNPJ(14) modelo(2) série(3) número(9) …
     return {
-      chave, cnpj: chave.slice(6, 20), serie: String(Number(chave.slice(22, 25))), nf: String(Number(chave.slice(25, 34))),
+      chaveAcesso: chave, cnpj: chave.slice(6, 20), serie: String(Number(chave.slice(22, 25))), nf: String(Number(chave.slice(25, 34))),
       emissao: `${chave.slice(4, 6)}/20${chave.slice(2, 4)}`,
     };
   }
@@ -138,7 +165,7 @@ function lerNome(nome) {
   const marcado = semCnpj.match(/(?:nf-?e?|nota(?:\s*fiscal)?|danfe|n[ºo°])[\s._#:-]*(\d{1,9})/i);
   const numeros = (semCnpj.match(/\d{3,9}/g) || []).sort((a, b) => b.length - a.length);
   const serie = (semCnpj.match(/s[ée]rie[\s._#:-]*(\d{1,3})/i) || [])[1] || '';
-  return { chave: '', cnpj: digitos(cnpj), serie, nf: marcado ? String(Number(marcado[1])) : numeros[0] ? String(Number(numeros[0])) : '', emissao: '' };
+  return { chaveAcesso: '', cnpj: digitos(cnpj), serie, nf: marcado ? String(Number(marcado[1])) : numeros[0] ? String(Number(numeros[0])) : '', emissao: '' };
 }
 
 function clienteDe(info, nome) {
@@ -155,35 +182,45 @@ function clienteDe(info, nome) {
 async function listar(dir, caminho = '', prof = 0, saida = []) {
   for await (const [nome, h] of dir.entries()) {
     if (nome.startsWith('.')) continue;
-    if (h.kind === 'directory' && prof < 3) await listar(h, `${caminho}${nome}/`, prof + 1, saida);
-    else if (h.kind === 'file' && /\.pdf$/i.test(nome)) saida.push({ nome, caminho, handle: h });
+    if (h.kind === 'directory') {
+      if (prof === 0 && nome === LIXEIRA) continue;   // o que foi excluído não aparece
+      if (prof < 3) await listar(h, `${caminho}${nome}/`, prof + 1, saida);
+    } else if (/\.pdf$/i.test(nome)) saida.push({ nome, caminho, handle: h, dir });
   }
   return saida;
 }
 
 async function ler({ silencioso = false } = {}) {
   if (lendo) return;
-  if ((await estado()) !== 'ok') { renderizar(); return; }
+  estadoAtual = await estado();
+  if (estadoAtual !== 'ok') { renderizar(); return; }
   lendo = true;
   try {
     const achados = await listar(pasta);
     const lidos = await Promise.all(achados.map(async (a) => {
       const f = await a.handle.getFile();
-      return { ...a, tamanho: f.size, modificado: f.lastModified };
+      return { ...a, chave: `${a.caminho}${a.nome}`, tamanho: f.size, modificado: f.lastModified };
     }));
-    const nova = lidos.map((a) => `${a.caminho}${a.nome}:${a.tamanho}:${a.modificado}`).sort().join('|');
+    const nova = lidos.map((a) => `${a.chave}:${a.tamanho}:${a.modificado}`).sort().join('|');
     if (silencioso && nova === assinatura) return;
-    const antes = notas.length;
+    const antes = new Set(notas.map((n) => n.chave));
+    const primeira = !assinatura;
     assinatura = nova;
-    notas = lidos.sort((a, b) => b.modificado - a.modificado).map((a, i) => {
+    notas = lidos.sort((a, b) => b.modificado - a.modificado).map((a) => {
       const info = lerNome(a.nome);
-      return { ...a, ...info, id: i + 1, cliente: clienteDe(info, a.nome) };
+      if (!ids.has(a.chave)) ids.set(a.chave, ids.size + 1);
+      Tempo.chegou(a.chave);
+      return { ...a, ...info, id: ids.get(a.chave), cliente: clienteDe(info, a.nome) };
     });
+    // o que sumiu da pasta sai da marcação (e, se estava aberto, volta para a mesa)
+    const existe = new Set(notas.map((n) => n.chave));
+    [...marcados].forEach((k) => { if (!existe.has(k)) marcados.delete(k); });
+    if (vendo && !existe.has(vendo)) vendo = null;
     renderizar();
-    if (silencioso && notas.length > antes) {
-      const n = notas.length - antes;
+    const novas = primeira ? 0 : notas.filter((n) => !antes.has(n.chave)).length;
+    if (silencioso && novas) {
       helpy.limpar();
-      helpy.dizer(`<p>Chegou${n > 1 ? 'aram' : ''} <strong>${n}</strong> nota${n > 1 ? 's' : ''} nova${n > 1 ? 's' : ''} na pasta! 📬 Já virou ticket 😉</p>`, { humor: 'feliz', atraso: 150 });
+      helpy.dizer(`<p>Chegou${novas > 1 ? 'aram' : ''} <strong>${novas}</strong> nota${novas > 1 ? 's' : ''} nova${novas > 1 ? 's' : ''} na pasta! 📬 Já virou ticket 😉</p>`, { humor: 'feliz', atraso: 150 });
     }
   } catch (erro) {
     console.warn('Não leu a pasta:', erro);
@@ -191,11 +228,14 @@ async function ler({ silencioso = false } = {}) {
   } finally { lendo = false; }
 }
 
-/* ---------- Tickets ---------- */
+/* ---------- Formatos ---------- */
 const tamanhoTexto = (b) => (b >= 1048576 ? `${(b / 1048576).toFixed(1).replace('.', ',')} MB` : `${Math.max(1, Math.round(b / 1024))} KB`);
 const dataCurta = (ms) => new Date(ms).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
 const dataHora = (ms) => `${new Date(ms).toLocaleDateString('pt-BR')} às ${new Date(ms).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`;
 const semPdf = (nome) => nome.replace(/\.pdf$/i, '');
+const pastaDe = (n) => `${pasta?.name || ''}${n.caminho ? `/${n.caminho.replace(/\/$/, '')}` : ''}`;
+const notaDe = (chave) => notas.find((n) => n.chave === chave) || null;
+const tecla = (classe, atributos, html) => `<button type="button" class="btn ${classe}" ${atributos}>${html}</button>`;
 
 /** O "volume" que o TicketUI entende para cor e logo do cliente. */
 function visual(n) {
@@ -205,62 +245,201 @@ function visual(n) {
     cliente_logo: c?.logo || '', cliente_logo_ajuste: c?.logo_ajuste || null,
   };
 }
+const iconePdf = () => `<span class="st-ico nf-pdf" role="img" title="PDF" aria-label="PDF">${ic('documento')}</span>`;
 
+/* ---------- Ticket (na mesa) ---------- */
 function ticket(n, i) {
   const v = visual(n);
-  const nomeCliente = n.cliente?.nome || 'Nota fiscal';
   const dias = Math.floor((Date.now() - n.modificado) / 86400000);
   const quando = dias <= 0 ? 'hoje' : dias === 1 ? 'ontem' : `há ${dias} dias`;
+  const marcado = marcados.has(n.chave);
   return `
-    <li class="tkp-item tkp-nf" style="--i:${Math.min(i, 12)}; --giro:0deg" data-nf="${n.id}">
+    <li class="tkp-item tkp-nf com-caixa ${marcado ? 'marcado' : ''}" style="--i:${Math.min(i, 12)}; --giro:${((n.id * 37) % 5 - 2) * .6}deg" data-nf="${n.id}">
       <div class="tkp-sombra">
         <article class="tkp tkp-v2 ticket pri-cliente" style="${Catalogo.estiloCliente(v)}">
           <header class="tkp-faixa"><span class="tkp-codigo">${n.nf ? `NF ${esc(n.nf)}` : 'NF'}</span>
-            <span class="tkp-faixa-dir">${TicketUI.nomeNaFaixa(nomeCliente)}</span></header>
+            <span class="tkp-faixa-dir">${TicketUI.nomeNaFaixa(n.cliente?.nome || 'Nota fiscal')}</span></header>
           <div class="tkp-corpo">
             <div class="tkp-tipo-linha">
               <span class="mini-ico">${ic('documento')}</span>
               <div class="tkp-tipo"><strong title="${esc(n.nome)}">${esc(semPdf(n.nome))}</strong>
-                <span class="tk-mono">${esc([n.serie ? `Série ${n.serie}` : '', n.emissao, n.caminho ? n.caminho.replace(/\/$/, '') : ''].filter(Boolean).join(' · ') || 'PDF')}</span></div>
+                <span class="tk-mono">${esc(n.caminho ? n.caminho.replace(/\/$/, '') : 'PDF')}</span></div>
             </div>
             ${TicketUI.logoNoCorpo(v)}
           </div>
           <span class="ticket-picote"></span>
           <footer class="tkp-rodape">
-            <span class="tkp-linha-st"><span class="st-ico nf-pdf" role="img" title="PDF" aria-label="PDF">${ic('documento')}</span>
+            <span class="tkp-linha-st">${iconePdf()}
               <span class="tkp-quando" title="${esc(`Salva em ${dataHora(n.modificado)}`)}">${esc(`Salva ${dataCurta(n.modificado)} · ${quando} · ${tamanhoTexto(n.tamanho)}`)}</span></span>
           </footer>
         </article>
         <button type="button" class="tkp-abrir" data-ver-nf="${n.id}" aria-label="${esc(`${n.nome}. Abrir`)}"></button>
+        <label class="tkp-caixa" title="Marcar para excluir">
+          <input type="checkbox" data-marcar-nf="${n.id}" ${marcado ? 'checked' : ''} aria-label="Marcar ${esc(n.nome)}" />
+          <span aria-hidden="true">${ic('check')}</span>
+        </label>
       </div>
     </li>`;
 }
 
+/* ---------- Tabela (e as colunas da planilha / imagem baixada) ---------- */
+const COLUNAS = [
+  { titulo: 'NOTA FISCAL (NF)', valor: (n) => n.nf || '' },
+  { titulo: 'ARQUIVO', valor: (n) => n.nome },
+  { titulo: 'PASTA', valor: (n) => pastaDe(n) },
+  { titulo: 'TAMANHO', valor: (n) => tamanhoTexto(n.tamanho) },
+  { titulo: 'SALVA EM', valor: (n) => dataHora(n.modificado) },
+];
+function tabela(lista) {
+  const todos = lista.length && lista.every((n) => marcados.has(n.chave));
+  return `
+    <div class="mesa-tabela">
+      <div class="tabela-rolagem">
+        <table class="tabela-papel tabela-mesa tabela-nf">
+          <thead><tr><th scope="col" class="col-caixa"><label class="email-caixa caixa-tabela" title="Marcar todos"><input type="checkbox" data-marcar-todos-nf ${todos ? 'checked' : ''} aria-label="Marcar todos" /></label></th>
+            ${COLUNAS.map((c) => `<th scope="col">${c.titulo}</th>`).join('')}</tr></thead>
+          <tbody>${lista.map((n) => `
+            <tr data-ver-nf="${n.id}" class="${marcados.has(n.chave) ? 'marcado' : ''}" tabindex="0">
+              <td class="col-caixa"><label class="email-caixa caixa-tabela" title="Marcar"><input type="checkbox" data-marcar-nf="${n.id}" ${marcados.has(n.chave) ? 'checked' : ''} aria-label="Marcar ${esc(n.nome)}" /></label></td>
+              <td><b class="cliente-ponto" style="--cor:${esc(n.cliente?.cor || '#8C8577')}"></b> <b>${esc(n.nf || '—')}</b></td>
+              <td class="quebra">${esc(n.nome)}</td>
+              <td class="quebra">${esc(pastaDe(n))}</td>
+              <td>${esc(tamanhoTexto(n.tamanho))}</td>
+              <td>${esc(dataHora(n.modificado))}</td>
+            </tr>`).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>`;
+}
+
+/* ---------- Ticket aberto (na mesa, igual ao Controle NC) ---------- */
+function telaVer(n) {
+  const v = visual(n);
+  const temLogo = TicketUI.temLogo(v);
+  const dados = [
+    ['Arquivo', esc(n.nome)],
+    ['Pasta', esc(pastaDe(n))],
+    ['Nota fiscal', esc(n.nf || '—')],
+    ['Tamanho', esc(tamanhoTexto(n.tamanho))],
+    ['Salva em', esc(dataHora(n.modificado))],
+  ];
+  const historico = [{ em: new Date(n.modificado).toISOString(), texto: 'Salva na pasta', por: '' }, ...Tempo.de(n.chave)];
+  return `
+    <div class="nc-ver nf-ver">
+      <div class="ticket-palco">
+        <article class="card ticket tk tk-compacto ${temLogo ? 'tk-com-logo' : ''} pri-cliente" style="${Catalogo.estiloCliente(v)}">
+          <header class="tk-faixa">
+            <span class="tk-marca">M-<b>Utility</b> · Controle de NF</span>
+            ${TicketUI.nomeNaFaixa(n.cliente?.nome || 'Nota fiscal')}
+            <div class="tk-lado">${temLogo ? TicketUI.logoMini(v, 'tk-logo') : ''}</div>
+          </header>
+          <div class="tk-cabeca">
+            <div class="tk-numero">${n.nf ? esc(n.nf) : 'NF'}</div>
+            <div class="tk-tipo">
+              <span class="mini-ico">${ic('documento')}</span>
+              <div><strong>Nota fiscal</strong><span class="tk-st">${iconePdf()}</span></div>
+            </div>
+          </div>
+          <span class="ticket-picote"></span>
+          <dl class="tk-dados">${dados.map(([r, x]) => `<div><dt>${r}</dt><dd>${x}</dd></div>`).join('')}</dl>
+          <div class="codigo-barras"></div>
+        </article>
+      </div>
+      <details class="nc-tempo-caixa"><summary>${ic('relogio')} Linha do tempo (${historico.length})</summary>${TicketUI.linhaDoTempo({ historico })}</details>
+    </div>`;
+}
+
+/* ---------- Barra da mesa (botões em cima) ---------- */
+const elBusca = document.createElement('label');
+elBusca.className = 'busca-campo busca-mesa';
+elBusca.innerHTML = `${ic('olho')}<input class="input" id="buscaNf" type="search" autocomplete="off" placeholder="Nome do arquivo, NF, chave, cliente…" aria-label="Buscar nota fiscal" />`;
+const elInputBusca = elBusca.querySelector('input');
+elInputBusca.addEventListener('input', () => desenharMesa());
+elInputBusca.addEventListener('keydown', (e) => { if (e.key === 'Escape') { elInputBusca.value = ''; desenharMesa(); } });
+
+function barra() {
+  if (estadoAtual !== 'ok') return '';
+  const esq = [];
+  const dir = [];
+  const n = vendo ? notaDe(vendo) : null;
+  if (n) {
+    esq.push(tecla('btn-voltar', 'data-voltar-nf', '← Voltar para a mesa'));
+    dir.push(
+      tecla('key--icon', 'data-nf-abrir title="Abrir a nota fiscal (PDF)" aria-label="Abrir a nota fiscal"', ic('documento')),
+      tecla('key--icon', 'data-nf-foto title="Baixar a imagem do ticket (PNG)" aria-label="Baixar a imagem do ticket"', ic('download')),
+      tecla('key--icon', 'data-nf-imprimir title="Imprimir a nota fiscal" aria-label="Imprimir a nota fiscal"', ic('impressora')),
+      tecla('key--red key--icon', 'data-nf-excluir title="Excluir a nota (vai para a Lixeira da pasta)" aria-label="Excluir a nota"', ic('x')),
+    );
+  } else {
+    esq.push('<span data-vaga-busca></span>');
+    const k = marcados.size;
+    if (notas.length) {
+      dir.push(`<span class="nc-visao" role="radiogroup" aria-label="Forma de ver as notas">
+        ${tecla(`btn-sm ${visao === 'tickets' ? 'ativo' : ''}`, `data-visao-nf="tickets" role="radio" aria-checked="${visao === 'tickets'}" title="Ver como tickets"`, `${ic('ticket')} Tickets`)}
+        ${tecla(`btn-sm ${visao === 'tabela' ? 'ativo' : ''}`, `data-visao-nf="tabela" role="radio" aria-checked="${visao === 'tabela'}" title="Ver como tabela"`, `${ic('documento')} Tabela`)}
+      </span>`);
+      dir.push(tecla('key--icon btn-baixar-mesa', 'data-baixar-nf aria-label="Baixar a lista das notas como planilha ou imagem" title="Baixar como planilha ou imagem"', ic('baixar-planilha')));
+    }
+    dir.push(
+      tecla('key--icon', 'data-ler-nf title="Ler a pasta de novo" aria-label="Ler a pasta de novo"', ic('atualizar')),
+      tecla('nf-pasta-btn', `data-trocar-pasta title="Trocar a pasta das notas (${esc(pasta?.name || '')})"`, `${ic('pasta')} <span>${esc(pasta?.name || '')}</span>`),
+    );
+    if (notas.length) {
+      dir.push(tecla(`key--red btn-excluir-marcados ${k ? 'com-marcados' : ''}`,
+        `data-excluir-marcados-nf aria-label="${k ? `Excluir ${k} nota${k > 1 ? 's' : ''} marcada${k > 1 ? 's' : ''}` : 'Excluir notas marcadas'}" title="${k ? 'Excluir as notas marcadas (vão para a Lixeira da pasta)' : 'Marque a caixinha de uma nota para excluir'}"`,
+        `${ic('x')}${k ? `<span class="excluir-qtd">${k}</span>` : ''}`));
+    }
+  }
+  return `<div class="acao-lado">${esq.join('')}</div><div class="acao-lado acao-dir">${dir.join('')}</div>`;
+}
+
+function desenharBarra() {
+  const digitando = document.activeElement === elInputBusca;
+  const cursor = digitando ? elInputBusca.selectionStart : null;
+  elAcao.innerHTML = barra();
+  elAcao.querySelector('[data-vaga-busca]')?.replaceWith(elBusca);
+  if (digitando) { elInputBusca.focus(); try { elInputBusca.setSelectionRange(cursor, cursor); } catch { /* ok */ } }
+}
+
+/* ---------- Mesa ---------- */
 function filtradas() {
-  const termos = Busca.normalizar(elBusca.value).split(' ').filter(Boolean);
+  const termos = Busca.normalizar(elInputBusca.value).split(' ').filter(Boolean);
   if (!termos.length) return notas;
   return notas.filter((n) => {
-    const texto = Busca.normalizar([n.nome, n.caminho, n.nf && `nf ${n.nf}`, n.serie, n.chave, n.cnpj, n.cliente?.nome].filter(Boolean).join(' '));
-    const numeros = digitos([n.nome, n.chave, n.cnpj].join(' '));
+    const texto = Busca.normalizar([n.nome, n.caminho, n.nf && `nf ${n.nf}`, n.serie, n.chaveAcesso, n.cnpj, n.cliente?.nome].filter(Boolean).join(' '));
+    const numeros = digitos([n.nome, n.chaveAcesso, n.cnpj].join(' '));
     return termos.every((t) => texto.includes(t) || (/^\d+$/.test(t) && numeros.includes(t)));
   });
 }
 
-async function renderizar() {
-  const st = await estado();
-  elBarra.hidden = st !== 'ok';
-  if (st !== 'ok') { elLista.classList.add('vazia'); elLista.innerHTML = telaPasta(st); return; }
-  document.getElementById('nomePastaNf').textContent = pasta.name;
+function desenharMesa() {
+  const n = vendo ? notaDe(vendo) : null;
+  if (n) { elPalco.innerHTML = telaVer(n); TicketUI.alinharPicotes(elPalco); return; }
+  if (!notas.length) {
+    elPalco.innerHTML = `<ul class="lista-tickets desktop-tickets vazia"><li class="mesa-vazia mesa-vazia-centro"><span class="mesa-vazia-ico">${ic('pasta')}</span>
+      <strong>A pasta ${esc(pasta?.name || '')} está vazia</strong>
+      <span>Coloque os PDFs das notas fiscais nela.</span></li></ul>`;
+    return;
+  }
   const lista = filtradas();
-  elContagem.textContent = `${lista.length} nota${lista.length === 1 ? '' : 's'}${elBusca.value.trim() ? ` de ${notas.length}` : ''}`;
-  elLista.classList.toggle('vazia', !lista.length);
-  elLista.innerHTML = lista.length
-    ? lista.slice(0, 400).map(ticket).join('')
-    : notas.length
-      ? '<li class="vazio">Nenhuma nota com essa busca.</li>'
-      : `<li class="mesa-vazia mesa-vazia-centro"><span class="mesa-vazia-ico">${ic('pasta')}</span>
-          <strong>A pasta ${esc(pasta.name)} está vazia</strong>
-          <span>Coloque os PDFs das notas fiscais nela.</span></li>`;
+  if (!lista.length) { elPalco.innerHTML = '<ul class="lista-tickets desktop-tickets vazia"><li class="vazio">Nenhuma nota com essa busca.</li></ul>'; return; }
+  elPalco.innerHTML = visao === 'tabela'
+    ? tabela(lista)
+    : `<ul class="lista-tickets desktop-tickets" id="listaNf">${lista.slice(0, 400).map(ticket).join('')}</ul>`;
+}
+
+function renderizar() {
+  if (estadoAtual !== 'ok') {
+    elAcao.innerHTML = '';
+    elPalco.innerHTML = `<ul class="lista-tickets desktop-tickets vazia">${telaPasta(estadoAtual)}</ul>`;
+    elTitulo.innerHTML = `${ic('documento')} Controle de NF`;
+    return;
+  }
+  const n = vendo ? notaDe(vendo) : null;
+  elTitulo.innerHTML = n ? `${ic('olho')} ${n.nf ? `NF ${esc(n.nf)}` : esc(semPdf(n.nome))}` : `${ic('documento')} Controle de NF`;
+  desenharBarra();
+  desenharMesa();
 }
 
 /** O pedido da pasta, no centro da tela. */
@@ -288,63 +467,7 @@ function telaPasta(st) {
     </div></li>`;
 }
 
-elLista.addEventListener('click', (e) => {
-  const b = e.target.closest('[data-pasta]');
-  if (b) {
-    ({ criar: criarPasta, procurar: procurarPasta, permitir })[b.dataset.pasta]();
-    return;
-  }
-  const t = e.target.closest('[data-ver-nf]');
-  const n = t && notas.find((x) => x.id === Number(t.dataset.verNf));
-  if (n) abrirNota(n);
-});
-
-/* ---------- Ticket aberto: abrir e imprimir a nota ---------- */
-let aberta = null;
-function abrirNota(n) {
-  aberta = n;
-  const v = visual(n);
-  const temLogo = TicketUI.temLogo(v);
-  const dados = [
-    ['Arquivo', esc(n.nome)],
-    ['Pasta', esc(`${pasta.name}/${n.caminho}`)],
-    ['Cliente', esc(n.cliente?.nome || '—')],
-    ['CNPJ', esc(n.cnpj ? Catalogo.formatarCnpj(n.cnpj) : '—')],
-    ['Nota fiscal', esc(n.nf || '—')],
-    ['Série', esc(n.serie || '—')],
-    ['Emissão', esc(n.emissao || '—')],
-    ['Tamanho', esc(tamanhoTexto(n.tamanho))],
-    ['Salva em', esc(dataHora(n.modificado))],
-  ];
-  if (n.chave) dados.push(['Chave de acesso', `<span class="tk-mono nf-chave">${esc(n.chave.replace(/(\d{4})(?=\d)/g, '$1 '))}</span>`]);
-  document.getElementById('tituloModalNf').innerHTML = `${ic('olho')} ${n.nf ? `NF ${esc(n.nf)}` : esc(semPdf(n.nome))}`;
-  document.getElementById('barraModalNf').innerHTML = `
-    <button type="button" class="btn key--icon" data-nf-abrir title="Abrir a nota fiscal (PDF)" aria-label="Abrir a nota fiscal">${ic('documento')}</button>
-    <button type="button" class="btn key--icon" data-nf-imprimir title="Imprimir a nota fiscal" aria-label="Imprimir a nota fiscal">${ic('impressora')}</button>
-    <button type="button" class="btn key--icon" data-fechar-nf title="Fechar" aria-label="Fechar">${ic('x')}</button>`;
-  document.getElementById('ticketNf').innerHTML = `
-    <div class="ticket-palco">
-      <article class="card ticket tk tk-compacto ${temLogo ? 'tk-com-logo' : ''} pri-cliente" style="${Catalogo.estiloCliente(v)}">
-        <header class="tk-faixa">
-          <span class="tk-marca">M-<b>Utility</b> · Controle de NF</span>
-          ${TicketUI.nomeNaFaixa(n.cliente?.nome || 'Nota fiscal')}
-          <div class="tk-lado">${temLogo ? TicketUI.logoMini(v, 'tk-logo') : ''}</div>
-        </header>
-        <div class="tk-cabeca">
-          <div class="tk-numero">${n.nf ? esc(n.nf) : 'NF'}</div>
-          <div class="tk-tipo">
-            <span class="mini-ico">${ic('documento')}</span>
-            <div><strong>Nota fiscal</strong><span class="tk-st"><span class="st-ico nf-pdf" role="img" title="PDF" aria-label="PDF">${ic('documento')}</span></span></div>
-          </div>
-        </div>
-        <span class="ticket-picote"></span>
-        <dl class="tk-dados">${dados.map(([r, x]) => `<div><dt>${r}</dt><dd>${x}</dd></div>`).join('')}</dl>
-      </article>
-    </div>`;
-  elModal.showModal();
-  TicketUI.alinharPicotes(elModal);
-}
-
+/* ---------- Abrir, imprimir e baixar ---------- */
 async function urlDa(n) {
   const f = await n.handle.getFile();
   return URL.createObjectURL(new Blob([f], { type: 'application/pdf' }));
@@ -356,7 +479,9 @@ async function abrirPdf(n) {
     const url = await urlDa(n);
     if (janela) janela.location.href = url; else location.href = url;
     setTimeout(() => URL.revokeObjectURL(url), 120000);
-  } catch (erro) {
+    Tempo.anotar(n.chave, 'Abriu a nota');
+    if (vendo === n.chave) desenharMesa();
+  } catch {
     janela?.close();
     Efeitos.toast('Não consegui abrir o arquivo. Ele ainda está na pasta?', { icone: ic('alerta'), tipo: 'alerta' });
     ler();
@@ -378,30 +503,176 @@ async function imprimirPdf(n) {
     quadro.src = url;
     document.body.appendChild(quadro);
     setTimeout(() => { quadro.remove(); URL.revokeObjectURL(url); }, 600000);
-  } catch (erro) {
+    Tempo.anotar(n.chave, 'Imprimiu a nota');
+    if (vendo === n.chave) desenharMesa();
+  } catch {
     Efeitos.toast('Não consegui imprimir. O arquivo ainda está na pasta?', { icone: ic('alerta'), tipo: 'alerta' });
     ler();
   }
 }
 
-elModal.addEventListener('click', (e) => {
-  if (e.target === elModal || e.target.closest('[data-fechar-nf]')) { elModal.close(); return; }
-  if (!aberta) return;
-  if (e.target.closest('[data-nf-abrir]')) abrirPdf(aberta);
-  if (e.target.closest('[data-nf-imprimir]')) imprimirPdf(aberta);
-});
+async function baixarFoto(botao, n) {
+  const el = elPalco.querySelector('.nf-ver .ticket-palco .tk');
+  if (!el) return;
+  botao.disabled = true;
+  try {
+    await Foto.baixar(el, `Nota ${n.nf ? `NF ${n.nf}` : semPdf(n.nome)}`);
+    Tempo.anotar(n.chave, 'Baixou a imagem do ticket');
+    desenharMesa();
+    Efeitos.toast('Imagem do ticket baixada.', { icone: ic('download'), tipo: 'sucesso' });
+  } catch (erro) {
+    Efeitos.toast(esc(erro.message || 'Não consegui gerar a imagem.'), { icone: ic('alerta'), tipo: 'alerta' });
+  } finally { botao.disabled = false; }
+}
 
-/* ---------- Barra ---------- */
-elBusca.addEventListener('input', renderizar);
-document.getElementById('lerDeNovo').addEventListener('click', async () => {
+/** Baixar a ficha inteira das notas (as da busca): planilha (.xlsx) ou imagem (.png). */
+function baixarLista(botao) {
+  const baixar = async (tipo) => {
+    const lista = filtradas();
+    if (!lista.length) { Efeitos.toast('Nada para baixar.', { icone: ic('alerta') }); return; }
+    const nome = await Planilha.exportar(tipo, { volumes: lista, colunas: COLUNAS, prefixo: 'mutility-controle-nf', titulo: `M-Utility · Controle de NF · ${pasta.name}`, aba: 'Controle de NF' });
+    Efeitos.toast(`${tipo === 'imagem' ? 'Imagem' : 'Planilha'} baixada: <b>${esc(nome)}</b> (${lista.length} nota${lista.length > 1 ? 's' : ''})`, { icone: ic('download'), tipo: 'sucesso' });
+  };
+  Planilha.menuBaixar(botao, { planilha: () => baixar('planilha'), imagem: () => baixar('imagem') });
+}
+
+/* ---------- Excluir: o PDF vai para a Lixeira da pasta e o Helpy joga no lixo ---------- */
+function perguntar({ titulo, texto, sim }) {
+  return new Promise((resolver) => {
+    const d = document.createElement('dialog');
+    d.className = 'modal modal-pergunta';
+    d.innerHTML = `
+      <div class="modal-conteudo">
+        <h2>${titulo}</h2>
+        <p>${texto}</p>
+        <div class="modal-acoes">
+          <button type="button" class="btn" data-resposta="nao">Manter</button>
+          <button type="button" class="btn key--red" data-resposta="sim">${ic('x')} ${sim}</button>
+        </div>
+      </div>`;
+    let feito = false;
+    const responder = (v) => { if (feito) return; feito = true; d.close(); d.remove(); resolver(v); };
+    d.addEventListener('click', (e) => { const b = e.target.closest('[data-resposta]'); if (b) responder(b.dataset.resposta === 'sim'); });
+    d.addEventListener('cancel', (e) => { e.preventDefault(); responder(false); });
+    document.body.appendChild(d);
+    d.showModal();
+    d.querySelector('[data-resposta="nao"]').focus();
+  });
+}
+
+async function moverParaLixeira(n, lixeira) {
+  let nome = n.nome;
+  for (let i = 2; ; i++) {   // já tem um com esse nome na Lixeira: "nota (2).pdf"
+    try { await lixeira.getFileHandle(nome); nome = n.nome.replace(/(\.pdf)$/i, ` (${i})$1`); } catch { break; }
+  }
+  if (typeof n.handle.move === 'function') {
+    try { await n.handle.move(lixeira, nome); return; } catch { /* sem "move": copia e apaga */ }
+  }
+  const novo = await lixeira.getFileHandle(nome, { create: true });
+  const w = await novo.createWritable();
+  await w.write(await n.handle.getFile());
+  await w.close();
+  await n.dir.removeEntry(n.nome);
+}
+
+async function excluir(lista) {
+  if (!lista.length) return;
+  const um = lista.length === 1;
+  const sim = await perguntar({
+    titulo: um ? 'Excluir esta nota?' : `Excluir ${lista.length} notas?`,
+    texto: `${um ? `<b>${esc(lista[0].nome)}</b> vai` : `As <b>${lista.length}</b> notas vão`} para a pasta <b>${LIXEIRA}</b>, dentro de <b>${esc(pasta.name)}</b>. Se precisar, é só tirar de lá.`,
+    sim: um ? 'Excluir nota' : `Excluir ${lista.length} notas`,
+  });
+  if (!sim) return;
+  try {
+    if ((await pasta.requestPermission({ mode: 'readwrite' })) !== 'granted') {
+      Efeitos.toast('Sem permissão para mexer na pasta, não excluí nada.', { icone: ic('alerta'), tipo: 'alerta' });
+      return;
+    }
+  } catch { Efeitos.toast('O navegador não liberou mexer na pasta.', { icone: ic('alerta'), tipo: 'alerta' }); return; }
+  // os tickets na tela voam até o Helpy antes de sumir
+  const elementos = lista.map((n) => elPalco.querySelector(`.nf-ver .tk, [data-nf="${n.id}"] .tkp, tr[data-ver-nf="${n.id}"]`)).filter(Boolean);
+  const lixo = escritorio.jogarNoLixo(elementos, um ? (lista[0].nf ? `NF ${lista[0].nf}` : 'NF') : `${lista.length} notas`);
+  let feitos = 0;
+  try {
+    const lixeira = await pasta.getDirectoryHandle(LIXEIRA, { create: true });
+    for (const n of lista) {
+      try { await moverParaLixeira(n, lixeira); feitos += 1; marcados.delete(n.chave); } catch (erro) { console.warn('Não excluiu', n.nome, erro); }
+    }
+  } catch (erro) { console.warn(erro); }
+  await lixo;
+  if (vendo && lista.some((n) => n.chave === vendo)) vendo = null;
   assinatura = '';
   await ler();
-  Efeitos.toast(`Li a pasta de novo: ${notas.length} nota${notas.length === 1 ? '' : 's'}.`, { icone: ic('check'), tipo: 'sucesso' });
+  if (!feitos) { Efeitos.toast('Não consegui excluir. O arquivo está aberto em outro programa?', { icone: ic('alerta'), tipo: 'alerta' }); return; }
+  helpy.limpar();
+  helpy.dizer(`<p>Joguei na lixeira! 🗑️ ${feitos > 1 ? `As <strong>${feitos}</strong> notas foram` : 'A nota foi'} pra pasta <strong>${LIXEIRA}</strong>.</p><p>Se precisar de volta, é só tirar de lá 😉</p>`, { humor: 'piscando', atraso: 150 });
+  if (feitos < lista.length) Efeitos.toast(`${lista.length - feitos} nota(s) não saíram: estão abertas em outro programa?`, { icone: ic('alerta'), tipo: 'alerta' });
+}
+
+/* ---------- Cliques ---------- */
+const porId = (id) => notas.find((n) => n.id === Number(id)) || null;
+
+elPalco.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-pasta]');
+  if (b) { ({ criar: criarPasta, procurar: procurarPasta, permitir })[b.dataset.pasta](); return; }
+  if (e.target.closest('.tkp-caixa, .email-caixa')) return;   // a caixinha marca (veja "change")
+  const t = e.target.closest('[data-ver-nf]');
+  const n = t && porId(t.dataset.verNf);
+  if (n) { vendo = n.chave; renderizar(); elPalco.scrollTop = 0; }
 });
-document.getElementById('trocarPasta').addEventListener('click', procurarPasta);
+elPalco.addEventListener('keydown', (e) => {
+  const tr = e.target.closest?.('tr[data-ver-nf]');
+  if (tr && e.key === 'Enter') tr.click();
+});
+elPalco.addEventListener('change', (e) => {
+  const todos = e.target.closest('[data-marcar-todos-nf]');
+  if (todos) {
+    filtradas().forEach((n) => (todos.checked ? marcados.add(n.chave) : marcados.delete(n.chave)));
+    renderizar();
+    return;
+  }
+  const caixa = e.target.closest('[data-marcar-nf]');
+  const n = caixa && porId(caixa.dataset.marcarNf);
+  if (!n) return;
+  if (caixa.checked) marcados.add(n.chave); else marcados.delete(n.chave);
+  caixa.closest('.tkp-item, tr')?.classList.toggle('marcado', caixa.checked);
+  desenharBarra();
+});
+
+elAcao.addEventListener('click', (e) => {
+  const alvo = (s) => e.target.closest(s);
+  const n = vendo ? notaDe(vendo) : null;
+  if (alvo('[data-voltar-nf]')) { vendo = null; renderizar(); return; }
+  if (alvo('[data-visao-nf]')) {
+    visao = alvo('[data-visao-nf]').dataset.visaoNf;
+    salvarPreferencia(CHAVE_VISAO, visao);
+    renderizar();
+    return;
+  }
+  if (alvo('[data-baixar-nf]')) { baixarLista(alvo('[data-baixar-nf]')); return; }
+  if (alvo('[data-ler-nf]')) {
+    assinatura = '';
+    ler().then(() => Efeitos.toast(`Li a pasta de novo: ${notas.length} nota${notas.length === 1 ? '' : 's'}.`, { icone: ic('check'), tipo: 'sucesso' }));
+    return;
+  }
+  if (alvo('[data-trocar-pasta]')) { procurarPasta(); return; }
+  if (alvo('[data-excluir-marcados-nf]')) {
+    const lista = notas.filter((x) => marcados.has(x.chave));
+    if (!lista.length) { helpy.dizer('Marca a caixinha de uma nota pra eu jogar na lixeira 🗑️', { humor: 'piscando', atraso: 150 }); return; }
+    excluir(lista);
+    return;
+  }
+  if (!n) return;
+  if (alvo('[data-nf-abrir]')) abrirPdf(n);
+  else if (alvo('[data-nf-imprimir]')) imprimirPdf(n);
+  else if (alvo('[data-nf-foto]')) baixarFoto(alvo('[data-nf-foto]'), n);
+  else if (alvo('[data-nf-excluir]')) excluir([n]);
+});
 
 // a pasta é lida de novo a cada 10 s (e ao voltar para a aba): nota nova vira ticket sozinha
-setInterval(() => { if (!document.hidden && !elModal.open) ler({ silencioso: true }); }, 10000);
+const ocupado = () => document.hidden || !!document.querySelector('dialog[open]') || !!document.querySelector('.menu-baixar');
+setInterval(() => { if (!ocupado()) ler({ silencioso: true }); }, 10000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) ler({ silencioso: true }); });
 
 /* ---------- Começo ---------- */
@@ -410,12 +681,12 @@ async function iniciar() {
   const r = await API.clientes();
   clientes = r.ok ? r.dados : [];
   pasta = suportado ? await Guarda.ler() : null;
-  const st = await estado();
-  if (st === 'ok') await ler(); else renderizar();
+  estadoAtual = await estado();
+  if (estadoAtual === 'ok') await ler(); else renderizar();
   const oi = `<p>${helpy.oi(apelido)}</p>`;
-  if (st === 'sem-suporte') {
+  if (estadoAtual === 'sem-suporte') {
     helpy.dizer(`${oi}<p>Esse navegador não me deixa ler pastas do computador 😕 Abre o M-Utility no <strong>Chrome</strong> ou no <strong>Edge</strong> que eu consigo!</p>`, { humor: 'triste' });
-  } else if (st === 'sem-pasta') {
+  } else if (estadoAtual === 'sem-pasta') {
     helpy.dizer(`${oi}<p>Pra eu montar os tickets das notas fiscais, preciso de uma pasta com os PDFs 📂</p><p>Quer que eu crie a pasta <strong>${NOME_PASTA}</strong> na sua Área de Trabalho?</p>`, {
       humor: 'acenando', layout: 'coluna',
       acoes: [
@@ -423,7 +694,7 @@ async function iniciar() {
         { rotulo: `${ic('pastas')} Já tenho uma pasta`, fn: () => procurarPasta() },
       ],
     });
-  } else if (st === 'permitir') {
+  } else if (estadoAtual === 'permitir') {
     helpy.dizer(`${oi}<p>O navegador pediu pra liberar a pasta <strong>${esc(pasta.name)}</strong> de novo 🔐 É só um clique!</p>`, {
       humor: 'piscando', acoes: [{ rotulo: `${ic('check')} Permitir acesso`, destaque: true, fn: () => permitir() }],
     });

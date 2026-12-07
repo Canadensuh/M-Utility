@@ -1,12 +1,19 @@
 /* =========================================================
    nf.css — Controle de NF (os PDFs da pasta viram tickets)
-   O ticket é o mesmo .tkp-v2 do Controle NC (nc.css); aqui só o que muda.
+   O ticket e a mesa são os mesmos do Controle NC (mesa.css / nc.css); aqui só o que muda.
    ========================================================= */
 
-/* pedido da pasta, no centro da tela */
+/* pedido da pasta, no centro da mesa */
 .nf-pasta { width: min(100%, 520px); text-align: center; }
 .nf-pasta-acoes { display: flex; flex-wrap: wrap; justify-content: center; gap: .6rem; margin-top: .4rem; }
 .nf-pasta-acoes .btn { margin-top: 0; }
+
+/* barra da mesa: as teclas da direita com a MESMA altura (recarregar = botão da pasta) */
+.tela-nf .desktop-acao .acao-dir { align-items: center; }
+.tela-nf .desktop-acao .acao-dir > .btn { height: 42px; min-height: 42px; }
+.tela-nf .desktop-acao .acao-dir > .key--icon { width: 42px; min-width: 42px; padding: 0; display: inline-grid; place-items: center; }
+.tela-nf .nf-pasta-btn { padding-inline: .9rem; }
+.tela-nf .nf-pasta-btn span { max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* o nome do arquivo pode ser comprido: até 2 linhas no ticket */
 .tkp-nf .tkp-tipo strong {
@@ -18,11 +25,9 @@
 /* o ícone do PDF no lugar do ícone do status: vermelhinho, como o de um PDF */
 .st-ico.nf-pdf { --st: #E8796B; --st-tinta: #5C1610; color: var(--st-tinta); cursor: default; }
 
-.tela-nf .filtros-barra .cartao-sub { white-space: nowrap; }
-.tela-nf #trocarPasta span { max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-
-.modal-nf .tk-dados dd { word-break: break-word; }
-.nf-chave { font-size: .78rem; letter-spacing: .02em; }
+/* ticket aberto na mesa */
+.nf-ver .tk-dados dd { word-break: break-word; }
+.tabela-nf tbody tr { cursor: pointer; }
 
 /* a nota vai para a impressão por um quadro escondido */
 .nf-quadro-imprimir { position: fixed; right: 0; bottom: 0; width: 1px; height: 1px; border: 0; opacity: 0; pointer-events: none; }

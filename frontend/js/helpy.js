@@ -443,11 +443,11 @@ class Helpy {
       { chave: 'almoco', de: ALMOCO - 15, ate: ALMOCO, falar: () => {
         const pratos = Helpy.sortear(['🍔🍟', '🍝🍕', '🍛🥗', '🍗🍚', '🌮🥪', '🍜🥟']);
         if (Math.random() < .5) {
-          this.dizer(`<p>Psiu, ${nome}! Tá quase na hora do almoço ${pratos}</p><p>Minha barriga de robô já tá roncando 🤖</p>`, { humor: 'faminto' });
+          this.dizer(`<p>Psiu, ${nome}! Tá quase na hora do almoço ${pratos}</p><p>Minha barriga de robô já tá roncando 🤖</p>`, { humor: 'feliz' });
           return;
         }
         this.dizer(`<p>Ei, ${nome}! Já é quase meio-dia ${pratos}</p><p>O que você vai comer hoje?</p>`, {
-          humor: 'faminto',
+          humor: 'feliz',
           acoes: [
             { rotulo: '🍱 Marmita', fn: responder('Marmitinha caseira é outro nível 😋 Bom apetite!') },
             { rotulo: '🍔 Lanche', fn: responder('Hmm, lanche! 🍔 Me traz uma batatinha? Brincadeira, eu sou um robô 😅') },
