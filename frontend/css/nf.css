@@ -72,3 +72,21 @@
 /* "Imprimir etiqueta" escrito, na mesma altura das teclas do ticket aberto */
 .tela-nf .desktop-acao .nf-btn-etiqueta { height: 44px; min-height: 44px; display: inline-flex; align-items: center; gap: .45rem; padding-inline: 1rem; white-space: nowrap; }
 .nf-etq-giro { display: grid; gap: .3rem; margin-top: .9rem; font-weight: 700; font-size: .88rem; }
+
+/* onde está a etiqueta na folha: os 4 cantos (A B / C D) */
+.nf-etq-regiao { margin: 1rem 0 0; padding: 0; border: 0; }
+.nf-etq-regiao legend { padding: 0; margin-bottom: .5rem; font-weight: 700; }
+.nf-etq-regiao-corpo { display: flex; gap: .9rem; align-items: stretch; flex-wrap: wrap; }
+.nf-etq-folha {
+  display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 4px;
+  width: 104px; height: 147px; padding: 5px; border-radius: 4px; background: #fff; border: 2px solid var(--tinta); box-shadow: 3px 3px 0 var(--sombra);
+}
+.nf-etq-folha button {
+  border: 2px dashed #cfc8b4; border-radius: 3px; background: #F7F4EA; color: #625E4A; cursor: pointer;
+  font: 800 1.1rem var(--font-display); display: grid; place-items: center;
+}
+.nf-etq-folha button:hover { border-color: var(--mostarda-escura); }
+.nf-etq-folha button.ativo { border: 2px solid var(--tinta); background: var(--mostarda); color: #23291B; }
+.nf-etq-regiao-outros { display: grid; gap: .5rem; align-content: start; flex: 1; min-width: 170px; }
+.nf-etq-regiao-outros .nf-etq-tam { grid-template-columns: 1fr; }
+.nf-etq-regiao-outros .nf-etq-tam small { grid-column: 1; }

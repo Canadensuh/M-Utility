@@ -526,8 +526,11 @@ async function imprimirPdf(n) {
    vai junto, então a impressora de etiquetas recebe a etiqueta certinha.
    A prévia da engrenagem usa o pdf.js para desenhar a nota. */
 const Etiqueta = {
-  CHAVE: 'mutility-nf-etiqueta-v2',
-  PADRAO: { w: 100, h: 150, m: 0, g: 'nao', c: 'auto' },
+  CHAVE: 'mutility-nf-etiqueta-v3',
+  PADRAO: { w: 100, h: 150, m: 0, g: 'nao', c: 'A' },
+  /** Que pedaço da folha vira etiqueta: um dos 4 cantos (A B / C D), achar sozinho ou a página inteira. */
+  REGIOES: { A: 'Canto A (em cima, à esquerda)', B: 'Canto B (em cima, à direita)', C: 'Canto C (embaixo, à esquerda)', D: 'Canto D (embaixo, à direita)', auto: 'Achar a etiqueta sozinho', pagina: 'Página inteira' },
+  quadrante: (c) => (/^[ABCD]$/.test(c) ? c : ''),
   GIROS: { nao: 'Reta (não girar)', sempre: 'Girar 90°', auto: 'Automático (gira se a nota estiver deitada)' },
   TAMANHOS: [
     { w: 100, h: 150, nome: '100 × 150 mm', dica: 'Etiqueta de DANFE · padrão' },
@@ -537,7 +540,7 @@ const Etiqueta = {
   limitar: (x, min, max, padrao) => (Number.isFinite(Number(x)) && String(x ?? '').trim() !== '' ? Math.min(max, Math.max(min, Math.round(Number(x)))) : padrao),
   ler(t) {
     const P = this.PADRAO;
-    return { w: this.limitar(t.w, 30, 300, P.w), h: this.limitar(t.h, 30, 300, P.h), m: this.limitar(t.m, 0, 15, P.m), g: this.GIROS[t.g] ? t.g : P.g, c: t.c === 'pagina' ? 'pagina' : 'auto' };
+    return { w: this.limitar(t.w, 30, 300, P.w), h: this.limitar(t.h, 30, 300, P.h), m: this.limitar(t.m, 0, 15, P.m), g: this.GIROS[t.g] ? t.g : P.g, c: this.REGIOES[t.c] ? t.c : P.c };
   },
   tamanho() {
     let t = {};
@@ -583,7 +586,7 @@ const carregarPdfLib = () => carregarScript(new URL('vendor/pdf-lib.min.js', doc
  * → [{ pagina, caixa: { left, bottom, right, top } (pontos do PDF) | null, src?, w, h }]
  * Com recortar = false, cada página vai inteira.
  */
-async function blocosDoPdf(n, { max = 20, ladoPx = 1400, imagens = false, recortar = true } = {}) {
+async function blocosDoPdf(n, { max = 20, ladoPx = 1400, imagens = false, recortar = true, quadrante = '' } = {}) {
   const lib = await carregarPdfJs();
   const doc = await lib.getDocument({ data: await (await n.handle.getFile()).arrayBuffer() }).promise;
   try {
@@ -599,7 +602,12 @@ async function blocosDoPdf(n, { max = 20, ladoPx = 1400, imagens = false, recort
       await pg.render({ canvasContext: ctx, viewport: vp }).promise;
       pg.cleanup();
       let regioes = [{ x0: 0, y0: 0, x1: W - 1, y1: H - 1 }];
-      if (recortar) {
+      if (quadrante) {
+        // a folha em 4: A B (em cima) / C D (embaixo), como ela aparece na tela
+        const dir = quadrante === 'B' || quadrante === 'D'; const baixo = quadrante === 'C' || quadrante === 'D';
+        const mx = Math.floor(W / 2); const my = Math.floor(H / 2);
+        regioes = [{ x0: dir ? mx : 0, x1: dir ? W - 1 : mx - 1, y0: baixo ? my : 0, y1: baixo ? H - 1 : my - 1 }];
+      } else if (recortar) {
         const px = ctx.getImageData(0, 0, W, H).data;
         const tinta = (x, y) => { const k = (y * W + x) * 4; return px[k] * .3 + px[k + 1] * .59 + px[k + 2] * .11 < 200; };
         const linhas = new Uint32Array(H);
@@ -644,13 +652,29 @@ async function blocosDoPdf(n, { max = 20, ladoPx = 1400, imagens = false, recort
   } finally { doc.destroy(); }
 }
 
+/**
+ * Um canto da folha (A B / C D, como aparece na tela) em pontos do PDF, para o pdf-lib.
+ * A página pode vir girada (/Rotate): o canto da tela muda de lugar no PDF.
+ */
+function cantoNoPdf(pagina, canto) {
+  const b = pagina.getCropBox();
+  const c = canto === 'B' || canto === 'D' ? 1 : 0;        // coluna na tela (0 = esquerda)
+  const r = canto === 'C' || canto === 'D' ? 1 : 0;        // linha na tela (0 = em cima)
+  const rot = ((pagina.getRotation().angle % 360) + 360) % 360;
+  const [ux, uy] = { 0: [c, 1 - r], 90: [r, c], 180: [1 - c, r], 270: [1 - r, 1 - c] }[rot] || [c, 1 - r];
+  const left = b.x + ux * b.width / 2; const bottom = b.y + uy * b.height / 2;
+  return { left, bottom, right: left + b.width / 2, top: bottom + b.height / 2 };
+}
+
 /** O PDF da etiqueta: cada etiqueta da nota numa página do tamanho exato da etiqueta. → { bytes, paginas } */
 async function pdfDaEtiqueta(n, t) {
   const { PDFDocument, degrees } = await carregarPdfLib();
   const origem = await PDFDocument.load(await (await n.handle.getFile()).arrayBuffer(), { ignoreEncryption: true });
-  // onde está a etiqueta em cada página (sem o leitor de PDF, vai a página inteira)
+  // onde está a etiqueta em cada página: o canto escolhido (direto, sem o leitor de PDF), achar sozinho ou a página inteira
   let blocos = null;
-  if (t.c !== 'pagina') blocos = await blocosDoPdf(n).catch((erro) => { console.warn('Não achei a etiqueta na página:', erro); return null; });
+  const canto = Etiqueta.quadrante(t.c);
+  if (canto) blocos = origem.getPageIndices().map((p) => ({ pagina: p, caixa: cantoNoPdf(origem.getPage(p), canto) }));
+  else if (t.c === 'auto') blocos = await blocosDoPdf(n).catch((erro) => { console.warn('Não achei a etiqueta na página:', erro); return null; });
   blocos ||= origem.getPageIndices().map((p) => ({ pagina: p, caixa: null }));
   blocos = blocos.slice(0, 30);
   const novo = await PDFDocument.create();
@@ -713,7 +737,7 @@ function zplComprimir(linhas) {
 /** As etiquetas da nota em ZPL, já no tamanho da etiqueta e na resolução da Zebra. → { zpl, etiquetas } */
 async function zplDaEtiqueta(n, t, dpi = 203) {
   const lib = await carregarPdfJs();
-  const blocos = (t.c !== 'pagina' ? await blocosDoPdf(n).catch(() => null) : null) || null;
+  const blocos = t.c === 'pagina' ? null : await blocosDoPdf(n, { quadrante: Etiqueta.quadrante(t.c), recortar: t.c === 'auto' }).catch(() => null);
   const doc = await lib.getDocument({ data: await (await n.handle.getFile()).arrayBuffer() }).promise;
   try {
     const lista = blocos || Array.from({ length: Math.min(doc.numPages, 30) }, (_, p) => ({ pagina: p, caixa: null }));
@@ -899,7 +923,7 @@ function abrirConfigEtiqueta() {
   document.getElementById('etqAltura').value = t.h;
   document.getElementById('etqMargem').value = t.m;
   document.getElementById('etqGiro').value = t.g;
-  document.getElementById('etqRecorte').value = t.c;
+  modalEtq.querySelectorAll('[data-etq-regiao]').forEach((b) => { const sim = b.dataset.etqRegiao === t.c; b.classList.toggle('ativo', sim); b.setAttribute('aria-pressed', String(sim)); });
   desenharTamanhosEtq();
   previaEtiqueta();
   if (!modalEtq.open) modalEtq.showModal();
@@ -920,7 +944,7 @@ async function previaEtiqueta() {
   const px = (mm) => `${(mm * k).toFixed(1)}px`;
   const caixa = document.getElementById('etqPrevia');
   const n = (vendo && notaDe(vendo)) || filtradas()[0] || null;
-  document.getElementById('etqLegenda').textContent = `${Etiqueta.texto(t)} · margem ${t.m} mm · ${t.g === 'nao' ? 'reta' : t.g === 'sempre' ? 'girada 90°' : 'giro automático'}${t.w === Etiqueta.PADRAO.w && t.h === Etiqueta.PADRAO.h ? ' · padrão' : ''}${n ? ` · prévia: ${n.nf ? `NF ${n.nf}` : semPdf(n.nome)}` : ''}`;
+  document.getElementById('etqLegenda').textContent = `${Etiqueta.texto(t)} · ${Etiqueta.REGIOES[t.c]} · margem ${t.m} mm · ${t.g === 'nao' ? 'reta' : t.g === 'sempre' ? 'girada 90°' : 'giro automático'}${t.w === Etiqueta.PADRAO.w && t.h === Etiqueta.PADRAO.h ? ' · padrão' : ''}${n ? ` · prévia: ${n.nf ? `NF ${n.nf}` : semPdf(n.nome)}` : ''}`;
   const chavePrevia = n ? `${n.chave}|${t.c}` : '';
   const p = n ? previas.get(chavePrevia) : null;
   caixa.innerHTML = folhaEtiqueta(p, t, px);
@@ -928,7 +952,7 @@ async function previaEtiqueta() {
   caixa.firstElementChild.insertAdjacentHTML('beforeend', `<span class="nf-etq-carregando">${ic('relogio')} Lendo a nota…</span>`);
   const pedido = ++previaPedida;
   try {
-    const [pg] = await blocosDoPdf(n, { max: 1, ladoPx: 1000, imagens: true, recortar: t.c !== 'pagina' });
+    const [pg] = await blocosDoPdf(n, { max: 1, ladoPx: 1000, imagens: true, recortar: t.c === 'auto', quadrante: Etiqueta.quadrante(t.c) });
     previas.set(chavePrevia, pg);
   } catch (erro) {
     console.warn('Prévia da etiqueta:', erro);
@@ -940,6 +964,8 @@ async function previaEtiqueta() {
 }
 modalEtq?.addEventListener('click', (e) => {
   if (e.target === modalEtq || e.target.closest('[data-fechar-etq]')) { modalEtq.close(); return; }
+  const regiao = e.target.closest('[data-etq-regiao]');
+  if (regiao) { Etiqueta.salvar({ c: regiao.dataset.etqRegiao }); abrirConfigEtiqueta(); return; }
   const tam = e.target.closest('[data-etq-tam]');
   if (tam) {
     if (tam.dataset.etqTam === 'outro') {
@@ -958,8 +984,8 @@ modalEtq?.addEventListener('click', (e) => {
     Efeitos.toast(`Etiqueta de volta ao padrão: ${Etiqueta.texto()}.`, { icone: ic('check'), tipo: 'sucesso' });
   }
 });
-['etqLargura', 'etqAltura', 'etqMargem', 'etqGiro', 'etqRecorte'].forEach((id) => document.getElementById(id)?.addEventListener('change', () => {
-  Etiqueta.salvar({ w: document.getElementById('etqLargura').value, h: document.getElementById('etqAltura').value, m: document.getElementById('etqMargem').value, g: document.getElementById('etqGiro')?.value, c: document.getElementById('etqRecorte')?.value });
+['etqLargura', 'etqAltura', 'etqMargem', 'etqGiro'].forEach((id) => document.getElementById(id)?.addEventListener('change', () => {
+  Etiqueta.salvar({ w: document.getElementById('etqLargura').value, h: document.getElementById('etqAltura').value, m: document.getElementById('etqMargem').value, g: document.getElementById('etqGiro')?.value });
   abrirConfigEtiqueta();
 }));
 modalEtq?.addEventListener('close', () => { if (estadoAtual === 'ok' && !imprimindoEtiqueta) desenharBarra(); });   // o título da tecla mostra o tamanho

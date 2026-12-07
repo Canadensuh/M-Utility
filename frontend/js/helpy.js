@@ -112,12 +112,13 @@ class Helpy {
     return u && (u.perfil === 'suporte' || /^(totalguest|crossetr)@/i.test(String(u.email || '')) || window.Sessao?.soCross?.(u)) ? 'total' : 'padrao';
   }
   /**
-   * Crachás "sérios" (SUPORTE e CROSS ETR, e qualquer um na tela do Crossdocking):
+   * Crachás "sérios" (SUPORTE, CROSS ETR, MANU S.S e qualquer um na tela do Crossdocking):
    * sem mini jogo; no lugar do Desafio da Água, o Helpy só lembra de beber água de vez em quando.
    */
   static serio() {
     const u = window.Sessao?.usuario?.();
-    return !!u && (u.perfil === 'suporte' || !!window.Sessao?.soCross?.(u) || document.body?.classList.contains('tela-cross'));
+    return !!u && (u.perfil === 'suporte' || !!window.Sessao?.soCross?.(u) || /^manoelass@/i.test(String(u.email || ''))
+      || document.body?.classList.contains('tela-cross'));
   }
   static skinAtual() {
     const valida = (id) => (Helpy.SKINS.some((s) => s.id === id) ? id : '');
