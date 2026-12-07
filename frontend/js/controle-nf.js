@@ -570,9 +570,10 @@ function carregarScript(url, global, ajustar) {
   });
   return carregarScript.cache[url];
 }
-const PDFJS = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/';
+// leitor (pdf.js 3.11) e montador (pdf-lib 1.17) de PDF guardados no próprio site (vendor/): não dependem de outro servidor
+const PDFJS = new URL('vendor/pdfjs/', document.baseURI).href;
 const carregarPdfJs = () => carregarScript(`${PDFJS}pdf.min.js`, 'pdfjsLib', (lib) => { lib.GlobalWorkerOptions.workerSrc = `${PDFJS}pdf.worker.min.js`; });
-const carregarPdfLib = () => carregarScript('https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js', 'PDFLib');
+const carregarPdfLib = () => carregarScript(new URL('vendor/pdf-lib.min.js', document.baseURI).href, 'PDFLib');
 
 /**
  * Onde está a etiqueta na página. Muitas notas vêm como uma folha A4 com a
@@ -677,6 +678,125 @@ async function pdfDaEtiqueta(n, t) {
   return { bytes: await novo.save(), paginas: blocos.length };
 }
 
+
+/* ---------- Direto na Zebra (sem a janela de impressão) ----------
+   A etiqueta vira um bitmap de 1 bit do tamanho exato da etiqueta, nos pontos
+   da impressora (203 dpi = 8 pontos/mm), e vai em ZPL (^GFA) pelo Zebra Browser
+   Print ou pela rede — a mesma configuração de impressora do Controle NC. */
+
+/** ZPL compacto (compressão ASCII da Zebra): repetições viram letras, linha igual à anterior vira ":", zeros no fim viram ",". */
+function zplComprimir(linhas) {
+  const repete = (n, ch) => {
+    let s = '';
+    while (n > 400) { s += `z${ch}`; n -= 400; }
+    const alto = Math.floor(n / 20); const baixo = n % 20;
+    if (alto) s += String.fromCharCode(102 + alto);   // g = 20 … z = 400
+    if (baixo) s += String.fromCharCode(70 + baixo);  // G = 1 … Y = 19
+    return s + ch;
+  };
+  let anterior = null;
+  return linhas.map((hex) => {
+    if (hex === anterior) return ':';
+    anterior = hex;
+    const util = hex.replace(/0+$/, '');
+    if (!util) return ',';
+    let s = '';
+    for (let i = 0; i < util.length;) {
+      let j = i; while (j < util.length && util[j] === util[i]) j++;
+      s += (j - i) > 1 ? repete(j - i, util[i]) : util[i];
+      i = j;
+    }
+    return util.length < hex.length ? `${s},` : s;
+  }).join('');
+}
+
+/** As etiquetas da nota em ZPL, já no tamanho da etiqueta e na resolução da Zebra. → { zpl, etiquetas } */
+async function zplDaEtiqueta(n, t, dpi = 203) {
+  const lib = await carregarPdfJs();
+  const blocos = (t.c !== 'pagina' ? await blocosDoPdf(n).catch(() => null) : null) || null;
+  const doc = await lib.getDocument({ data: await (await n.handle.getFile()).arrayBuffer() }).promise;
+  try {
+    const lista = blocos || Array.from({ length: Math.min(doc.numPages, 30) }, (_, p) => ({ pagina: p, caixa: null }));
+    const k = dpi / 25.4;                                   // pontos por mm
+    const W = Math.round(t.w * k); const H = Math.round(t.h * k);
+    const bpr = Math.ceil(W / 8);
+    const iw = Math.max(1, (t.w - 2 * t.m) * k); const ih = Math.max(1, (t.h - 2 * t.m) * k);
+    const partes = [];
+    for (const bl of lista.slice(0, 30)) {
+      const pg = await doc.getPage(bl.pagina + 1);
+      const v1 = pg.getViewport({ scale: 1 });
+      const [ax, ay, bx, by] = bl.caixa ? v1.convertToViewportRectangle([bl.caixa.left, bl.caixa.bottom, bl.caixa.right, bl.caixa.top]) : [0, 0, v1.width, v1.height];
+      const x0 = Math.min(ax, bx); const y0 = Math.min(ay, by);
+      const dw = Math.abs(bx - ax); const dh = Math.abs(by - ay);   // o recorte, como aparece na tela
+      const girar = Etiqueta.gira(dw, dh, t);
+      const bw = girar ? dh : dw; const bh = girar ? dw : dh;
+      const s = Math.min(iw / bw, ih / bh);
+      // desenha só o recorte, já na escala da etiqueta
+      const vp = pg.getViewport({ scale: s, offsetX: -x0 * s, offsetY: -y0 * s });
+      const corte = document.createElement('canvas');
+      corte.width = Math.max(1, Math.round(dw * s)); corte.height = Math.max(1, Math.round(dh * s));
+      const cc = corte.getContext('2d');
+      cc.fillStyle = '#fff'; cc.fillRect(0, 0, corte.width, corte.height);
+      await pg.render({ canvasContext: cc, viewport: vp }).promise;
+      pg.cleanup();
+      // a etiqueta inteira, com o recorte no meio (girado, se for o caso)
+      const tela = document.createElement('canvas');
+      tela.width = W; tela.height = H;
+      const ctx = tela.getContext('2d', { willReadFrequently: true });
+      ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H);
+      ctx.translate(W / 2, H / 2);
+      if (girar) ctx.rotate(Math.PI / 2);
+      ctx.drawImage(corte, -corte.width / 2, -corte.height / 2);
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      const px = ctx.getImageData(0, 0, W, H).data;
+      const linhas = [];
+      for (let y = 0; y < H; y++) {
+        let hex = '';
+        for (let b = 0; b < bpr; b++) {
+          let byte = 0;
+          for (let bit = 0; bit < 8; bit++) {
+            const x = b * 8 + bit;
+            if (x < W) { const i = (y * W + x) * 4; if (px[i] * .3 + px[i + 1] * .59 + px[i + 2] * .11 < 150) byte |= 128 >> bit; }
+          }
+          hex += byte.toString(16).toUpperCase().padStart(2, '0');
+        }
+        linhas.push(hex);
+      }
+      const total = bpr * H;
+      partes.push(`^XA^CI28^PW${W}^LL${H}^LH0,0^FO0,0^GFA,${total},${total},${bpr},${zplComprimir(linhas)}^FS^PQ1^XZ`);
+    }
+    return { zpl: partes.join('\n'), etiquetas: partes.length };
+  } finally { doc.destroy(); }
+}
+
+/**
+ * Imprime a etiqueta pelo caminho configurado na impressora (o mesmo do Controle NC):
+ * Zebra Browser Print / rede = direto, sem janela; senão, a janela de impressão com o PDF.
+ * → { via: 'zebra' | 'rede' | 'janela' | 'nenhum', impressora?, etiquetas }
+ */
+async function enviarEtiqueta(n, t) {
+  const cfg = window.Impressao ? Impressao.config() : { metodo: 'janela', dpi: 203 };
+  if (cfg.metodo === 'nenhum') return { via: 'nenhum', etiquetas: 0 };
+  if (cfg.metodo !== 'janela' && window.Impressao) {
+    const { zpl, etiquetas } = await zplDaEtiqueta(n, t, Number(cfg.dpi) || 203);
+    if (cfg.metodo === 'auto' || cfg.metodo === 'browserprint') {
+      try {
+        const d = await Impressao.enviarZpl(zpl);
+        return { via: 'zebra', impressora: d.name || 'Zebra', etiquetas };
+      } catch (erro) { if (cfg.metodo === 'browserprint') throw erro; }
+    }
+    if (cfg.metodo === 'rede' || (cfg.metodo === 'auto' && cfg.ip)) {
+      try {
+        await Impressao.enviarRede(zpl, cfg.ip);
+        return { via: 'rede', impressora: `Zebra (${cfg.ip})`, etiquetas };
+      } catch (erro) { if (cfg.metodo === 'rede') throw erro; }
+    }
+  }
+  const etq = await pdfDaEtiqueta(n, t);
+  await imprimirPdfEtiqueta(etq.bytes);
+  return { via: 'janela', etiquetas: etq.paginas };
+}
+
 /** Manda o PDF da etiqueta para a janela de impressão (quadro escondido); sem quadro, abre o PDF numa aba. */
 function imprimirPdfEtiqueta(bytes) {
   return new Promise((ok) => {
@@ -716,7 +836,6 @@ async function imprimirEtiqueta(n) {
   imprimindoEtiqueta = true;
   const t = Etiqueta.tamanho();
   const nome = n.nf ? `NF ${n.nf}` : semPdf(n.nome);
-  const pronto = pdfDaEtiqueta(n, t).catch((erro) => ({ erro }));   // já vai montando a etiqueta durante a animação
   helpy.calar();
   elAcao.innerHTML = '';
   elPalco.innerHTML = `
@@ -737,32 +856,33 @@ async function imprimirEtiqueta(n) {
   requestAnimationFrame(() => cena.classList.add('imprimindo'));
   setTimeout(() => { status.textContent = `Etiqueta da ${nome} pronta!`; }, 1700);
 
-  const [etq] = await Promise.all([pronto, espera(2000)]);
+  await espera(1800);
+  status.textContent = 'Mandando a etiqueta para a impressora…';
+  cena.classList.add('impresso');   // a janela de impressão não pode reiniciar a animação
+  let r = null;
   let deu = false;
-  if (etq?.erro || !etq?.paginas) {
-    console.warn('Etiqueta da nota:', etq?.erro);
-    Efeitos.toast(esc(/carregar/.test(etq?.erro?.message || '') ? etq.erro.message : 'Não consegui ler o PDF da nota. Ele está protegido ou corrompido?'), { icone: ic('alerta'), tipo: 'alerta', duracao: 8000 });
-  } else {
-    status.textContent = 'Mandando a etiqueta para a impressora…';
-    cena.classList.add('impresso');   // a janela de impressão não pode reiniciar a animação
-    try {
-      await imprimirPdfEtiqueta(etq.bytes);
-      deu = true;
-      Tempo.anotar(n.chave, `Imprimiu a etiqueta (${Etiqueta.texto(t)})`);
-      status.innerHTML = `${ic('check-circulo')} Etiqueta enviada!`;
-    } catch (erro) {
-      console.warn('Não imprimiu a etiqueta:', erro);
-      Efeitos.toast('Não consegui abrir a janela de impressão.', { icone: ic('alerta'), tipo: 'alerta' });
-    }
-    await espera(700);
+  try {
+    r = await enviarEtiqueta(n, t);
+    deu = r.via !== 'nenhum';
+    if (deu) Tempo.anotar(n.chave, `Imprimiu a etiqueta (${Etiqueta.texto(t)}${r.impressora ? ` · ${r.impressora}` : ''})`);
+    status.innerHTML = `${ic('check-circulo')} ${r.via === 'nenhum' ? 'Impressão desligada (só a animação).' : 'Etiqueta enviada!'}`;
+    if (r.via === 'zebra' || r.via === 'rede') Efeitos.toast(`Etiqueta da <b>${esc(nome)}</b> enviada para a <b>${esc(r.impressora)}</b>`, { icone: ic('impressora'), tipo: 'sucesso' });
+  } catch (erro) {
+    console.warn('Não imprimiu a etiqueta:', erro);
+    const msg = erro?.message || '';
+    Efeitos.toast(esc(/carregar|Zebra|ZT410|impressora|IP/.test(msg) ? msg : 'Não consegui ler o PDF da nota. Ele está protegido ou corrompido?'), { icone: ic('alerta'), tipo: 'alerta', duracao: 9000 });
   }
+  await espera(700);
   imprimindoEtiqueta = false;
   if (!notaDe(n.chave)) vendo = null;
   renderizar();
   helpy.limpar();
   if (deu) {
-    const folhas = etq.paginas;
-    helpy.dizer(`<p>Etiqueta da <strong>${esc(nome)}</strong> saiu! 🏷️✨</p><p>${folhas > 1 ? `Foram <strong>${folhas}</strong> etiquetas, uma por página da nota.` : `Tamanho <strong>${Etiqueta.texto(t)}</strong>.`} Se ficar torta ou cortada, ajusta na engrenagem da minha mesinha 😉</p>`, { humor: 'comemorando', tipo: 'sucesso', atraso: 150 });
+    const folhas = r.etiquetas;
+    const direto = r.via === 'zebra' || r.via === 'rede';
+    helpy.dizer(`<p>Etiqueta da <strong>${esc(nome)}</strong> saiu${direto ? ' direto na Zebra' : ''}! 🏷️✨</p><p>${folhas > 1 ? `Foram <strong>${folhas}</strong> etiquetas.` : `Tamanho <strong>${Etiqueta.texto(t)}</strong>.`} Se ficar torta ou cortada, ajusta na engrenagem da minha mesinha 😉</p>`, { humor: 'comemorando', tipo: 'sucesso', atraso: 150 });
+  } else if (r?.via === 'nenhum') {
+    helpy.dizer('A impressão tá desligada na configuração da impressora, então foi só a animação 😉', { humor: 'piscando', atraso: 150 });
   } else {
     helpy.dizer('Eita, a etiqueta não saiu 😕 Tenta de novo?', { humor: 'triste', atraso: 150, acoes: [{ rotulo: `${ic('etiqueta')} Tentar de novo`, destaque: true, fn: () => { const x = notaDe(n.chave); if (x) imprimirEtiqueta(x); } }] });
   }
