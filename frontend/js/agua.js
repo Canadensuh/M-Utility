@@ -81,7 +81,7 @@ const DesafioAgua = {
       if (pontos > 0) window.Efeitos?.toast(`+${pontos} pontos · ${motivo}`, { icone: ico('gota'), tipo: 'sucesso', duracao: 2200 });
       const depois = medalha();
       if (depois.numero > antes) {
-        setTimeout(() => helpy.dizer(`<p>Medalha nova! 🏅 Você chegou no <strong>${depois.nome}</strong> desta semana!</p><p>${depois.prox ? `Faltam <strong>${depois.falta}</strong> pontos pro ${depois.prox.nome} 💪` : `É a última, ${nome}! Você é ${depois.nome} 💎🎉`}</p>`, { humor: 'comemorando', tipo: 'sucesso' }), 500);
+        setTimeout(() => helpy.dizer(`<p>Medalha nova! 🏅 Você chegou na medalha <strong>${depois.nome}</strong> desta semana!</p><p>${depois.prox ? `Faltam <strong>${depois.falta}</strong> pontos pra medalha ${depois.prox.nome} 💪` : `É a última, ${nome}! Você é ${depois.nome} 💎🎉`}</p>`, { humor: 'comemorando', tipo: 'sucesso' }), 500);
         setTimeout(() => window.Efeitos?.confete(document.querySelector('.ag-medalha-atual') || document.querySelector('.garrafa-agua') || document.body, 50), 600);
       }
     }
@@ -145,11 +145,21 @@ const DesafioAgua = {
           humor: 'comemorando', tipo: 'sucesso',
           acoes: [{ rotulo: `${ico('gota')} Enchi a garrafa!`, destaque: true, fn: () => encher() }, { rotulo: 'Daqui a pouco', fn: () => helpy.dizer(Helpy.sortear(['Beleza! Enche quando der que eu te lembro 😉💧', 'Tranquilo, daqui a pouco eu volto com a garrafa 😄']), { humor: 'piscando', atraso: 200 }) }],
         });
-      } else {
+      } else if (e.metaHoje) {
+        // a meta de hoje já foi: nada de "faltam 0 goles", agora é só bônus
+        const extra = e.goles - eu.META;
         helpy.dizer(Helpy.sortear([
-          `Isso aí! 💧 Faltam ${Math.max(0, eu.META - e.goles)} goles pra meta de hoje!`,
-          `Glub glub 🥤 Mandou bem! ${e.goles} de ${eu.META} na meta de hoje.`,
-          `Hidratado é outro nível 😎 ${e.goles}/${eu.META}, bora que tá chegando!`,
+          `Glub glub 🥤 A meta de hoje já tá batida e você continua! ${extra > 0 ? `São <strong>${extra}</strong> gole${extra > 1 ? 's' : ''} a mais 💪` : '💪'}`,
+          'Isso aí! 💧 Meta batida e ainda bebendo água, é exemplo pro setor 😎',
+          `Hidratação nível máximo 😎 Já são <strong>${e.goles}</strong> goles hoje!`,
+        ]), { humor: 'comemorando' });
+      } else {
+        const falta = eu.META - e.goles;
+        const quase = falta === 1 ? 'Só mais <strong>1 gole</strong> e a meta de hoje tá batida! 🏁' : `Faltam <strong>${falta}</strong> goles pra meta de hoje!`;
+        helpy.dizer(Helpy.sortear([
+          `Isso aí! 💧 ${quase}`,
+          `Glub glub 🥤 Mandou bem! <strong>${e.goles}</strong> de ${eu.META} goles na meta de hoje.`,
+          `Hidratado é outro nível 😎 ${e.goles}/${eu.META}, ${falta <= 2 ? 'tá quase lá!' : 'bora que tá chegando!'}`,
         ]), { humor: 'comemorando' });
       }
     }
@@ -172,7 +182,7 @@ const DesafioAgua = {
     function convidar() {
       e = ler();
       comGarrafa(true);
-      helpy.dizer(`<p>${Helpy.sortear(['Desafio da Água! 💧', 'Hora do desafio! 🥤', 'Psiu, desafio da água! 💧'])}</p><p>Bora dar uns goles, ${nome}? <small>(${e.goles}/${eu.META} hoje)</small></p>`, {
+      helpy.dizer(`<p>${Helpy.sortear(['Desafio da Água! 💧', 'Hora do desafio! 🥤', 'Psiu, desafio da água! 💧'])}</p><p>Bora dar uns goles, ${nome}? <small>(${e.metaHoje ? 'meta de hoje já batida ✅' : `${e.goles}/${eu.META} hoje`})</small></p>`, {
         humor: 'piscando',
         acoes: [
           { rotulo: `${ico('gota')} BORA!`, destaque: true, fn: () => { comGarrafa(false); gole(); } },
@@ -370,7 +380,7 @@ const DesafioAgua = {
             </ol>
             <div class="ag-prox">
               <div class="ag-prox-barra"><span style="width:${m.pct}%"></span></div>
-              <p>${m.prox ? `Faltam <b>${m.falta}</b> pontos para o <b>${m.prox.nome}</b>` : `<b>${m.nome}</b>! Chegou na última medalha da semana`}</p>
+              <p>${m.prox ? `Faltam <b>${m.falta}</b> pontos para a medalha <b>${m.prox.nome}</b>` : `<b>${m.nome}</b>! Chegou na última medalha da semana`}</p>
             </div>
             <div class="ag-semana" aria-label="Goles de segunda a domingo">
               ${semana.map((d) => `<div class="ag-dia ${d.g >= eu.META ? 'bateu' : ''} ${d.hoje ? 'hoje' : ''} ${d.futuro ? 'futuro' : ''}"><span class="ag-dia-barra" style="--h:${Math.min(1, d.g / eu.META).toFixed(2)}"></span><small>${d.rotulo}</small></div>`).join('')}
