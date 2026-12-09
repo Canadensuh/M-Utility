@@ -319,7 +319,6 @@ function tabela(lista) {
 /* ---------- Ticket aberto (na mesa, igual ao Controle NC) ---------- */
 function ticketGrande(n) {
   const v = visual(n);
-  const temLogo = TicketUI.temLogo(v);
   const dados = [
     ['Arquivo', esc(n.nome)],
     ['Pasta', esc(pastaDe(n))],
@@ -329,11 +328,11 @@ function ticketGrande(n) {
   ];
   return `
       <div class="ticket-palco">
-        <article class="card ticket tk tk-compacto ${temLogo ? 'tk-com-logo' : ''} pri-cliente" style="${Catalogo.estiloCliente(v)}">
+        <article class="card ticket tk tk-compacto pri-cliente" style="${Catalogo.estiloCliente(v)}">
           <header class="tk-faixa">
             <span class="tk-marca">M-<b>Utility</b> · Controle de NF</span>
             ${TicketUI.nomeNaFaixa(n.cliente?.nome || 'Nota fiscal')}
-            <div class="tk-lado">${temLogo ? TicketUI.logoMini(v, 'tk-logo') : ''}</div>
+            
           </header>
           <div class="tk-cabeca">
             <div class="tk-numero">${n.nf ? esc(n.nf) : 'NF'}</div>

@@ -2323,7 +2323,7 @@ html.perfil-suporte :is([data-abrir], [data-excluir], [data-excluir-marcados], [
 /* a logo solta, sem a caixinha branca em volta, no alto do corpo (o barbante do pacote passa embaixo dela) */
 .tkp-v2 .tkp-logo {
   height: auto; width: auto; max-height: 38px; max-width: 80px;
-  padding: 0; border-radius: 0; background: none; box-shadow: none;
+  padding: 0; border-radius: 7px; background: none; box-shadow: none;
 }
 .tkp-prazo { grid-column: 1; grid-row: 2; display: flex; align-items: center; min-width: 0; }
 .tkp-prazo:empty { display: none; }
@@ -2472,3 +2472,9 @@ html.perfil-suporte :is([data-abrir], [data-excluir], [data-excluir-marcados], [
     -1.5px -1.5px 0 var(--ct), 1.5px -1.5px 0 var(--ct), -1.5px 1.5px 0 var(--ct), 1.5px 1.5px 0 var(--ct),
     0 -1.5px 0 var(--ct), 0 1.5px 0 var(--ct), -1.5px 0 0 var(--ct), 1.5px 0 0 var(--ct);
 }
+
+/* Logos dos clientes: sempre com as pontas um pouquinho arredondadas (nunca 100% quadradas) */
+.cli-logo-mini { border-radius: 6px; }
+.tkp-v2 .tkp-logo { border-radius: 7px; }
+.cli-inicial.com-logo { border-radius: 8px; }
+.cli-inicial.com-logo img { border-radius: 6px; }

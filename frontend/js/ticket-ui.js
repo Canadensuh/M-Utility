@@ -236,8 +236,8 @@ const TicketUI = {
     const dias = Catalogo.dias(v);
     const quanto = Catalogo.saiu(v)
       ? (dias === 0 ? 'saiu no mesmo dia' : `ficou ${dias} dia${dias > 1 ? 's' : ''}`)
-      : dias === 0 ? 'hoje' : dias === 1 ? 'ontem' : `há ${dias} dias`;
-    const entrou = `Entrou ${new Date(v.data_entrada).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })} · ${quanto}`;
+      : '';   // aberto: só a data de entrada, sem os dias
+    const entrou = `Entrou ${new Date(v.data_entrada).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}${quanto ? ` · ${quanto}` : ''}`;
     const statusOuDestino = enxuto
       ? `<span class="tkp-destino">${ic(this.iconeLocal(v.local))} ${esc(v.local_titulo)}</span>`
       : this.statusIcone(v.status);
@@ -358,13 +358,13 @@ const TicketUI = {
     const antigo = saiu ? null : membros.find((x) => x.anterior);
     const statusIds = [...new Set(membros.map((x) => x.status))];
     const locais = [...new Map(membros.map((x) => [x.local, x])).values()];
-    const dias = Catalogo.dias(v);
-    const entrou = `Entrou ${new Date(v.data_entrada).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })} · ${dias === 0 ? 'hoje' : dias === 1 ? 'ontem' : `há ${dias} dias`}`;
+    // na mesa só a data de entrada ("Entrou 04/12"), sem os dias
+    const entrou = `Entrou ${new Date(v.data_entrada).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}`;
     return `
       <li class="tkp-item tkp-pacote-item ${saiu ? 'tkp-hist' : ''} ${caixa ? 'com-caixa' : ''} ${marcado ? 'marcado' : ''} ${antigo ? 'tkp-antigo' : ''} ${classe}" style="--i:${i}; --giro:${giro}deg" data-numero="p:${esc(v.pacote)}" data-pacote="${esc(v.pacote)}" data-membros="${membros.map((x) => x.numero).join(',')}">
         <div class="tkp-sombra">
           <article class="tkp tkp-v2 ticket tkp-pacote pri-cliente ${corPacote ? 'com-cor' : ''} ${umCliente ? '' : 'pacote-misto'}" style="${corPacote ? Catalogo.estiloCliente(v) : faixaMista}">
-            <header class="tkp-faixa"><span class="tkp-codigo">${ic('pacote')} ${esc(this.codigoPacote(v.pacote))}</span>
+            <header class="tkp-faixa"><span class="tkp-codigo">${esc(this.codigoPacote(v.pacote))}</span>
               <span class="tkp-faixa-dir">${locais.map((x) => this.seloLocal(x)).join('')}${umCliente
                 ? this.nomeNaFaixa(nomeCliente)
                 : `<span class="pacote-cliente" title="${esc(clientes.join(', '))}">${ic('equipe')}${esc(nomeCliente)}</span>`}</span></header>
@@ -418,12 +418,12 @@ const TicketUI = {
     const st = Catalogo.statusDe(d.status);
     return `
       <div class="ticket-palco">
-        <article class="card ticket tk ${d.compacto ? 'tk-compacto' : ''} ${this.temLogo(d.clienteCor) ? 'tk-com-logo' : ''} pri-cliente ${d.extra || ''}" style="${Catalogo.estiloCliente(d.clienteCor)}">
+        <article class="card ticket tk ${d.compacto ? 'tk-compacto' : ''} pri-cliente ${d.extra || ''}" style="${Catalogo.estiloCliente(d.clienteCor)}">
           <header class="tk-faixa">
             <span class="tk-marca">M-<b>Utility</b> · Controle NC</span>
             ${this.nomeNaFaixa(d.clienteNome || 'Sem cliente')}
             <!-- presa embaixo do nome do cliente, à direita (não depende da largura da tela): a logo e, embaixo dela, os dias restantes -->
-            <div class="tk-lado">${this.temLogo(d.clienteCor) ? this.logoMini(d.clienteCor, 'tk-logo') : ''}${d.aviso || ''}</div>
+            <div class="tk-lado">${d.aviso || ''}</div>
           </header>
           <div class="tk-cabeca">
             <div class="tk-numero ${d.codigo ? '' : 'rascunho'}" data-numero>${d.codigo ? esc(d.codigo) : '#···'}</div>
