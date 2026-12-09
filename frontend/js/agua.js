@@ -228,15 +228,7 @@ const DesafioAgua = {
     }
 
     // ---------- a garrafa (na mesinha e na tela do jogo) ----------
-    const garrafaSvg = (cls = '') => `
-      <svg class="garrafa-svg ${cls}" viewBox="0 0 40 70" aria-hidden="true">
-        <defs><clipPath id="garrafaCorpo${cls}"><path d="M13 14h14v4c4 3 6 7 6 12v30a6 6 0 0 1-6 6H13a6 6 0 0 1-6-6V30c0-5 2-9 6-12z"/></clipPath></defs>
-        <rect class="garrafa-tampa" x="13" y="3" width="14" height="9" rx="2.5"/>
-        <path class="garrafa-vidro" d="M13 14h14v4c4 3 6 7 6 12v30a6 6 0 0 1-6 6H13a6 6 0 0 1-6-6V30c0-5 2-9 6-12z"/>
-        <g clip-path="url(#garrafaCorpo${cls})"><rect class="garrafa-agua-nivel" x="0" y="0" width="40" height="70"/>
-          <path class="garrafa-onda" d="M0 0q5-3 10 0t10 0t10 0t10 0v4H0z"/></g>
-        <path class="garrafa-brilho" d="M11 32v22"/>
-      </svg>`;
+    const garrafaSvg = (cls = '') => Helpy.garrafaSvg(cls);   // a garrafa escolhida no Vestiário
     /** Quanto tem na garrafa (0 a 1): cada gota bebida tira 1/8. */
     const nivelGarrafa = () => (eu.GOLES - e.bebidas) / eu.GOLES;   // as gotas que sobraram = o que tem na garrafa
     let botao = null;

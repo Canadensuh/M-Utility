@@ -849,3 +849,384 @@ body.com-carregando { overflow: hidden; }
 .helpy-msg-quando .hq-seta, .helpy-msg-quando .hq-campo { width: 2.7rem; }
 .helpy-msg-quando .hq-campo { height: 2.4rem; font-size: 1.45rem; }
 .helpy-msg-quando .hq-hora > b { font-size: 1.6rem; }
+
+/* =========================================================
+   VESTIÁRIO · MODELO do Helpy (partes do corpo)
+   Cada escolha é uma classe no .helpy-avatar (m-cab-…, m-olho-…, m-ant-…, m-boca-…, m-orel-…)
+   ========================================================= */
+.helpy-avatar .mo-ant, .helpy-avatar .mo-orel, .helpy-avatar .mo-olho, .helpy-avatar .mo-cab, .helpy-avatar .mo-boca { display: none; }
+.m-ant-classica .mo-ant-classica, .m-ant-dupla .mo-ant-dupla, .m-ant-raio .mo-ant-raio, .m-ant-helice .mo-ant-helice, .m-ant-mola .mo-ant-mola,
+.m-orel-classicas .mo-orel-classicas, .m-orel-fones .mo-orel-fones, .m-orel-parafusos .mo-orel-parafusos,
+.m-olho-redondos .mo-olho-redondos, .m-olho-led .mo-olho-led, .m-olho-grandes .mo-olho-grandes, .m-olho-felizes .mo-olho-felizes,
+.m-olho-estrela .mo-olho-estrela, .m-olho-coracao .mo-olho-coracao, .m-olho-ciclope .mo-olho-ciclope, .m-olho-pixel .mo-olho-pixel,
+.m-cab-retro .mo-cab-retro, .m-cab-tv .mo-cab-tv,
+.m-boca-dentinho .mo-boca-dentinho, .m-boca-bigode .mo-boca-bigode, .m-boca-vampiro .mo-boca-vampiro { display: inline; }
+
+/* cabeça: o mesmo retângulo, com cantos diferentes */
+.m-cab-quadrada .helpy-cabeca { rx: 10px; } .m-cab-quadrada .helpy-visor { rx: 7px; }
+.m-cab-bolha .helpy-cabeca { rx: 31px; } .m-cab-bolha .helpy-visor { rx: 17.5px; }
+.m-cab-tv .helpy-cabeca { rx: 5px; } .m-cab-tv .helpy-visor { rx: 10px; }
+.m-cab-retro .helpy-cabeca { rx: 14px; } .m-cab-retro .helpy-visor { rx: 4px; }
+.mo-cab circle { fill: #23291B; opacity: .6; }
+.mo-cab-tv circle { opacity: .85; }
+
+/* olhos */
+.helpy-olho.mo-traco { fill: none; stroke: #A6F08A; stroke-width: 3.2; stroke-linecap: round; }
+.helpy-olho.mo-olho-rosa { fill: #FF8DB8; filter: drop-shadow(0 0 3px rgba(255, 141, 184, .9)); }
+.mo-brilho circle { fill: #F4FFF0; }
+.helpy-avatar:is(.dormindo, .sonolento, .carinho, .desconfiado, .faminto, .piscando) .mo-brilho { display: none; }
+
+/* antenas */
+.mo-ant path.helpy-antena { fill: none; stroke-linejoin: round; }
+.mo-helice ellipse { fill: #E8735C; stroke: #23291B; stroke-width: 1.6; }
+.mo-helice { animation: mo-helice .45s linear infinite; }
+@keyframes mo-helice { 50% { transform: scaleX(.12); } }
+.mo-ant-raio .helpy-luz { fill: #F2C230; }
+.mo-mola { animation: mo-mola 1.6s ease-in-out infinite; transform-origin: 50% 100%; }
+@keyframes mo-mola { 50% { transform: scaleY(.8); } }
+/* com chapéu, qualquer antena fica escondida embaixo dele */
+.helpy-avatar:is(.skin-natal, .skin-junino, .skin-total, .skin-pirata, .skin-chef, .skin-mago, .skin-rei, .skin-halloween) .mo-ant { display: none; }
+
+/* orelhas */
+.mo-fone-arco { fill: none; stroke: #23291B; stroke-width: 5; stroke-linecap: round; }
+.mo-fone { fill: #2F3A2A; stroke: #23291B; stroke-width: 2; }
+.mo-fone-luz { fill: #A6F08A; }
+.mo-parafuso { fill: #B8B8AC; stroke: #23291B; stroke-width: 2; }
+.mo-parafuso-risco { fill: none; stroke: #23291B; stroke-width: 1.6; stroke-linecap: round; }
+
+/* boca */
+.mo-dente { fill: #F4FFF0; }
+.mo-bigode { fill: #B7793A; stroke: #23291B; stroke-width: 1; }
+.m-boca-lingua .helpy-lingua { opacity: 1; }
+.helpy-avatar:is(.surpreso, .sonolento, .dormindo, .faminto) .mo-boca:not(.mo-boca-bigode) { display: none; }
+
+/* =========================================================
+   SKINS novas (Vestiário)
+   ========================================================= */
+.helpy-avatar.skin-pirata .sk-pirata, .helpy-avatar.skin-chef .sk-chef, .helpy-avatar.skin-astro .sk-astro,
+.helpy-avatar.skin-mago .sk-mago, .helpy-avatar.skin-ninja .sk-ninja, .helpy-avatar.skin-rei .sk-rei,
+.helpy-avatar.skin-cientista .sk-cientista, .helpy-avatar.skin-halloween .sk-halloween { display: inline; }
+.helpy-avatar:is(.skin-pirata, .skin-chef, .skin-astro, .skin-mago, .skin-ninja, .skin-rei, .skin-cientista, .skin-halloween) .helpy-botao { display: none; }
+.helpy-avatar:is(.skin-pirata, .skin-chef, .skin-mago, .skin-rei, .skin-halloween) .hg-laco { transform: translate(-2px, -4px); }
+.helpy-avatar .sk :is(path, rect, ellipse, circle)[class$="-camisa"], .sk-chef-dolma, .sk-astro-traje, .sk-mago-manto, .sk-ninja-gi, .sk-rei-capa, .sk-jaleco, .sk-abobora { stroke: #23291B; stroke-width: 2; }
+/* Pirata */
+.sk-pirata-camisa { fill: #F4EFE2; }
+.sk-pirata-listra { fill: none; stroke: #C0392B; stroke-width: 3; }
+.sk-bandana { fill: #C0392B; stroke: #23291B; stroke-width: 2; stroke-linejoin: round; }
+.sk-bandana-bola circle { fill: #FFF8EE; }
+.sk-tapa { fill: #1A1A1A; stroke: #23291B; stroke-width: 1.5; }
+.sk-tapa-fio { fill: none; stroke: #1A1A1A; stroke-width: 2.2; stroke-linecap: round; }
+/* Chef */
+.sk-chef-dolma { fill: #FFFDF6; }
+.sk-chef-lenco { fill: #D23A2C; stroke: #23291B; stroke-width: 1.4; stroke-linejoin: round; }
+.sk-chef-botao circle { fill: #23291B; }
+.sk-chef-chapeu { fill: #FFFFFF; stroke: #23291B; stroke-width: 2; stroke-linejoin: round; }
+.sk-chef-faixa { fill: #F2EFE6; stroke: #23291B; stroke-width: 2; }
+/* Astronauta */
+.sk-astro-traje { fill: #E9ECEF; }
+.sk-astro-painel { fill: #2F3A4A; stroke: #23291B; stroke-width: 1.4; }
+.sk-astro-led { fill: #E8735C; animation: sk-led 1.2s steps(1) infinite; }
+.sk-astro-led-2 { fill: #F2C230; animation-delay: .4s; }
+.sk-astro-led-3 { fill: #5DBB4E; animation-delay: .8s; }
+@keyframes sk-led { 50% { opacity: .25; } }
+.sk-astro-gola { fill: #B8BEC6; stroke: #23291B; stroke-width: 2; }
+.sk-astro-capacete { fill: rgba(190, 225, 255, .16); stroke: rgba(240, 250, 255, .95); stroke-width: 2.6; }
+.sk-astro-brilho { fill: none; stroke: rgba(255, 255, 255, .85); stroke-width: 3; stroke-linecap: round; }
+/* Mago */
+.sk-mago-manto { fill: #4B3A8F; }
+.sk-mago-estrela { fill: #F2D24A; }
+.sk-mago-chapeu { fill: #5B47A8; stroke: #23291B; stroke-width: 2; stroke-linejoin: round; }
+.sk-mago-faixa { fill: #F2D24A; }
+.sk-mago-aba { fill: #4B3A8F; stroke: #23291B; stroke-width: 2; }
+/* Ninja */
+.sk-ninja-gi { fill: #23262B; }
+.sk-ninja-gola { fill: none; stroke: #4A4F57; stroke-width: 2.4; stroke-linejoin: round; }
+.sk-ninja-cinto { fill: #C0392B; }
+.sk-ninja-mascara { fill: #2E3238; }
+.sk-ninja-pontas { fill: none; stroke: #C0392B; stroke-width: 3; stroke-linecap: round; animation: sk-balanca 1.4s ease-in-out infinite; transform-origin: 100% 0; }
+@keyframes sk-balanca { 50% { transform: rotate(8deg); } }
+.sk-ninja-faixa { fill: #C0392B; stroke: #23291B; stroke-width: 1.6; }
+.sk-ninja-placa { fill: #B9C0C4; stroke: #23291B; stroke-width: 1.4; }
+.sk-ninja-risco { fill: none; stroke: #5A6066; stroke-width: 1.6; stroke-linecap: round; }
+/* Realeza */
+.sk-rei-capa { fill: #B0202A; }
+.sk-rei-arminho { fill: #FFFDF6; stroke: #23291B; stroke-width: 1.4; }
+.sk-rei-ponto circle { fill: #23291B; }
+.sk-rei-coroa { fill: #F2C230; stroke: #8A6512; stroke-width: 2; stroke-linejoin: round; }
+.sk-rei-coroa-base { fill: #E0AE1E; stroke: #8A6512; stroke-width: 1.6; }
+.sk-rei-joia { fill: #D23A2C; stroke: #23291B; stroke-width: 1; }
+.sk-rei-joia-2 { fill: #3F83D1; }
+/* Cientista */
+.sk-jaleco { fill: #FFFFFF; }
+.sk-jaleco-lapela { fill: none; stroke: #BFC3B8; stroke-width: 2; stroke-linejoin: round; }
+.sk-jaleco-bolso { fill: none; stroke: #BFC3B8; stroke-width: 1.6; }
+.sk-caneta { fill: none; stroke: #3F83D1; stroke-width: 2.2; stroke-linecap: round; }
+.sk-caneta-2 { stroke: #D23A2C; }
+.sk-oculos-tira { fill: #3A3F46; }
+.sk-oculos-lab { fill: #5B6570; stroke: #23291B; stroke-width: 1.6; }
+.sk-oculos-lente { fill: rgba(124, 195, 240, .9); }
+/* Halloween */
+.sk-abobora { fill: #EE7F2D; }
+.sk-abobora-cara { fill: #23291B; }
+.sk-bruxa-chapeu { fill: #2B2236; stroke: #23291B; stroke-width: 2; stroke-linejoin: round; }
+.sk-bruxa-faixa { fill: #8E5CD6; }
+.sk-bruxa-aba { fill: #2B2236; stroke: #23291B; stroke-width: 2; }
+.sk-morcego { fill: #23291B; animation: sk-morcego 2.4s ease-in-out infinite; }
+@keyframes sk-morcego { 50% { transform: translate(-3px, 3px) scaleX(.8); } }
+
+/* salinhas das skins novas */
+.escritorio.sala-pirata { background: repeating-linear-gradient(90deg, rgba(255, 255, 255, .04) 0 14px, transparent 14px 28px), linear-gradient(180deg, #1F4E79, #14324F); }
+.escritorio.sala-astro { background: radial-gradient(circle, rgba(255, 255, 255, .8) 0 1px, transparent 1.6px) 0 0 / 37px 41px, radial-gradient(circle, rgba(255, 255, 255, .5) 0 1px, transparent 1.6px) 18px 22px / 53px 47px, linear-gradient(180deg, #141A3A, #0B0F24); }
+.escritorio.sala-mago { background: radial-gradient(circle, rgba(242, 210, 74, .7) 0 1px, transparent 1.6px) 0 0 / 45px 39px, linear-gradient(180deg, #3B2A70, #22174A); }
+.escritorio.sala-ninja { background: repeating-linear-gradient(90deg, rgba(0, 0, 0, .18) 0 3px, transparent 3px 46px), linear-gradient(180deg, #E8D9B5, #CDB98C); }
+.escritorio.sala-rei { background: repeating-linear-gradient(90deg, rgba(242, 194, 48, .14) 0 2px, transparent 2px 30px), linear-gradient(180deg, #7A1520, #4E0D14); }
+.escritorio.sala-chef { background: repeating-linear-gradient(0deg, rgba(0, 0, 0, .08) 0 1px, transparent 1px 22px), repeating-linear-gradient(90deg, rgba(0, 0, 0, .08) 0 1px, transparent 1px 22px), linear-gradient(180deg, #F4F1EA, #E2DDD0); }
+.escritorio.sala-cientista { background: repeating-linear-gradient(0deg, rgba(63, 131, 209, .14) 0 1px, transparent 1px 18px), repeating-linear-gradient(90deg, rgba(63, 131, 209, .14) 0 1px, transparent 1px 18px), linear-gradient(180deg, #E6F0F5, #CFDDE6); }
+.escritorio.sala-halloween { background: radial-gradient(circle at 80% 22%, #F6E7A8 0 16px, transparent 17px), linear-gradient(180deg, #3A1F3F, #1E1022); }
+
+/* =========================================================
+   VESTIÁRIO · GARRAFAS (cores no [data-gf]; enfeites no SVG)
+   ========================================================= */
+.garrafa-tampa, .hg-tampa { fill: var(--gf-tampa, #2F6FB3); }
+.garrafa-vidro { fill: var(--gf-vidro, rgba(225, 242, 255, .55)); }
+.garrafa-agua-nivel { fill: var(--gf-agua, #4FA8E0); }
+.garrafa-onda { fill: var(--gf-onda, #7CC3F0); }
+.hg-agua { fill: var(--gf-agua, #4FA8E0); }
+[data-gf="classica"] { --gf-tampa: #2F6FB3; --gf-vidro: rgba(225, 242, 255, .55); --gf-agua: #4FA8E0; --gf-onda: #7CC3F0; }
+[data-gf="esportiva"] { --gf-tampa: #D23A2C; --gf-vidro: rgba(240, 240, 236, .6); --gf-agua: #4FA8E0; --gf-onda: #7CC3F0; }
+[data-gf="termica"] { --gf-tampa: #55584A; --gf-vidro: rgba(176, 184, 190, .78); --gf-agua: #5A9CC8; --gf-onda: #7FB6DA; }
+[data-gf="galaxia"] { --gf-tampa: #6A3FC0; --gf-vidro: rgba(52, 28, 104, .55); --gf-agua: #7E5CE8; --gf-onda: #A98BFF; }
+[data-gf="floral"] { --gf-tampa: #F06EA9; --gf-vidro: rgba(255, 226, 238, .6); --gf-agua: #4FA8E0; --gf-onda: #7CC3F0; }
+[data-gf="folha"] { --gf-tampa: #5FA83E; --gf-vidro: rgba(226, 246, 214, .6); --gf-agua: #4FA8E0; --gf-onda: #7CC3F0; }
+[data-gf="arcoiris"] { --gf-tampa: #F2DA3A; --gf-vidro: rgba(255, 255, 255, .5); --gf-agua: #4FA8E0; --gf-onda: #7CC3F0; }
+[data-gf="melancia"] { --gf-tampa: #3F7F26; --gf-vidro: rgba(255, 214, 220, .55); --gf-agua: #F26A7E; --gf-onda: #FF97A6; }
+[data-gf="dourada"] { --gf-tampa: #C9A227; --gf-vidro: rgba(255, 236, 170, .6); --gf-agua: #4FA8E0; --gf-onda: #7CC3F0; }
+[data-gf="total"] { --gf-tampa: #e11e25; --gf-vidro: rgba(200, 210, 235, .55); --gf-agua: #4FA8E0; --gf-onda: #7CC3F0; }
+.garrafa-svg .gf { display: none; }
+.garrafa-svg[data-gf="esportiva"] :is(.gf-faixa, .gf-bico), .garrafa-svg[data-gf="termica"] .gf-termica,
+.garrafa-svg[data-gf="galaxia"] .gf-estrelas, .garrafa-svg[data-gf="floral"] .gf-floral, .garrafa-svg[data-gf="folha"] .gf-folha,
+.garrafa-svg[data-gf="arcoiris"] .gf-arco, .garrafa-svg[data-gf="melancia"] .gf-melancia, .garrafa-svg[data-gf="dourada"] .gf-brilhos,
+.garrafa-svg[data-gf="total"] .gf-total { display: inline; }
+.gf-bico { fill: #23291B; }
+.gf-faixa rect { fill: rgba(255, 255, 255, .9); }
+.gf-faixa .gf-faixa-risco { fill: #D23A2C; }
+.gf-total rect { fill: #182140; }
+.gf-total text { fill: #FFFFFF; font: 800 5.4px/1 system-ui, sans-serif; letter-spacing: .3px; }
+.gf-arco { opacity: .42; }
+.gf-melancia ellipse { fill: #23291B; }
+.gf-melancia .gf-casca { fill: #3F7F26; }
+.gf-termica rect { fill: rgba(60, 64, 58, .5); }
+.gf-estrelas path { fill: #FFF8C8; animation: gf-brilha 2.2s ease-in-out infinite; }
+.gf-flor circle { fill: #F06EA9; }
+.gf-flor .gf-miolo { fill: #F2D24A; }
+.gf-folha path { fill: #5FA83E; stroke: #2F5A1E; stroke-width: 1; }
+.gf-folha .gf-folha-veio { fill: none; stroke: #2F5A1E; stroke-width: .9; }
+.gf-brilhos path { fill: #FFF6C8; animation: gf-brilha 1.6s ease-in-out infinite; }
+@keyframes gf-brilha { 50% { opacity: .35; } }
+
+/* =========================================================
+   VESTIÁRIO · a loja (abre por cima da mesa, como num jogo)
+   ========================================================= */
+.com-vestiario { position: relative; }
+.com-vestiario > :not(.hloja) { visibility: hidden; }   /* a mesa fica escondida embaixo da loja (nem o Tab chega nela) */
+.hloja {
+  position: absolute; inset: 0; z-index: 40;
+  display: flex; padding: .25rem;
+  container: hloja / inline-size;
+  opacity: 0; transform: translateY(10px) scale(.98);
+  transition: opacity .22s ease, transform .25s cubic-bezier(.3, 1.4, .5, 1);
+}
+.hloja.aberta { opacity: 1; transform: none; }
+.hloja.saindo { opacity: 0; transform: translateY(10px) scale(.98); }
+.hloja-moldura {
+  position: relative; flex: 1; min-width: 0; min-height: 0;
+  display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: .8rem;
+  padding: .9rem 1.1rem 1rem;
+  border: 3px solid #23291B; border-radius: 22px;
+  background:
+    radial-gradient(circle, rgba(255, 255, 255, .05) 1px, transparent 1.6px) 0 0 / 18px 18px,
+    linear-gradient(180deg, #2E3A22, #1C2414);
+  color: #FFF8EE;
+  box-shadow: 0 8px 0 rgba(0, 0, 0, .35), inset 0 0 0 3px rgba(255, 255, 255, .05);
+  overflow: hidden;
+}
+/* Gênero: botãozinho no canto de cima, à esquerda */
+.hloja-genero {
+  position: absolute; top: .8rem; left: .9rem; z-index: 2;
+  display: inline-flex; align-items: center; gap: .15rem;
+  padding: .2rem .25rem .2rem .45rem;
+  border: 2px solid #23291B; border-radius: 999px;
+  background: #F1E6C8; box-shadow: 0 3px 0 #23291B;
+}
+.hloja-genero-ico { display: inline-flex; color: #5A4E30; margin-right: .1rem; }
+.hloja-genero-ico svg { width: 15px; height: 15px; }
+.hloja-genero-op {
+  width: 28px; height: 26px; padding: 0;
+  border: 0; border-radius: 999px; background: transparent;
+  font: 800 1rem/1 system-ui, sans-serif; color: #7A6E4E; cursor: pointer;
+  transition: background .15s, color .15s, transform .1s;
+}
+.hloja-genero-op:hover { background: rgba(0, 0, 0, .07); }
+.hloja-genero-op.ativo[data-loja-genero="m"] { background: #3F83D1; color: #FFFFFF; }
+.hloja-genero-op.ativo[data-loja-genero="f"] { background: #E85A9B; color: #FFFFFF; }
+.hloja-genero-op:focus-visible { outline: 3px solid var(--oliva-clara, #8FA858); outline-offset: 2px; }
+
+.hloja-topo { display: flex; align-items: center; justify-content: center; gap: 1rem; min-height: 46px; padding: 0 3.4rem 0 8.5rem; }
+.hloja-titulo { display: flex; flex-direction: column; align-items: center; gap: .2rem; margin: 0; text-align: center; }
+.hloja-placa {
+  display: inline-flex; align-items: center; gap: .5rem;
+  padding: .3rem 1.1rem;
+  border: 3px solid #23291B; border-radius: 12px;
+  background: linear-gradient(180deg, #F2D24A, #D9A92A); color: #23291B;
+  font: 800 1.25rem/1.1 var(--font-display, system-ui); letter-spacing: .14em; text-transform: uppercase;
+  box-shadow: 0 4px 0 #23291B;
+  transform: rotate(-1.5deg);
+}
+.hloja-placa svg { width: 22px; height: 22px; }
+.hloja-titulo small { font-size: .78rem; font-weight: 600; color: #CFC6A8; }
+.hloja .hloja-fechar.btn { position: absolute; top: .8rem; right: .9rem; }
+
+.hloja-corpo { display: grid; grid-template-columns: minmax(200px, .85fr) minmax(0, 1.65fr); gap: .9rem; min-height: 0; }
+
+/* palco: o Helpy grande no pedestal, com holofote */
+.hloja-palco {
+  position: relative; min-height: 0;
+  display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
+  padding: 1rem .8rem 1.1rem;
+  border: 2px solid rgba(0, 0, 0, .5); border-radius: 18px;
+  background:
+    radial-gradient(ellipse at 50% 88%, rgba(255, 236, 170, .22), transparent 55%),
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, .025) 0 16px, transparent 16px 32px),
+    linear-gradient(180deg, #151B0E, #2A3420);
+  overflow: hidden;
+}
+.hloja-holofote {
+  position: absolute; top: 0; left: 50%; width: 92%; height: 88%;
+  transform: translateX(-50%);
+  clip-path: polygon(40% 0, 60% 0, 100% 100%, 0 100%);
+  background: linear-gradient(180deg, rgba(255, 240, 190, .3), rgba(255, 240, 190, .03));
+  pointer-events: none;
+  animation: hloja-holofote 4s ease-in-out infinite;
+}
+@keyframes hloja-holofote { 50% { opacity: .7; } }
+.hloja-brilhos i {
+  position: absolute; width: 10px; height: 10px;
+  background: #FFF3B0;
+  clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+  opacity: 0; animation: hloja-brilho 2.8s ease-in-out infinite;
+}
+.hloja-brilhos i:nth-child(1) { top: 18%; left: 18%; }
+.hloja-brilhos i:nth-child(2) { top: 30%; right: 16%; animation-delay: .7s; }
+.hloja-brilhos i:nth-child(3) { top: 52%; left: 12%; animation-delay: 1.4s; width: 7px; height: 7px; }
+.hloja-brilhos i:nth-child(4) { top: 12%; right: 30%; animation-delay: 2.1s; width: 7px; height: 7px; }
+@keyframes hloja-brilho { 0%, 100% { opacity: 0; transform: scale(.4) rotate(0); } 50% { opacity: 1; transform: scale(1) rotate(45deg); } }
+.hloja-boneco { position: relative; z-index: 1; display: grid; place-items: end center; }
+.hloja-boneco .helpy-avatar { width: clamp(130px, 21cqw, 230px); height: clamp(130px, 21cqw, 230px); }
+.hloja-pedestal {
+  position: relative; z-index: 0;
+  width: min(86%, 250px); height: 34px; margin-top: -22px;
+  border: 3px solid #23291B; border-radius: 50%;
+  background: linear-gradient(180deg, #E0C266, #A8862F);
+  box-shadow: 0 7px 0 #6E5418, 0 10px 0 #23291B, 0 18px 24px rgba(0, 0, 0, .45);
+}
+.hloja-garrafa { position: absolute; right: 2%; bottom: 12px; z-index: 2; width: clamp(24px, 3.6cqw, 36px); }
+.hloja-garrafa-thumb { display: block; width: 100%; aspect-ratio: 40 / 70; }
+.hloja-garrafa-thumb .garrafa-svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.hloja-cracha {
+  position: relative; z-index: 1;
+  margin-top: 1.4rem; padding: .3rem 1.1rem .4rem; min-width: 60%;
+  border: 2px solid #23291B; border-radius: 10px;
+  background: #FFF8EE; color: #23291B; text-align: center;
+  box-shadow: 0 3px 0 #23291B;
+  transform: rotate(-2deg);
+}
+.hloja-cracha::before {   /* o furinho do crachá */
+  content: ''; position: absolute; top: -9px; left: 50%; width: 18px; height: 10px; transform: translateX(-50%);
+  border: 2px solid #23291B; border-bottom: 0; border-radius: 8px 8px 0 0; background: #CFC6A8;
+}
+.hloja-cracha small { display: block; font: 800 .58rem/1.2 var(--font-mono, monospace); letter-spacing: .16em; text-transform: uppercase; color: #8A7E5E; }
+.hloja-cracha strong { display: block; font: 800 1.05rem/1.2 var(--font-display, system-ui); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* vitrine: abas + as peças */
+.hloja-vitrine {
+  display: grid; grid-template-rows: auto minmax(0, 1fr); gap: .7rem; min-height: 0;
+  padding: .8rem .8rem .4rem;
+  border: 2px solid #23291B; border-radius: 18px;
+  background: radial-gradient(circle, rgba(35, 41, 27, .07) 1px, transparent 1.6px) 0 0 / 16px 16px, #FBF5E6;
+  color: #23291B;
+}
+.hloja-abas { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .45rem; }
+.hloja-aba.btn { display: inline-flex; align-items: center; justify-content: center; gap: .3rem; min-width: 0; min-height: 40px; padding: .35rem .3rem; font-size: .72rem; letter-spacing: .03em; text-transform: uppercase; }
+.hloja-aba svg, .hloja-aba .ic { width: 16px; height: 16px; flex: none; }
+.hloja-aba span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hloja-itens { min-height: 0; overflow-x: hidden; overflow-y: auto; padding: .5rem .55rem .8rem .1rem; scrollbar-width: thin; }
+.hloja-secao + .hloja-secao { margin-top: .9rem; }
+.hloja-secao-titulo {
+  display: flex; align-items: center; gap: .5rem; margin: 0 0 .5rem;
+  font: 800 .78rem/1 var(--font-mono, monospace); letter-spacing: .14em; text-transform: uppercase; color: #5A4E30;
+}
+.hloja-secao-titulo::after { content: ''; flex: 1; border-top: 2px dashed rgba(35, 41, 27, .2); }
+.hloja-secao-titulo small { font-size: .7rem; letter-spacing: .04em; text-transform: none; color: #8A7E5E; }
+.hloja-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: .6rem .55rem; }
+.hloja-card.btn {
+  position: relative; min-width: 0;
+  display: flex; flex-direction: column; align-items: center; gap: .2rem;
+  padding: .45rem .35rem .4rem; height: auto;
+  font-size: .76rem; line-height: 1.15; text-align: center;
+}
+.hloja-thumb { display: grid; place-items: center; width: 100%; aspect-ratio: 1; overflow: hidden; border-radius: 8px; background: rgba(255, 255, 255, .45); }
+.hloja-thumb .helpy-avatar { width: 92%; height: 92%; }
+/* nas peças do rosto, o cartão aproxima a cabeça */
+.hloja-rosto .hloja-thumb .helpy-avatar { width: 100%; height: 100%; transform: scale(1.55) translateY(13%); }
+.hloja-rosto-orelhas .hloja-thumb .helpy-avatar, .hloja-rosto-antena .hloja-thumb .helpy-avatar { transform: scale(1.35) translateY(16%); }
+.hloja-thumb .helpy-avatar .helpy-corpo, .hloja-thumb .helpy-avatar .helpy-sombra { animation: none; }
+.hloja-card-nome { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hloja-selo {
+  position: absolute; top: -7px; right: -6px; z-index: 1;
+  padding: .1rem .4rem; border: 2px solid #23291B; border-radius: 999px;
+  font: 800 .56rem/1.3 var(--font-mono, monospace); letter-spacing: .06em; text-transform: uppercase;
+  box-shadow: 0 2px 0 #23291B; pointer-events: none;
+}
+.hloja-novo { background: #E85A3C; color: #FFFFFF; transform: rotate(6deg); animation: hloja-novo 1.6s ease-in-out infinite; }
+@keyframes hloja-novo { 50% { transform: rotate(6deg) scale(1.08); } }
+.hloja-equipado { background: #FFF8EE; color: #3D4C22; }
+.hloja-amostra { position: absolute; left: .45rem; top: .45rem; width: 16px; height: 16px; border: 2px solid #23291B; border-radius: 50%; }
+.hloja-grade-garrafas .hloja-thumb { padding: .4rem 0; }
+.hloja-grade-garrafas .hloja-garrafa-thumb { width: 38%; }
+
+/* apelido */
+.hloja-apelido { display: grid; gap: .8rem; max-width: 520px; }
+.hloja-apelido-campo { display: grid; gap: .4rem; font-weight: 800; }
+.hloja-apelido-linha { display: flex; gap: .5rem; align-items: center; }
+.hloja-apelido-linha input {
+  flex: 1; min-width: 0; height: 46px; padding: 0 .9rem;
+  border: 2px solid #23291B; border-radius: 10px; background: #FFFFFF;
+  font: 800 1.1rem var(--font-display, system-ui); color: #23291B;
+}
+.hloja-apelido-linha input:focus { outline: 3px solid var(--oliva-clara, #8FA858); outline-offset: 2px; }
+.hloja-apelido-linha .btn { margin-bottom: 4px; }
+.hloja-dica { margin: 0; font-size: .85rem; color: #6A5E40; }
+.hloja-sugestoes { display: flex; flex-wrap: wrap; gap: .45rem .4rem; }
+
+/* rodapé */
+.hloja-rodape { display: flex; align-items: center; justify-content: flex-end; gap: .7rem; }
+.hloja-rodape .btn { margin-bottom: 6px; }
+.hloja-status { margin-right: auto; font-size: .85rem; color: #CFC6A8; }
+.hloja-status b { color: #F2D24A; }
+
+/* abas apertadas: só o nome (sem o ícone) */
+@container hloja (max-width: 900px) { .hloja-aba svg, .hloja-aba .ic { display: none; } }
+/* mesa estreita: o palco vai para cima e fica baixinho */
+@container hloja (max-width: 680px) {
+  .hloja-corpo { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+  .hloja-palco { flex-direction: row; justify-content: center; gap: 1rem; padding: .6rem; }
+  .hloja-boneco .helpy-avatar { width: 110px; height: 110px; }
+  .hloja-pedestal { display: none; }
+  .hloja-cracha { margin-top: 0; min-width: 0; }
+  .hloja-topo { padding: 0 3.2rem 0 7.5rem; }
+  .hloja-titulo small { display: none; }
+  .hloja-aba span { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hloja, .hloja-holofote, .hloja-brilhos i, .hloja-novo, .mo-helice, .mo-mola, .sk-astro-led, .sk-ninja-pontas, .sk-morcego, .gf-estrelas path, .gf-brilhos path { animation: none !important; transition: none !important; }
+}

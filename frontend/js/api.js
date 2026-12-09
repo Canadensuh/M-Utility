@@ -551,11 +551,16 @@ const Banco = (() => {
     },
     eu(db, token) { return publico(contaDoToken(db, token)); },
     /** O Helpy de cada pessoa: nome (aparece no lugar de "Helpy BOT") e gênero (m | f). */
-    salvarHelpy(db, token, { nome = '', genero = 'm', cor = '' }) {
+    salvarHelpy(db, token, { nome = '', genero = 'm', cor = '', visual = null }) {
       const conta = contaDoToken(db, token);
       const limpo = String(nome ?? '').replace(/[<>]/g, '').trim().slice(0, 24);
       const corOk = /^[a-z]{2,16}$/.test(String(cor || '')) ? String(cor) : '';
-      conta.helpy = { nome: limpo, genero: genero === 'f' ? 'f' : 'm', cor: corOk };
+      // o visual do Vestiário (skin, modelo e garrafa): só ids curtos; sem ele, fica o que já estava
+      const visualOk = {};
+      Object.entries(visual && typeof visual === 'object' ? visual : (conta.helpy?.visual || {})).forEach(([k, v]) => {
+        if (/^(skin|cabeca|olhos|antena|boca|orelhas|garrafa)$/.test(k) && /^[a-z0-9-]{1,20}$/.test(String(v || ''))) visualOk[k] = String(v);
+      });
+      conta.helpy = { nome: limpo, genero: genero === 'f' ? 'f' : 'm', cor: corOk, visual: visualOk };
       registrar(db, conta, 'Mudou o visual do Helpy', limpo || 'Helpy BOT', `${conta.helpy.genero === 'f' ? 'Feminino' : 'Masculino'}${corOk ? ` · cor ${corOk}` : ''}`);
       return { ...conta.helpy };
     },
@@ -1164,7 +1169,7 @@ const API = {
   emLote(fn) { return window.Nuvem?.lote ? Nuvem.lote(fn) : fn(); },
   emailDoUsuario(nome) { return Banco.chamar('emailDoUsuario', { nome }); },
   eu() { return Banco.chamar('eu'); },
-  salvarHelpy(nome, genero, cor = '') { return Banco.chamar('salvarHelpy', { nome, genero, cor }); },
+  salvarHelpy(nome, genero, cor = '', visual = null) { return Banco.chamar('salvarHelpy', { nome, genero, cor, visual }); },
   /** Com o banco online, a senha de verdade é a do Supabase: troca lá e aqui (aqui só o hash). */
   async trocarSenha(atual, nova) {
     const [hashAtual, hashNova] = await Promise.all([hashSenha(atual), hashSenha(nova)]);

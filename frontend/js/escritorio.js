@@ -98,7 +98,7 @@ const Escritorio = {
     const botoes = [
       ...(reorganizar ? [`<button type="button" class="btn-config btn-mesinha btn-reorganizar" id="botaoReorganizar" aria-label="Reorganizar a mesa" title="Reorganizar a mesa">${SVG_REORGANIZAR}</button>`] : []),
       ...(filtrar ? [`<button type="button" class="btn-config btn-mesinha btn-filtro" id="botaoFiltro" aria-label="Filtrar por tipo de NC" title="Filtrar por tipo de NC">${SVG_FILTRO}</button>`] : []),
-      `<button type="button" class="btn-config btn-mesinha btn-cabide" id="botaoCabide" aria-label="Roupas do Helpy (skins)" title="Roupas do Helpy">${SVG_CABIDE}</button>`,
+      `<button type="button" class="btn-config btn-mesinha btn-cabide" id="botaoCabide" aria-label="Vestiário do Helpy" title="Vestiário do Helpy">${SVG_CABIDE}</button>`,
     ];
     elBotaoConfig.insertAdjacentHTML('afterend', botoes.join(''));
     mesa.querySelectorAll('.btn-mesinha').forEach((b, i) => { b.style.left = `${12 + i * 38}px`; });
@@ -165,162 +165,257 @@ const Escritorio = {
     });
   }
 
-  /* ---------- Cabide: o visual do Helpy, separado em abas ----------
-     Roupa (cabide) · Gênero · Cor · Nome. A escolha aparece na hora no Helpy
-     (prévia) e só fica valendo no "Salvar alterações"; se o balão sumir sem
-     salvar, ele volta a ser como estava. Gênero, cor e nome ficam no crachá
-     de cada pessoa (banco online); a roupa fica neste computador. */
+  /* ---------- VESTIÁRIO: a lojinha de visuais do Helpy ----------
+     Abre COMPLETA por cima da mesa (como a loja de roupas de um jogo):
+       Gênero (botãozinho no canto de cima, à esquerda)
+       Modelo (cabeça, olhos, antena, boca, orelhas) · Skins · Cores · Garrafa · Apelido
+     O Helpy grande no palco (e o da mesinha) mostram a prévia na hora; só fica valendo
+     no "Salvar visual". Fechou sem salvar: volta tudo como estava.
+     Nome, gênero, cor, skin, modelo e garrafa vão para o crachá (banco online) e ficam
+     guardados também neste computador. */
   const SVG_GENERO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="11.5" r="4.5"/><path d="M10 16v6M7.2 19.2h5.6"/><path d="M13.2 8.3 19.5 2M15.5 2h4v4"/></svg>';
   const SVG_COR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.4 0 2-1 2-2 0-1.4-1.2-1.6-1.2-3 0-1.1.9-2 2-2H17a4 4 0 0 0 4-4c0-3.9-4-7-9-7z"/><circle cx="7.5" cy="11" r="1.3" fill="currentColor"/><circle cx="10" cy="7" r="1.3" fill="currentColor"/><circle cx="15" cy="7.5" r="1.3" fill="currentColor"/></svg>';
-  const ABAS_CABIDE = [
-    { id: 'roupa', titulo: 'Roupa', ico: SVG_CABIDE },
-    { id: 'genero', titulo: 'Gênero', ico: SVG_GENERO },
-    { id: 'cor', titulo: 'Cor', ico: SVG_COR },
-    { id: 'nome', titulo: 'Nome', ico: icone('caneta') },
+  const SVG_MODELO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="7" width="16" height="12" rx="4"/><path d="M12 7V4"/><circle cx="12" cy="3" r="1"/><circle cx="9" cy="13" r="1.2" fill="currentColor"/><circle cx="15" cy="13" r="1.2" fill="currentColor"/><path d="M2 12v2M22 12v2"/></svg>';
+  const SVG_GARRAFA = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2h4v3l2 3v12a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2V8l2-3z"/><path d="M8 13h8"/></svg>';
+  const ABAS_LOJA = [
+    { id: 'modelo', titulo: 'Modelo', ico: SVG_MODELO },
+    { id: 'skins', titulo: 'Skins', ico: SVG_CABIDE },
+    { id: 'cores', titulo: 'Cores', ico: SVG_COR },
+    { id: 'garrafa', titulo: 'Garrafa', ico: SVG_GARRAFA },
+    { id: 'apelido', titulo: 'Apelido', ico: icone('caneta') },
   ];
+  const APELIDOS = ['Bip', 'Faísca', 'Pixel', 'Chip', 'Bolota', 'Turbo', 'Luna', 'Nina', 'Zezinho', 'Biscoito', 'Pipoca', 'Robozinho', 'Cometa', 'Tico', 'Juju', 'Parafuso'];
   const escH = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
-  function oferecerSkins() {
-    if (!window.Helpy?.SKINS) return;
+  function abrirVestiario() {
+    if (!window.Helpy?.SKINS || document.querySelector('.hloja')) return;
     calar();
     const p = Helpy.perfil();
-    const salvo = { skin: Helpy.skinAtual(), genero: p.genero, cor: p.cor, nome: p.nome === 'Helpy BOT' ? '' : p.nome };
+    const salvo = { skin: Helpy.skinAtual(), genero: p.genero, cor: p.cor, nome: p.nome === 'Helpy BOT' ? '' : p.nome, ...Helpy.visualAtual() };
     const escolha = { ...salvo };
-    let aba = 'roupa';
+    let aba = 'modelo';
     let salvou = false;
-    let msg = null;
 
-    const mini = (o = {}) => `<span class="skin-mini" data-genero-fixo>${Helpy.avatar('', { genero: escolha.genero, cor: escolha.cor, skin: escolha.skin, ...o })}</span>`;
-    const cartao = (campo, valor, html, nome) => {
-      const ativo = escolha[campo] === valor;
-      return `<button type="button" class="helpy-acao hcab-cartao ${ativo ? 'helpy-acao-destaque' : ''}" data-hcab-${campo}="${valor}" aria-pressed="${ativo}">${html}<span class="skin-nome">${nome}${ativo ? ' ✓' : ''}</span></button>`;
+    // a loja cobre a mesa (o centro da tela); a lateral com o Helpy continua à vista
+    const palco = document.querySelector('.mesa > .centro') || document.querySelector('.mesa > .tampo') || document.querySelector('main') || document.body;
+    palco.classList.add('com-vestiario');
+    const el = document.createElement('div');
+    el.className = 'hloja';
+    el.setAttribute('role', 'dialog');
+    el.setAttribute('aria-label', 'Vestiário do Helpy');
+    el.dataset.generoFixo = '';
+    el.innerHTML = `
+      <div class="hloja-moldura">
+        <div class="hloja-genero" role="radiogroup" aria-label="Gênero do Helpy">
+          <span class="hloja-genero-ico" aria-hidden="true">${SVG_GENERO}</span>
+          <button type="button" class="hloja-genero-op" role="radio" data-loja-genero="m" title="Menino" aria-label="Menino">♂</button>
+          <button type="button" class="hloja-genero-op" role="radio" data-loja-genero="f" title="Menina" aria-label="Menina">♀</button>
+        </div>
+        <header class="hloja-topo">
+          <h2 class="hloja-titulo"><span class="hloja-placa">${SVG_CABIDE} Vestiário</span><small>Monte o visual do seu Helpy · tudo de graça 😄</small></h2>
+          <button type="button" class="btn key--red key--icon hloja-fechar" aria-label="Fechar o vestiário" title="Fechar (Esc)">${icone('x')}</button>
+        </header>
+        <div class="hloja-corpo">
+          <section class="hloja-palco" aria-label="Prévia">
+            <span class="hloja-holofote" aria-hidden="true"></span>
+            <span class="hloja-brilhos" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+            <div class="hloja-boneco"></div>
+            <div class="hloja-pedestal" aria-hidden="true"><div class="hloja-garrafa"></div></div>
+            <div class="hloja-cracha"><small>apelido</small><strong class="hloja-cracha-nome"></strong></div>
+          </section>
+          <section class="hloja-vitrine">
+            <nav class="hloja-abas" role="tablist" aria-label="Seções do vestiário">${ABAS_LOJA.map((a) => `
+              <button type="button" class="btn btn-sm hloja-aba" role="tab" data-loja-aba="${a.id}">${a.ico}<span>${a.titulo}</span></button>`).join('')}
+            </nav>
+            <div class="hloja-itens" role="tabpanel"></div>
+          </section>
+        </div>
+        <footer class="hloja-rodape">
+          <span class="hloja-status" aria-live="polite"></span>
+          <button type="button" class="btn hloja-desfazer">${icone('atualizar')} Desfazer</button>
+          <button type="button" class="btn btn-primary hloja-salvar">${icone('check')} Salvar visual</button>
+        </footer>
+      </div>`;
+    palco.appendChild(el);
+
+    const modeloDe = (o) => Object.fromEntries(Helpy.PARTES.map((k) => [k, o[k]]));
+    const mudancas = () => Object.keys(salvo).filter((k) => String(salvo[k] ?? '') !== String(escolha[k] ?? '')).length;
+    // um Helpy pequeno com a escolha de agora, trocando só o que o cartão mostra
+    const mini = (o = {}, humor = 'feliz') => {
+      const v = { ...escolha, ...o };
+      return Helpy.avatar(humor, { genero: v.genero, cor: v.cor, skin: v.skin, modelo: modeloDe(v) });
     };
-    const painel = () => {
-      if (aba === 'roupa') return `<div class="helpy-acoes helpy-acoes-skins">${Helpy.SKINS.map((s) => cartao('skin', s.id, mini({ skin: s.id }), s.nome)).join('')}</div>`;
-      if (aba === 'genero') return `<div class="helpy-acoes helpy-acoes-skins hcab-2">${cartao('genero', 'm', mini({ genero: 'm' }), 'Menino')}${cartao('genero', 'f', mini({ genero: 'f' }), 'Menina')}</div>`;
-      if (aba === 'cor') return `<div class="helpy-acoes helpy-acoes-skins hcab-5">${Helpy.CORES.map((c) => cartao('cor', c.id, mini({ cor: c.id }), c.nome)).join('')}</div>`;
-      return `<label class="helpy-nome-campo"><input type="text" maxlength="24" autocomplete="off" spellcheck="false" placeholder="Helpy BOT" aria-label="Nome do Helpy" value="${escH(escolha.nome)}" /></label>
-        <p class="hcab-dica"><small>Deixe em branco para voltar a ser Helpy BOT.</small></p>`;
+    const cartao = (campo, valor, thumb, nome, { novo = false, classe = '' } = {}) => {
+      const ativo = String(escolha[campo]) === String(valor);
+      return `<button type="button" class="btn hloja-card ${classe} ${ativo ? 'ativo btn-primary' : ''}" data-loja-campo="${campo}" data-loja-valor="${escH(valor)}" aria-pressed="${ativo}">
+        <span class="hloja-thumb">${thumb}</span>
+        <span class="hloja-card-nome">${escH(nome)}</span>
+        ${ativo ? '<span class="hloja-selo hloja-equipado">✓ Equipado</span>' : (novo ? '<span class="hloja-selo hloja-novo">Novo!</span>' : '')}
+      </button>`;
     };
-    const mudou = () => Object.keys(salvo).some((k) => salvo[k] !== escolha[k]);
+    const secao = (titulo, html, classe = '') => `<div class="hloja-secao"><h3 class="hloja-secao-titulo">${titulo}</h3><div class="hloja-grade ${classe}">${html}</div></div>`;
+
+    const vitrine = () => {
+      if (aba === 'modelo') {
+        return Helpy.PARTES.map((parte) => secao(Helpy.MODELOS[parte].titulo,
+          Helpy.MODELOS[parte].itens.map((i) => cartao(parte, i.id, mini({ [parte]: i.id, skin: 'padrao' }), i.nome, { classe: `hloja-rosto hloja-rosto-${parte}` })).join(''))).join('');
+      }
+      if (aba === 'skins') {
+        return secao(`Skins <small>${Helpy.SKINS.length} visuais</small>`, Helpy.SKINS.map((s) => cartao('skin', s.id, mini({ skin: s.id }), s.nome, { novo: s.novo })).join(''));
+      }
+      if (aba === 'cores') {
+        return secao('Cores', Helpy.CORES.map((c) => cartao('cor', c.id, `${mini({ cor: c.id })}<span class="hloja-amostra" style="background:linear-gradient(135deg, ${c.c1}, ${c.c2})"></span>`, c.nome)).join(''));
+      }
+      if (aba === 'garrafa') {
+        return secao('Garrafa da mesinha', Helpy.GARRAFAS.map((g) => cartao('garrafa', g.id, `<span class="hloja-garrafa-thumb" style="--nivel:.7">${Helpy.garrafaSvg('v', g.id)}</span>`, g.nome, { novo: g.novo })).join(''), 'hloja-grade-garrafas');
+      }
+      // apelido
+      return `<div class="hloja-apelido">
+          <label class="hloja-apelido-campo"><span>Como o seu Helpy se chama?</span>
+            <span class="hloja-apelido-linha">
+              <input type="text" maxlength="24" autocomplete="off" spellcheck="false" placeholder="Helpy BOT" aria-label="Apelido do Helpy" value="${escH(escolha.nome)}" />
+              <button type="button" class="btn key--icon hloja-dado" title="Sortear um apelido" aria-label="Sortear um apelido">${icone('dado')}</button>
+            </span>
+          </label>
+          <p class="hloja-dica">Aparece nas falas no lugar de <strong>Helpy BOT</strong>. Em branco, volta a ser Helpy BOT.</p>
+          <div class="hloja-sugestoes" aria-label="Sugestões">${APELIDOS.map((n) => `<button type="button" class="btn btn-sm hloja-sugestao ${escolha.nome === n ? 'btn-primary' : ''}" data-loja-apelido="${escH(n)}">${escH(n)}</button>`).join('')}</div>
+        </div>`;
+    };
+
+    const elItens = el.querySelector('.hloja-itens');
+    const elBoneco = el.querySelector('.hloja-boneco');
+    const desenharPalco = (girar = false) => {
+      elBoneco.innerHTML = Helpy.avatar('feliz', { genero: escolha.genero, cor: escolha.cor, skin: escolha.skin, modelo: modeloDe(escolha) });
+      el.querySelector('.hloja-garrafa').innerHTML = `<span class="hloja-garrafa-thumb" style="--nivel:.8">${Helpy.garrafaSvg('p', escolha.garrafa)}</span>`;
+      el.querySelector('.hloja-cracha-nome').textContent = String(escolha.nome || '').trim() || 'Helpy BOT';
+      el.querySelectorAll('[data-loja-genero]').forEach((b) => {
+        const sim = b.dataset.lojaGenero === escolha.genero;
+        b.classList.toggle('ativo', sim); b.setAttribute('aria-checked', String(sim));
+      });
+      const n = mudancas();
+      el.querySelector('.hloja-status').innerHTML = n ? `<b>${n}</b> mudança${n > 1 ? 's' : ''} sem salvar` : 'Tudo salvo ✓';
+      el.querySelector('.hloja-salvar').disabled = !n;
+      el.querySelector('.hloja-desfazer').disabled = !n;
+      if (girar) {
+        const av = elBoneco.querySelector('.helpy-avatar');
+        av?.classList.add('trocando');
+        setTimeout(() => av?.classList.remove('trocando'), 750);
+      }
+    };
+    const desenharVitrine = () => {
+      el.querySelectorAll('[data-loja-aba]').forEach((b) => {
+        const ativa = b.dataset.lojaAba === aba;
+        b.classList.toggle('ativo', ativa); b.classList.toggle('btn-primary', ativa); b.setAttribute('aria-selected', String(ativa));
+      });
+      const rolagem = elItens.scrollTop;
+      elItens.innerHTML = vitrine();
+      elItens.scrollTop = rolagem;
+      const campo = elItens.querySelector('.hloja-apelido input');
+      if (campo) {
+        campo.addEventListener('input', () => { escolha.nome = campo.value; desenharPalco(); });
+        campo.addEventListener('keydown', (e) => {
+          e.stopPropagation();   // as teclas não vão para os atalhos da página
+          if (e.key === 'Enter') { e.preventDefault(); salvarLoja(); }
+          if (e.key === 'Escape') fechar();
+        });
+      }
+    };
+    // a prévia também no Helpy da mesinha (volta ao normal se fechar sem salvar)
     const previa = (v) => {
       Helpy.usarSkin(v.skin, { salvar: false });
       Helpy.aplicarPerfil({ genero: v.genero, cor: v.cor });
+      Helpy.usarModelo(modeloDe(v));
+      Helpy.usarGarrafa(v.garrafa);
     };
-    const desenhar = () => {
-      if (!msg) return;
-      msg.querySelectorAll('[data-hcab-aba]').forEach((b) => {
-        const ativa = b.dataset.hcabAba === aba;
-        b.classList.toggle('ativo', ativa);
-        b.setAttribute('aria-selected', String(ativa));
-      });
-      const elPainel = msg.querySelector('.hcab-painel');
-      // mesmo tamanho de balão em todas as abas: mede a aba mais alta uma vez e fixa essa altura
-      if (!elPainel.dataset.altura) {
-        const atual = aba;
-        let maior = 0;
-        elPainel.style.height = 'auto';
-        ABAS_CABIDE.forEach((a) => { aba = a.id; elPainel.innerHTML = painel(); maior = Math.max(maior, elPainel.scrollHeight); });
-        aba = atual;
-        elPainel.dataset.altura = String(maior);
-        elPainel.style.height = `${maior}px`;
-      }
-      elPainel.innerHTML = painel();
-      const salvar = msg.querySelector('.hcab-salvar');
-      if (salvar) salvar.disabled = !mudou();
-      const campo = msg.querySelector('.helpy-nome-campo input');
-      if (campo) {
-        campo.addEventListener('input', () => { escolha.nome = campo.value; if (salvar) salvar.disabled = !mudou(); });
-        campo.addEventListener('keydown', (e) => {
-          e.stopPropagation();   // as teclas não vão para os atalhos da página
-          if (e.key === 'Enter') { e.preventDefault(); salvar?.click(); }
-        });
-        setTimeout(() => { campo.focus(); campo.select(); }, 30);
-      }
-    };
-    const girar = () => {
-      const av = mesa?.querySelector('#helpyAvatar .helpy-avatar') || mesa?.querySelector('.helpy-avatar:not(.skin-mini .helpy-avatar)');
-      av?.classList.remove('trocando'); void av?.offsetWidth; av?.classList.add('trocando');
-      setTimeout(() => av?.classList.remove('trocando'), 750);
+    const trocar = (campo, valor) => {
+      if (String(escolha[campo]) === String(valor)) return;
+      escolha[campo] = valor;
+      if (campo === 'skin' && valor === 'natal') Helpy.som?.('natal'); else Helpy.som?.('sim', { auto: true });
+      previa(escolha);
+      desenharPalco(true);
+      desenharVitrine();
     };
 
-    falar(`<p class="hcab-intro">Bora trocar de visual? 👕<span class="hcab-intro-resto"> Escolhe nas abas e depois é só salvar:</span></p>
-      <div class="hcab">
-        <div class="hcab-abas" role="tablist" aria-label="Visual do Helpy">${ABAS_CABIDE.map((a) => `
-          <button type="button" class="btn btn-sm key--icon hcab-aba" role="tab" data-hcab-aba="${a.id}" title="${a.titulo}" aria-label="${a.titulo}">${a.ico}</button>`).join('')}
-        </div>
-        <div class="hcab-painel" role="tabpanel"></div>
-        <div class="hcab-rodape"><button type="button" class="btn btn-primary hcab-salvar" disabled>${icone('check')} Salvar alterações</button></div>
-      </div>`, {
-      humor: 'piscando', atraso: 150, layout: 'cabide',
-      aoMostrar: (m) => {
-        msg = m;
-        desenhar();
-        m.addEventListener('click', async (e) => {
-          const alvo = (s) => e.target.closest(s);
-          if (alvo('[data-hcab-aba]')) { aba = alvo('[data-hcab-aba]').dataset.hcabAba; desenhar(); return; }
-          const escolhido = alvo('[data-hcab-skin], [data-hcab-genero], [data-hcab-cor]');
-          if (escolhido) {
-            const [campo, valor] = Object.entries(escolhido.dataset).find(([k]) => /^hcab(Skin|Genero|Cor)$/.test(k));
-            const chave = campo.replace('hcab', '').toLowerCase();
-            if (escolha[chave] === valor) return;
-            escolha[chave] = valor;
-            if (chave === 'skin' && valor === 'natal') Helpy.som?.('natal');
-            girar();
-            setTimeout(() => previa(escolha), 230);   // troca no meio do giro
-            desenhar();
-            return;
-          }
-          if (alvo('.hcab-salvar')) await salvarCabide();
-        });
-        // o balão sumiu (outra fala, troca de tela) sem salvar: o Helpy volta a ser como estava
-        const vigia = new MutationObserver(() => {
-          if (m.isConnected) return;
-          vigia.disconnect();
-          if (!salvou) previa(salvo);
-        });
-        if (m.parentNode) vigia.observe(m.parentNode, { childList: true });
-      },
+    function fechar() {
+      if (!el.isConnected) return;
+      if (!salvou) previa(salvo);
+      document.removeEventListener('keydown', aoTeclar, true);
+      el.classList.add('saindo');
+      setTimeout(() => { el.remove(); palco.classList.remove('com-vestiario'); }, 220);
+      document.getElementById('botaoCabide')?.focus();
+    }
+    function aoTeclar(e) { if (e.key === 'Escape' && el.isConnected) { e.preventDefault(); fechar(); } }
+    document.addEventListener('keydown', aoTeclar, true);
+
+    el.addEventListener('click', (e) => {
+      const alvo = (s) => e.target.closest(s);
+      if (alvo('.hloja-fechar')) { fechar(); return; }
+      if (alvo('[data-loja-aba]')) { aba = alvo('[data-loja-aba]').dataset.lojaAba; elItens.scrollTop = 0; desenharVitrine(); if (aba === 'apelido') setTimeout(() => elItens.querySelector('input')?.focus(), 30); return; }
+      if (alvo('[data-loja-genero]')) { trocar('genero', alvo('[data-loja-genero]').dataset.lojaGenero); return; }
+      const card = alvo('[data-loja-campo]');
+      if (card) { trocar(card.dataset.lojaCampo, card.dataset.lojaValor); return; }
+      const sugestao = alvo('[data-loja-apelido]');
+      if (sugestao) { escolha.nome = sugestao.dataset.lojaApelido; Helpy.som?.('carinho', { auto: true }); desenharPalco(true); desenharVitrine(); return; }
+      if (alvo('.hloja-dado')) {
+        const outros = APELIDOS.filter((n) => n !== escolha.nome);
+        escolha.nome = outros[Math.floor(Math.random() * outros.length)];
+        desenharPalco(true); desenharVitrine();
+        return;
+      }
+      if (alvo('.hloja-desfazer')) { Object.assign(escolha, salvo); previa(escolha); desenharPalco(true); desenharVitrine(); return; }
+      if (alvo('.hloja-salvar')) salvarLoja();
     });
 
-    async function salvarCabide() {
-      const botao = msg?.querySelector('.hcab-salvar');
-      if (!mudou() || botao?.disabled) return;
-      if (botao) botao.disabled = true;
+    desenharPalco();
+    desenharVitrine();
+    requestAnimationFrame(() => el.classList.add('aberta'));
+    falar('Bem-vindo ao <strong>Vestiário</strong>! 👕✨ Escolhe à vontade: eu vou provando tudo aqui na hora 😄', { humor: 'comemorando', atraso: 150, som: '' });
+
+    async function salvarLoja() {
+      const botao = el.querySelector('.hloja-salvar');
+      if (!mudancas() || botao.disabled) return;
+      botao.disabled = true;
       const nome = String(escolha.nome || '').trim().slice(0, 24);
+      const visual = { skin: escolha.skin, ...modeloDe(escolha), garrafa: escolha.garrafa };
       const mudouPerfil = nome !== salvo.nome || escolha.genero !== salvo.genero || escolha.cor !== salvo.cor;
-      if (mudouPerfil) {
-        const r = await API.salvarHelpy(nome, escolha.genero, escolha.cor);
-        if (!r.ok) {
-          if (botao) botao.disabled = false;
-          window.Efeitos?.toast(`Não consegui salvar 😕 ${escH(r.dados?.erro || '')}`, { icone: icone('alerta'), tipo: 'alerta' });
-          return;
-        }
-        Sessao.atualizarUsuario({ helpy: r.dados });
+      let r = null;
+      try { r = await API.salvarHelpy(nome, escolha.genero, escolha.cor, visual); } catch { r = null; }
+      if (!r?.ok && mudouPerfil) {
+        botao.disabled = false;
+        window.Efeitos?.toast(`Não consegui salvar 😕 ${escH(r?.dados?.erro || '')}`, { icone: icone('alerta'), tipo: 'alerta' });
+        return;
       }
+      if (r?.ok) Sessao.atualizarUsuario({ helpy: r.dados });
+      Helpy.guardarVisualLocal(visual);
       salvou = true;
-      const trocouSkin = escolha.skin !== salvo.skin;
       Helpy.usarSkin(escolha.skin);
       Helpy.aplicarPerfil();
-      const av = mesa?.querySelector('.helpy-avatar:not(.skin-mini .helpy-avatar)');
-      if (escolha.skin !== 'padrao' && trocouSkin) setTimeout(() => window.Efeitos?.confete(av || mesa, 30), 200);
+      Helpy.usarModelo(visual);
+      Helpy.usarGarrafa(visual.garrafa);
       // a reação: o que mudou de mais visível
       const a = escolha.genero === 'f' ? 'a' : 'o';
       const partes = [];
+      const trocouSkin = escolha.skin !== salvo.skin;
       if (trocouSkin) partes.push(Helpy.SKINS.find((s) => s.id === escolha.skin)?.reacao || 'Roupa nova! 😎');
+      if (Helpy.PARTES.some((k) => escolha[k] !== salvo[k])) partes.push('Corpinho novo! 🤖✨ Tô me sentindo outro robô!');
+      if (escolha.garrafa !== salvo.garrafa) partes.push(`Garrafa nova na mesinha: <strong>${escH(Helpy.GARRAFAS.find((g) => g.id === escolha.garrafa)?.nome || '')}</strong> 💧 Agora dá até mais vontade de beber água!`);
       if (escolha.genero !== salvo.genero) partes.push(escolha.genero === 'f' ? 'Agora eu sou menina! 💖' : 'De volta ao menino! 😎');
       if (escolha.cor !== salvo.cor) partes.push(`Cor nova: <strong>${escH(Helpy.cor(escolha.cor).nome)}</strong> 🎨 Combinou comigo, né?`);
       if (nome !== salvo.nome) partes.push(nome ? `A partir de agora eu sou ${a} <strong>${escH(nome)}</strong> 🥰` : 'Voltei a ser o Helpy BOT 😄');
+      fechar();
+      const av = mesa?.querySelector('.helpy-avatar');
+      if (av) { av.classList.remove('trocando'); void av.offsetWidth; av.classList.add('trocando'); setTimeout(() => av.classList.remove('trocando'), 750); }
+      setTimeout(() => window.Efeitos?.confete(av || mesa, 36), 200);
       const natal = trocouSkin && escolha.skin === 'natal';
       if (natal) Helpy.som?.('natal');
-      falar(`<p>Salvei! ✅</p>${partes.map((t) => `<p>${t}</p>`).join('')}`, { humor: 'comemorando', atraso: 250, ...(natal ? { som: '' } : {}) });
+      falar(`<p>Salvei! ✅</p>${partes.slice(0, 3).map((t) => `<p>${t}</p>`).join('')}`, { humor: 'comemorando', atraso: 300, ...(natal ? { som: '' } : {}) });
     }
   }
 
   elBotaoConfig?.addEventListener('click', (e) => { e.stopPropagation(); oferecerConfig(); });
   mesa?.querySelector('#botaoReorganizar')?.addEventListener('click', (e) => { e.stopPropagation(); reorganizar(); });
   mesa?.querySelector('#botaoFiltro')?.addEventListener('click', (e) => { e.stopPropagation(); filtrar(); });
-  mesa?.querySelector('#botaoCabide')?.addEventListener('click', (e) => { e.stopPropagation(); oferecerSkins(); });
+  mesa?.querySelector('#botaoCabide')?.addEventListener('click', (e) => { e.stopPropagation(); abrirVestiario(); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') soltarFoco(); });
 
   // ---------- Opção secreta: dois cliques no Helpy = usuário e senha do ICS (com PIN) ----------

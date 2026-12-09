@@ -16,7 +16,151 @@ class Helpy {
       nome: String(p.nome || '').trim() || 'Helpy BOT',
       genero: p.genero === 'f' ? 'f' : 'm',
       cor: Helpy.CORES.some((c) => c.id === p.cor) ? p.cor : 'mostarda',
+      visual: p.visual && typeof p.visual === 'object' ? p.visual : {},
     };
+  }
+
+  /**
+   * MODELO do Helpy (Vestiário · aba Modelo): as partes do corpo.
+   * Cada escolha vira uma classe no .helpy-avatar (m-cab-quadrada, m-olho-led…) e o CSS mostra a peça certa.
+   * O primeiro de cada lista é o de sempre.
+   */
+  static MODELOS = {
+    cabeca: { titulo: 'Cabeça', itens: [
+      { id: 'redonda', nome: 'Clássica' }, { id: 'quadrada', nome: 'Quadrada' }, { id: 'bolha', nome: 'Bolha' },
+      { id: 'tv', nome: 'TV antiga' }, { id: 'retro', nome: 'Retrô' },
+    ] },
+    olhos: { titulo: 'Olhos', itens: [
+      { id: 'redondos', nome: 'Clássicos' }, { id: 'led', nome: 'LED' }, { id: 'grandes', nome: 'Fofos' }, { id: 'felizes', nome: 'Felizes' },
+      { id: 'estrela', nome: 'Estrela' }, { id: 'coracao', nome: 'Coração' }, { id: 'ciclope', nome: 'Visor único' }, { id: 'pixel', nome: 'Pixel' },
+    ] },
+    antena: { titulo: 'Antena', itens: [
+      { id: 'classica', nome: 'Clássica' }, { id: 'dupla', nome: 'Dupla' }, { id: 'raio', nome: 'Raio' },
+      { id: 'helice', nome: 'Hélice' }, { id: 'mola', nome: 'Mola' }, { id: 'nenhuma', nome: 'Sem antena' },
+    ] },
+    boca: { titulo: 'Boca', itens: [
+      { id: 'sorriso', nome: 'Sorriso' }, { id: 'dentinho', nome: 'Dentinho' }, { id: 'bigode', nome: 'Bigode' },
+      { id: 'lingua', nome: 'Linguinha' }, { id: 'vampiro', nome: 'Vampiro' },
+    ] },
+    orelhas: { titulo: 'Orelhas', itens: [
+      { id: 'classicas', nome: 'Clássicas' }, { id: 'fones', nome: 'Fones' }, { id: 'parafusos', nome: 'Parafusos' }, { id: 'nenhuma', nome: 'Sem orelhas' },
+    ] },
+  };
+  static PARTES = ['cabeca', 'olhos', 'antena', 'boca', 'orelhas'];
+  /** Prefixo da classe de cada parte (m-cab-…, m-olho-…). */
+  static PREFIXO_PARTE = { cabeca: 'cab', olhos: 'olho', antena: 'ant', boca: 'boca', orelhas: 'orel' };
+
+  /**
+   * GARRAFAS da mesinha (Vestiário · aba Garrafa). As cores ficam no CSS ([data-gf="…"]);
+   * os enfeites (faixa, estrelas, flores…) são peças do SVG que só aparecem na garrafa certa.
+   */
+  static GARRAFAS = [
+    { id: 'classica', nome: 'Clássica' },
+    { id: 'esportiva', nome: 'Esportiva' },
+    { id: 'termica', nome: 'Térmica' },
+    { id: 'galaxia', nome: 'Galáxia', novo: true },
+    { id: 'floral', nome: 'Floral', novo: true },
+    { id: 'folha', nome: 'Natureza' },
+    { id: 'arcoiris', nome: 'Arco-íris', novo: true },
+    { id: 'melancia', nome: 'Melancia', novo: true },
+    { id: 'dourada', nome: 'Dourada', novo: true },
+    { id: 'total', nome: 'Total Express' },
+  ];
+
+  static CHAVE_VISUAL = 'mutility-helpy-visual';
+  static chaveVisual() {
+    const id = window.Sessao?.usuario?.()?.id;
+    return id ? `${Helpy.CHAVE_VISUAL}:${id}` : Helpy.CHAVE_VISUAL;
+  }
+  /** O padrão de cada parte (o primeiro da lista) e da garrafa. */
+  static visualPadrao() {
+    const v = { garrafa: 'classica' };
+    Helpy.PARTES.forEach((p) => { v[p] = Helpy.MODELOS[p].itens[0].id; });
+    return v;
+  }
+  /** Só fica o que existe nas listas (o resto volta ao padrão). */
+  static visualValido(v = {}) {
+    const ok = Helpy.visualPadrao();
+    Helpy.PARTES.forEach((p) => { if (Helpy.MODELOS[p].itens.some((i) => i.id === v?.[p])) ok[p] = v[p]; });
+    if (Helpy.GARRAFAS.some((g) => g.id === v?.garrafa)) ok.garrafa = v.garrafa;
+    return ok;
+  }
+  /**
+   * Modelo e garrafa de quem está logado: o do crachá (banco online) vale primeiro;
+   * sem ele, o que ficou guardado neste computador.
+   */
+  static visualAtual() {
+    let local = {};
+    try { local = JSON.parse(localStorage.getItem(Helpy.chaveVisual()) || '{}') || {}; } catch { /* sem storage */ }
+    const doCracha = Helpy.perfil().visual || {};
+    return Helpy.visualValido({ ...local, ...Object.fromEntries(Object.entries(doCracha).filter(([, x]) => x)) });
+  }
+  static guardarVisualLocal(v) {
+    try { localStorage.setItem(Helpy.chaveVisual(), JSON.stringify(Helpy.visualValido(v))); } catch { /* sem storage */ }
+  }
+  /** As classes do modelo para o .helpy-avatar ("m-cab-redonda m-olho-led …"). */
+  static classesModelo(v = Helpy.visualAtual()) {
+    const m = Helpy.visualValido(v);
+    return Helpy.PARTES.map((p) => `m-${Helpy.PREFIXO_PARTE[p]}-${m[p]}`).join(' ');
+  }
+  /** Troca o modelo de todos os Helpys da página (as miniaturas do Vestiário ficam com o delas). */
+  static usarModelo(v) {
+    const m = Helpy.visualValido(v);
+    document.querySelectorAll('.helpy-avatar').forEach((av) => {
+      if (av.closest('[data-genero-fixo], .skin-mini, .config-skin')) return;
+      [...av.classList].filter((c) => /^m-(cab|olho|ant|boca|orel)-/.test(c)).forEach((c) => av.classList.remove(c));
+      av.classList.add(...Helpy.classesModelo(m).split(' '));
+    });
+  }
+  /** Troca a garrafa da mesinha (e a da mão do Helpy). */
+  static usarGarrafa(id) {
+    const g = Helpy.visualValido({ garrafa: id }).garrafa;
+    document.documentElement.dataset.gf = g;
+    document.querySelectorAll('.garrafa-svg').forEach((s) => { if (!s.closest('[data-genero-fixo]')) s.dataset.gf = g; });
+  }
+  /** Estrela de 5 pontas (path) — usada nos enfeites do Helpy e da garrafa. */
+  static estrela(cx, cy, r) {
+    const pts = [];
+    for (let i = 0; i < 10; i += 1) {
+      const raio = i % 2 ? r * 0.45 : r;
+      const a = (Math.PI / 5) * i - Math.PI / 2;
+      pts.push(`${(cx + raio * Math.cos(a)).toFixed(2)} ${(cy + raio * Math.sin(a)).toFixed(2)}`);
+    }
+    return `M${pts.join('L')}z`;
+  }
+  /** Coração (path) centrado em cx, cy. */
+  static coracao(cx, cy, r) {
+    return `M${cx} ${cy + r * 0.9}C${cx - r * 1.5} ${cy - r * 0.1} ${cx - r * 0.7} ${cy - r * 1.3} ${cx} ${cy - r * 0.45}C${cx + r * 0.7} ${cy - r * 1.3} ${cx + r * 1.5} ${cy - r * 0.1} ${cx} ${cy + r * 0.9}z`;
+  }
+  /**
+   * A garrafa (mesinha, tela do Desafio da Água, Vestiário). cls deixa o id do recorte único.
+   * gf: a garrafa escolhida (padrão: a de quem está logado).
+   */
+  static garrafaSvg(cls = '', gf = Helpy.visualAtual().garrafa) {
+    const corpo = 'M13 14h14v4c4 3 6 7 6 12v30a6 6 0 0 1-6 6H13a6 6 0 0 1-6-6V30c0-5 2-9 6-12z';
+    const id = `garrafaCorpo${cls}${(Helpy._nGarrafa = (Helpy._nGarrafa || 0) + 1)}`;
+    const e = Helpy.estrela;
+    const flor = (x, y) => `<g class="gf-flor">${[0, 72, 144, 216, 288].map((a) => `<circle cx="${(x + 2.6 * Math.cos(a * Math.PI / 180)).toFixed(2)}" cy="${(y + 2.6 * Math.sin(a * Math.PI / 180)).toFixed(2)}" r="1.9"/>`).join('')}<circle class="gf-miolo" cx="${x}" cy="${y}" r="1.4"/></g>`;
+    return `
+      <svg class="garrafa-svg ${cls}" viewBox="0 0 40 70" data-gf="${gf}" aria-hidden="true">
+        <defs><clipPath id="${id}"><path d="${corpo}"/></clipPath></defs>
+        <rect class="garrafa-tampa" x="13" y="3" width="14" height="9" rx="2.5"/>
+        <rect class="gf gf-bico" x="16.5" y="0" width="7" height="4" rx="1.5"/>
+        <path class="garrafa-vidro" d="${corpo}"/>
+        <g clip-path="url(#${id})"><rect class="garrafa-agua-nivel" x="0" y="0" width="40" height="70"/>
+          <path class="garrafa-onda" d="M0 0q5-3 10 0t10 0t10 0t10 0v4H0z"/>
+          <g class="gf gf-arco"><rect y="20" width="40" height="7" fill="#E5533D"/><rect y="27" width="40" height="7" fill="#F0A030"/><rect y="34" width="40" height="7" fill="#F2DA3A"/><rect y="41" width="40" height="7" fill="#5DBB4E"/><rect y="48" width="40" height="7" fill="#3F8FE0"/><rect y="55" width="40" height="11" fill="#8E5CD6"/></g>
+          <g class="gf gf-faixa"><rect y="36" width="40" height="8"/><rect class="gf-faixa-risco" y="39" width="40" height="2"/></g>
+          <g class="gf gf-total"><rect y="38" width="40" height="10"/><text x="20" y="45.6" text-anchor="middle">TOTAL</text></g>
+          <g class="gf gf-melancia"><rect class="gf-casca" y="60" width="40" height="8"/><ellipse cx="14" cy="34" rx="1" ry="1.6"/><ellipse cx="25" cy="30" rx="1" ry="1.6"/><ellipse cx="20" cy="44" rx="1" ry="1.6"/><ellipse cx="12" cy="52" rx="1" ry="1.6"/><ellipse cx="27" cy="50" rx="1" ry="1.6"/></g>
+          <g class="gf gf-termica"><rect x="0" y="22" width="40" height="3"/><rect x="0" y="56" width="40" height="3"/></g>
+        </g>
+        <g class="gf gf-estrelas"><path d="${e(14, 30, 2.2)} ${e(26, 25, 1.6)} ${e(23, 45, 2.4)} ${e(12, 56, 1.5)} ${e(28, 58, 1.8)}"/></g>
+        <g class="gf gf-floral">${flor(14, 50)}${flor(26, 33)}${flor(25, 58)}</g>
+        <g class="gf gf-folha"><path d="M12 54q1-13 15-15q-1 13-15 15z"/><path class="gf-folha-veio" d="M12 54l14-14"/></g>
+        <g class="gf gf-brilhos"><path d="M26 26l1 3 3 1-3 1-1 3-1-3-3-1 3-1zM14 48l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/></g>
+        <path class="garrafa-brilho" d="M11 32v22"/>
+      </svg>`;
   }
   static nomeBot() { return Helpy.perfil().nome; }
 
@@ -99,7 +243,17 @@ class Helpy {
     { id: 'junino', nome: 'São João', reacao: 'Arraiá! 🌽🤠 Bora dançar quadrilha no setor?' },
     { id: 'copa', nome: 'Copa', reacao: 'É hexa! ⚽💚💛 Vestido pra torcer!' },
     { id: 'total', nome: 'Total Express', reacao: 'Uniforme da Total Express no corpo! 🚚📦 Bora entregar tudo no prazo!' },
+    { id: 'pirata', nome: 'Pirata', novo: true, reacao: 'Arrr! 🏴‍☠️ Capitão Helpy no comando, nenhum ticket escapa do meu navio!' },
+    { id: 'chef', nome: 'Chef', novo: true, reacao: 'Bon appétit! 👨‍🍳 Hoje o cardápio é ticket resolvido no capricho!' },
+    { id: 'astro', nome: 'Astronauta', novo: true, reacao: 'Houston, tudo certo por aqui! 🚀 Missão: zerar a mesa!' },
+    { id: 'mago', nome: 'Mago', novo: true, reacao: 'Abracadabra! 🧙 Com um toque de varinha os tickets se resolvem… quase sozinhos 😅' },
+    { id: 'ninja', nome: 'Ninja', novo: true, reacao: 'Modo ninja ativado 🥷 Silencioso e rápido, resolvo antes de você piscar!' },
+    { id: 'rei', nome: 'Realeza', novo: true, reacao: 'Vossa Majestade Helpy chegou 👑 Que venham os tickets!' },
+    { id: 'cientista', nome: 'Cientista', novo: true, reacao: 'Experimento iniciado 🧪 Hipótese: hoje a gente bate a meta!' },
+    { id: 'halloween', nome: 'Halloween', novo: true, reacao: 'Buuu! 🎃 Doces ou tickets? Eu fico com os dois!' },
   ];
+  /** Skins com chapéu (a antena some embaixo e o laço da menina sobe para cima dele). */
+  static SKINS_CHAPEU = ['natal', 'junino', 'total', 'pirata', 'chef', 'mago', 'rei', 'halloween'];
   static CHAVE_SKIN = 'mutility-helpy-skin';
   /** A skin é de cada pessoa (chave com o ID do crachá): no mesmo computador, cada um tem a sua. */
   static chaveSkin() {
@@ -125,6 +279,8 @@ class Helpy {
     let id = '';
     try {
       id = valida(localStorage.getItem(Helpy.chaveSkin()));
+      // em outro computador: a skin salva no crachá (Vestiário)
+      if (!id) id = valida(Helpy.perfil().visual?.skin);
       // a escolha de antes (uma só para o computador inteiro) continua valendo para quem não começa de uniforme
       if (!id && Helpy.skinPadrao() === 'padrao') id = valida(localStorage.getItem(Helpy.CHAVE_SKIN));
     } catch { /* sem storage */ }
@@ -140,20 +296,23 @@ class Helpy {
       sala.classList.add(`sala-${id}`);
     });
     // as miniaturas do painel de configurações ficam cada uma com a sua
-    [...document.querySelectorAll('.helpy-avatar')].filter((av) => !av.closest('.config-skin, .skin-mini')).forEach((av) => {
+    [...document.querySelectorAll('.helpy-avatar')].filter((av) => !av.closest('.config-skin, .skin-mini, [data-genero-fixo]')).forEach((av) => {
       av.classList.remove(...Helpy.SKINS.map((s) => `skin-${s.id}`));
       av.classList.add(`skin-${id}`);
     });
   }
 
   /** SVG do robô. Humores via classe no wrapper: veja Helpy.HUMORES. */
-  static avatar(classe = '', { genero = Helpy.perfil().genero, cor = Helpy.perfil().cor, skin = Helpy.skinAtual() } = {}) {
+  static avatar(classe = '', { genero = Helpy.perfil().genero, cor = Helpy.perfil().cor, skin = Helpy.skinAtual(), modelo = Helpy.visualAtual() } = {}) {
     // a classe skin-x fica por último (as miniaturas trocam ela)
     // cada Helpy tem o seu degradê (id único): assim cada um pode ter uma cor
     Helpy._nAvatar = (Helpy._nAvatar || 0) + 1;
     const grad = `helpyCabeca${Helpy._nAvatar}`;
+    const e = Helpy.estrela;
+    const h = Helpy.coracao;
+    const tronco = 'M40 88h40a10 10 0 0 1 10 10v10H30v-10a10 10 0 0 1 10-10z';
     return `
-      <div class="helpy-avatar ${classe} genero-${genero === 'f' ? 'f' : 'm'} skin-${skin}" style="${Helpy.estiloCor(cor)}" data-cor="${Helpy.cor(cor).id}" aria-hidden="true">
+      <div class="helpy-avatar ${classe} genero-${genero === 'f' ? 'f' : 'm'} ${Helpy.classesModelo(modelo)} skin-${skin}" style="${Helpy.estiloCor(cor)}" data-cor="${Helpy.cor(cor).id}" aria-hidden="true">
         <svg viewBox="0 0 120 120" class="helpy-svg">
           <defs>
             <linearGradient id="${grad}" x1="0" y1="0" x2="0" y2="1">
@@ -162,22 +321,43 @@ class Helpy {
           </defs>
           <ellipse class="helpy-sombra" cx="60" cy="116" rx="26" ry="4"/>
           <g class="helpy-corpo">
-            <line class="helpy-antena" x1="60" y1="24" x2="60" y2="12"/>
-            <circle class="helpy-luz" cx="60" cy="9" r="5"/>
-            <rect class="helpy-orelha" x="13" y="45" width="9" height="18" rx="4"/>
-            <rect class="helpy-orelha" x="98" y="45" width="9" height="18" rx="4"/>
+            <!-- antenas (Vestiário · Modelo): só aparece a escolhida -->
+            <g class="mo-ant mo-ant-classica"><line class="helpy-antena" x1="60" y1="24" x2="60" y2="12"/><circle class="helpy-luz" cx="60" cy="9" r="5"/></g>
+            <g class="mo-ant mo-ant-dupla"><path class="helpy-antena" d="M47 24l-6-12M73 24l6-12"/><circle class="helpy-luz" cx="40" cy="9.5" r="4.2"/><circle class="helpy-luz" cx="80" cy="9.5" r="4.2"/></g>
+            <g class="mo-ant mo-ant-raio"><path class="helpy-antena" d="M60 24l-4-5 6-3-4-6"/><path class="helpy-luz" d="M57.5 1.5l5 0-2.6 4.2 3.6 0-6.4 7.3 1.6-5.3-3.2 0z"/></g>
+            <g class="mo-ant mo-ant-helice"><line class="helpy-antena" x1="60" y1="24" x2="60" y2="13"/><g class="mo-helice"><ellipse cx="60" cy="11" rx="14" ry="2.8"/></g><circle class="helpy-luz" cx="60" cy="11" r="2.6"/></g>
+            <g class="mo-ant mo-ant-mola"><path class="helpy-antena mo-mola" d="M60 24q5-1 0-2.6t0-2.6 0-2.6 0-2.6"/><circle class="helpy-luz" cx="60" cy="9" r="4.4"/></g>
+            <!-- orelhas -->
+            <g class="mo-orel mo-orel-classicas"><rect class="helpy-orelha" x="13" y="45" width="9" height="18" rx="4"/><rect class="helpy-orelha" x="98" y="45" width="9" height="18" rx="4"/></g>
+            <g class="mo-orel mo-orel-fones"><path class="mo-fone-arco" d="M16 50q0-42 44-42t44 42"/><rect class="mo-fone" x="9" y="41" width="14" height="25" rx="6"/><rect class="mo-fone" x="97" y="41" width="14" height="25" rx="6"/><rect class="mo-fone-luz" x="12" y="50" width="3" height="8" rx="1.5"/><rect class="mo-fone-luz" x="105" y="50" width="3" height="8" rx="1.5"/></g>
+            <g class="mo-orel mo-orel-parafusos"><circle class="mo-parafuso" cx="17" cy="54" r="6.5"/><circle class="mo-parafuso" cx="103" cy="54" r="6.5"/><path class="mo-parafuso-risco" d="M13.5 54h7M17 50.5v7M99.5 54h7M103 50.5v7"/></g>
             <rect class="helpy-cabeca" x="20" y="22" width="80" height="62" rx="24" fill="url(#${grad})"/>
+            <g class="mo-cab mo-cab-retro"><circle cx="28" cy="30" r="2"/><circle cx="92" cy="30" r="2"/><circle cx="28" cy="76" r="2"/><circle cx="92" cy="76" r="2"/></g>
+            <g class="mo-cab mo-cab-tv"><circle cx="93" cy="77" r="2.4"/><circle cx="86.5" cy="77" r="2.4"/></g>
             <rect class="helpy-visor" x="31" y="35" width="58" height="35" rx="15"/>
-            <g class="helpy-olhos">
+            <!-- olhos: cada modelo tem o seu par (os humores mexem em .helpy-olho de qualquer um) -->
+            <g class="helpy-olhos mo-olho mo-olho-redondos">
               <ellipse class="helpy-olho" cx="48" cy="51" rx="5.5" ry="6.5"/>
               <ellipse class="helpy-olho" cx="72" cy="51" rx="5.5" ry="6.5"/>
             </g>
+            <g class="helpy-olhos mo-olho mo-olho-led"><rect class="helpy-olho" x="42" y="48" width="12" height="6" rx="2.2"/><rect class="helpy-olho" x="66" y="48" width="12" height="6" rx="2.2"/></g>
+            <g class="helpy-olhos mo-olho mo-olho-grandes"><ellipse class="helpy-olho" cx="48" cy="51" rx="7.4" ry="8.4"/><ellipse class="helpy-olho" cx="72" cy="51" rx="7.4" ry="8.4"/></g>
+            <g class="mo-olho mo-olho-grandes mo-brilho"><circle cx="50.5" cy="47.5" r="2.3"/><circle cx="74.5" cy="47.5" r="2.3"/><circle cx="46" cy="54" r="1.1"/><circle cx="70" cy="54" r="1.1"/></g>
+            <g class="helpy-olhos mo-olho mo-olho-felizes"><path class="helpy-olho mo-traco" d="M42.5 53.5q5.5-8 11 0"/><path class="helpy-olho mo-traco" d="M66.5 53.5q5.5-8 11 0"/></g>
+            <g class="helpy-olhos mo-olho mo-olho-estrela"><path class="helpy-olho" d="${e(48, 51.5, 7.5)}"/><path class="helpy-olho" d="${e(72, 51.5, 7.5)}"/></g>
+            <g class="helpy-olhos mo-olho mo-olho-coracao"><path class="helpy-olho mo-olho-rosa" d="${h(48, 51, 6.2)}"/><path class="helpy-olho mo-olho-rosa" d="${h(72, 51, 6.2)}"/></g>
+            <g class="helpy-olhos mo-olho mo-olho-ciclope"><rect class="helpy-olho" x="39" y="46" width="42" height="10" rx="5"/></g>
+            <g class="helpy-olhos mo-olho mo-olho-pixel"><rect class="helpy-olho" x="43" y="46" width="10" height="10" rx="1.2"/><rect class="helpy-olho" x="67" y="46" width="10" height="10" rx="1.2"/></g>
             <path class="helpy-boca" d="M51 61q9 6.5 18 0"/>
             <ellipse class="helpy-lingua" cx="60" cy="66" rx="3.6" ry="2.6"/>
+            <!-- bocas (enfeites em volta do sorriso) -->
+            <rect class="mo-boca mo-boca-dentinho mo-dente" x="57.2" y="63.2" width="5.6" height="4.2" rx="1"/>
+            <path class="mo-boca mo-boca-bigode mo-bigode" d="M60 59.5c-3-3.4-8.5-3.6-11.5-.4c-1.3 1.4-3 1.6-4.5.6c1 3.6 5.2 4.6 8.4 3.3c3-1.2 5.3-1.6 7.6-1.6s4.6.4 7.6 1.6c3.2 1.3 7.4.3 8.4-3.3c-1.5 1-3.2.8-4.5-.6c-3-3.2-8.5-3-11.5.4z"/>
+            <path class="mo-boca mo-boca-vampiro mo-dente" d="M53.6 63.2l1.8 4.6 1.8-4.2zM62.8 63.6l1.8 4.2 1.8-4.6z"/>
             <path class="helpy-gota" d="M95 30q-4 6 0 8.5q4-2.5 0-8.5z"/>
             <circle class="helpy-bochecha" cx="38" cy="63" r="3"/>
             <circle class="helpy-bochecha" cx="82" cy="63" r="3"/>
-            <path class="helpy-tronco" d="M40 88h40a10 10 0 0 1 10 10v10H30v-10a10 10 0 0 1 10-10z"/>
+            <path class="helpy-tronco" d="${tronco}"/>
             <circle class="helpy-botao" cx="60" cy="99" r="3.5"/>
             <path class="helpy-braco helpy-braco-esq" d="M32 96q-12 2-14 12"/>
             <path class="helpy-braco helpy-braco-dir" d="M88 96q12-2 16-14"/>
@@ -186,11 +366,11 @@ class Helpy {
               <path class="hg-cilios" d="M43.6 45.6l-3.2-2.4M46.2 44.5l-1.6-3.1M49.4 44.3l.1-3.3M76.4 45.6l3.2-2.4M73.8 44.5l1.6-3.1M70.6 44.3l-.1-3.3"/>
             </g>
             <!-- skins: acessórios (só aparece o da skin escolhida) -->
-            <g class="sk sk-terno"><path class="sk-paleto" d="M40 88h40a10 10 0 0 1 10 10v10H30v-10a10 10 0 0 1 10-10z"/><path class="sk-camisa" d="M51 88h18l-9 15z"/><path class="sk-lapela" d="M51 88l7 13-9-4zM69 88l-7 13 9-4z"/><path class="sk-gravata" d="M54 89.5l6 3.2 6-3.2v6.4l-6-3.2-6 3.2z"/><circle class="sk-botao-terno" cx="60" cy="104" r="1.6"/></g>
-            <g class="sk sk-copa"><path class="sk-camisa-copa" d="M40 88h40a10 10 0 0 1 10 10v10H30v-10a10 10 0 0 1 10-10z"/><path class="sk-gola" d="M50 88q10 9 20 0"/><text class="sk-numero" x="60" y="106" text-anchor="middle">10</text></g>
+            <g class="sk sk-terno"><path class="sk-paleto" d="${tronco}"/><path class="sk-camisa" d="M51 88h18l-9 15z"/><path class="sk-lapela" d="M51 88l7 13-9-4zM69 88l-7 13 9-4z"/><path class="sk-gravata" d="M54 89.5l6 3.2 6-3.2v6.4l-6-3.2-6 3.2z"/><circle class="sk-botao-terno" cx="60" cy="104" r="1.6"/></g>
+            <g class="sk sk-copa"><path class="sk-camisa-copa" d="${tronco}"/><path class="sk-gola" d="M50 88q10 9 20 0"/><text class="sk-numero" x="60" y="106" text-anchor="middle">10</text></g>
             <!-- Total Express: camiseta azul-escura, mangas e boné vermelhos, logo no peito direito do Helpy -->
             <g class="sk sk-total">
-              <path class="sk-total-camisa" d="M40 88h40a10 10 0 0 1 10 10v10H30v-10a10 10 0 0 1 10-10z"/>
+              <path class="sk-total-camisa" d="${tronco}"/>
               <path class="sk-total-manga" d="M30 98a10 10 0 0 1 10-10h1v9H30z"/><path class="sk-total-manga" d="M90 98a10 10 0 0 0-10-10h-1v9h11z"/>
               <path class="sk-total-gola" d="M51 88q9 7 18 0"/>
               <!-- manga curta: só o começo do braço fica vermelho; o resto do braço é o do Helpy -->
@@ -207,6 +387,70 @@ class Helpy {
             <g class="sk sk-verao"><rect class="sk-lente" x="36.5" y="43" width="21" height="15" rx="6.5"/><rect class="sk-lente" x="62.5" y="43" width="21" height="15" rx="6.5"/><path class="sk-armacao" d="M57.5 49h5M36.5 47l-6-2M83.5 47l6-2"/><path class="sk-reflexo" d="M41 47l6 0M67 47l6 0"/></g>
             <g class="sk sk-natal"><path class="sk-gorro" d="M24 33q2-24 34-26q26-1 40 14q5 6 7 15l-9-4q-34-12-72 1z"/><rect class="sk-gorro-aba" x="19" y="26" width="82" height="11" rx="5.5"/><circle class="sk-pompom" cx="106" cy="38" r="6.5"/></g>
             <g class="sk sk-junino"><path class="sk-palha" d="M37 29q0-23 23-23t23 23z"/><rect class="sk-fita" x="37.5" y="21" width="45" height="5"/><ellipse class="sk-palha-aba" cx="60" cy="30" rx="47" ry="7.5"/><path class="sk-remendo" d="M45 11h7v7h-7z"/><path class="sk-palha-fio" d="M28 33l-6 6M92 33l6 6"/></g>
+            <!-- Pirata: bandana de bolinhas, tapa-olho e camisa listrada -->
+            <g class="sk sk-pirata">
+              <path class="sk-pirata-camisa" d="${tronco}"/><path class="sk-pirata-listra" d="M31 95.5h58M30 102h60"/>
+              <path class="sk-bandana" d="M21 40q1-22 39-23q38 1 39 23q-39-9-78 0z"/>
+              <path class="sk-bandana" d="M96 33l11-5-1.5 10.5zM97 37l9.5 8-9.5 2.5z"/>
+              <g class="sk-bandana-bola"><circle cx="44" cy="25" r="2"/><circle cx="60" cy="22" r="2"/><circle cx="76" cy="25" r="2"/><circle cx="88" cy="31.5" r="1.8"/><circle cx="32" cy="31.5" r="1.8"/><circle cx="52" cy="31" r="1.6"/><circle cx="68" cy="31" r="1.6"/></g>
+              <path class="sk-tapa-fio" d="M27 38.5L65 46.5M79 47.5L99 42"/>
+              <ellipse class="sk-tapa" cx="72" cy="51" rx="8.2" ry="8.6"/>
+            </g>
+            <!-- Chef: chapéu bufante e dólmã de botões -->
+            <g class="sk sk-chef">
+              <path class="sk-chef-dolma" d="${tronco}"/><path class="sk-chef-lenco" d="M50 88h20l-10 9z"/>
+              <g class="sk-chef-botao"><circle cx="53" cy="100" r="1.6"/><circle cx="67" cy="100" r="1.6"/><circle cx="53" cy="105.4" r="1.6"/><circle cx="67" cy="105.4" r="1.6"/></g>
+              <path class="sk-chef-chapeu" d="M34 29q-11 0-11-9q0-9 10-8q2-8 11-7q5-5 16-4q11-1 16 4q9-1 11 7q10-1 10 8q0 9-11 9z"/>
+              <rect class="sk-chef-faixa" x="33" y="23" width="54" height="10" rx="3"/>
+            </g>
+            <!-- Astronauta: capacete de vidro, gola e traje com painel -->
+            <g class="sk sk-astro">
+              <path class="sk-astro-traje" d="${tronco}"/><rect class="sk-astro-painel" x="51" y="94" width="18" height="9" rx="2"/>
+              <circle class="sk-astro-led" cx="55.5" cy="98.5" r="1.6"/><circle class="sk-astro-led sk-astro-led-2" cx="60" cy="98.5" r="1.6"/><circle class="sk-astro-led sk-astro-led-3" cx="64.5" cy="98.5" r="1.6"/>
+              <rect class="sk-astro-gola" x="32" y="84" width="56" height="8" rx="4"/>
+              <ellipse class="sk-astro-capacete" cx="60" cy="48" rx="48" ry="45"/>
+              <path class="sk-astro-brilho" d="M22 42q5-22 28-30M26 54q-1-4-.6-8"/>
+            </g>
+            <!-- Mago: chapéu pontudo com estrelas e manto -->
+            <g class="sk sk-mago">
+              <path class="sk-mago-manto" d="${tronco}"/><path class="sk-mago-estrela" d="${e(43, 100, 3)} ${e(76, 97, 2.4)} ${e(62, 105, 1.8)}"/>
+              <path class="sk-mago-chapeu" d="M31 30Q49 22 57 5q2-5 7-3Q66 18 90 30z"/>
+              <path class="sk-mago-faixa" d="M39 25q22-5 45 0v4q-23-5-45 0z"/>
+              <ellipse class="sk-mago-aba" cx="60" cy="30" rx="44" ry="5.5"/>
+              <path class="sk-mago-estrela" d="${e(62, 14, 4)} ${e(50, 19, 2.2)}"/>
+            </g>
+            <!-- Ninja: faixa na testa, máscara e kimono escuro -->
+            <g class="sk sk-ninja">
+              <path class="sk-ninja-gi" d="${tronco}"/><path class="sk-ninja-gola" d="M48 88l12 12 12-12"/><rect class="sk-ninja-cinto" x="30" y="101" width="60" height="4"/>
+              <path class="sk-ninja-mascara" d="M31.5 58h57v2q0 10-11 10h-35q-11 0-11-10z"/>
+              <path class="sk-ninja-pontas" d="M20 30q-9 1-13 9M20 32q-7 6-7 14"/>
+              <rect class="sk-ninja-faixa" x="19" y="27" width="82" height="7" rx="3"/>
+              <rect class="sk-ninja-placa" x="50" y="25.5" width="20" height="10" rx="2"/><path class="sk-ninja-risco" d="M54 30.5h12"/>
+            </g>
+            <!-- Realeza: coroa com joias e capa de arminho -->
+            <g class="sk sk-rei">
+              <path class="sk-rei-capa" d="${tronco}"/><path class="sk-rei-arminho" d="M35 89h50q-3 8-25 8t-25-8z"/>
+              <g class="sk-rei-ponto"><circle cx="45" cy="92" r="1.1"/><circle cx="55" cy="94.5" r="1.1"/><circle cx="65" cy="94.5" r="1.1"/><circle cx="75" cy="92" r="1.1"/></g>
+              <path class="sk-rei-coroa" d="M35 29l-3-19 12 8 16-13 16 13 12-8-3 19z"/>
+              <rect class="sk-rei-coroa-base" x="34" y="25" width="52" height="6" rx="2"/>
+              <circle class="sk-rei-joia" cx="60" cy="17" r="2.8"/><circle class="sk-rei-joia sk-rei-joia-2" cx="45" cy="22" r="2"/><circle class="sk-rei-joia sk-rei-joia-2" cx="75" cy="22" r="2"/>
+            </g>
+            <!-- Cientista: óculos de laboratório na testa e jaleco -->
+            <g class="sk sk-cientista">
+              <path class="sk-jaleco" d="${tronco}"/><path class="sk-jaleco-lapela" d="M51 88l9 12 9-12M60 100v8"/>
+              <rect class="sk-jaleco-bolso" x="69" y="98" width="11" height="7" rx="1.5"/><path class="sk-caneta" d="M72.5 99v-4.5"/><path class="sk-caneta sk-caneta-2" d="M76.5 99v-4"/>
+              <rect class="sk-oculos-tira" x="20" y="27" width="80" height="5" rx="2.5"/>
+              <circle class="sk-oculos-lab" cx="47" cy="29.5" r="7"/><circle class="sk-oculos-lab" cx="73" cy="29.5" r="7"/>
+              <circle class="sk-oculos-lente" cx="47" cy="29.5" r="4.4"/><circle class="sk-oculos-lente" cx="73" cy="29.5" r="4.4"/>
+            </g>
+            <!-- Halloween: chapéu de bruxa, morceguinho e roupa de abóbora -->
+            <g class="sk sk-halloween">
+              <path class="sk-abobora" d="${tronco}"/><path class="sk-abobora-cara" d="M45 97l4-4.5 4 4.5zM67 97l4-4.5 4 4.5zM49 101.5q11 5 22 0l-2.6 3.2-2.8-2-2.8 2.6-2.8-2.6-2.8 2.6-2.8-2.6-2.8 2z"/>
+              <path class="sk-bruxa-chapeu" d="M32 30Q47 24 54 4q3-6 9-1Q63 18 89 30z"/>
+              <path class="sk-bruxa-faixa" d="M39 24.5q21-5 44 0v4.5q-22-5-44 0z"/>
+              <ellipse class="sk-bruxa-aba" cx="60" cy="30.5" rx="45" ry="5.5"/>
+              <path class="sk-morcego" d="M88 11c2-3 5-3 6.5 0c1-1.2 2.6-1.2 3.6 0c1.5-3 4.5-3 6.5 0c-2 0-3.8 1-4.8 3c-.9-1-2.1-1-3 0c-.9-1-2.1-1-3 0c-1-2-2.8-3-5.8-3z"/>
+            </g>
             <!-- laço da menina: por cima de qualquer roupa (gorro, boné, chapéu), na cor do Helpy -->
             <g class="hg-fem hg-laco"><path d="M88 27l-10-7.5v14zM88 27l10-7.5v14z"/><circle cx="88" cy="27" r="3.4"/></g>
             <g class="helpy-garrafa-mao"><rect class="hg-vidro" x="98" y="61" width="12" height="21" rx="3.5"/><rect class="hg-agua" x="99.5" y="68" width="9" height="12.5" rx="2.5"/><rect class="hg-tampa" x="100.5" y="56" width="7" height="6" rx="1.6"/></g>
@@ -577,14 +821,7 @@ class Helpy {
       mesa.querySelector('.caneca')?.remove();
       mesa.insertAdjacentHTML('beforeend', `
         <span class="garrafa-agua garrafa-enfeite" style="--nivel:.75" aria-hidden="true">
-          <svg class="garrafa-svg" viewBox="0 0 40 70">
-            <defs><clipPath id="garrafaEnfeite"><path d="M13 14h14v4c4 3 6 7 6 12v30a6 6 0 0 1-6 6H13a6 6 0 0 1-6-6V30c0-5 2-9 6-12z"/></clipPath></defs>
-            <rect class="garrafa-tampa" x="13" y="3" width="14" height="9" rx="2.5"/>
-            <path class="garrafa-vidro" d="M13 14h14v4c4 3 6 7 6 12v30a6 6 0 0 1-6 6H13a6 6 0 0 1-6-6V30c0-5 2-9 6-12z"/>
-            <g clip-path="url(#garrafaEnfeite)"><rect class="garrafa-agua-nivel" x="0" y="0" width="40" height="70"/>
-              <path class="garrafa-onda" d="M0 0q5-3 10 0t10 0t10 0t10 0v4H0z"/></g>
-            <path class="garrafa-brilho" d="M11 32v22"/>
-          </svg>
+          ${Helpy.garrafaSvg('e')}
         </span>`);
     }
     const FRASES = [
@@ -951,3 +1188,6 @@ const Efeitos = {
 
 window.Helpy = Helpy;
 window.Efeitos = Efeitos;
+
+// a garrafa escolhida no Vestiário vale desde o começo (também a da mão do Helpy)
+try { document.documentElement.dataset.gf = Helpy.visualAtual().garrafa; } catch { /* sem sessão */ }
