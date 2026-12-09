@@ -109,8 +109,10 @@ const Escritorio = {
     calar();
     const foco = focoLigado();
     const temImpressora = !!document.getElementById('abrirImpressora');
+    const som = window.Helpy?.somLigado ? Helpy.somLigado() : false;
     falar(`<p>Configurações ⚙️ O que você quer ajustar?</p>
-      <p class="helpy-config-estado">${icone('olho')} Foco nas dicas: <strong>${foco ? 'ligado' : 'desligado'}</strong></p>`, {
+      <p class="helpy-config-estado">${icone('olho')} Foco nas dicas: <strong>${foco ? 'ligado' : 'desligado'}</strong></p>
+      <p class="helpy-config-estado">🔊 Sons do Helpy: <strong>${som ? 'ligados' : 'desligados'}</strong></p>`, {
       humor: 'piscando', atraso: 150, layout: 'coluna',
       acoes: [
         { rotulo: `${icone('olho')} ${foco ? 'Desligar' : 'Ligar'} o foco`, fn: () => {
@@ -118,6 +120,11 @@ const Escritorio = {
           salvarPreferencia(CHAVE_FOCO, foco ? 'nao' : 'sim');
           falar(foco ? 'Pronto, desliguei o foco 👍 Continuo dando as dicas, só sem desfocar a tela.' : 'Foco ligado! 🔦 Quando eu der uma dica, a tela desfoca rapidinho pra você me ver.', { humor: 'feliz', atraso: 200 });
         } },
+        ...(window.Helpy?.ligarSom ? [{ rotulo: som ? '🔇 Desligar os sons' : '🔊 Ligar os sons', som: '', fn: () => {
+          Helpy.ligarSom(!som);
+          if (!som) Helpy.som('feliz');
+          falar(som ? 'Pronto, fiquei quietinho 🤫 Continuo avisando, só sem som.' : 'Sons ligados! 🔊 Agora cada coisa que eu faço tem o seu sonzinho 🎶', { humor: 'feliz', atraso: 200, som: '' });
+        } }] : []),
         ...config.map((c) => ({ rotulo: c.rotulo, fn: c.fn })),   // opções da página (ex.: Crossdocking: tamanho da etiqueta)
         ...(temImpressora ? [{ rotulo: `${icone('impressora')} Impressora Zebra`, fn: () => {
           document.getElementById('abrirImpressora').click();
@@ -228,6 +235,7 @@ const Escritorio = {
             const chave = campo.replace('hcab', '').toLowerCase();
             if (escolha[chave] === valor) return;
             escolha[chave] = valor;
+            if (chave === 'skin' && valor === 'natal') Helpy.som?.('natal');
             girar();
             setTimeout(() => previa(escolha), 230);   // troca no meio do giro
             desenhar();
@@ -273,7 +281,9 @@ const Escritorio = {
       if (escolha.genero !== salvo.genero) partes.push(escolha.genero === 'f' ? 'Agora eu sou menina! 💖' : 'De volta ao menino! 😎');
       if (escolha.cor !== salvo.cor) partes.push(`Cor nova: <strong>${escH(Helpy.cor(escolha.cor).nome)}</strong> 🎨 Combinou comigo, né?`);
       if (nome !== salvo.nome) partes.push(nome ? `A partir de agora eu sou ${a} <strong>${escH(nome)}</strong> 🥰` : 'Voltei a ser o Helpy BOT 😄');
-      falar(`<p>Salvei! ✅</p>${partes.map((t) => `<p>${t}</p>`).join('')}`, { humor: 'comemorando', atraso: 250 });
+      const natal = trocouSkin && escolha.skin === 'natal';
+      if (natal) Helpy.som?.('natal');
+      falar(`<p>Salvei! ✅</p>${partes.map((t) => `<p>${t}</p>`).join('')}`, { humor: 'comemorando', atraso: 250, ...(natal ? { som: '' } : {}) });
     }
   }
 
@@ -349,23 +359,24 @@ const Escritorio = {
       if (errosPin >= 3) {
         errosPin = 0;
         bloqueadoAte = Date.now() + 60000;
-        falar('Hmm... 3 PINs errados 🤨 Por segurança vou esperar 1 minutinho antes de deixar tentar de novo.', { humor: 'desconfiado', atraso: 200 });
+        falar('Hmm... 3 PINs errados 🤨 Por segurança vou esperar 1 minutinho antes de deixar tentar de novo.', { humor: 'desconfiado', atraso: 200, som: 'nao' });
         return;
       }
-      falar('Ih, esse PIN não tá certo 🙅', { humor: 'surpreso', atraso: 200, layout: 'lado', acoes: [
+      falar('Ih, esse PIN não tá certo 🙅', { humor: 'surpreso', atraso: 200, layout: 'lado', som: 'nao', acoes: [
         { rotulo: 'Deixa pra lá', fn: () => falar('Beleza! Quando precisar, é só me clicar 2 vezes 😉', { humor: 'feliz', atraso: 200 }) },
         { rotulo: `${icone('atualizar')} Tentar de novo`, destaque: true, fn: perguntarIcs },
       ] });
       return;
     }
     errosPin = 0;
+    Helpy.som?.('liberado');
     if (!dados.usuario && !dados.senha) {
-      falar('PIN certinho ✅ Mas você ainda não tem usuário do ICS cadastrado 🤔 O administrador coloca em <strong>Crachás</strong>: engrenagem › <strong>Editar usuário e senha do ICS</strong>.', { humor: 'pensando', atraso: 200 });
+      falar('PIN certinho ✅ Mas você ainda não tem usuário do ICS cadastrado 🤔 O administrador coloca em <strong>Crachás</strong>: engrenagem › <strong>Editar usuário e senha do ICS</strong>.', { humor: 'pensando', atraso: 200, som: '' });
       return;
     }
     const linha = (rotulo, chave, valor) => `<div class="helpy-ics-linha"><span class="helpy-ics-rot">${rotulo}</span><code class="helpy-ics-valor">${censurado(valor)}</code><button type="button" class="btn btn-sm helpy-ics-copiar" data-copiar-ics="${chave}">${icone('copiar')} Copiar</button></div>`;
     falar(`<p>Prontinho 🔓 Seus dados do ICS:</p><div class="helpy-ics">${linha('Usuário', 'usuario', dados.usuario)}${linha('Senha', 'senha', dados.senha)}</div><p class="helpy-ics-dica" hidden></p>`, {
-      humor: 'piscando', atraso: 200, layout: 'coluna',
+      humor: 'piscando', atraso: 200, layout: 'coluna', som: '',
       aoMostrar: (m) => {
         m.addEventListener('click', async (e) => {
           const b = e.target.closest('[data-copiar-ics]');

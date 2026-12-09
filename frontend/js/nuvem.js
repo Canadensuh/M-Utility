@@ -108,6 +108,7 @@ const Nuvem = (() => {
     (db.clientes || []).forEach((c) => por('clientes', c.id, c));
     (db.auditoria || []).forEach((r) => por('auditoria', r.uid, r));
     (db.etiquetas || []).forEach((e) => por('etiquetas', e.id, e));   // Crossdocking: cada etiqueta impressa
+    (db.lembretes || []).forEach((l) => por('lembretes', l.id, l));   // Meus lembretes (cada um é de uma pessoa)
     if (db.etiqueta_seq && Object.keys(db.etiqueta_seq).length) por('meta', 'etiquetas', db.etiqueta_seq);   // o número da próxima etiqueta de cada base
     if (db.etiqueta_config?.pin) por('meta', 'etiquetas-config', db.etiqueta_config);   // o PIN das etiquetas (o administrador troca)
     por('meta', 'geral', {
@@ -154,8 +155,8 @@ const Nuvem = (() => {
     const espelho = ler(K_ESPELHO, {});
     const locais = registros(db);
     let mudou = false;
-    const colecoes = { volumes: 'volumes', contas: 'contas', clientes: 'clientes', auditoria: 'auditoria', etiquetas: 'etiquetas' };
-    const chaveDe = { volumes: (x) => String(x.numero), contas: (x) => String(x.id), clientes: (x) => String(x.id), auditoria: (x) => String(x.uid), etiquetas: (x) => String(x.id) };
+    const colecoes = { volumes: 'volumes', contas: 'contas', clientes: 'clientes', auditoria: 'auditoria', etiquetas: 'etiquetas', lembretes: 'lembretes' };
+    const chaveDe = { volumes: (x) => String(x.numero), contas: (x) => String(x.id), clientes: (x) => String(x.id), auditoria: (x) => String(x.uid), etiquetas: (x) => String(x.id), lembretes: (x) => String(x.id) };
     for (const linha of linhas) {
       const k = `${linha.colecao}|${linha.id}`;
       const hRemoto = linha.apagado ? null : hash(estavel(linha.dados));

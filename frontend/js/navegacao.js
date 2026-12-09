@@ -18,6 +18,8 @@ const Navegacao = {
   ],
   // Crossdocking: as etiquetas de rota (o CROSS ETR só tem esta; o administrador tem tudo)
   CROSS: { href: 'crossdocking.html', ic: 'etiqueta', rotulo: 'Crossdocking', desc: 'Etiquetas de rota' },
+  // de cada pessoa (todos os crachás): os lembretes marcados com o Helpy
+  PESSOAL: { href: 'lembretes.html', ic: 'sino', rotulo: 'Meus lembretes', desc: 'O Helpy te avisa na hora' },
   ADMIN: [
     { href: 'estatisticas.html', ic: 'grafico', rotulo: 'Estatísticas', desc: 'Números do setor' },
     { href: 'clientes.html', ic: 'predio', rotulo: 'Clientes', desc: 'Nome, CNPJ e cor' },
@@ -75,6 +77,8 @@ const Navegacao = {
         ${itens.map((i) => this._item(i, atual)).join('')}
         ${this.utilitarios(usuario).length ? `<li class="trilho-sep" role="separator"><span class="trilho-rotulo">Utilitários</span></li>` : ''}
         ${this.utilitarios(usuario).map((i) => this._item(i, atual)).join('')}
+        <li class="trilho-sep" role="separator"><span class="trilho-rotulo">Pessoal</span></li>
+        ${this._item(this.PESSOAL, atual)}
       </ul>
       <button type="button" class="trilho-item trilho-sair" data-trilho-sair title="Sair da conta">
         <span class="trilho-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg></span>

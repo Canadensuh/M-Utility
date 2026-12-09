@@ -137,7 +137,8 @@ const Sessao = {
     // página da lista (Controle NC, Controle de NF…): vale o que o crachá vê; as outras, a função
     const pagina = location.pathname.split('/').pop() || 'index.html';
     const conhecida = this.PAGINAS.some((p) => p.href === pagina);
-    if (!perfisPermitidos.includes(usuario.perfil) || !(conhecida ? this.podeAbrir(usuario, pagina) : this.usa(usuario, funcao))) {
+    // Meus lembretes: de cada pessoa, todo crachá abre (funcao: null)
+    if (!perfisPermitidos.includes(usuario.perfil) || !(conhecida ? this.podeAbrir(usuario, pagina) : funcao === null || this.usa(usuario, funcao))) {
       location.replace(this.destino(usuario));
       return null;
     }
@@ -174,7 +175,9 @@ const Sessao = {
 
   sair(motivo = '') {
     this.limpar();
-    location.href = motivo ? `login.html?motivo=${motivo}` : 'login.html';
+    const ir = () => { location.href = motivo ? `login.html?motivo=${motivo}` : 'login.html'; };
+    // saiu pelo botão: o Helpy dá tchau antes de ir para o login
+    if (!motivo && window.Helpy?.som?.('tchau')) setTimeout(ir, 900); else ir();
   },
 
   /** Preenche o menu do usuário no cabeçalho e mostra itens do perfil. */

@@ -717,10 +717,10 @@ async function conferirPin(valor) {
     if (pin.erros >= 3) {
       pin.erros = 0;
       pin.bloqueadoAte = Date.now() + 60000;
-      helpy.dizer('Hmm... 3 PINs errados 🤨 Por segurança vou esperar 1 minutinho antes de deixar tentar de novo.', { humor: 'desconfiado', atraso: 200 });
+      helpy.dizer('Hmm... 3 PINs errados 🤨 Por segurança vou esperar 1 minutinho antes de deixar tentar de novo.', { humor: 'desconfiado', atraso: 200, som: 'nao' });
       return;
     }
-    helpy.dizer('Ih, esse PIN não tá certo 🙅', { humor: 'surpreso', atraso: 200, layout: 'lado', acoes: [
+    helpy.dizer('Ih, esse PIN não tá certo 🙅', { humor: 'surpreso', atraso: 200, layout: 'lado', som: 'nao', acoes: [
       { rotulo: 'Deixa pra lá', fn: () => helpy.dizer('Beleza! Quando precisar, é só clicar no botão de configurações da impressora 😉', { humor: 'feliz', atraso: 200 }) },
       { rotulo: `${ic('atualizar')} Tentar de novo`, destaque: true, fn: pedirPinEtiqueta },
     ] });
@@ -728,7 +728,7 @@ async function conferirPin(valor) {
   }
   pin.erros = 0; pin.valor = valor; pin.liberado = true;
   document.getElementById('zebra')?.classList.add('editavel');
-  helpy.dizer(`PIN certinho ✅ Agora dá <strong>dois cliques na impressora</strong> e escreve o número da próxima etiqueta.`, { humor: 'piscando', atraso: 200 });
+  helpy.dizer(`PIN certinho ✅ Agora dá <strong>dois cliques na impressora</strong> e escreve o número da próxima etiqueta.`, { humor: 'piscando', atraso: 200, som: 'liberado' });
 }
 
 /** Dois cliques na impressora (com o PIN liberado): o código do visor vira um campo. */

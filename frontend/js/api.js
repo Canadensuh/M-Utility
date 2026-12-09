@@ -22,6 +22,8 @@ const Banco = (() => {
   // Número da última etiqueta já impressa em cada base (a próxima é este + 1): etr9502482 é a primeira da ETR
   const ETIQUETA_INICIAL = { etr: 9502481 };
   const LIMITE_ETIQUETAS = 20000;
+  const LIMITE_LEMBRETE = 300;     // letras de um lembrete
+  const LIMITE_LEMBRETES = 300;    // lembretes guardados por pessoa
   const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
   // usuario = Colaborador · suporte = Suporte (só vê os clientes do crachá dele) · admin = Administrador
   const PERFIS = ['usuario', 'suporte', 'admin'];
@@ -122,6 +124,7 @@ const Banco = (() => {
       mudou = true;
     }
     if (!Array.isArray(db.etiquetas)) { db.etiquetas = []; mudou = true; }
+    if (!Array.isArray(db.lembretes)) { db.lembretes = []; mudou = true; }
     if (!db.etiqueta_seq || typeof db.etiqueta_seq !== 'object') { db.etiqueta_seq = {}; mudou = true; }
     if (mudou) salvar(db);
   }
@@ -255,6 +258,7 @@ const Banco = (() => {
       auditoria: [],
       etiquetas: [],
       etiqueta_seq: {},
+      lembretes: [],
     };
   }
 
@@ -933,6 +937,65 @@ const Banco = (() => {
       return { pin: p };
     },
 
+    /* ---------- Meus lembretes (o Helpy avisa na hora marcada) ----------
+       Cada lembrete é de UMA pessoa (conta_id): só ela vê e mexe. Fica no banco online
+       (coleção "lembretes"), então aparece em qualquer computador em que ela entrar. */
+    lembretes(db, token) {
+      const conta = contaDoToken(db, token);
+      return (db.lembretes || []).filter((l) => l.conta_id === conta.id).map((l) => ({ ...l }))
+        .sort((a, b) => String(a.quando).localeCompare(String(b.quando)));
+    },
+    salvarLembrete(db, token, { id, texto, quando } = {}) {
+      const conta = contaDoToken(db, token);
+      const t = String(texto ?? '').trim().replace(/\s+\n/g, '\n').slice(0, LIMITE_LEMBRETE);
+      if (!t) throw invalido('Escreva do que o Helpy deve te lembrar.');
+      const d = new Date(quando);
+      if (!quando || Number.isNaN(d.getTime())) throw invalido('Escolha o dia e o horário do lembrete.');
+      if (!Array.isArray(db.lembretes)) db.lembretes = [];
+      if (id) {
+        const l = db.lembretes.find((x) => x.id === id && x.conta_id === conta.id);
+        if (!l) throw naoAchou('Lembrete não encontrado.');
+        const mudouHora = l.quando !== d.toISOString();
+        Object.assign(l, { texto: t, quando: d.toISOString(), editado_em: agora() });
+        if (mudouHora) Object.assign(l, { avisado_em: null, feito: false });   // hora nova: avisa de novo
+        return { ...l };
+      }
+      const novo = {
+        id: `${conta.id}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`,
+        conta_id: conta.id, texto: t, quando: d.toISOString(), criado_em: agora(), avisado_em: null, feito: false,
+      };
+      db.lembretes.push(novo);
+      const meus = db.lembretes.filter((l) => l.conta_id === conta.id);
+      if (meus.length > LIMITE_LEMBRETES) {   // guarda os mais novos: some primeiro o feito mais antigo
+        const sai = meus.filter((l) => l.feito).sort((a, b) => String(a.quando).localeCompare(String(b.quando)))[0];
+        if (sai) db.lembretes = db.lembretes.filter((l) => l !== sai);
+      }
+      return { ...novo };
+    },
+    /** O Helpy avisou (ou "me lembra em 10 min": quando novo e avisa de novo). */
+    avisarLembrete(db, token, { id, adiarPara } = {}) {
+      const conta = contaDoToken(db, token);
+      const l = (db.lembretes || []).find((x) => x.id === id && x.conta_id === conta.id);
+      if (!l) throw naoAchou('Lembrete não encontrado.');
+      if (adiarPara) Object.assign(l, { quando: new Date(adiarPara).toISOString(), avisado_em: null, feito: false });
+      else l.avisado_em = agora();
+      return { ...l };
+    },
+    concluirLembrete(db, token, { id, feito = true } = {}) {
+      const conta = contaDoToken(db, token);
+      const l = (db.lembretes || []).find((x) => x.id === id && x.conta_id === conta.id);
+      if (!l) throw naoAchou('Lembrete não encontrado.');
+      Object.assign(l, { feito: !!feito, avisado_em: l.avisado_em || (feito ? agora() : null), feito_em: feito ? agora() : null });
+      return { ...l };
+    },
+    excluirLembrete(db, token, { id } = {}) {
+      const conta = contaDoToken(db, token);
+      const antes = (db.lembretes || []).length;
+      db.lembretes = (db.lembretes || []).filter((x) => !(x.id === id && x.conta_id === conta.id));
+      if (db.lembretes.length === antes) throw naoAchou('Lembrete não encontrado.');
+      return { id };
+    },
+
     // ---------- Ciclo do mês ----------
     /** O ciclo aberto e se o mês já virou (precisa fechar). */
     ciclo(db, token) {
@@ -1044,7 +1107,7 @@ const Banco = (() => {
     },
   };
 
-  const SO_LEITURA = new Set(['eu', 'icsDaConta', 'volumes', 'volume', 'clientes', 'auditoria', 'listarContas', 'proximoId', 'ciclo', 'backupCiclo', 'exportar', 'login', 'registrarAcao', 'emailDoUsuario', 'etiquetas', 'pinEtiqueta']);
+  const SO_LEITURA = new Set(['eu', 'icsDaConta', 'volumes', 'volume', 'clientes', 'auditoria', 'listarContas', 'proximoId', 'ciclo', 'backupCiclo', 'exportar', 'login', 'registrarAcao', 'emailDoUsuario', 'etiquetas', 'pinEtiqueta', 'lembretes']);
   // estas só leem de verdade; login e registrarAcao gravam a auditoria (que também sobe para o banco online)
   const LEITURA_PURA = new Set([...SO_LEITURA].filter((r) => !['login', 'registrarAcao'].includes(r)));
 
@@ -1052,7 +1115,9 @@ const Banco = (() => {
      Qualquer outra (editar, inserir, excluir, mexer em pacote, imprimir…) é recusada aqui, antes de tudo.
      (No banco online quem garante isso é o Supabase: veja supabase/seguranca.sql.) */
   const ROTAS_DO_SUPORTE = new Set(['login', 'loginConfiado', 'emailDoUsuario', 'eu', 'salvarHelpy', 'trocarSenha',
-    'volumes', 'volume', 'clientes', 'ciclo', 'registrarAcao']);
+    'volumes', 'volume', 'clientes', 'ciclo', 'registrarAcao',
+    // os lembretes são da própria pessoa (no suporte, ficam só neste computador)
+    'lembretes', 'salvarLembrete', 'avisarLembrete', 'concluirLembrete', 'excluirLembrete']);
   function barrarSuporte(db, rota) {
     if (ROTAS_DO_SUPORTE.has(rota)) return;
     const id = Number(String(window.Sessao?.token() || '').replace('local-', ''));
@@ -1170,6 +1235,13 @@ const API = {
   excluirEtiquetas(ids) { return Banco.chamar('excluirEtiquetas', { ids }); },
   definirPinEtiqueta(pin) { return Banco.chamar('definirPinEtiqueta', { pin }); },
   definirProximaEtiqueta(numero, pin, base) { return Banco.chamar('definirProximaEtiqueta', { numero, pin, base }); },
+
+  // Meus lembretes
+  lembretes() { return Banco.chamar('lembretes'); },
+  salvarLembrete(dados) { return Banco.chamar('salvarLembrete', dados); },
+  avisarLembrete(id, adiarPara = null) { return Banco.chamar('avisarLembrete', { id, adiarPara }); },
+  concluirLembrete(id, feito = true) { return Banco.chamar('concluirLembrete', { id, feito }); },
+  excluirLembrete(id) { return Banco.chamar('excluirLembrete', { id }); },
 
   // ---------- Utilitários de tela ----------
   escaparHtml(texto) {

@@ -183,7 +183,7 @@ const DesafioAgua = {
       e = ler();
       comGarrafa(true);
       helpy.dizer(`<p>${Helpy.sortear(['Desafio da Água! 💧', 'Hora do desafio! 🥤', 'Psiu, desafio da água! 💧'])}</p><p>Bora dar uns goles, ${nome}? <small>(${e.metaHoje ? 'meta de hoje já batida ✅' : `${e.goles}/${eu.META} hoje`})</small></p>`, {
-        humor: 'piscando',
+        humor: 'piscando', som: 'agua',
         acoes: [
           { rotulo: `${ico('gota')} BORA!`, destaque: true, fn: () => { comGarrafa(false); gole(); } },
           { rotulo: 'Agora não', fn: () => {
@@ -202,7 +202,7 @@ const DesafioAgua = {
       salvar();
       comGarrafa(true);
       helpy.dizer(`<p>${Helpy.saudacao()}! Começou o <strong>Desafio da Água</strong> de hoje 💧</p><p>Enche sua garrafa que eu vou te chamando ao longo do dia. A meta é <strong>${eu.META} goles</strong>!</p>`, {
-        humor: 'acenando',
+        humor: 'acenando', som: 'agua',
         acoes: [
           { rotulo: `${ico('gota')} Enchi a garrafa!`, destaque: true, fn: () => { comGarrafa(false); encher(); } },
           { rotulo: 'Daqui a pouco', fn: () => {

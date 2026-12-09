@@ -258,15 +258,17 @@ class Helpy {
    * layout: balão centralizado com botões do mesmo tamanho —
    *   'coluna' (um embaixo do outro), 'lado' (um do lado do outro) ou 'skins' (cardzinhos).
    */
-  dizer(html, { acoes = [], tipo = '', humor = 'feliz', atraso = 550, segurar = false, aoMostrar = null, layout = '' } = {}) {
+  dizer(html, { acoes = [], tipo = '', humor = 'feliz', atraso = 550, segurar = false, aoMostrar = null, layout = '', som } = {}) {
     const geracao = this.geracao;
+    // som: o nome de um som (Helpy.SONS), '' ou false = calado; sem som, ele escolhe pelo humor da fala
+    const somFala = som === undefined ? { nome: Helpy.somDaFala({ tipo, humor, acoes }), auto: true } : { nome: som || '', auto: false };
     this.fila = this.fila.then(() => this._trabalho).then(() => (geracao === this.geracao
-      ? this._falar(html, acoes, tipo, humor, atraso, segurar, geracao, aoMostrar, layout)
+      ? this._falar(html, acoes, tipo, humor, atraso, segurar, geracao, aoMostrar, layout, somFala)
       : null));
     return this.fila;
   }
 
-  _falar(html, acoes, tipo, humor, atraso, segurar, geracao, aoMostrar, layout = '') {
+  _falar(html, acoes, tipo, humor, atraso, segurar, geracao, aoMostrar, layout = '', somFala = null) {
     return new Promise((resolver) => {
       this.desativarAcoes();
       if (this.estado && this.estado !== 'acordado') { this.estado = 'acordado'; this.raiz.querySelector('.helpy-avatar:not(.skin-mini .helpy-avatar)')?.classList.remove('afk'); }
@@ -296,6 +298,8 @@ class Helpy {
             botao.className = `helpy-acao ${acao.destaque ? 'helpy-acao-destaque' : ''}`;
             botao.innerHTML = acao.rotulo;
             botao.addEventListener('click', () => {
+              const somBotao = Helpy.somDoBotao(acao);
+              if (somBotao) Helpy.som(somBotao);
               this.desativarAcoes();
               botao.classList.add('escolhida');
               if (this._soltar) this._soltar();
@@ -309,6 +313,7 @@ class Helpy {
         while (this.feed.children.length > this.maxMensagens) this.feed.firstElementChild.remove();
         this._rolar();
         this.humor(humor);
+        if (somFala?.nome) Helpy.som(somFala.nome, { auto: somFala.auto });
         aoMostrar?.(msg);
         if (this.balao && segurar && acoes.length) {
           this._soltar = () => { this._soltar = null; resolver(msg); };
@@ -341,6 +346,60 @@ class Helpy {
 
   /** Um item qualquer da lista. */
   static sortear(lista) { return lista[Math.floor(Math.random() * lista.length)]; }
+
+  /* ---------- Sons do Helpy (assets/sons/helpy/*.ogg) ----------
+     Cada ação tem o seu sonzinho, para perceber quando ele quer atenção.
+     Ligar/desligar: engrenagem da mesinha › Sons do Helpy (fica neste computador). */
+  static SONS = {
+    feliz: 'feliz.ogg',         // comemorando, deu certo
+    pensando: 'pensando.ogg',   // ele pergunta ou pensa em algo
+    sim: 'sim.ogg',             // você escolheu o "sim" (o botão em destaque)
+    nao: 'nao.ogg',             // "agora não", PIN errado, deu erro
+    carinho: 'carinho.ogg',     // carinho no Helpy
+    agua: 'agua.ogg',           // chamada do Desafio da Água
+    lembrete: 'lembrete.ogg',   // chegou a hora de um lembrete
+    liberado: 'liberado.ogg',   // PIN certo
+    natal: 'natal.ogg',         // vestiu a roupa de Natal
+    tchau: 'tchau.ogg',         // saiu da conta / foi embora
+  };
+  static CHAVE_SOM = 'mutility-helpy-som';
+  static somLigado() { try { return localStorage.getItem(Helpy.CHAVE_SOM) !== 'nao'; } catch { return true; } }
+  static ligarSom(sim) { try { localStorage.setItem(Helpy.CHAVE_SOM, sim ? 'sim' : 'nao'); } catch { /* sem storage */ } }
+  /**
+   * Toca um som do Helpy. auto: som escolhido sozinho por uma fala (não toca se outro
+   * som acabou de tocar, para não embolar). Devolve true se tentou tocar.
+   */
+  static som(nome, { auto = false, volume = .6 } = {}) {
+    const arquivo = Helpy.SONS[nome];
+    if (!arquivo || !Helpy.somLigado()) return false;
+    const agora = Date.now();
+    if (auto && agora - (Helpy._somEm || 0) < 1500) return false;
+    Helpy._somEm = agora;
+    try {
+      Helpy._audios = Helpy._audios || {};
+      const base = Helpy._audios[nome] || (Helpy._audios[nome] = Object.assign(new Audio(`assets/sons/helpy/${arquivo}`), { preload: 'auto' }));
+      Helpy._tocando?.pause();   // um som de cada vez: o novo corta o anterior
+      const a = base.cloneNode();
+      a.volume = volume;
+      Helpy._tocando = a;
+      a.play().catch(() => { /* o navegador só deixa tocar depois do primeiro clique na página */ });
+      return true;
+    } catch { return false; }
+  }
+  /** O som que combina com uma fala (quando a página não escolheu um). */
+  static somDaFala({ tipo, humor, acoes }) {
+    if (tipo === 'sucesso' || humor === 'comemorando') return 'feliz';
+    if (tipo === 'alerta' || humor === 'alerta') return 'nao';
+    if (humor === 'pensando' || humor === 'desconfiado' || acoes?.some((a) => !a.separador)) return 'pensando';
+    return '';
+  }
+  /** O som de um botão do balão: o destaque é o "sim"; "agora não", "daqui a pouco"… é o "não". */
+  static somDoBotao(acao) {
+    if (acao.som !== undefined) return acao.som || '';
+    const texto = String(acao.rotulo || '').replace(/<[^>]*>/g, '').toLowerCase();
+    if (/\b(n[ãa]o(?! sei)|agora n|daqui a pouco|deixa pra l|cancel|voltar|tranquilo)/.test(texto)) return 'nao';
+    return acao.destaque ? 'sim' : '';
+  }
 
   /** Memória do dia (o que o Helpy já falou hoje). */
   static _dia() {
@@ -471,7 +530,7 @@ class Helpy {
           humor: 'desconfiado',
           acoes: [
             { rotulo: '😩 Tô sim', fn: responder('Eita 😬 Então bora acabar logo isso, que casa é lugar de descanso! 💪', 'triste') },
-            { rotulo: '🏃 Já tô indo!', fn: responder('Aí sim! 😄 Bom descanso, até amanhã! 👋', 'acenando') },
+            { rotulo: '🏃 Já tô indo!', som: 'tchau', fn: responder('Aí sim! 😄 Bom descanso, até amanhã! 👋', 'acenando') },
           ],
         }) },
       { chave: 'extra-2', de: SAIDA + 72, ate: H(23, 59), falar: () =>
@@ -499,6 +558,8 @@ class Helpy {
     setInterval(() => { vigiarSono(); vigiarHora(); }, 20000);
     setTimeout(vigiarHora, 8000);
     this._acordar = acordar;
+    // Lembretes (js/lembretes.js): um clique no Helpy marca um; na hora, ele avisa
+    window.Lembretes?.ligar(this, { nome });
   }
 
 
@@ -586,6 +647,7 @@ class Helpy {
       const av = avatar();
       av?.classList.add('carinho');
       this.humor('apaixonado');
+      if (Date.now() - (this._somCarinho || 0) > 4000) { this._somCarinho = Date.now(); Helpy.som('carinho'); }
     };
 
     const parar = (ev) => {
@@ -616,7 +678,7 @@ class Helpy {
           'Hihi, faz cócegas 🤭💕',
           'Ai que delícia 🥰 tava precisando!',
           'Eba, carinho! 💖 Agora eu trabalho até mais feliz 🤖',
-        ]), { humor: 'apaixonado', atraso: 250 });
+        ]), { humor: 'apaixonado', atraso: 250, som: '' });
       }
     };
 

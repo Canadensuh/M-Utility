@@ -729,3 +729,88 @@ body.com-carregando { overflow: hidden; }
 @keyframes mesinha-ordem { 35% { transform: scaleY(-1); } 70% { transform: scaleY(1) translateY(-1px); } }
 /* linha separando grupos de botões no balão (filtro: pacotes/tickets · tipos de NC) */
 .helpy-acoes .helpy-acoes-sep { grid-column: 1 / -1; width: 100%; margin: .25rem 0; border: 0; border-top: 2px dashed rgba(0, 0, 0, .22); }
+
+/* =========================================================
+   Lembretes (js/lembretes.js): o balão vira uma NOTA (post-it)
+   ========================================================= */
+.helpy-msg-nota, .helpy-msg-quando { text-align: left; }
+.helpy-balao .helpy-msg-nota {
+  background: #FFF1A6; color: #2B2A1C; border: 2px solid var(--tinta, #23291B);
+  border-radius: 4px 4px 14px 4px !important; box-shadow: 4px 4px 0 rgba(0, 0, 0, .28);
+  transform: rotate(-1.2deg); padding-top: 1.2rem;
+}
+.helpy-balao .helpy-msg-nota strong, .helpy-balao .helpy-msg-nota .helpy-nome { color: #3D4A1E; }
+.helpy-nota { position: relative; display: grid; gap: .3rem; margin-top: .35rem; }
+.helpy-nota-fita {
+  position: absolute; top: -1.55rem; left: 50%; width: 74px; height: 20px; transform: translateX(-50%) rotate(2deg);
+  background: rgba(214, 196, 140, .75); border: 1px solid rgba(120, 104, 60, .35); box-shadow: 0 1px 2px rgba(0, 0, 0, .15);
+}
+.helpy-nota-titulo { font-weight: 700; }
+.helpy-nota-rotulo { font: 800 .7rem var(--font-mono, monospace); letter-spacing: .08em; text-transform: uppercase; color: #6B6238; }
+.helpy-nota textarea {
+  width: 100%; resize: none; min-height: 6.2rem; padding: .25rem .1rem; border: 0; outline: 0; color: #23291B;
+  font: 600 1rem/1.6rem var(--font, inherit);
+  background: repeating-linear-gradient(transparent 0 calc(1.6rem - 1px), rgba(120, 104, 60, .35) calc(1.6rem - 1px) 1.6rem);
+  background-attachment: local;
+}
+.helpy-nota textarea::placeholder { color: #9A8F5C; font-weight: 500; }
+.helpy-nota textarea:disabled { opacity: .7; }
+.helpy-nota-conta { justify-self: end; font-size: .7rem; color: #8A804F; }
+.helpy-nota-aviso { margin: .4rem 0 0 !important; padding: .35rem .55rem; border-radius: 8px; background: rgba(196, 69, 44, .12); color: #7A2414; font-weight: 700; font-size: .84rem; }
+.helpy-msg-nota .helpy-acoes { justify-content: space-between; margin-top: .6rem; }
+.helpy-msg-nota .helpy-acao { background: #FFF9D6; border-color: #B9A95E; color: #2B2A1C; }
+.helpy-msg-nota .helpy-acao-destaque { background: var(--primary); border-color: var(--tinta, #23291B); color: var(--on-primary, #fff); }
+/* o aviso na hora: a nota balança para chamar atenção */
+.helpy-msg-lembrete { animation: balao-abre .38s cubic-bezier(.3, 1.5, .5, 1), nota-chama 1s ease-in-out .45s 3 !important; }
+.helpy-msg-lembrete .helpy-nota p { margin: .15rem 0 0; font: 700 1.05rem/1.45 var(--font, inherit); white-space: pre-wrap; word-break: break-word; }
+@keyframes nota-chama { 25% { transform: rotate(-4deg) scale(1.03); } 75% { transform: rotate(2.5deg) scale(1.03); } }
+
+/* o dia e o horário */
+.helpy-quando { display: grid; gap: .55rem; margin-top: .4rem; }
+.hq-nota { margin: 0 !important; padding: .35rem .55rem; border-radius: 6px; background: #FFF1A6; color: #2B2A1C; border: 1.5px solid #C9B65E; font-weight: 600; font-size: .86rem; white-space: pre-wrap; word-break: break-word; max-height: 4.6em; overflow: hidden; }
+.hq-dias, .hq-atalhos { display: flex; flex-wrap: wrap; gap: .35rem; justify-content: center; }
+.hq-chip {
+  display: inline-flex; align-items: center; gap: .3rem; padding: .32rem .7rem; border-radius: 999px; cursor: pointer;
+  font: 700 .8rem var(--font, inherit); color: var(--text); background: var(--surface-2); border: 1.5px solid var(--border);
+}
+.hq-chip:hover { border-color: var(--primary); }
+.hq-chip.ativo { background: var(--mostarda, #E3C567); border-color: var(--tinta, #23291B); color: #23291B; }
+.hq-data input { width: 7.6rem; border: 0; background: transparent; color: inherit; font: inherit; padding: 0; color-scheme: light dark; }
+.hq-atalhos .hq-chip { font-size: .74rem; padding: .25rem .6rem; }
+.hq-hora { display: flex; align-items: center; justify-content: center; gap: .35rem; }
+.hq-hora > b { font: 800 2rem/1 var(--font-display, inherit); }
+.hq-giro { display: grid; justify-items: center; gap: .15rem; }
+.hq-seta {
+  width: 3.2rem; height: 1.45rem; display: grid; place-items: center; cursor: pointer; font-size: .7rem; line-height: 1;
+  border-radius: 8px; border: 1.5px solid var(--border); background: var(--surface-2); color: var(--text);
+}
+.hq-seta:hover { border-color: var(--primary); }
+.hq-seta:active { transform: translateY(1px); }
+.hq-campo {
+  width: 3.2rem; height: 2.7rem; text-align: center; border-radius: 10px; border: 2px solid var(--tinta, #23291B);
+  background: #FFFDF5; color: #23291B; font: 800 1.7rem/1 var(--font-display, inherit); padding: 0;
+}
+.hq-campo:focus { outline: 3px solid var(--primary); outline-offset: 1px; }
+.hq-resumo { margin: 0 !important; text-align: center; font-weight: 700; font-size: .86rem; }
+.hq-resumo small { color: var(--muted); font-weight: 600; }
+.hq-resumo.passou { color: #B0391F; }
+.helpy-msg-quando .helpy-acoes { justify-content: space-between; margin-top: .5rem; }
+
+/* página sem o Helpy: o bilhete do lembrete no canto */
+.lembrete-bilhete {
+  position: fixed; right: 22px; bottom: 22px; z-index: 995; width: min(320px, calc(100vw - 44px));
+  padding: 1.3rem 1rem .9rem; background: #FFF1A6; color: #2B2A1C; border: 2px solid #23291B; border-radius: 4px 4px 14px 4px;
+  box-shadow: 5px 5px 0 rgba(0, 0, 0, .3); transform: rotate(-1.5deg);
+  animation: balao-abre .38s cubic-bezier(.3, 1.5, .5, 1), nota-chama 1s ease-in-out .45s 3;
+}
+.lembrete-bilhete .helpy-nota-fita { top: -.7rem; }
+.lembrete-bilhete strong { display: block; font-size: .92rem; }
+.lembrete-bilhete p { margin: .35rem 0 .7rem; font: 700 1.02rem/1.45 var(--font, inherit); white-space: pre-wrap; word-break: break-word; }
+.lembrete-bilhete-acoes { display: flex; justify-content: space-between; gap: .5rem; }
+@media (prefers-reduced-motion: reduce) { .helpy-msg-lembrete, .lembrete-bilhete { animation: none !important; } }
+/* no balão, a fita fica no alto da nota (não em cima do texto) */
+.helpy-msg-nota .helpy-nota-fita { display: none; }
+.helpy-balao .helpy-msg-nota::before {
+  content: ''; position: absolute; top: -10px; left: 50%; width: 78px; height: 20px; transform: translateX(-50%) rotate(2deg);
+  background: rgba(214, 196, 140, .85); border: 1px solid rgba(120, 104, 60, .35); box-shadow: 0 1px 2px rgba(0, 0, 0, .15);
+}

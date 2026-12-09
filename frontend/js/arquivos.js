@@ -170,4 +170,4 @@ const Arquivos = {
 window.Arquivos = Arquivos;
 
 // Qualquer alteração nos dados → grava os arquivos do mês na pasta (se ela estiver liberada)
-window.addEventListener('mutility:dados', () => Arquivos.agendar());
+window.addEventListener('mutility:dados', (e) => { if (!/Lembrete/.test(e.detail?.rota || '')) Arquivos.agendar(); });   // lembretes não mudam a planilha do mês

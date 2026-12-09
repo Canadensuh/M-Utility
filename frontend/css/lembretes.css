@@ -1,0 +1,64 @@
+/* =========================================================
+   lembretes.css — Meus lembretes
+   Cada lembrete é um TICKET igual aos da página inicial (as utilidades:
+   Controle NC, Localizador de AWB…): cabeçalho com o número e a etiqueta,
+   o ícone colorido, o texto, o picote e o código de barras no pé.
+   ========================================================= */
+
+.lb-barra { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem; margin: 0 0 1rem; }
+.lb-abas { display: inline-flex; flex-wrap: wrap; gap: .35rem; }
+.lb-abas .btn.ativo {
+  --k-top: #b4cd7c; --k-top-2: #8fa858; --k-side: #5f7536; --k-edge: #3d4c22; --k-text: #141a0d;
+  transform: translateY(var(--key-depth));
+  box-shadow: 0 0 0 var(--k-side), 0 1px 0 var(--k-edge), inset 0 2px 4px rgba(0, 0, 0, .14);
+}
+.lb-abas .lb-conta { display: inline-grid; place-items: center; min-width: 1.4rem; height: 1.4rem; padding: 0 .35rem; margin-left: .2rem; border-radius: 999px; background: rgba(35, 41, 27, .15); font-size: .72rem; }
+
+.lb-rolagem { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; padding: .6rem .5rem 1.4rem; }
+.lb-tickets { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 1.8rem 1.5rem; align-items: start; }
+
+/* o ticket (o mesmo da página inicial) */
+.lb-tk {
+  --cor: #5E7A2E;
+  position: relative; display: flex; flex-direction: column;
+  border-radius: 12px; background: #FFFDF5; color: #23291B; outline: 2.5px solid var(--tinta); box-shadow: 6px 6px 0 var(--sombra);
+  transform: rotate(var(--rot, 0deg)); transition: transform .15s ease, box-shadow .15s ease;
+  animation: lb-entra .4s cubic-bezier(.2, .9, .3, 1.25) both; animation-delay: calc(var(--i, 0) * 50ms);
+}
+.lb-tk:hover { transform: rotate(0deg) translateY(-3px); box-shadow: 8px 9px 0 var(--sombra); }
+@keyframes lb-entra { from { opacity: 0; transform: translateY(30px) rotate(calc(var(--rot, 0deg) - 6deg)); } }
+.lb-cab { display: flex; align-items: center; gap: .6rem; padding: .65rem 1rem; border-radius: 10px 10px 0 0; background: #C9C3AB; border-bottom: 2px solid var(--tinta); }
+.lb-cab b { font: 800 1.3rem/1 var(--font-display); }
+.lb-tag { margin-left: auto; padding: .2rem .6rem; border-radius: 6px; background: #F3EDDA; outline: 1.5px solid #9A947C; font: 900 .66rem/1.3 var(--font); letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; }
+.lb-corpo { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .3rem 1rem; padding: 1.1rem 1.15rem 1rem; cursor: pointer; border-radius: 0; }
+.lb-corpo:focus-visible { outline: 3px solid var(--primary); outline-offset: -3px; }
+.lb-ico { grid-row: span 2; display: grid; place-items: center; width: 3.1rem; height: 3.1rem; border-radius: 12px; background: var(--cor); color: #fff; outline: 2px solid var(--tinta); box-shadow: 3px 3px 0 var(--tinta); }
+.lb-ico .ic { width: 1.5rem; height: 1.5rem; }
+.lb-tk h3 {
+  margin: 0; align-self: center; font: 800 1.12rem/1.3 var(--font-display); color: #23291B;
+  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; word-break: break-word; white-space: pre-line;
+}
+.lb-tk p { grid-column: 2; margin: 0; font-size: .9rem; line-height: 1.45; color: #4F4B3B; }
+.lb-tk p b { color: #23291B; }
+.lb-picote { position: relative; margin: 0 1.15rem; border-top: 2px dashed #B9B29A; }
+.lb-picote::before, .lb-picote::after { content: ''; position: absolute; top: -10px; width: 18px; height: 18px; border-radius: 50%; background: var(--tapete, #F1E3C8); outline: 2.5px solid var(--tinta); }
+.lb-picote::before { left: calc(-1.15rem - 10px); clip-path: inset(0 0 0 50%); }
+.lb-picote::after { right: calc(-1.15rem - 10px); clip-path: inset(0 50% 0 0); }
+.lb-pe { display: flex; align-items: center; justify-content: space-between; gap: .6rem; padding: .7rem 1.15rem .8rem; font: 700 .8rem var(--font); color: #6B6650; }
+.lb-pe-acoes { display: flex; gap: .4rem; }
+.lb-pe-acoes .btn { margin: 0; }
+.lb-pe-acoes .key--icon { width: 36px; min-width: 36px; height: 34px; padding: 0; display: inline-grid; place-items: center; }
+.lb-pe-acoes .key--icon .ic { width: 1rem; height: 1rem; }
+.lb-barras { width: 5.5rem; height: 1.25rem; flex-shrink: 0; background: repeating-linear-gradient(90deg, var(--tinta) 0 2px, transparent 2px 4px, var(--tinta) 4px 5px, transparent 5px 8px); opacity: .8; }
+
+/* estados */
+.lb-tk.atrasado .lb-tag { background: #F6D5CC; outline-color: #C4452C; color: #7A2414; }
+.lb-tk.feito { opacity: .72; }
+.lb-tk.feito .lb-cab { background: #DAD6C6; }
+.lb-tk.feito h3 { text-decoration: line-through; text-decoration-thickness: 2px; text-decoration-color: rgba(35, 41, 27, .55); }
+.lb-tk.feito .lb-ico { background: #8A8A78; }
+.lb-tk.saindo { animation: lb-sai .35s ease forwards; }
+@keyframes lb-sai { to { opacity: 0; transform: translateY(20px) scale(.9) rotate(6deg); } }
+
+.lb-vazio { margin: 3rem auto; }
+@media (prefers-reduced-motion: reduce) { .lb-tk, .lb-tk.saindo { animation: none; } }
