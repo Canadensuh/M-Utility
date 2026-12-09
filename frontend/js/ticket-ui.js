@@ -612,3 +612,50 @@ document.addEventListener('click', (e) => {
   e.stopPropagation();
   TicketUI.lerNota(b.dataset.lerNota, b.dataset.lerNotaDe);
 });
+
+/* ---------- Tabelas sem corte (Controle NC, Enviar E-mail, Histórico, Controle de NF, Crossdocking) ----------
+   Com o M-Utility em meia tela, a tabela não fica cortada nem rola para o lado à toa:
+   se as colunas não cabem, ela encolhe inteira (zoom) até caber na largura que sobrou.
+   Só se ficar pequena demais (menos de 60%) é que ela para de encolher e rola para o lado.
+   Vale para toda .tabela-rolagem da página: na troca de tela, ao redimensionar a janela
+   e quando a lateral (Helpy) aparece ou some. */
+TicketUI.ZOOM_MIN_TABELA = 0.6;
+TicketUI.encaixarTabela = (rolagem) => {
+  const tabela = rolagem?.querySelector('table');
+  if (!tabela || !rolagem.isConnected) return;
+  rolagem.style.zoom = '';
+  rolagem.classList.remove('tabela-rola');
+  const cs = getComputedStyle(rolagem);
+  const cabe = rolagem.clientWidth - parseFloat(cs.paddingLeft || 0) - parseFloat(cs.paddingRight || 0);
+  if (cabe <= 0) return;   // escondida
+  const precisa = tabela.offsetWidth;
+  if (precisa <= cabe + 1) return;
+  const zoom = cabe / precisa;
+  rolagem.style.zoom = Math.max(TicketUI.ZOOM_MIN_TABELA, zoom).toFixed(3);
+  if (zoom < TicketUI.ZOOM_MIN_TABELA) rolagem.classList.add('tabela-rola');
+};
+(() => {
+  let pedido = 0;
+  const todas = () => document.querySelectorAll('.tabela-rolagem');
+  const observadas = new WeakSet();
+  const ro = 'ResizeObserver' in window ? new ResizeObserver(() => agendar()) : null;
+  function encaixarTodas() {
+    pedido = 0;
+    todas().forEach((r) => {
+      const pai = r.parentElement;
+      if (ro && pai && !observadas.has(pai)) { observadas.add(pai); ro.observe(pai); }
+      TicketUI.encaixarTabela(r);
+    });
+  }
+  function agendar() { if (!pedido) pedido = requestAnimationFrame(encaixarTodas); }
+  const ligar = () => {
+    new MutationObserver((mudancas) => {
+      // só o que mexe nas tabelas (o zoom que esta função põe não conta: é atributo, não filho)
+      if (mudancas.some((m) => m.target.closest?.('.tabela-rolagem') || [...m.addedNodes].some((n) => n.nodeType === 1 && (n.matches('.tabela-rolagem') || n.querySelector?.('.tabela-rolagem'))))) agendar();
+    }).observe(document.body, { childList: true, subtree: true });
+    addEventListener('resize', agendar);
+    document.fonts?.ready.then(agendar);
+    agendar();
+  };
+  if (document.body) ligar(); else document.addEventListener('DOMContentLoaded', ligar);
+})();

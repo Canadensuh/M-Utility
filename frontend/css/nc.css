@@ -2424,3 +2424,37 @@ html.perfil-suporte :is([data-abrir], [data-excluir], [data-excluir-marcados], [
 @media (max-width: 1000px) {
   .tk.tk-com-logo .tk-cabeca, .tk:has(.tk-lado .nc-relogio) .tk-cabeca { padding-right: 170px; }
 }
+
+/* =========================================================
+   Meia tela (M-Utility num lado do monitor): tabelas e barras sem corte
+   A largura que vale é a da MESA (o centro), não a da janela: com o Helpy
+   do lado, a mesa fica bem mais estreita que a tela.
+   ========================================================= */
+.mesa > .centro, .mesa.pagina-cheia > .tampo { container: centro / inline-size; }
+/* a tabela encolhe até caber (js/ticket-ui.js); pequena demais, ela rola para o lado em vez de cortar */
+.tabela-rolagem.tabela-rola, .mesa-tabela .tabela-rolagem.tabela-rola { overflow-x: auto; }
+.tela-emails .email-tabela-caixa { overflow-x: hidden; }
+.tela-emails .email-tabela-caixa:has(.tabela-rola) { overflow-x: auto; }
+
+/* Barra da mesa: numa linha só enquanto couber; a busca encolhe antes de quebrar */
+@media (min-width: 1000px) {
+  .tela-mesa .desktop-acao { flex-wrap: wrap; }
+}
+@container centro (min-width: 800px) {
+  .tela-mesa .desktop-acao { flex-wrap: nowrap; }
+}
+/* Mesa estreita: a busca (e a pasta) numa linha inteira, os botões embaixo, à direita */
+@container centro (max-width: 799.98px) {
+  .tela-mesa .desktop-acao > .acao-lado:not(.acao-dir) { flex: 1 1 100%; min-width: 0; flex-wrap: nowrap; }
+  .tela-mesa .desktop-acao .acao-lado .busca-mesa, .tela-mesa .desktop-acao .acao-lado .busca-pacote { flex: 1 1 auto; width: auto; max-width: none; min-width: 0; }
+  .tela-mesa .desktop-acao > .acao-dir { flex: 0 1 auto; flex-wrap: wrap; margin-left: auto; }
+}
+
+/* Histórico: a busca e os filtros quebram de linha antes de a barra passar da borda */
+@container centro (max-width: 1280px) {
+  .tela-historico .filtros-barra { flex-wrap: wrap; }
+  .tela-historico .filtros-barra .busca-campo { flex: 1 1 100%; max-width: none; }
+  .tela-historico .filtros-barra select.input { flex: 1 1 130px; width: auto; max-width: none; }
+  .tela-historico .filtros-barra .acao-dir { margin-left: auto; }
+  .tela-historico .filtros-barra .nc-visao .rot, .tela-historico .filtros-barra #copiarPlanilha .rot { display: none; }
+}

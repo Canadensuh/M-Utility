@@ -1231,13 +1231,8 @@ async function copiarMesa() {
 
 /** A tabela nunca rola para o lado: se as 11 colunas não cabem, ela encolhe inteira até caber. */
 function encaixarTabela(caixa) {
-  const rolagem = caixa.querySelector('.tabela-rolagem');
-  const tabela = caixa.querySelector('table');
-  if (!rolagem || !tabela) return;
-  rolagem.style.zoom = '';
-  const disponivel = larguraUtil(caixa) - 12;
-  const precisa = tabela.getBoundingClientRect().width;
-  if (precisa > disponivel) rolagem.style.zoom = Math.max(.55, disponivel / precisa).toFixed(3);
+  // a mesma regra de todas as tabelas do M-Utility (js/ticket-ui.js): encolhe até caber; pequena demais, rola
+  caixa.querySelectorAll('.tabela-rolagem').forEach((r) => TicketUI.encaixarTabela(r));
 }
 
 function mesaVazia() {

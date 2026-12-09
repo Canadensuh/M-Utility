@@ -133,7 +133,7 @@ function tabela(lista, { conjunto = marcados, attr = "data-marcar", attrTodos = 
     : lista.map(linha).join('');
   return `
     <div class="tabela-rolagem">
-      <table class="tabela-papel">
+      <table class="tabela-papel tabela-mesa tabela-historico">
         <thead><tr><th scope="col" class="col-caixa"><label class="email-caixa caixa-tabela" title="Marcar todos"><input type="checkbox" ${attrTodos} ${lista.length && lista.every((v) => conjunto.has(v.numero)) ? "checked" : ""} aria-label="Marcar todos" /></label></th>${Planilha.COLUNAS.map((c) => `<th scope="col">${c.titulo}</th>`).join('')}${TicketUI.thCopiar}</tr></thead>
         <tbody>${corpo}
         </tbody>
