@@ -2458,3 +2458,17 @@ html.perfil-suporte :is([data-abrir], [data-excluir], [data-excluir-marcados], [
   .tela-historico .filtros-barra .acao-dir { margin-left: auto; }
   .tela-historico .filtros-barra .nc-visao .rot, .tela-historico .filtros-barra #copiarPlanilha .rot { display: none; }
 }
+
+/* O carimbo (NO NC, TRATADO…) fica SEMPRE por cima da logo do cliente */
+.tk-carimbo, .carimbo-resolvido { z-index: 6; }
+
+/* Contorno no #ID e no PCT: em faixa de duas cores, o número não some no fundo.
+   O contorno é o contrário da cor do texto (texto claro = contorno escuro e vice-versa). */
+.pri-baixa, .pri-normal, .pri-media { --pri-contorno: #FFF8EE; }
+.pri-alta { --pri-contorno: #1A1F14; }
+.tkp-faixa .tkp-codigo {
+  --ct: var(--pri-contorno-esq, var(--pri-contorno, rgba(26, 31, 20, .6)));
+  text-shadow:
+    -1.5px -1.5px 0 var(--ct), 1.5px -1.5px 0 var(--ct), -1.5px 1.5px 0 var(--ct), 1.5px 1.5px 0 var(--ct),
+    0 -1.5px 0 var(--ct), 0 1.5px 0 var(--ct), -1.5px 0 0 var(--ct), 1.5px 0 0 var(--ct);
+}

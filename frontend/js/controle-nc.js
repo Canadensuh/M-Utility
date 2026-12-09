@@ -907,8 +907,18 @@ const CHAVE_TIPO = 'mutility-mesa-tipo';
 const FILTRO_PACOTES = 'pacotes';
 // "tickets": só os tickets soltos (fora de pacote), qualquer tipo
 const FILTRO_TICKETS = 'tickets';
-let filtroTipo = (() => { const t = lerPreferencia(CHAVE_TIPO, 'todos'); return t === 'todos' || t === FILTRO_PACOTES || t === FILTRO_TICKETS || Catalogo.tipos.some((x) => x.id === t) ? t : 'todos'; })();
-const tituloFiltroTipo = (id) => (id === FILTRO_PACOTES ? 'Apenas pacotes' : id === FILTRO_TICKETS ? 'Apenas tickets' : Catalogo.tipo(id)?.titulo || '');
+// "cliente:<id>": só os tickets de um cliente ("cliente:sem" = sem cliente)
+const FILTRO_CLIENTE = 'cliente:';
+const chaveCliente = (v) => (v.cliente_id === null || v.cliente_id === undefined || v.cliente_id === '' ? 'sem' : String(v.cliente_id));
+let filtroTipo = (() => { const t = lerPreferencia(CHAVE_TIPO, 'todos'); return t === 'todos' || t === FILTRO_PACOTES || t === FILTRO_TICKETS || t.startsWith(FILTRO_CLIENTE) || Catalogo.tipos.some((x) => x.id === t) ? t : 'todos'; })();
+function nomeDoClienteFiltro(id) {
+  const chave = id.slice(FILTRO_CLIENTE.length);
+  if (chave === 'sem') return 'Sem cliente';
+  const v = (typeof volumes !== 'undefined' ? volumes : []).find((x) => chaveCliente(x) === chave);
+  return v?.cliente_nome || 'Cliente';
+}
+const tituloFiltroTipo = (id) => (id === FILTRO_PACOTES ? 'Apenas pacotes' : id === FILTRO_TICKETS ? 'Apenas tickets'
+  : id.startsWith(FILTRO_CLIENTE) ? nomeDoClienteFiltro(id) : Catalogo.tipo(id)?.titulo || '');
 /** Aplica o filtro de tipo (ou de pacotes) numa lista de volumes. Pacote = 2 ou mais tickets da mesma leva. */
 function filtrarTipo(lista) {
   if (filtroTipo === 'todos') return lista;
@@ -922,6 +932,7 @@ function filtrarTipo(lista) {
     lista.forEach((v) => { if (v.pacote) n[v.pacote] = (n[v.pacote] || 0) + 1; });
     return lista.filter((v) => !(v.pacote && n[v.pacote] > 1));
   }
+  if (filtroTipo.startsWith(FILTRO_CLIENTE)) { const c = filtroTipo.slice(FILTRO_CLIENTE.length); return lista.filter((v) => chaveCliente(v) === c); }
   return lista.filter((v) => v.tipo === filtroTipo);
 }
 const contarPacotes = (lista) => { const n = {}; lista.forEach((v) => { if (v.pacote) n[v.pacote] = (n[v.pacote] || 0) + 1; }); return Object.values(n).filter((x) => x > 1).length; };
@@ -933,6 +944,7 @@ function escolherTipo(id) {
   irPara('mesa', 'dir', { falar: false });
   if (id === FILTRO_PACOTES) helpy.dizer('Pronto! Só os <strong>pacotes de tickets</strong> na mesa agora 📦 Clica no filtro da minha mesinha de novo pra tirar.', { humor: 'piscando', atraso: 250 });
   else if (id === FILTRO_TICKETS) helpy.dizer('Pronto! Só os <strong>tickets soltos</strong> na mesa agora 🎫 Os pacotes ficaram escondidos. Clica no filtro da minha mesinha de novo pra tirar.', { humor: 'piscando', atraso: 250 });
+  else if (id.startsWith(FILTRO_CLIENTE)) helpy.dizer(`Pronto! Só os tickets de <strong>${esc(tituloFiltroTipo(id))}</strong> na mesa agora 🏢 Clica no filtro da minha mesinha de novo pra tirar.`, { humor: 'piscando', atraso: 250 });
   else if (id !== 'todos') helpy.dizer(`Pronto! Só <strong>${esc(tituloFiltroTipo(id))}</strong> na mesa agora 🔍 Clica no filtro da minha mesinha de novo pra tirar.`, { humor: 'piscando', atraso: 250 });
   else {
     const n = naMesa().length;
@@ -966,8 +978,36 @@ function oferecerFiltroTipo() {
     acoes: [
       ...(filtroTipo !== 'todos' ? [{ rotulo: `${ic('x')} Mostrar tudo (${aqui.length})`, destaque: true, fn: () => escolherTipo('todos') }] : []),
       ...forma,
-      ...(forma.length && tipos.length ? [{ separador: true }] : []),
+      ...(clientesNaMesa(aqui).length ? [{ rotulo: `${ic('predio')} Cliente (${clientesNaMesa(aqui).length})`, fn: () => oferecerFiltroCliente() }] : []),
+      ...((forma.length || clientesNaMesa(aqui).length) && tipos.length ? [{ separador: true }] : []),
       ...tipos,
+    ],
+  });
+}
+/** Os clientes com ticket aberto neste lugar da mesa (o com mais tickets primeiro). */
+function clientesNaMesa(aqui = noLocal()) {
+  const m = new Map();
+  aqui.forEach((v) => {
+    const k = chaveCliente(v);
+    if (!m.has(k)) m.set(k, { k, nome: v.cliente_nome || 'Sem cliente', v, n: 0 });
+    m.get(k).n += 1;
+  });
+  return [...m.values()].sort((a, b) => b.n - a.n || a.nome.localeCompare(b.nome));
+}
+/** Filtro › Cliente: a lista dos clientes que têm tickets abertos na mesa. */
+function oferecerFiltroCliente() {
+  const lista = clientesNaMesa();
+  helpy.calar();
+  helpy.dizer(`<p>De qual cliente? 🏢</p><p><small>Só os que têm ticket aberto na mesa.</small></p>`, {
+    humor: 'pensando', atraso: 150, layout: 'coluna',
+    acoes: [
+      ...lista.map((c) => {
+        const id = FILTRO_CLIENTE + c.k;
+        const ponto = `<b class="cliente-ponto" style="--cor:${esc(c.v.cliente_cor || '#A39A7C')}"></b>`;
+        return { rotulo: `${TicketUI.temLogo(c.v) ? TicketUI.logoMini(c.v) : ponto} ${esc(c.nome)} (${c.n})${filtroTipo === id ? ' ✓' : ''}`, destaque: filtroTipo === id, fn: () => escolherTipo(id) };
+      }),
+      { separador: true },
+      { rotulo: '← Voltar', som: '', fn: () => oferecerFiltroTipo() },
     ],
   });
 }

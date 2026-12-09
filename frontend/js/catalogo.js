@@ -272,6 +272,8 @@ const Catalogo = {
 
   /* ---------- Cores do ticket por cliente ---------- */
   /** Texto legível sobre a cor (escuro em cor clara, claro em cor escura). */
+  /** O contorno do #ID / PCT: o contrário da tinta (texto claro = contorno escuro, e vice-versa). */
+  contornoPara(tinta) { return String(tinta).toUpperCase() === '#1A1F14' ? '#FFF8EE' : '#1A1F14'; },
   tintaPara(hex) {
     const m = /^#?([0-9a-f]{6})$/i.exec(hex || '');
     if (!m) return '#0F2235';
@@ -351,11 +353,11 @@ const Catalogo = {
       diagonal: { fundo: `linear-gradient(115deg,${cor2} 0 24%,${c} 24% 30%,${cor2} 30% 38%,${c} 38% 100%)`, esq: cor2 },
     };
     if (!hex(cor2) || cor2.toLowerCase() === c.toLowerCase() || !fundos[estilo]) {
-      return `--pri:${c};--pri-2:${c};--pri-tinta:${this.tintaPara(c)};--pri-fundo:${c};`;
+      return `--pri:${c};--pri-2:${c};--pri-tinta:${this.tintaPara(c)};--pri-contorno:${this.contornoPara(this.tintaPara(c))};--pri-fundo:${c};`;
     }
     const { fundo, esq } = fundos[estilo];
     // --pri-tinta: texto sobre a cor principal (nome do cliente, à direita) · --pri-tinta-esq: o #ID, à esquerda
-    return `--pri:${c};--pri-2:${cor2};--pri-tinta:${this.tintaPara(c)};--pri-tinta-esq:${this.tintaPara(esq)};--pri-fundo:${fundo};`;
+    return `--pri:${c};--pri-2:${cor2};--pri-tinta:${this.tintaPara(c)};--pri-tinta-esq:${this.tintaPara(esq)};--pri-contorno:${this.contornoPara(this.tintaPara(c))};--pri-contorno-esq:${this.contornoPara(this.tintaPara(esq))};--pri-fundo:${fundo};`;
   },
 };
 

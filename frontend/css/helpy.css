@@ -814,3 +814,38 @@ body.com-carregando { overflow: hidden; }
   content: ''; position: absolute; top: -10px; left: 50%; width: 78px; height: 20px; transform: translateX(-50%) rotate(2deg);
   background: rgba(214, 196, 140, .85); border: 1px solid rgba(120, 104, 60, .35); box-shadow: 0 1px 2px rgba(0, 0, 0, .15);
 }
+
+/* Engrenagem: as opções em linhas, com interruptor ON | OFF e a engrenagem da Zebra */
+.helpy-msg-config { text-align: left; }
+.hcfg { display: grid; gap: .45rem; margin-top: .55rem; }
+.hcfg-linha { display: flex; align-items: center; justify-content: space-between; gap: .7rem; padding: .4rem .5rem .4rem .7rem; border-radius: 10px; background: var(--surface-2); border: 1.5px solid var(--border); }
+.hcfg-rotulo { font-weight: 700; font-size: .9rem; }
+.hcfg-chave { display: inline-flex; padding: 3px; border-radius: 999px; background: rgba(35, 41, 27, .18); border: 1.5px solid var(--tinta, #23291B); flex: none; }
+.hcfg-op { min-width: 2.7rem; padding: .22rem .55rem; border: 0; border-radius: 999px; background: transparent; color: var(--muted); font: 800 .72rem var(--font, inherit); letter-spacing: .06em; cursor: pointer; transition: background .15s, color .15s; }
+.hcfg-op.ativo[data-valor="on"] { background: var(--primary); color: var(--on-primary, #141A0D); box-shadow: 0 1px 0 rgba(0, 0, 0, .3); }
+.hcfg-op.ativo[data-valor="off"] { background: #8A8472; color: #FFF8EE; box-shadow: 0 1px 0 rgba(0, 0, 0, .3); }
+.hcfg-op:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+.hcfg-gear { width: 36px; min-width: 36px; height: 32px; padding: 0; display: inline-grid; place-items: center; margin: 0; flex: none; }
+.hcfg-gear .ic { width: 1.05rem; height: 1.05rem; }
+.helpy-acao .cliente-ponto { display: inline-block; width: 11px; height: 11px; border-radius: 50%; background: var(--cor); border: 1.5px solid #23291B; flex: none; }
+.helpy-acao .cli-logo-mini { height: 1.15rem; max-width: 2.6rem; object-fit: contain; flex: none; }
+
+/* Lembrete › Pra quando? — calendário | relógio, lado a lado */
+.helpy-msg-quando .helpy-quando { grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0; margin-top: .5rem; }
+.hq-cal { padding-right: .55rem; border-right: 2px dashed var(--border); min-width: 0; }
+.hq-relogio { padding-left: .6rem; display: grid; place-items: center; }
+.hq-cal-topo { display: flex; align-items: center; justify-content: space-between; gap: .3rem; margin-bottom: .25rem; }
+.hq-cal-topo strong { font: 800 .78rem var(--font, inherit); text-transform: capitalize; }
+.hq-cal-mes { width: 1.5rem; height: 1.5rem; display: grid; place-items: center; padding: 0; border-radius: 6px; border: 1.5px solid var(--border); background: var(--surface-2); color: var(--text); font-weight: 800; cursor: pointer; }
+.hq-cal-mes:disabled { opacity: .35; cursor: default; }
+.hq-cal-grade { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; }
+.hq-cal-sem { text-align: center; font: 800 .58rem var(--font-mono, monospace); color: var(--muted); padding-bottom: 1px; }
+.hq-dia { aspect-ratio: 1; min-width: 0; padding: 0; display: grid; place-items: center; border-radius: 6px; border: 1px solid transparent; background: transparent; color: var(--text); font: 700 .66rem var(--font, inherit); cursor: pointer; }
+.hq-dia:hover:not(:disabled) { border-color: var(--primary); }
+.hq-dia.hoje { border-color: var(--border); background: var(--surface-2); }
+.hq-dia.ativo { background: var(--mostarda, #E3C567); border-color: var(--tinta, #23291B); color: #23291B; }
+.hq-dia:disabled { opacity: .3; cursor: default; }
+.helpy-msg-quando .hq-hora { gap: .2rem; }
+.helpy-msg-quando .hq-seta, .helpy-msg-quando .hq-campo { width: 2.7rem; }
+.helpy-msg-quando .hq-campo { height: 2.4rem; font-size: 1.45rem; }
+.helpy-msg-quando .hq-hora > b { font-size: 1.6rem; }

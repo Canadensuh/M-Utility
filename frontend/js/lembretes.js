@@ -149,34 +149,49 @@ const Lembretes = {
     const d = r.quando ? new Date(r.quando) : this.sugestao();
     if (Number.isNaN(d.getTime())) d.setTime(this.sugestao().getTime());
     let msg = null;
-    const iso = (x) => `${x.getFullYear()}-${this.dois(x.getMonth() + 1)}-${this.dois(x.getDate())}`;
-    const hojeIso = iso(new Date());
+    // o mês que o calendário mostra (começa no mês do lembrete)
+    const vista = new Date(d.getFullYear(), d.getMonth(), 1);
+    const hoje = new Date(); hoje.setHours(0, 0, 0, 0);
+    const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
 
+    const calendario = () => {
+      const ano = vista.getFullYear(); const mes = vista.getMonth();
+      const vazios = new Date(ano, mes, 1).getDay();   // domingo = 0
+      const total = new Date(ano, mes + 1, 0).getDate();
+      const antesDeHoje = (dia) => new Date(ano, mes, dia) < hoje;
+      const escolhido = (dia) => d.getFullYear() === ano && d.getMonth() === mes && d.getDate() === dia;
+      const ehHoje = (dia) => hoje.getFullYear() === ano && hoje.getMonth() === mes && hoje.getDate() === dia;
+      const podeVoltar = new Date(ano, mes, 1) > new Date(hoje.getFullYear(), hoje.getMonth(), 1);
+      return `
+        <div class="hq-cal-topo">
+          <button type="button" class="hq-cal-mes" data-hq-mes="-1" aria-label="Mês anterior" ${podeVoltar ? '' : 'disabled'}>‹</button>
+          <strong>${MESES[mes]} ${ano}</strong>
+          <button type="button" class="hq-cal-mes" data-hq-mes="1" aria-label="Próximo mês">›</button>
+        </div>
+        <div class="hq-cal-grade" role="grid">
+          ${['D', 'S', 'T', 'Q', 'Q', 'S', 'S'].map((x) => `<span class="hq-cal-sem">${x}</span>`).join('')}
+          ${'<span></span>'.repeat(vazios)}
+          ${Array.from({ length: total }, (_, i) => i + 1).map((dia) => `<button type="button" class="hq-dia ${escolhido(dia) ? 'ativo' : ''} ${ehHoje(dia) ? 'hoje' : ''}" data-hq-dia="${dia}" ${antesDeHoje(dia) ? 'disabled' : ''} aria-label="${dia} de ${MESES[mes]}" aria-pressed="${escolhido(dia)}">${this.dois(dia)}</button>`).join('')}
+        </div>`;
+    };
     const pintar = () => {
       if (!msg) return;
-      const n = this.diasDeHoje(d);
-      msg.querySelectorAll('[data-hq-dia]').forEach((b) => b.classList.toggle('ativo', Number(b.dataset.hqDia) === n));
-      msg.querySelector('.hq-data')?.classList.toggle('ativo', n > 1 || n < 0);
-      const data = msg.querySelector('[data-hq-data]');
-      if (data) data.value = iso(d);
+      const cal = msg.querySelector('.hq-cal');
+      if (cal) cal.innerHTML = calendario();
       const hora = msg.querySelector('[data-hq-campo="h"]');
       const min = msg.querySelector('[data-hq-campo="m"]');
       if (hora && document.activeElement !== hora) hora.value = this.dois(d.getHours());
       if (min && document.activeElement !== min) min.value = this.dois(d.getMinutes());
-      const resumo = msg.querySelector('.hq-resumo');
-      if (resumo) {
-        const passou = d.getTime() <= Date.now();
-        resumo.classList.toggle('passou', passou);
-        resumo.innerHTML = passou ? `⚠️ ${this.quandoTxt(d)} já passou` : `🔔 ${this.quandoTxt(d)} <small>(${this.faltaTxt(d)})</small>`;
-      }
     };
     const mexer = (campo, passo) => {
-      if (campo === 'h') d.setHours(d.getHours() + passo);
+      const dia = d.getDate();
+      if (campo === 'h') d.setHours((d.getHours() + passo + 24) % 24);
       else {
         const m = d.getMinutes();
         const base = passo > 0 ? Math.floor(m / 5) * 5 : Math.ceil(m / 5) * 5;
-        d.setMinutes(base + passo * 5);
+        d.setMinutes((base + passo * 5 + 60) % 60);
       }
+      d.setDate(dia);   // as setas mexem só no relógio, o dia escolhido fica
       pintar();
     };
     const giro = (campo, rotulo) => `
@@ -189,21 +204,12 @@ const Lembretes = {
     h.calar();
     h.dizer(`<p>Pra quando? ⏰</p>
       <div class="helpy-quando">
-        <p class="hq-nota" title="${this.esc(r.texto)}">📝 ${this.esc(r.texto)}</p>
-        <div class="hq-dias" role="group" aria-label="Dia">
-          <button type="button" class="hq-chip" data-hq-dia="0">Hoje</button>
-          <button type="button" class="hq-chip" data-hq-dia="1">Amanhã</button>
-          <label class="hq-chip hq-data" title="Outro dia">📅 <input type="date" data-hq-data min="${hojeIso}" aria-label="Outro dia" /></label>
+        <div class="hq-cal" aria-label="Calendário"></div>
+        <div class="hq-relogio" aria-label="Relógio">
+          <div class="hq-hora" role="group" aria-label="Horário">${giro('h', 'hora')}<b aria-hidden="true">:</b>${giro('m', 'minuto')}</div>
         </div>
-        <div class="hq-hora" role="group" aria-label="Horário">${giro('h', 'hora')}<b aria-hidden="true">:</b>${giro('m', 'minuto')}</div>
-        <div class="hq-atalhos" role="group" aria-label="Atalhos">
-          <button type="button" class="hq-chip" data-hq-soma="15">+15 min</button>
-          <button type="button" class="hq-chip" data-hq-soma="30">+30 min</button>
-          <button type="button" class="hq-chip" data-hq-soma="60">+1 h</button>
-        </div>
-        <p class="hq-resumo"></p>
-        ${aviso ? `<p class="helpy-nota-aviso">${aviso}</p>` : ''}
-      </div>`, {
+      </div>
+      ${aviso ? `<p class="helpy-nota-aviso">${aviso}</p>` : ''}`, {
       humor: 'pensando', atraso: 150, layout: 'quando', som: aviso ? 'nao' : 'pensando',
       aoMostrar: (m) => {
         msg = m;
@@ -211,47 +217,38 @@ const Lembretes = {
         m.addEventListener('click', (e) => {
           const alvo = (s) => e.target.closest(s);
           if (alvo('[data-hq-dia]')) {
-            const n = Number(alvo('[data-hq-dia]').dataset.hqDia);
-            const novo = new Date(); novo.setDate(novo.getDate() + n);
-            d.setFullYear(novo.getFullYear(), novo.getMonth(), novo.getDate());
+            d.setFullYear(vista.getFullYear(), vista.getMonth(), Number(alvo('[data-hq-dia]').dataset.hqDia));
+            pintar();
+          } else if (alvo('[data-hq-mes]')) {
+            vista.setMonth(vista.getMonth() + Number(alvo('[data-hq-mes]').dataset.hqMes));
             pintar();
           } else if (alvo('[data-hq-mexer]')) {
             const b = alvo('[data-hq-mexer]');
             mexer(b.dataset.hqMexer, Number(b.dataset.passo));
-          } else if (alvo('[data-hq-soma]')) {
-            const base = Math.max(Date.now(), 0);
-            const novo = new Date(base + Number(alvo('[data-hq-soma]').dataset.hqSoma) * 60000);
-            novo.setSeconds(0, 0);
-            d.setTime(novo.getTime());
-            pintar();
           }
         });
-        m.querySelector('[data-hq-data]')?.addEventListener('change', (e) => {
-          const [a, mes, dia] = String(e.target.value || '').split('-').map(Number);
-          if (a && mes && dia) { d.setFullYear(a, mes - 1, dia); pintar(); }
-        });
         m.querySelectorAll('[data-hq-campo]').forEach((campo) => {
+          const mostrar = () => { campo.value = this.dois(campo.dataset.hqCampo === 'h' ? d.getHours() : d.getMinutes()); };
           campo.addEventListener('keydown', (e) => {
             e.stopPropagation();
-            if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); mexer(campo.dataset.hqCampo, e.key === 'ArrowUp' ? 1 : -1); campo.value = this.dois(campo.dataset.hqCampo === 'h' ? d.getHours() : d.getMinutes()); }
+            if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); mexer(campo.dataset.hqCampo, e.key === 'ArrowUp' ? 1 : -1); mostrar(); }
             if (e.key === 'Enter') { e.preventDefault(); campo.blur(); m.querySelector('.helpy-acao-destaque:not(:disabled)')?.click(); }
           });
           campo.addEventListener('input', () => {
             campo.value = campo.value.replace(/\D/g, '').slice(0, 2);
-            const v = Number(campo.value);
             if (campo.value === '') return;
+            const v = Number(campo.value);
             if (campo.dataset.hqCampo === 'h' && v <= 23) d.setHours(v);
             if (campo.dataset.hqCampo === 'm' && v <= 59) d.setMinutes(v);
-            pintar();
           });
-          campo.addEventListener('blur', () => { campo.value = this.dois(campo.dataset.hqCampo === 'h' ? d.getHours() : d.getMinutes()); });
+          campo.addEventListener('blur', mostrar);
           campo.addEventListener('focus', () => campo.select());
-          campo.addEventListener('wheel', (e) => { e.preventDefault(); mexer(campo.dataset.hqCampo, e.deltaY < 0 ? 1 : -1); campo.value = this.dois(campo.dataset.hqCampo === 'h' ? d.getHours() : d.getMinutes()); }, { passive: false });
+          campo.addEventListener('wheel', (e) => { e.preventDefault(); mexer(campo.dataset.hqCampo, e.deltaY < 0 ? 1 : -1); mostrar(); }, { passive: false });
         });
       },
       acoes: [
         { rotulo: '← Voltar', som: '', fn: () => this.escrever({ ...r, quando: d.toISOString() }) },
-        { rotulo: `${window.ic ? ic('check') : '✓'} Salvar lembrete`, destaque: true, som: '', fn: () => this.salvar({ ...r, quando: d.toISOString() }) },
+        { rotulo: `${window.ic ? ic('check') : '✓'} Salvar`, destaque: true, som: '', fn: () => this.salvar({ ...r, quando: d.toISOString() }) },
       ],
     });
   },

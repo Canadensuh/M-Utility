@@ -104,34 +104,64 @@ const Escritorio = {
     mesa.querySelectorAll('.btn-mesinha').forEach((b, i) => { b.style.left = `${12 + i * 38}px`; });
   }
 
-  /** Engrenagem: o Helpy oferece as configurações no balão. */
+  /**
+   * Engrenagem: as configurações num balão só, com interruptores.
+   *   Foco [ON | OFF] · Efeitos Sonoros [ON | OFF] · Impressora Zebra [⚙]
+   * (mais as opções da página, como o tamanho da etiqueta, também com a engrenagem)
+   */
   function oferecerConfig() {
     calar();
-    const foco = focoLigado();
     const temImpressora = !!document.getElementById('abrirImpressora');
-    const som = window.Helpy?.somLigado ? Helpy.somLigado() : false;
+    const temSom = !!window.Helpy?.ligarSom;
+    const chave = (id, rotulo, ligado) => `
+      <div class="hcfg-linha">
+        <span class="hcfg-rotulo">${rotulo}</span>
+        <span class="hcfg-chave" role="radiogroup" aria-label="${rotulo}" data-hcfg="${id}">
+          <button type="button" class="hcfg-op ${ligado ? 'ativo' : ''}" role="radio" aria-checked="${ligado}" data-valor="on">ON</button>
+          <button type="button" class="hcfg-op ${ligado ? '' : 'ativo'}" role="radio" aria-checked="${!ligado}" data-valor="off">OFF</button>
+        </span>
+      </div>`;
+    const engrenagem = (i, rotulo) => `
+      <div class="hcfg-linha">
+        <span class="hcfg-rotulo">${rotulo}</span>
+        <button type="button" class="btn key--icon hcfg-gear" data-hcfg-abrir="${i}" title="${String(rotulo).replace(/<[^>]*>/g, '').trim()}" aria-label="Abrir ${String(rotulo).replace(/<[^>]*>/g, '').trim()}">${icone('engrenagem')}</button>
+      </div>`;
+    // as opções da página (ex.: tamanho da etiqueta) e a Zebra: uma linha com a engrenagem cada
+    const extras = [
+      ...(temImpressora ? [{ rotulo: 'Impressora Zebra', fn: () => {
+        document.getElementById('abrirImpressora').click();
+        falar('Abri as configurações da Zebra 🖨️ Ajusta aí e testa uma etiqueta!', { humor: 'feliz', atraso: 200, som: '' });
+      } }] : []),
+      ...config.map((c) => ({ rotulo: String(c.rotulo).replace(/<i [^>]*><\/i>\s*/g, ''), fn: c.fn })),
+    ];
     falar(`<p>Configurações ⚙️ O que você quer ajustar?</p>
-      <p class="helpy-config-estado">${icone('olho')} Foco nas dicas: <strong>${foco ? 'ligado' : 'desligado'}</strong></p>
-      <p class="helpy-config-estado">🔊 Sons do Helpy: <strong>${som ? 'ligados' : 'desligados'}</strong></p>`, {
-      humor: 'piscando', atraso: 150, layout: 'coluna',
-      acoes: [
-        { rotulo: `${icone('olho')} ${foco ? 'Desligar' : 'Ligar'} o foco`, fn: () => {
-          elConfigFoco.checked = !foco;
-          salvarPreferencia(CHAVE_FOCO, foco ? 'nao' : 'sim');
-          falar(foco ? 'Pronto, desliguei o foco 👍 Continuo dando as dicas, só sem desfocar a tela.' : 'Foco ligado! 🔦 Quando eu der uma dica, a tela desfoca rapidinho pra você me ver.', { humor: 'feliz', atraso: 200 });
-        } },
-        ...(window.Helpy?.ligarSom ? [{ rotulo: som ? '🔇 Desligar os sons' : '🔊 Ligar os sons', som: '', fn: () => {
-          Helpy.ligarSom(!som);
-          if (!som) Helpy.som('feliz');
-          falar(som ? 'Pronto, fiquei quietinho 🤫 Continuo avisando, só sem som.' : 'Sons ligados! 🔊 Agora cada coisa que eu faço tem o seu sonzinho 🎶', { humor: 'feliz', atraso: 200, som: '' });
-        } }] : []),
-        ...config.map((c) => ({ rotulo: c.rotulo, fn: c.fn })),   // opções da página (ex.: Crossdocking: tamanho da etiqueta)
-        ...(temImpressora ? [{ rotulo: `${icone('impressora')} Impressora Zebra`, fn: () => {
-          document.getElementById('abrirImpressora').click();
-          falar('Abri as configurações da Zebra 🖨️ Ajusta aí e testa uma etiqueta!', { humor: 'feliz', atraso: 200 });
-        } }] : []),
-        { rotulo: `${icone('check')} Tá tudo certo`, fn: () => falar('Beleza! Qualquer coisa é só clicar na engrenagem 😉', { humor: 'feliz', atraso: 200 }) },
-      ],
+      <div class="hcfg">
+        ${chave('foco', 'Foco', focoLigado())}
+        ${temSom ? chave('som', 'Efeitos Sonoros', Helpy.somLigado()) : ''}
+        ${extras.map((x, i) => engrenagem(i, x.rotulo)).join('')}
+      </div>`, {
+      humor: 'piscando', atraso: 150, layout: 'config', som: '',
+      aoMostrar: (m) => {
+        m.addEventListener('click', (e) => {
+          const op = e.target.closest('.hcfg-op');
+          if (op) {
+            const grupo = op.closest('[data-hcfg]');
+            const ligar = op.dataset.valor === 'on';
+            grupo.querySelectorAll('.hcfg-op').forEach((b) => { const sim = b === op; b.classList.toggle('ativo', sim); b.setAttribute('aria-checked', String(sim)); });
+            if (grupo.dataset.hcfg === 'foco') {
+              elConfigFoco.checked = ligar;
+              salvarPreferencia(CHAVE_FOCO, ligar ? 'sim' : 'nao');
+              Helpy.som?.(ligar ? 'sim' : 'nao');
+            } else if (grupo.dataset.hcfg === 'som') {
+              Helpy.ligarSom(ligar);
+              if (ligar) Helpy.som('sim');
+            }
+            return;
+          }
+          const gear = e.target.closest('[data-hcfg-abrir]');
+          if (gear) extras[Number(gear.dataset.hcfgAbrir)]?.fn();
+        });
+      },
     });
   }
 
