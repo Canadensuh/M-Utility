@@ -903,11 +903,13 @@ const filtroSalvo = lerPreferencia(CHAVE_FILTRO);
 let filtroLocal = FILTROS_BASE.some((f) => f.id === filtroSalvo) || /^mes:\d{4}-\d{2}$/.test(filtroSalvo) ? filtroSalvo : 'todos';
 let visaoMesa = lerPreferencia(CHAVE_VISAO, 'tickets') === 'tabela' ? 'tabela' : 'tickets';
 const combinaFiltro = (v, id) => (id === 'todos' || (id.startsWith('mes:') ? v.anterior && v.ciclo === id.slice(4) : v.local === id));
-// Filtro da mesinha do Helpy em DOIS grupos que se somam:
-//   de cima  (filtroTipo): Apenas pacotes · Apenas tickets · Cliente
-//   de baixo (filtroNc):   o tipo de NC (Sem integração, Duplicidade, Reimpressão…)
-// Ex.: Cliente Newell Brands + Sem integração = todos os Newell sem integração.
+// Filtro da mesinha do Helpy em TRÊS linhas que se somam:
+//   1ª (filtroTipo):    Apenas pacotes · Apenas tickets
+//   2ª (filtroCliente): o cliente
+//   3ª (filtroNc):      o tipo de NC (Sem integração, Duplicidade, Reimpressão…)
+// Ex.: Newell Brands + Sem integração + Apenas tickets = os tickets soltos da Newell sem integração.
 const CHAVE_TIPO = 'mutility-mesa-tipo';
+const CHAVE_CLIENTE = 'mutility-mesa-cliente';
 const CHAVE_NC = 'mutility-mesa-nc';
 // "pacotes": só os pacotes de tickets (Registro em sequência), qualquer tipo
 const FILTRO_PACOTES = 'pacotes';
@@ -917,16 +919,22 @@ const FILTRO_TICKETS = 'tickets';
 const FILTRO_CLIENTE = 'cliente:';
 const chaveCliente = (v) => (v.cliente_id === null || v.cliente_id === undefined || v.cliente_id === '' ? 'sem' : String(v.cliente_id));
 const ehTipoNc = (id) => Catalogo.tipos.some((x) => x.id === id);
+const ehForma = (id) => id === FILTRO_PACOTES || id === FILTRO_TICKETS;
 let filtroTipo = 'todos';
+let filtroCliente = 'todos';
 let filtroNc = 'todos';
 (() => {
-  const t = lerPreferencia(CHAVE_TIPO, 'todos');
-  const n = lerPreferencia(CHAVE_NC, 'todos');
-  if (t === FILTRO_PACOTES || t === FILTRO_TICKETS || t.startsWith(FILTRO_CLIENTE)) filtroTipo = t;
-  else if (ehTipoNc(t)) filtroNc = t;   // preferência antiga: o tipo de NC ficava na mesma chave
+  const t = String(lerPreferencia(CHAVE_TIPO, 'todos') || 'todos');
+  const c = String(lerPreferencia(CHAVE_CLIENTE, 'todos') || 'todos');
+  const n = String(lerPreferencia(CHAVE_NC, 'todos') || 'todos');
+  // preferências antigas: o cliente e o tipo de NC ficavam na mesma chave
+  if (ehForma(t)) filtroTipo = t;
+  else if (t.startsWith(FILTRO_CLIENTE)) filtroCliente = t;
+  else if (ehTipoNc(t)) filtroNc = t;
+  if (c.startsWith(FILTRO_CLIENTE)) filtroCliente = c;
   if (ehTipoNc(n)) filtroNc = n;
 })();
-const filtroLigado = () => filtroTipo !== 'todos' || filtroNc !== 'todos';
+const filtroLigado = () => filtroTipo !== 'todos' || filtroCliente !== 'todos' || filtroNc !== 'todos';
 function nomeDoClienteFiltro(id) {
   const chave = id.slice(FILTRO_CLIENTE.length);
   if (chave === 'sem') return 'Sem cliente';
@@ -935,35 +943,39 @@ function nomeDoClienteFiltro(id) {
 }
 const tituloFiltroTipo = (id) => (id === FILTRO_PACOTES ? 'Apenas pacotes' : id === FILTRO_TICKETS ? 'Apenas tickets'
   : id.startsWith(FILTRO_CLIENTE) ? nomeDoClienteFiltro(id) : Catalogo.tipo(id)?.titulo || '');
-/** Os títulos dos filtros ligados (ex.: ['Newell Brands', 'Sem integração']). */
-const titulosFiltros = () => [filtroTipo, filtroNc].filter((x) => x !== 'todos').map(tituloFiltroTipo);
-/** Aplica um filtro do grupo de cima. Pacote = 2 ou mais tickets da mesma leva (contados na lista inteira). */
-function filtrarForma(lista, forma, base = lista) {
-  if (forma === 'todos') return lista;
-  if (forma === FILTRO_PACOTES || forma === FILTRO_TICKETS) {
+/** Os títulos dos filtros ligados (ex.: ['Newell Brands', 'Sem integração', 'Apenas tickets']). */
+const titulosFiltros = () => [filtroCliente, filtroNc, filtroTipo].filter((x) => x !== 'todos').map(tituloFiltroTipo);
+/**
+ * Aplica os filtros numa lista. Pacote = 2 ou mais tickets da mesma leva, contados na `base`
+ * (a mesa inteira do lugar), para um pacote não "virar ticket solto" só porque outro filtro escondeu metade dele.
+ */
+function filtrarCom(lista, { forma = filtroTipo, cliente = filtroCliente, nc = filtroNc } = {}, base = lista) {
+  let r = lista;
+  if (cliente !== 'todos') { const c = cliente.slice(FILTRO_CLIENTE.length); r = r.filter((v) => chaveCliente(v) === c); }
+  if (nc !== 'todos') r = r.filter((v) => v.tipo === nc);
+  if (ehForma(forma)) {
     const n = {};
     base.forEach((v) => { if (v.pacote) n[v.pacote] = (n[v.pacote] || 0) + 1; });
     const emPacote = (v) => v.pacote && n[v.pacote] > 1;
-    return lista.filter((v) => (forma === FILTRO_PACOTES ? emPacote(v) : !emPacote(v)));
+    r = r.filter((v) => (forma === FILTRO_PACOTES ? emPacote(v) : !emPacote(v)));
   }
-  if (forma.startsWith(FILTRO_CLIENTE)) { const c = forma.slice(FILTRO_CLIENTE.length); return lista.filter((v) => chaveCliente(v) === c); }
-  return lista;
+  return r;
 }
-const filtrarNc = (lista, nc) => (nc === 'todos' ? lista : lista.filter((v) => v.tipo === nc));
-/** Aplica os dois filtros (de cima e de baixo) juntos. */
-const filtrarTipo = (lista) => filtrarNc(filtrarForma(lista, filtroTipo), filtroNc);
+const filtrarTipo = (lista) => filtrarCom(lista, {}, lista);
 const contarPacotes = (lista) => { const n = {}; lista.forEach((v) => { if (v.pacote) n[v.pacote] = (n[v.pacote] || 0) + 1; }); return Object.values(n).filter((x) => x > 1).length; };
 const noLocal = () => noSetor().filter((v) => combinaFiltro(v, filtroLocal));
 const naMesa = () => filtrarTipo(noLocal());
 /**
- * Liga/desliga um filtro. Tipo de NC mexe só no grupo de baixo; pacotes/tickets/cliente só no de cima.
- * Clicar no filtro que já está ligado desliga ele. 'todos' tira os dois.
+ * Liga/desliga um filtro. Cada linha (pacotes/tickets · cliente · tipo de NC) mexe só nela.
+ * Clicar no filtro que já está ligado desliga ele. 'todos' tira tudo.
  */
 function escolherTipo(id) {
-  if (id === 'todos') { filtroTipo = 'todos'; filtroNc = 'todos'; }
+  if (id === 'todos') { filtroTipo = 'todos'; filtroCliente = 'todos'; filtroNc = 'todos'; }
   else if (ehTipoNc(id)) filtroNc = filtroNc === id ? 'todos' : id;
-  else filtroTipo = filtroTipo === id ? 'todos' : id;
+  else if (id.startsWith(FILTRO_CLIENTE)) filtroCliente = filtroCliente === id ? 'todos' : id;
+  else if (ehForma(id)) filtroTipo = filtroTipo === id ? 'todos' : id;
   salvarPreferencia(CHAVE_TIPO, filtroTipo);
+  salvarPreferencia(CHAVE_CLIENTE, filtroCliente);
   salvarPreferencia(CHAVE_NC, filtroNc);
   irPara('mesa', 'dir', { falar: false });
   const n = naMesa().length;
@@ -971,17 +983,16 @@ function escolherTipo(id) {
     helpy.dizer(`Tá aí <strong>todos os tickets</strong> de novo! 🗂️ ${n} na mesa, de todos os tipos 😉`, { humor: 'feliz', atraso: 250 });
     return;
   }
-  const partes = [];
-  if (filtroTipo === FILTRO_PACOTES) partes.push('só os <strong>pacotes de tickets</strong> 📦');
-  else if (filtroTipo === FILTRO_TICKETS) partes.push('só os <strong>tickets soltos</strong> 🎫');
-  else if (filtroTipo.startsWith(FILTRO_CLIENTE)) partes.push(`só os tickets de <strong>${esc(tituloFiltroTipo(filtroTipo))}</strong> 🏢`);
-  if (filtroNc !== 'todos') partes.push(`${partes.length ? 'que estão em' : 'só'} <strong>${esc(tituloFiltroTipo(filtroNc))}</strong> 🔍`);
+  const oque = filtroTipo === FILTRO_PACOTES ? 'os <strong>pacotes de tickets</strong> 📦' : filtroTipo === FILTRO_TICKETS ? 'os <strong>tickets soltos</strong> 🎫' : 'os tickets';
+  const partes = [`só ${oque}`];
+  if (filtroCliente !== 'todos') partes.push(`de <strong>${esc(tituloFiltroTipo(filtroCliente))}</strong> 🏢`);
+  if (filtroNc !== 'todos') partes.push(`em <strong>${esc(tituloFiltroTipo(filtroNc))}</strong> 🔍`);
   helpy.dizer(`Pronto! Na mesa agora: ${partes.join(' ')} (${n}). Clica no filtro da minha mesinha de novo pra mudar ou tirar.`, { humor: 'piscando', atraso: 250 });
 }
 
 /**
- * Botão de filtro na mesinha do Helpy BOT: ele oferece, no balão, os dois grupos de filtro.
- * Os números de cada grupo já respeitam o filtro ligado no outro grupo.
+ * Botão de filtro na mesinha do Helpy BOT: as três linhas de filtro no balão.
+ * Os números de cada linha já respeitam o que está ligado nas outras.
  */
 function oferecerFiltroTipo() {
   const aqui = noLocal();
@@ -991,34 +1002,33 @@ function oferecerFiltroTipo() {
     return;
   }
   const marca = (on) => (on ? ' ✓' : '');
-  // grupo de cima: conta dentro do tipo de NC escolhido
-  const cimaBase = filtrarNc(aqui, filtroNc);
-  const pacotes = new Set(filtrarForma(cimaBase, FILTRO_PACOTES, aqui).map((v) => v.pacote)).size;
-  const soltos = filtrarForma(cimaBase, FILTRO_TICKETS, aqui).length;
-  const nClientes = clientesNaMesa(cimaBase).length;
+  // 1ª linha: pacotes ou tickets (conta dentro do cliente e do tipo de NC)
+  const pacotes = new Set(filtrarCom(aqui, { forma: FILTRO_PACOTES }, aqui).map((v) => v.pacote)).size;
+  const soltos = filtrarCom(aqui, { forma: FILTRO_TICKETS }, aqui).length;
   const forma = [
     ...(pacotes || filtroTipo === FILTRO_PACOTES ? [{ rotulo: `${ic('pacote')} Apenas pacotes (${pacotes})${marca(filtroTipo === FILTRO_PACOTES)}`, destaque: filtroTipo === FILTRO_PACOTES, fn: () => escolherTipo(FILTRO_PACOTES) }] : []),
     ...(soltos || filtroTipo === FILTRO_TICKETS ? [{ rotulo: `${ic('ticket')} Apenas tickets (${soltos})${marca(filtroTipo === FILTRO_TICKETS)}`, destaque: filtroTipo === FILTRO_TICKETS, fn: () => escolherTipo(FILTRO_TICKETS) }] : []),
-    ...(nClientes || filtroTipo.startsWith(FILTRO_CLIENTE) ? [{
-      rotulo: `${ic('predio')} ${filtroTipo.startsWith(FILTRO_CLIENTE) ? `Cliente: ${esc(tituloFiltroTipo(filtroTipo))} ✓` : `Cliente (${nClientes})`}`,
-      destaque: filtroTipo.startsWith(FILTRO_CLIENTE), fn: () => oferecerFiltroCliente(),
-    }] : []),
   ];
-  // grupo de baixo: conta dentro do filtro de cima
-  const baixoBase = filtrarForma(aqui, filtroTipo);
+  // 2ª linha: cliente
+  const nClientes = clientesNaMesa(filtrarCom(aqui, { cliente: 'todos' }, aqui)).length;
+  const cliente = nClientes || filtroCliente !== 'todos' ? [{
+    rotulo: `${ic('predio')} ${filtroCliente !== 'todos' ? `Cliente: ${esc(tituloFiltroTipo(filtroCliente))} ✓` : `Cliente (${nClientes})`}`,
+    destaque: filtroCliente !== 'todos', fn: () => oferecerFiltroCliente(),
+  }] : [];
+  // 3ª linha: tipo de NC
+  const baseNc = filtrarCom(aqui, { nc: 'todos' }, aqui);
   const tipos = Catalogo.tipos
-    .map((t) => ({ t, n: baixoBase.filter((v) => v.tipo === t.id).length }))
+    .map((t) => ({ t, n: baseNc.filter((v) => v.tipo === t.id).length }))
     .filter((x) => x.n || x.t.id === filtroNc)
     .sort((a, b) => b.n - a.n)   // o tipo com mais volumes primeiro
     .map((x) => ({ rotulo: `${esc(x.t.titulo)} (${x.n})${marca(x.t.id === filtroNc)}`, destaque: x.t.id === filtroNc, fn: () => escolherTipo(x.t.id) }));
+  const linhas = [forma, cliente, tipos].filter((l) => l.length);
   const ligados = titulosFiltros();
-  helpy.dizer(`<p>Filtrar a mesa por quê? 🔍</p><p>${ligados.length ? `Agora tá filtrado em <strong>${ligados.map(esc).join(' + ')}</strong>.` : 'Escolhe aí:'}</p><p><small>Dá pra juntar uma opção de cima com uma de baixo 😉 Clica de novo na marcada pra tirar.</small></p>`, {
+  helpy.dizer(`<p>Filtrar a mesa por quê? 🔍</p><p>${ligados.length ? `Agora tá filtrado em <strong>${ligados.map(esc).join(' + ')}</strong>.` : 'Escolhe aí:'}</p><p><small>Dá pra juntar uma opção de cada linha 😉 Clica de novo na marcada pra tirar.</small></p>`, {
     humor: 'piscando', atraso: 150, layout: 'coluna',
     acoes: [
       ...(filtroLigado() ? [{ rotulo: `${ic('x')} Mostrar tudo (${aqui.length})`, destaque: true, fn: () => escolherTipo('todos') }] : []),
-      ...forma,
-      ...(forma.length && tipos.length ? [{ separador: true }] : []),
-      ...tipos,
+      ...linhas.flatMap((l, i) => (i ? [{ separador: true }, ...l] : l)),
     ],
   });
 }
@@ -1032,17 +1042,19 @@ function clientesNaMesa(aqui = noLocal()) {
   });
   return [...m.values()].sort((a, b) => b.n - a.n || a.nome.localeCompare(b.nome));
 }
-/** Filtro › Cliente: a lista dos clientes que têm tickets abertos na mesa (dentro do tipo de NC escolhido). */
+/** Filtro › Cliente: os clientes com ticket aberto na mesa (dentro dos outros filtros ligados). */
 function oferecerFiltroCliente() {
-  const lista = clientesNaMesa(filtrarNc(noLocal(), filtroNc));
+  const aqui = noLocal();
+  const lista = clientesNaMesa(filtrarCom(aqui, { cliente: 'todos' }, aqui));
+  const outros = [filtroNc, filtroTipo].filter((x) => x !== 'todos').map(tituloFiltroTipo);
   helpy.calar();
-  helpy.dizer(`<p>De qual cliente? 🏢</p><p><small>Só os que têm ticket aberto na mesa${filtroNc !== 'todos' ? ` em <strong>${esc(tituloFiltroTipo(filtroNc))}</strong>` : ''}.</small></p>`, {
+  helpy.dizer(`<p>De qual cliente? 🏢</p><p><small>Só os que têm ticket aberto na mesa${outros.length ? ` em <strong>${outros.map(esc).join(' + ')}</strong>` : ''}.</small></p>`, {
     humor: 'pensando', atraso: 150, layout: 'coluna',
     acoes: [
       ...lista.map((c) => {
         const id = FILTRO_CLIENTE + c.k;
         const ponto = `<b class="cliente-ponto" style="--cor:${esc(c.v.cliente_cor || '#A39A7C')}"></b>`;
-        return { rotulo: `${TicketUI.temLogo(c.v) ? TicketUI.logoMini(c.v) : ponto} ${esc(c.nome)} (${c.n})${filtroTipo === id ? ' ✓' : ''}`, destaque: filtroTipo === id, fn: () => escolherTipo(id) };
+        return { rotulo: `${TicketUI.temLogo(c.v) ? TicketUI.logoMini(c.v) : ponto} ${esc(c.nome)} (${c.n})${filtroCliente === id ? ' ✓' : ''}`, destaque: filtroCliente === id, fn: () => escolherTipo(id) };
       }),
       { separador: true },
       { rotulo: '← Voltar', som: '', fn: () => oferecerFiltroTipo() },
