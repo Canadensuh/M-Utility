@@ -576,10 +576,22 @@ const Escritorio = {
     const helpyEl = mesa?.querySelector('.helpy-avatar') || mesa;
     if (!lixeira || !helpyEl || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const esperar = (ms) => new Promise((ok) => setTimeout(ok, ms));
-    // o som "jogar no lixo" toca do começo ao fim da cena: o ticket cai na lixeira quando ele acaba
-    const inicio = Date.now();
+    // o som "jogar no lixo" toca do começo ao fim da cena: o ticket cai na lixeira quando ele acaba.
+    // Segue o ponto REAL do áudio (não o relógio): se ele demorar pra carregar, a cena espera junto.
+    const VOO = 480;
     const audio = window.Helpy?.som?.('lixo');
-    const duracaoP = window.Helpy?.duracaoSom?.(audio, 0) ?? Promise.resolve(0);
+    if (audio && window.Helpy) Helpy._segurar = audio;   // as falas automáticas não cortam o som do lixo
+    const faltando = (ms) => new Promise((ok) => {
+      if (!audio) { ok(); return; }
+      const limite = Date.now() + 7000;
+      const olhar = () => {
+        if (audio.ended || audio.paused || audio.error || Date.now() > limite) { ok(); return; }
+        const d = audio.duration;
+        if (Number.isFinite(d) && d > 0 && ((d - audio.currentTime) * 1000) / (audio.playbackRate || 1) <= ms) { ok(); return; }
+        setTimeout(olhar, 25);   // relógio curto (o rAF para em aba escondida)
+      };
+      olhar();
+    });
     const voando = [...elementos].filter(Boolean).slice(0, 3);
     await Promise.all(voando.map((el, i) => esperar(i * 140).then(() => window.Efeitos?.voar(el, helpyEl, { duracao: 650, escalaFinal: .18 }))));
     mesa.classList.remove('pegou'); void mesa.offsetWidth; mesa.classList.add('pegou');
@@ -592,12 +604,12 @@ const Escritorio = {
     mini.style.top = `${de.top + de.height * .4}px`;
     document.body.appendChild(mini);
     await esperar(120);
-    // segura o ticket na mão do Helpy até faltar só o voo até a lixeira
-    const duracao = await duracaoP;
-    if (duracao) await esperar(Math.max(0, Math.min(4000, duracao - (Date.now() - inicio) - 480)));
-    await window.Efeitos?.voar(mini, lixeira, { duracao: 480, escalaFinal: .35 });
+    // segura o ticket na mão do Helpy até faltar só o voo até a lixeira: cai junto com o fim do som
+    await faltando(VOO);
+    await window.Efeitos?.voar(mini, lixeira, { duracao: VOO, escalaFinal: .35 });
     mini.remove();
     lixeira.classList.remove('recebeu'); void lixeira.offsetWidth; lixeira.classList.add('recebeu');
+    if (window.Helpy && Helpy._segurar === audio) Helpy._segurar = null;
     await esperar(260);
     lixeira.classList.remove('aberta');
   }

@@ -674,6 +674,9 @@ class Helpy {
     if (!def || !Helpy.somLigado()) return null;
     const agora = Date.now();
     if (auto && agora - (Helpy._somEm || 0) < 1500) return null;
+    // o som do lixo está no meio da cena: a fala automática não corta ele
+    const seg = Helpy._segurar;
+    if (auto && seg && !seg.paused && !seg.ended) return null;
     Helpy._somEm = agora;
     if (Array.isArray(def)) def = Helpy.sortear(def);
     const { a: arquivo, rate = 1 } = typeof def === 'string' ? { a: def } : def;
