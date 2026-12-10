@@ -210,7 +210,10 @@ body.com-carregando { overflow: hidden; }
 .helpy-avatar.faminto .helpy-bochecha { opacity: .95; }
 
 /* triste: boca para baixo e olhos caídos */
-.helpy-avatar.triste .helpy-boca, .helpy-avatar.alerta .helpy-boca { d: path("M51 65q9 -6 18 0"); }
+.helpy-avatar.triste .helpy-boca { d: path("M51 65q9 -6 18 0"); }
+/* alerta (o alarme do lembrete, avisos): olhos bem abertos e boca aberta chamando "ei!" (nada de cara triste) */
+.helpy-avatar.alerta .helpy-boca { d: path("M51 60q9 9 18 0z"); fill: #10140C; }
+.helpy-avatar.alerta .helpy-olho { animation: none; transform: scale(1.12); }
 .helpy-avatar.triste .helpy-olho { transform: scaleY(.7) translateY(2px); }
 .helpy-avatar.triste .helpy-luz { fill: #7FC4E8; animation: none; }
 
