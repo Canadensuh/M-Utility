@@ -143,7 +143,7 @@ const DesafioAgua = {
       } else if (e.bebidas === eu.GOLES) {
         helpy.dizer(`<p>Glub glub! A garrafa acabou! 🥤 <strong>+${eu.PONTOS.garrafa}</strong> pontos</p><p>Enche de novo pra continuar o desafio? 💧</p>`, {
           humor: 'comemorando', tipo: 'sucesso',
-          acoes: [{ rotulo: `${ico('gota')} Enchi a garrafa!`, destaque: true, fn: () => encher() }, { rotulo: 'Daqui a pouco', fn: () => helpy.dizer(Helpy.sortear(['Beleza! Enche quando der que eu te lembro 😉💧', 'Tranquilo, daqui a pouco eu volto com a garrafa 😄']), { humor: 'piscando', atraso: 200 }) }],
+          acoes: [{ rotulo: `${ico('gota')} Enchi a garrafa!`, destaque: true, fn: () => encher() }, { rotulo: 'Daqui a pouco', som: 'aflito', fn: () => helpy.dizer(Helpy.sortear(['Beleza! Enche quando der que eu te lembro 😉💧', 'Tranquilo, daqui a pouco eu volto com a garrafa 😄']), { humor: 'triste', atraso: 200, som: '' }) }],
         });
       } else if (e.metaHoje) {
         // a meta de hoje já foi: nada de "faltam 0 goles", agora é só bônus
@@ -186,10 +186,10 @@ const DesafioAgua = {
         humor: 'piscando', som: 'agua',
         acoes: [
           { rotulo: `${ico('gota')} BORA!`, destaque: true, fn: () => { comGarrafa(false); gole(); } },
-          { rotulo: 'Agora não', fn: () => {
+          { rotulo: 'Agora não', som: 'aflito', fn: () => {
             comGarrafa(false);
             e = ler(); e.proximo = Date.now() + (15 + Math.random() * 10) * MIN; salvar();
-            helpy.dizer(Helpy.sortear(['Tá bom 😔 Mas eu volto, hein!', 'Beleza, daqui a pouco eu te chamo de novo 😉', 'Ok... mas não esquece de mim 🥺💧']), { humor: 'triste', atraso: 200 });
+            helpy.dizer(Helpy.sortear(['Tá bom 😔 Mas eu volto, hein!', 'Beleza, daqui a pouco eu te chamo de novo 😉', 'Ok... mas não esquece de mim 🥺💧']), { humor: 'triste', atraso: 200, som: '' });
           } },
         ],
         segurar: true,
@@ -205,9 +205,9 @@ const DesafioAgua = {
         humor: 'acenando', som: 'agua',
         acoes: [
           { rotulo: `${ico('gota')} Enchi a garrafa!`, destaque: true, fn: () => { comGarrafa(false); encher(); } },
-          { rotulo: 'Daqui a pouco', fn: () => {
+          { rotulo: 'Daqui a pouco', som: 'aflito', fn: () => {
             comGarrafa(false); e = ler(); e.proximo = Date.now() + 20 * MIN; salvar();
-            helpy.dizer(Helpy.sortear(['Tá bom! Daqui uns 20 minutinhos eu te lembro de encher a garrafa 😉💧', 'Sem pressa! Mas não esquece da água, hein 🥺💧']), { humor: 'piscando', atraso: 200 });
+            helpy.dizer(Helpy.sortear(['Tá bom! Daqui uns 20 minutinhos eu te lembro de encher a garrafa 😉💧', 'Sem pressa! Mas não esquece da água, hein 🥺💧']), { humor: 'triste', atraso: 200, som: '' });
           } },
         ],
         segurar: true,

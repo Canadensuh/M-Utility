@@ -251,9 +251,10 @@ class Helpy {
     { id: 'rei', nome: 'Realeza', novo: true, reacao: 'Vossa Majestade Helpy chegou 👑 Que venham os tickets!' },
     { id: 'cientista', nome: 'Cientista', novo: true, reacao: 'Experimento iniciado 🧪 Hipótese: hoje a gente bate a meta!' },
     { id: 'halloween', nome: 'Halloween', novo: true, reacao: 'Buuu! 🎃 Doces ou tickets? Eu fico com os dois!' },
+    { id: 'policial', nome: 'Policial', novo: true, reacao: 'Wiu wiu! 🚓 Parado aí, ticket atrasado! Tá preso na minha mesa 👮' },
   ];
   /** Skins com chapéu (a antena some embaixo e o laço da menina sobe para cima dele). */
-  static SKINS_CHAPEU = ['natal', 'junino', 'total', 'pirata', 'chef', 'mago', 'rei', 'halloween'];
+  static SKINS_CHAPEU = ['natal', 'junino', 'total', 'pirata', 'chef', 'mago', 'rei', 'halloween', 'policial'];
   static CHAVE_SKIN = 'mutility-helpy-skin';
   /** A skin é de cada pessoa (chave com o ID do crachá): no mesmo computador, cada um tem a sua. */
   static chaveSkin() {
@@ -451,6 +452,16 @@ class Helpy {
               <ellipse class="sk-bruxa-aba" cx="60" cy="30.5" rx="45" ry="5.5"/>
               <path class="sk-morcego" d="M88 11c2-3 5-3 6.5 0c1-1.2 2.6-1.2 3.6 0c1.5-3 4.5-3 6.5 0c-2 0-3.8 1-4.8 3c-.9-1-2.1-1-3 0c-.9-1-2.1-1-3 0c-1-2-2.8-3-5.8-3z"/>
             </g>
+            <!-- Policial: quepe com distintivo, farda azul com estrela dourada, bolso e cinto -->
+            <g class="sk sk-policial">
+              <path class="sk-pol-farda" d="${tronco}"/><path class="sk-pol-gola" d="M50 88l10 8 10-8"/>
+              <rect class="sk-pol-bolso" x="39" y="95" width="12" height="7" rx="1.5"/><path class="sk-pol-distintivo" d="${e(71, 98, 4.6)}"/>
+              <rect class="sk-pol-cinto" x="30" y="103" width="60" height="3.6"/><rect class="sk-pol-fivela" x="57" y="102.4" width="6" height="4.8" rx="1"/>
+              <path class="sk-pol-quepe" d="M27 30q2-23 33-24q31 1 33 24z"/>
+              <rect class="sk-pol-faixa" x="27" y="24.5" width="66" height="6.5" rx="2"/>
+              <path class="sk-pol-aba" d="M25 30.5h70q-5 8-35 8t-35-8z"/>
+              <path class="sk-pol-escudo" d="M60 10.5l7.5 3v5.5q0 5.5-7.5 8.5q-7.5-3-7.5-8.5v-5.5z"/><path class="sk-pol-escudo-estrela" d="${e(60, 18.5, 3)}"/>
+            </g>
             <!-- laço da menina: por cima de qualquer roupa (gorro, boné, chapéu), na cor do Helpy -->
             <g class="hg-fem hg-laco"><path d="M88 27l-10-7.5v14zM88 27l10-7.5v14z"/><circle cx="88" cy="27" r="3.4"/></g>
             <g class="helpy-garrafa-mao"><rect class="hg-vidro" x="98" y="61" width="12" height="21" rx="3.5"/><rect class="hg-agua" x="99.5" y="68" width="9" height="12.5" rx="2.5"/><rect class="hg-tampa" x="100.5" y="56" width="7" height="6" rx="1.6"/></g>
@@ -593,56 +604,168 @@ class Helpy {
 
   /* ---------- Sons do Helpy (assets/sons/helpy/*.ogg) ----------
      Cada ação tem o seu sonzinho, para perceber quando ele quer atenção.
-     Ligar/desligar: engrenagem da mesinha › Sons do Helpy (fica neste computador). */
+     Um nome pode ter vários arquivos (sorteia um) e uma velocidade (rate).
+     Ligar/desligar: engrenagem da mesinha › Efeitos Sonoros (fica neste computador). */
   static SONS = {
-    feliz: 'feliz.ogg',         // comemorando, deu certo
-    pensando: 'pensando.ogg',   // ele pergunta ou pensa em algo
-    sim: 'sim.ogg',             // você escolheu o "sim" (o botão em destaque)
-    nao: 'nao.ogg',             // "agora não", PIN errado, deu erro
-    carinho: 'carinho.ogg',     // carinho no Helpy
-    agua: 'agua.ogg',           // chamada do Desafio da Água
-    lembrete: 'lembrete.ogg',   // chegou a hora de um lembrete
-    liberado: 'liberado.ogg',   // PIN certo
-    natal: 'natal.ogg',         // vestiu a roupa de Natal
-    tchau: 'tchau.ogg',         // saiu da conta / foi embora
+    sim: 'afirmativo.ogg',                // você escolheu o "sim" (o botão em destaque)
+    nao: 'negativo.ogg',                  // "não", "agora não", PIN errado
+    ok: 'ok.ogg',                         // ligou/desligou algo, passou para a próxima etapa
+    saiu: 'saiu.ogg',                     // cancelou, voltou, fechou sem salvar
+    feliz: ['feliz1.ogg', 'feliz2.ogg', 'feliz3.ogg'],   // deu certo
+    celebracao: 'celebracao.ogg',         // comemorando
+    anuncio: 'anuncio.ogg',               // vai anunciar algo (avisos, Desafio da Água)
+    agua: 'anuncio.ogg',                  // chamada do Desafio da Água
+    aflito: 'aflito.ogg',                 // você não quis beber água agora 🥺
+    alarme: 'alarme.ogg',                 // chegou a hora de um lembrete (toca até responder)
+    curioso: 'curioso.ogg',               // ele pensa em algo
+    interrogacao: 'interrogacao.ogg',     // ele te pergunta algo
+    confuso: 'confuso.ogg',               // desconfiado / não entendeu
+    concentrado: 'concentrado.ogg',       // trabalhando (tela de carregamento)
+    falando: 'falando.ogg',               // oi, conversa
+    assustado: 'assustado.ogg',           // acordou de susto do cochilo
+    carinho: 'carinho.ogg',               // carinho no Helpy
+    rindo: 'rindo.ogg',                   // agradece o carinho, dá risada
+    liberado: 'liberado.ogg',             // PIN certo
+    fiufiu: 'fiufiu.ogg',                 // provando um visual no Vestiário
+    uau: 'uau.ogg',                       // salvou o visual novo
+    natal: { a: 'jingle-bells.ogg', rate: 1.5 },   // skin de Natal (Jingle Bells 1.5x mais rápido)
+    halloween: 'risada-malefica.ogg',     // skin de Halloween
+    policial: 'wiuwiu.ogg',               // skin de Policial
+    lixo: 'lixo.ogg',                     // jogou um ticket no lixo (cai no fim do som)
+    musica: ['musica1.ogg', 'musica2.ogg', 'musica3.ogg'],   // três cliques: ele canta
+    tchau: 'tchau.ogg',                   // saiu da conta (com tchauzinho)
   };
+  /** Skins que têm som próprio (tocam ao vestir no Vestiário). */
+  static SOM_DA_SKIN = { natal: 'natal', halloween: 'halloween', policial: 'policial' };
   static CHAVE_SOM = 'mutility-helpy-som';
   static somLigado() { try { return localStorage.getItem(Helpy.CHAVE_SOM) !== 'nao'; } catch { return true; } }
-  static ligarSom(sim) { try { localStorage.setItem(Helpy.CHAVE_SOM, sim ? 'sim' : 'nao'); } catch { /* sem storage */ } }
+  static ligarSom(sim) { try { localStorage.setItem(Helpy.CHAVE_SOM, sim ? 'sim' : 'nao'); } catch { /* sem storage */ } if (!sim) Helpy.pararSom(); }
   /**
    * Toca um som do Helpy. auto: som escolhido sozinho por uma fala (não toca se outro
-   * som acabou de tocar, para não embolar). Devolve true se tentou tocar.
+   * som acabou de tocar, para não embolar). loop: repete até Helpy.pararSom().
+   * Devolve o <audio> que está tocando (ou null).
    */
-  static som(nome, { auto = false, volume = .6 } = {}) {
-    const arquivo = Helpy.SONS[nome];
-    if (!arquivo || !Helpy.somLigado()) return false;
+  static som(nome, { auto = false, volume = .6, loop = false } = {}) {
+    let def = Helpy.SONS[nome];
+    if (!def || !Helpy.somLigado()) return null;
     const agora = Date.now();
-    if (auto && agora - (Helpy._somEm || 0) < 1500) return false;
+    if (auto && agora - (Helpy._somEm || 0) < 1500) return null;
     Helpy._somEm = agora;
+    if (Array.isArray(def)) def = Helpy.sortear(def);
+    const { a: arquivo, rate = 1 } = typeof def === 'string' ? { a: def } : def;
     try {
       Helpy._audios = Helpy._audios || {};
-      const base = Helpy._audios[nome] || (Helpy._audios[nome] = Object.assign(new Audio(`assets/sons/helpy/${arquivo}`), { preload: 'auto' }));
-      Helpy._tocando?.pause();   // um som de cada vez: o novo corta o anterior
+      const base = Helpy._audios[arquivo] || (Helpy._audios[arquivo] = Object.assign(new Audio(`assets/sons/helpy/${arquivo}`), { preload: 'auto' }));
+      Helpy.pararSom();   // um som de cada vez: o novo corta o anterior
       const a = base.cloneNode();
       a.volume = volume;
+      a.loop = loop;
+      a.playbackRate = rate;
+      a.preservesPitch = false;   // mais rápido = mais agudo, como uma musiquinha acelerada
       Helpy._tocando = a;
       a.play().catch(() => { /* o navegador só deixa tocar depois do primeiro clique na página */ });
-      return true;
-    } catch { return false; }
+      return a;
+    } catch { return null; }
+  }
+  /** Para o som que está tocando (o alarme do lembrete, a música…). */
+  static pararSom() {
+    const a = Helpy._tocando;
+    if (!a) return;
+    try { a.loop = false; a.pause(); } catch { /* já parou */ }
+    a.dispatchEvent(new Event('ended'));   // quem espera o fim (lixo, tchau) não fica preso
+    Helpy._tocando = null;
+  }
+  /** Quanto dura um som que começou a tocar (ms, já com a velocidade). Sem som: o padrão. */
+  static duracaoSom(a, padrao = 1500) {
+    if (!a) return Promise.resolve(padrao);
+    const calc = () => (Number.isFinite(a.duration) && a.duration > 0 ? (a.duration * 1000) / (a.playbackRate || 1) : padrao);
+    if (a.readyState >= 1) return Promise.resolve(calc());
+    return new Promise((ok) => {
+      const t = setTimeout(() => ok(padrao), 1200);
+      a.addEventListener('loadedmetadata', () => { clearTimeout(t); ok(calc()); }, { once: true });
+    });
+  }
+  /** Espera o som acabar (ou no máximo `max` ms). */
+  static fimDoSom(a, max = 6000) {
+    if (!a) return Promise.resolve();
+    return new Promise((ok) => {
+      const t = setTimeout(ok, max);
+      a.addEventListener('ended', () => { clearTimeout(t); ok(); }, { once: true });
+      a.addEventListener('error', () => { clearTimeout(t); ok(); }, { once: true });
+    });
   }
   /** O som que combina com uma fala (quando a página não escolheu um). */
   static somDaFala({ tipo, humor, acoes }) {
-    if (tipo === 'sucesso' || humor === 'comemorando') return 'feliz';
-    if (tipo === 'alerta' || humor === 'alerta') return 'nao';
-    if (humor === 'pensando' || humor === 'desconfiado' || acoes?.some((a) => !a.separador)) return 'pensando';
+    if (tipo === 'sucesso') return 'feliz';
+    if (humor === 'comemorando') return 'celebracao';
+    if (tipo === 'alerta' || humor === 'alerta') return 'anuncio';
+    if (humor === 'desconfiado') return 'confuso';
+    if (acoes?.some((a) => !a.separador)) return 'interrogacao';
+    if (humor === 'pensando') return 'curioso';
+    if (humor === 'acenando') return 'falando';
     return '';
   }
-  /** O som de um botão do balão: o destaque é o "sim"; "agora não", "daqui a pouco"… é o "não". */
+  /** O som de um botão do balão: o destaque é o "sim"; cancelar/voltar é o "saiu"; "agora não"… é o "não". */
   static somDoBotao(acao) {
     if (acao.som !== undefined) return acao.som || '';
     const texto = String(acao.rotulo || '').replace(/<[^>]*>/g, '').toLowerCase();
-    if (/\b(n[ãa]o(?! sei)|agora n|daqui a pouco|deixa pra l|cancel|voltar|tranquilo)/.test(texto)) return 'nao';
+    if (/\b(cancel|voltar|fechar|sair|deixa pra l)/.test(texto) || /←/.test(texto)) return 'saiu';
+    if (/\b(n[ãa]o(?! sei)|agora n|daqui a pouco|tranquilo)/.test(texto)) return 'nao';
     return acao.destaque ? 'sim' : '';
+  }
+
+  /**
+   * Tchau tchau: antes de sair da conta, todos os Helpys da tela acenam e ele dá tchau.
+   * Devolve uma promessa que resolve quando o áudio acaba (no máximo 4 s).
+   */
+  static despedir() {
+    document.querySelectorAll('.helpy-avatar').forEach((av) => av.classList.add('tchauzinho'));
+    try { if (typeof helpy !== 'undefined' && helpy?.dizer) { helpy.calar?.(); helpy.dizer('Tchau tchau! 👋 Até a próxima!', { humor: 'acenando', atraso: 0, som: '' }); } } catch { /* página sem Helpy */ }
+    const a = Helpy.som('tchau');
+    return a ? Helpy.fimDoSom(a, 4000) : new Promise((ok) => setTimeout(ok, 900));
+  }
+
+  /**
+   * Três cliques no Helpy: ele canta uma das musiquinhas (sorteada), dançando com notinhas no ar.
+   * Três cliques de novo enquanto canta: ele para.
+   */
+  cantar() {
+    const av = this.raiz?.querySelector('.helpy-avatar');
+    if (this._cantando) { Helpy.pararSom(); return; }
+    if (!Helpy.somLigado()) {
+      this.dizer('Eu cantaria pra você 🎤 mas os <strong>Efeitos Sonoros</strong> estão desligados 🤐 Liga na engrenagem da mesinha!', { humor: 'piscando', atraso: 100, som: '' });
+      return;
+    }
+    const a = Helpy.som('musica');
+    if (!a) return;
+    this._cantando = true;
+    this.calar?.();
+    av?.classList.add('cantando');
+    this.humor('comemorando');
+    this.dizer(Helpy.sortear(['🎵 La la la~ 🎶', '🎤 Solta o som! 🎶', '🎶 Essa é pra você! 🎵']), { humor: 'comemorando', atraso: 0, som: '' });
+    // notinhas subindo enquanto canta
+    const pai = av?.parentElement;
+    const nota = () => {
+      if (!pai || !av) return;
+      const n = document.createElement('span');
+      n.className = 'helpy-nota-musical';
+      n.textContent = Helpy.sortear(['♪', '♫', '♩', '♬']);
+      const ra = av.getBoundingClientRect();
+      const rp = pai.getBoundingClientRect();
+      n.style.left = `${ra.left - rp.left + ra.width * (.15 + Math.random() * .7)}px`;
+      n.style.top = `${ra.top - rp.top + ra.height * .2}px`;
+      n.style.setProperty('--desvio', `${Math.round((Math.random() - .5) * 50)}px`);
+      pai.appendChild(n);
+      setTimeout(() => n.remove(), 1800);
+    };
+    const notas = setInterval(nota, 420);
+    nota();
+    Helpy.fimDoSom(a, 120000).then(() => {
+      clearInterval(notas);
+      this._cantando = false;
+      av?.classList.remove('cantando');
+      this.humor('feliz');
+    });
   }
 
   /** Memória do dia (o que o Helpy já falou hoje). */
@@ -706,12 +829,13 @@ class Helpy {
       this.estado = 'acordado';
       avatar()?.classList.remove('afk');
       this.humor(dormia ? 'surpreso' : 'feliz');
+      if (dormia) Helpy.som('assustado');   // acordou de susto
       if (dormia && !temDialogo()) {
         this.dizer(Helpy.sortear([
           'Opa! 😳 Cochilei aqui... Voltei, voltei! Bora 💪',
           'Ahn?! 😳 Eu tava só descansando os olhos, juro 😅',
           `Eita, peguei no sono 😴 Já tô de pé, ${nome}!`,
-        ]), { humor: 'surpreso', atraso: 300 });
+        ]), { humor: 'surpreso', atraso: 300, som: '' });
       }
     };
     ['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach((ev) => document.addEventListener(ev, acordar, { passive: true, capture: true }));
@@ -855,6 +979,7 @@ class Helpy {
     let falouEm = 0;
     let timerFim = null;
     let timerClique = null;
+    let cliques = 0;
 
     // Os corações nascem ATRÁS do Helpy (na camada de baixo) e sobem por cima da cabeça,
     // sem tampar o rostinho dele
@@ -893,10 +1018,16 @@ class Helpy {
       if (!ativo) {
         // não virou carinho: foi um clique simples no Helpy (a página decide o que ele faz)
         // dois cliques seguidos = this.aoDuploClique (o clique simples espera um tiquinho para saber)
+        // três cliques seguidos = ele canta uma musiquinha 🎵
         if (andou < 30 && ev?.type === 'pointerup' && ev.target?.closest?.('.helpy-avatar')) {
-          if (!this.aoDuploClique) { this.aoClicar?.(); return; }
-          if (timerClique) { clearTimeout(timerClique); timerClique = null; this.aoDuploClique(); return; }
-          timerClique = setTimeout(() => { timerClique = null; this.aoClicar?.(); }, 280);
+          cliques += 1;
+          clearTimeout(timerClique);
+          if (cliques >= 3) { cliques = 0; timerClique = null; this.cantar(); return; }
+          timerClique = setTimeout(() => {
+            const n = cliques;
+            cliques = 0; timerClique = null;
+            if (n === 2 && this.aoDuploClique) this.aoDuploClique(); else this.aoClicar?.();
+          }, 300);
         }
         return;
       }
@@ -915,7 +1046,7 @@ class Helpy {
           'Hihi, faz cócegas 🤭💕',
           'Ai que delícia 🥰 tava precisando!',
           'Eba, carinho! 💖 Agora eu trabalho até mais feliz 🤖',
-        ]), { humor: 'apaixonado', atraso: 250, som: '' });
+        ]), { humor: 'apaixonado', atraso: 250, som: 'rindo' });
       }
     };
 

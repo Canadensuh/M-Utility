@@ -1230,3 +1230,56 @@ body.com-carregando { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) {
   .hloja, .hloja-holofote, .hloja-brilhos i, .hloja-novo, .mo-helice, .mo-mola, .sk-astro-led, .sk-ninja-pontas, .sk-morcego, .gf-estrelas path, .gf-brilhos path { animation: none !important; transition: none !important; }
 }
+
+/* =========================================================
+   Helpy canta (três cliques) e dá tchauzinho (ao sair da conta)
+   ========================================================= */
+.helpy-nota-musical {
+  position: absolute; z-index: 3; pointer-events: none;
+  font: 800 1.3rem/1 system-ui, sans-serif; color: #F2D24A;
+  text-shadow: 0 0 0 #23291B, 1px 1px 0 #23291B, -1px 1px 0 #23291B, 1px -1px 0 #23291B, -1px -1px 0 #23291B;
+  transform: translate(-50%, -50%);
+  animation: helpy-nota-sobe 1.8s ease-out forwards;
+}
+@keyframes helpy-nota-sobe {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(.5); }
+  15% { opacity: 1; transform: translate(-50%, -80%) scale(1); }
+  100% { opacity: 0; transform: translate(calc(-50% + var(--desvio, 0px)), -380%) rotate(18deg) scale(.9); }
+}
+.helpy-avatar.cantando .helpy-corpo { animation: helpy-danca .5s ease-in-out infinite; }
+.helpy-avatar.cantando .helpy-braco { animation: helpy-aceno .5s ease-in-out infinite; }
+@keyframes helpy-danca { 0%, 100% { transform: rotate(-6deg) translateY(0); } 50% { transform: rotate(6deg) translateY(-6px); } }
+
+.helpy-avatar.tchauzinho .helpy-braco-dir { animation: helpy-tchau .32s ease-in-out infinite; }
+.helpy-avatar.tchauzinho .helpy-corpo { animation: helpy-balanca-tchau 1s ease-in-out infinite; }
+@keyframes helpy-tchau { 0%, 100% { transform: rotate(10deg); } 50% { transform: rotate(-38deg); } }
+@keyframes helpy-balanca-tchau { 50% { transform: rotate(-4deg) translateY(-3px); } }
+@media (prefers-reduced-motion: reduce) {
+  .helpy-nota-musical, .helpy-avatar.cantando .helpy-corpo, .helpy-avatar.cantando .helpy-braco,
+  .helpy-avatar.tchauzinho .helpy-braco-dir, .helpy-avatar.tchauzinho .helpy-corpo { animation: none !important; }
+}
+body.saindo-conta { cursor: progress; }
+
+/* Skin Policial (som: Wiu Wiu) */
+.helpy-avatar.skin-policial .sk-policial { display: inline; }
+.helpy-avatar.skin-policial .mo-ant, .helpy-avatar.skin-policial .helpy-botao { display: none; }
+.helpy-avatar.skin-policial .hg-laco { transform: translate(-2px, -4px); }
+.sk-pol-farda { fill: #2B4A7E; stroke: #23291B; stroke-width: 2; }
+.sk-pol-gola { fill: none; stroke: #1B2F55; stroke-width: 2.4; stroke-linejoin: round; }
+.sk-pol-bolso { fill: #24406E; stroke: #1B2F55; stroke-width: 1.4; }
+.sk-pol-distintivo { fill: #F2C230; stroke: #8A6512; stroke-width: 1; animation: sk-brilho-distintivo 2.4s ease-in-out infinite; }
+@keyframes sk-brilho-distintivo { 50% { fill: #FFE37A; } }
+.sk-pol-cinto { fill: #1A1A1A; }
+.sk-pol-fivela { fill: #C9A227; stroke: #23291B; stroke-width: .8; }
+.sk-pol-quepe { fill: #1F3A68; stroke: #23291B; stroke-width: 2; stroke-linejoin: round; }
+.sk-pol-faixa { fill: #111827; }
+.sk-pol-aba { fill: #111827; stroke: #23291B; stroke-width: 1.6; }
+.sk-pol-escudo { fill: #F2C230; stroke: #8A6512; stroke-width: 1.4; stroke-linejoin: round; }
+.sk-pol-escudo-estrela { fill: #8A6512; }
+.escritorio.sala-policial {
+  background:
+    radial-gradient(circle at 12% 18%, rgba(229, 57, 53, .35), transparent 30%),
+    radial-gradient(circle at 88% 18%, rgba(63, 131, 209, .35), transparent 30%),
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, .04) 0 14px, transparent 14px 28px),
+    linear-gradient(180deg, #1B2A4A, #0F1A30);
+}

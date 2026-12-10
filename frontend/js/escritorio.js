@@ -46,6 +46,7 @@ const Escritorio = {
   let trabalhando = false;
   function focarTrabalho() {
     trabalhando = true;
+    window.Helpy?.som?.('concentrado', { auto: true });
     clearTimeout(timerFoco);
     cancelAnimationFrame(quadroFoco);
     const acompanhar = () => { posicionarCirculo(); quadroFoco = requestAnimationFrame(acompanhar); };
@@ -151,10 +152,10 @@ const Escritorio = {
             if (grupo.dataset.hcfg === 'foco') {
               elConfigFoco.checked = ligar;
               salvarPreferencia(CHAVE_FOCO, ligar ? 'sim' : 'nao');
-              Helpy.som?.(ligar ? 'sim' : 'nao');
+              Helpy.som?.('ok');
             } else if (grupo.dataset.hcfg === 'som') {
               Helpy.ligarSom(ligar);
-              if (ligar) Helpy.som('sim');
+              if (ligar) Helpy.som('ok');
             }
             return;
           }
@@ -330,7 +331,8 @@ const Escritorio = {
     const trocar = (campo, valor) => {
       if (String(escolha[campo]) === String(valor)) return;
       escolha[campo] = valor;
-      if (campo === 'skin' && valor === 'natal') Helpy.som?.('natal'); else Helpy.som?.('sim', { auto: true });
+      // provando: "fiu fiu!" (as skins com som próprio tocam o delas: Jingle Bells, risada, sirene)
+      Helpy.som?.((campo === 'skin' && Helpy.SOM_DA_SKIN[valor]) || 'fiufiu');
       previa(escolha);
       desenharPalco(true);
       desenharVitrine();
@@ -339,6 +341,7 @@ const Escritorio = {
     function fechar() {
       if (!el.isConnected) return;
       if (!salvou) previa(salvo);
+      if (!salvou) Helpy.som?.('saiu');
       document.removeEventListener('keydown', aoTeclar, true);
       el.classList.add('saindo');
       setTimeout(() => { el.remove(); palco.classList.remove('com-vestiario'); }, 220);
@@ -355,7 +358,7 @@ const Escritorio = {
       const card = alvo('[data-loja-campo]');
       if (card) { trocar(card.dataset.lojaCampo, card.dataset.lojaValor); return; }
       const sugestao = alvo('[data-loja-apelido]');
-      if (sugestao) { escolha.nome = sugestao.dataset.lojaApelido; Helpy.som?.('carinho', { auto: true }); desenharPalco(true); desenharVitrine(); return; }
+      if (sugestao) { escolha.nome = sugestao.dataset.lojaApelido; Helpy.som?.('ok'); desenharPalco(true); desenharVitrine(); return; }
       if (alvo('.hloja-dado')) {
         const outros = APELIDOS.filter((n) => n !== escolha.nome);
         escolha.nome = outros[Math.floor(Math.random() * outros.length)];
@@ -406,9 +409,8 @@ const Escritorio = {
       const av = mesa?.querySelector('.helpy-avatar');
       if (av) { av.classList.remove('trocando'); void av.offsetWidth; av.classList.add('trocando'); setTimeout(() => av.classList.remove('trocando'), 750); }
       setTimeout(() => window.Efeitos?.confete(av || mesa, 36), 200);
-      const natal = trocouSkin && escolha.skin === 'natal';
-      if (natal) Helpy.som?.('natal');
-      falar(`<p>Salvei! ✅</p>${partes.slice(0, 3).map((t) => `<p>${t}</p>`).join('')}`, { humor: 'comemorando', atraso: 300, ...(natal ? { som: '' } : {}) });
+      Helpy.som?.('uau');   // "Uau... que incrível!"
+      falar(`<p>Salvei! ✅</p>${partes.slice(0, 3).map((t) => `<p>${t}</p>`).join('')}`, { humor: 'comemorando', atraso: 300, som: '' });
     }
   }
 
@@ -554,6 +556,10 @@ const Escritorio = {
     const helpyEl = mesa?.querySelector('.helpy-avatar') || mesa;
     if (!lixeira || !helpyEl || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const esperar = (ms) => new Promise((ok) => setTimeout(ok, ms));
+    // o som "jogar no lixo" toca do começo ao fim da cena: o ticket cai na lixeira quando ele acaba
+    const inicio = Date.now();
+    const audio = window.Helpy?.som?.('lixo');
+    const duracaoP = window.Helpy?.duracaoSom?.(audio, 0) ?? Promise.resolve(0);
     const voando = [...elementos].filter(Boolean).slice(0, 3);
     await Promise.all(voando.map((el, i) => esperar(i * 140).then(() => window.Efeitos?.voar(el, helpyEl, { duracao: 650, escalaFinal: .18 }))));
     mesa.classList.remove('pegou'); void mesa.offsetWidth; mesa.classList.add('pegou');
@@ -566,6 +572,9 @@ const Escritorio = {
     mini.style.top = `${de.top + de.height * .4}px`;
     document.body.appendChild(mini);
     await esperar(120);
+    // segura o ticket na mão do Helpy até faltar só o voo até a lixeira
+    const duracao = await duracaoP;
+    if (duracao) await esperar(Math.max(0, Math.min(4000, duracao - (Date.now() - inicio) - 480)));
     await window.Efeitos?.voar(mini, lixeira, { duracao: 480, escalaFinal: .35 });
     mini.remove();
     lixeira.classList.remove('recebeu'); void lixeira.offsetWidth; lixeira.classList.add('recebeu');

@@ -84,7 +84,7 @@ const Lembretes = {
     const n = proximos.length;
     h.dizer(`<p>Oi! 😄 Quer que eu te lembre de alguma coisa?</p>
       ${n ? `<p><small>📌 Você tem <a href="lembretes.html"><strong>${n} lembrete${n > 1 ? 's' : ''}</strong></a> marcado${n > 1 ? 's' : ''}. O próximo é ${this.quandoTxt(proximos[0].quando)}.</small></p>` : ''}`, {
-      humor: 'acenando', atraso: 150, layout: 'lado', som: 'pensando',
+      humor: 'acenando', atraso: 150, layout: 'lado', som: 'interrogacao',
       acoes: [
         { rotulo: 'Não', fn: () => h.dizer(Helpy.sortear(['Beleza! Se precisar, é só me clicar 😉', 'Tranquilo! Tô aqui se precisar 😄']), { humor: 'feliz', atraso: 200, som: '' }) },
         { rotulo: `${window.ic ? ic('check') : '✓'} Sim`, destaque: true, fn: () => this.escrever() },
@@ -124,7 +124,7 @@ const Lembretes = {
         { rotulo: 'Próximo →', destaque: true, som: '', fn: () => {
           const texto = (campo?.value || '').trim();
           if (!texto) { this.escrever(r, { aviso: 'Escreve alguma coisa na nota primeiro 😅' }); return; }
-          Helpy.som('sim');
+          Helpy.som('ok');
           this.horario({ ...r, texto });
         } },
       ],
@@ -294,22 +294,27 @@ const Lembretes = {
     const atraso = Date.now() - new Date(l.quando).getTime();
     const titulo = atraso > 3 * 60000 ? `⏰ Era pra eu te lembrar ${this.quandoTxt(l.quando)}:` : '⏰ Ó o lembrete!';
     this.piscarTitulo();
+    // o alarme toca sem parar até a pessoa responder (+10 min ou Feito!)
     const fim = () => { this._avisando = false; setTimeout(() => this.conferir(), 1500); };
     const acoes = (falar) => [
-      { rotulo: '⏰ +10 min', som: 'nao', fn: async () => {
+      { rotulo: '⏰ +10 min', som: '', fn: async () => {
+        Helpy.pararSom();
+        Helpy.som('ok');
         await API.avisarLembrete(l.id, new Date(Date.now() + 10 * 60000).toISOString());
         this.avisar('adiou');
         falar('Beleza! Daqui a 10 minutinhos eu te lembro de novo 😉');
         fim();
       } },
-      { rotulo: `${window.ic ? ic('check') : '✓'} Feito!`, destaque: true, fn: async () => {
+      { rotulo: `${window.ic ? ic('check') : '✓'} Feito!`, destaque: true, som: '', fn: async () => {
+        Helpy.pararSom();
+        Helpy.som('feliz');
         await API.concluirLembrete(l.id, true);
         this.avisar('concluiu');
         falar(Helpy.sortear(['Boa! ✅ Riscado da lista.', 'Mandou bem! ✅ Um a menos 😎', 'Feito! ✅ Tô de olho nos próximos 👀']));
         fim();
       } },
     ];
-    Helpy.som('lembrete');
+    Helpy.som('alarme', { loop: true });
     if (this.helpy) {
       const h = this.helpy;
       h.calar();
@@ -332,7 +337,7 @@ const Lembretes = {
       btn.type = 'button';
       btn.className = `btn btn-sm ${a.destaque ? 'btn-primary' : ''}`;
       btn.innerHTML = a.rotulo;
-      btn.addEventListener('click', () => { b.querySelectorAll('button').forEach((x) => { x.disabled = true; }); if (a.som !== '') Helpy.som(a.som || 'sim'); a.fn(); });
+      btn.addEventListener('click', () => { b.querySelectorAll('button').forEach((x) => { x.disabled = true; }); a.fn(); });
       caixa.appendChild(btn);
     });
     document.body.appendChild(b);

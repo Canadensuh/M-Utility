@@ -174,10 +174,13 @@ const Sessao = {
   },
 
   sair(motivo = '') {
-    this.limpar();
-    const ir = () => { location.href = motivo ? `login.html?motivo=${motivo}` : 'login.html'; };
-    // saiu pelo botão: o Helpy dá tchau antes de ir para o login
-    if (!motivo && window.Helpy?.som?.('tchau')) setTimeout(ir, 900); else ir();
+    const ir = () => { this.limpar(); location.href = motivo ? `login.html?motivo=${motivo}` : 'login.html'; };
+    // saiu pelo botão: o Helpy acena e diz "tchau tchau" antes de sair da conta (sai quando o áudio acaba)
+    if (motivo || !window.Helpy?.despedir) { ir(); return; }
+    if (this._saindo) return;
+    this._saindo = true;
+    document.body.classList.add('saindo-conta');
+    window.Helpy.despedir().then(ir, ir);
   },
 
   /** Preenche o menu do usuário no cabeçalho e mostra itens do perfil. */
