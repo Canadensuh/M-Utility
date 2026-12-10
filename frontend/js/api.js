@@ -309,7 +309,7 @@ const Banco = (() => {
     return conta;
   }
   const publico = (c) => ({
-    id: c.id, nome: c.nome, email: c.email, perfil: c.perfil, ativo: c.ativo, foto: c.foto || '', criado_em: c.criado_em, helpy: c.helpy || null,
+    id: c.id, nome: c.nome, email: c.email, perfil: c.perfil, ativo: c.ativo, foto: c.foto || '', criado_em: c.criado_em, helpy: c.helpy || null, agua: c.agua || null,
     ...(c.perfil === 'suporte' ? { clientes: [...(c.clientes || [])] } : c.perfil !== 'admin' && Array.isArray(c.clientes) ? { clientes: [...c.clientes] } : {}),
     ...(Array.isArray(c.funcoes) && c.funcoes.length ? { funcoes: [...c.funcoes] } : {}),
     ...(c.perfil !== 'admin' && Array.isArray(c.paginas) ? { paginas: [...c.paginas] } : {}),
@@ -563,6 +563,27 @@ const Banco = (() => {
       conta.helpy = { nome: limpo, genero: genero === 'f' ? 'f' : 'm', cor: corOk, visual: visualOk };
       registrar(db, conta, 'Mudou o visual do Helpy', limpo || 'Helpy BOT', `${conta.helpy.genero === 'f' ? 'Feminino' : 'Masculino'}${corOk ? ` · cor ${corOk}` : ''}`);
       return { ...conta.helpy };
+    },
+    /**
+     * Desafio da Água: o placar da semana de cada pessoa (vai no crachá e sobe para o banco
+     * online, assim o RANKING mostra todo mundo). Só números e ids curtos; sem auditoria (é a cada gole).
+     */
+    salvarAgua(db, token, { semana = '', xp = 0, medalha = '', estrelas = 0, goles = 0, sequencia = 0 } = {}) {
+      const conta = contaDoToken(db, token);
+      const num = (x, max) => Math.max(0, Math.min(max, Math.round(Number(x) || 0)));
+      conta.agua = {
+        semana: /^\d{4}-\d{2}-\d{2}$/.test(String(semana)) ? String(semana) : '',
+        xp: num(xp, 99999), medalha: /^[a-z]{1,16}$/.test(String(medalha)) ? String(medalha) : '',
+        estrelas: num(estrelas, 999999), goles: num(goles, 999), sequencia: num(sequencia, 9999), em: agora(),
+      };
+      return { ...conta.agua };
+    },
+    /** O ranking da água: as contas ativas, com o placar da semana (o banco online só manda as que a pessoa pode ver). */
+    rankingAgua(db, token) {
+      contaDoToken(db, token);
+      return db.contas.filter((c) => c.ativo).map((c) => ({
+        id: c.id, nome: c.nome, perfil: c.perfil, foto: c.foto || '', helpy: c.helpy?.nome || '', agua: c.agua || null,
+      }));
     },
     trocarSenha(db, token, { atual, nova, hashAtual, hashNova }) {
       const conta = contaDoToken(db, token);
@@ -1112,14 +1133,14 @@ const Banco = (() => {
     },
   };
 
-  const SO_LEITURA = new Set(['eu', 'icsDaConta', 'volumes', 'volume', 'clientes', 'auditoria', 'listarContas', 'proximoId', 'ciclo', 'backupCiclo', 'exportar', 'login', 'registrarAcao', 'emailDoUsuario', 'etiquetas', 'pinEtiqueta', 'lembretes']);
+  const SO_LEITURA = new Set(['eu', 'icsDaConta', 'volumes', 'volume', 'clientes', 'auditoria', 'listarContas', 'proximoId', 'ciclo', 'backupCiclo', 'exportar', 'login', 'registrarAcao', 'emailDoUsuario', 'etiquetas', 'pinEtiqueta', 'lembretes', 'rankingAgua']);
   // estas só leem de verdade; login e registrarAcao gravam a auditoria (que também sobe para o banco online)
   const LEITURA_PURA = new Set([...SO_LEITURA].filter((r) => !['login', 'registrarAcao'].includes(r)));
 
   /* O crachá de SUPORTE (pessoa de fora do setor) só acompanha: estas são as ÚNICAS rotas que ele usa.
      Qualquer outra (editar, inserir, excluir, mexer em pacote, imprimir…) é recusada aqui, antes de tudo.
      (No banco online quem garante isso é o Supabase: veja supabase/seguranca.sql.) */
-  const ROTAS_DO_SUPORTE = new Set(['login', 'loginConfiado', 'emailDoUsuario', 'eu', 'salvarHelpy', 'trocarSenha',
+  const ROTAS_DO_SUPORTE = new Set(['login', 'loginConfiado', 'emailDoUsuario', 'eu', 'salvarHelpy', 'salvarAgua', 'rankingAgua', 'trocarSenha',
     'volumes', 'volume', 'clientes', 'ciclo', 'registrarAcao',
     // os lembretes são da própria pessoa (no suporte, ficam só neste computador)
     'lembretes', 'salvarLembrete', 'avisarLembrete', 'concluirLembrete', 'excluirLembrete']);
@@ -1170,6 +1191,9 @@ const API = {
   emailDoUsuario(nome) { return Banco.chamar('emailDoUsuario', { nome }); },
   eu() { return Banco.chamar('eu'); },
   salvarHelpy(nome, genero, cor = '', visual = null) { return Banco.chamar('salvarHelpy', { nome, genero, cor, visual }); },
+  /** Desafio da Água: o placar da semana (vai para o ranking) e o ranking de todo mundo. */
+  salvarAgua(placar) { return Banco.chamar('salvarAgua', placar); },
+  rankingAgua() { return Banco.chamar('rankingAgua'); },
   /** Com o banco online, a senha de verdade é a do Supabase: troca lá e aqui (aqui só o hash). */
   async trocarSenha(atual, nova) {
     const [hashAtual, hashNova] = await Promise.all([hashSenha(atual), hashSenha(nova)]);

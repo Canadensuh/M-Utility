@@ -1,0 +1,72 @@
+/* =========================================================
+   pagina-inicial.css — Página inicial (a casinha do trilho)
+   O "oi" do dia em cima e os módulos em cartões grandes, por grupo.
+   ========================================================= */
+
+.pi-rolagem { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; padding: .4rem .5rem 1.6rem; }
+
+/* ---------- O "oi" do dia ---------- */
+.pi-ola {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem 1.5rem;
+  margin: 0 0 1.4rem; padding: 1.1rem 1.3rem;
+  border-radius: 14px; background: #FFFDF5; color: #23291B;
+  outline: 2.5px solid var(--tinta); box-shadow: 6px 6px 0 var(--sombra);
+}
+.pi-ola-txt small { display: block; color: #6B7258; font: 800 .74rem/1.3 var(--font); letter-spacing: .08em; text-transform: uppercase; }
+.pi-ola-txt h3 { margin: .15rem 0 .2rem; font: 800 clamp(1.35rem, 2.4vw, 1.8rem)/1.15 var(--font-display); letter-spacing: -.01em; }
+.pi-ola-txt p { margin: 0; color: #4A5238; font-weight: 600; }
+.pi-resumo { display: flex; flex-wrap: wrap; gap: .5rem; }
+.pi-chip {
+  display: inline-flex; align-items: center; gap: .45rem;
+  padding: .5rem .8rem; border-radius: 999px;
+  background: #F3EDDA; color: #23291B; text-decoration: none;
+  outline: 1.5px solid #9A947C; font-weight: 700; font-size: .88rem;
+}
+.pi-chip:hover { background: #EAE2C8; }
+.pi-chip .ic { color: #C4452C; }
+
+/* ---------- Grupos de módulos ---------- */
+.pi-grupo { margin: 0 0 1.5rem; }
+.pi-grupo h4 {
+  display: flex; align-items: center; gap: .6rem;
+  margin: 0 0 .8rem; color: #6B6450;
+  font: 900 .74rem/1 var(--font); letter-spacing: .18em; text-transform: uppercase;
+}
+.pi-grupo h4::after { content: ''; flex: 1; border-top: 2px dashed rgba(107, 100, 80, .35); }
+.pi-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 1rem; }
+
+/* ---------- O cartão de cada módulo ---------- */
+.pi-card {
+  --cor: #5E7A2E;
+  position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: .9rem;
+  min-height: 92px; padding: .95rem 1rem; width: 100%;
+  border: 0; border-radius: 14px; background: #FFFDF5; color: #23291B; text-align: left; font: inherit; cursor: pointer;
+  text-decoration: none; outline: 2.5px solid var(--tinta); box-shadow: 5px 5px 0 var(--sombra);
+  transition: transform .14s ease, box-shadow .14s ease;
+  animation: pi-entra .42s cubic-bezier(.2, .9, .3, 1.2) both; animation-delay: calc(var(--i, 0) * 40ms);
+}
+.pi-card::before { content: ''; position: absolute; left: 0; top: 14px; bottom: 14px; width: 5px; border-radius: 0 4px 4px 0; background: var(--cor); }
+.pi-card:hover { transform: translateY(-3px); box-shadow: 7px 8px 0 var(--sombra); }
+.pi-card:active { transform: translateY(2px); box-shadow: 2px 2px 0 var(--sombra); }
+.pi-card:focus-visible { outline: 3px solid var(--oliva-clara, #B4CD7C); outline-offset: 3px; }
+@keyframes pi-entra { from { opacity: 0; transform: translateY(18px) scale(.97); } }
+.pi-ico {
+  display: grid; place-items: center; width: 3.2rem; height: 3.2rem; border-radius: 12px;
+  background: var(--cor); color: #fff; outline: 2px solid var(--tinta); box-shadow: 0 4px 0 var(--tinta);
+  transition: transform .14s ease;
+}
+.pi-ico .ic { width: 1.55rem; height: 1.55rem; filter: drop-shadow(0 1px 0 rgba(0, 0, 0, .35)); }
+.pi-card:hover .pi-ico { transform: rotate(-6deg) scale(1.05); }
+.pi-txt { min-width: 0; display: flex; flex-direction: column; gap: .15rem; }
+.pi-txt strong { font: 800 1.08rem/1.2 var(--font-display); }
+.pi-txt small { color: #5A614A; font-weight: 600; font-size: .84rem; line-height: 1.3; }
+.pi-seta { font: 800 1.3rem/1 var(--font-display); color: #9A947C; transition: transform .14s ease, color .14s ease; }
+.pi-card:hover .pi-seta { transform: translateX(4px); color: var(--cor); }
+
+@media (max-width: 760px) {
+  .pi-ola { padding: .9rem 1rem; }
+  .pi-card { min-height: 78px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pi-card, .pi-ico, .pi-seta { animation: none; transition: none; }
+}

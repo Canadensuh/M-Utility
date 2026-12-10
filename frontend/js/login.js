@@ -51,7 +51,8 @@ function mostrarAviso(texto) {
 /** Só aceita voltar para páginas internas conhecidas (evita redirecionamento aberto). */
 function destinoDepoisDoLogin(usuario) {
   // as páginas que o crachá vê (Crachás › Páginas que vê); o administrador vê todas
-  const permitidas = Sessao.paginas(usuario) || [...Sessao.PAGINAS.map((p) => p.href), 'clientes.html', 'criar-conta.html', 'localizar.html', 'console.html', 'auditoria.html'];
+  const permitidas = [Sessao.INICIO, 'lembretes.html', ...(Sessao.paginas(usuario) || [])];
+  if (!Sessao.paginas(usuario)) permitidas.push(...[...Sessao.PAGINAS.map((p) => p.href), 'clientes.html', 'criar-conta.html', 'localizar.html', 'console.html', 'auditoria.html', 'estatisticas.html']);
   const volta = params.get('volta');
   return volta && permitidas.includes(volta) ? volta : Sessao.destino(usuario);
 }

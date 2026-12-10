@@ -118,9 +118,10 @@ const Sessao = {
     if (!this.ler()?.base) return 'login.html?base=1';   // ainda não escolheu a base em que trabalha
     if (!['usuario', 'suporte', 'admin'].includes(usuario?.perfil)) return 'login.html';
     const lista = this.paginas(usuario);
-    if (lista === null) return 'controle-nc.html';
-    return lista[0] || 'login.html?motivo=sem-paginas';
+    // a primeira tela é a Página inicial (a casinha), com todos os módulos que o crachá vê
+    return lista === null || lista.length ? this.INICIO : 'login.html?motivo=sem-paginas';
   },
+  INICIO: 'pagina-inicial.html',
 
   /**
    * Protege a página: sem sessão ou com perfil errado, manda para o login

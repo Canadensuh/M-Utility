@@ -928,3 +928,33 @@
 .tkp-item.pacote-alvo .tkp { outline: 3px dashed var(--oliva-escura); outline-offset: 5px; }
 .tkp-item.pacote-alvo .pacote-etiqueta { animation: pacote-chama .5s ease-in-out infinite alternate; }
 @keyframes pacote-chama { to { transform: scale(1.25) rotate(-8deg); } }
+
+/* =========================================================
+   Trilho com muitas abas: a lista rola (sem cortar botões) e
+   encolhe um pouco nas telas mais baixas. O Sair fica sempre no pé.
+   ========================================================= */
+.trilho ul {
+  flex: 1 1 auto; min-height: 0;
+  overflow-y: auto; overflow-x: hidden;
+  scrollbar-width: none; overscroll-behavior: contain;
+  padding: 2px 2px 8px; margin: 0 -2px;
+}
+.trilho ul::-webkit-scrollbar { display: none; }
+.trilho ul.tem-abaixo { -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 34px), transparent); mask-image: linear-gradient(180deg, #000 calc(100% - 34px), transparent); }
+.trilho ul.tem-acima { -webkit-mask-image: linear-gradient(180deg, transparent, #000 34px); mask-image: linear-gradient(180deg, transparent, #000 34px); }
+.trilho ul.tem-acima.tem-abaixo { -webkit-mask-image: linear-gradient(180deg, transparent, #000 34px, #000 calc(100% - 34px), transparent); mask-image: linear-gradient(180deg, transparent, #000 34px, #000 calc(100% - 34px), transparent); }
+.trilho-sair { flex: none; }
+@media (max-height: 860px) and (min-width: 761px) {
+  .trilho { padding-block: .5rem; gap: .25rem; }
+  .trilho ul { gap: .3rem; }
+  .trilho-marca { height: 46px; margin-bottom: .25rem; }
+  .trilho-ico { height: 42px; }
+  .trilho-sep { min-height: 10px; }
+}
+@media (max-height: 700px) and (min-width: 761px) {
+  .trilho-ico { height: 36px; border-radius: 10px; box-shadow: 0 3px 0 #0A0D07, inset 0 1px 0 rgba(255, 255, 255, .14); }
+  .trilho-ico .ic { width: 1.25rem; height: 1.25rem; }
+  .trilho-sep { min-height: 6px; margin-block: 0; }
+  .trilho-marca { height: 40px; }
+  .trilho-marca img { width: 30px; height: 30px; }
+}

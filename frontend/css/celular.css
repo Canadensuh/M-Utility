@@ -19,8 +19,11 @@
     overflow: visible;
   }
   .trilho .trilho-marca, .trilho .trilho-rotulo { display: none; }
-  .trilho ul { flex: 1; display: flex; justify-content: space-around; gap: .3rem; }
-  .trilho li { flex: 1; display: flex; justify-content: center; }
+  /* muitas abas: a barra rola para o lado (um degradê mostra que tem mais) */
+  .trilho ul { flex: 1; display: flex; flex-direction: row; justify-content: flex-start; gap: .3rem; overflow-x: auto; overflow-y: hidden; padding: 4px 2px; margin: 0; }
+  .trilho li { flex: 0 0 auto; display: flex; justify-content: center; }
+  .trilho ul.tem-direita { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); }
+  .trilho ul.tem-acima, .trilho ul.tem-abaixo { -webkit-mask-image: none; mask-image: none; }
   .trilho-item { padding: 2px; }
   .trilho-ico { width: 48px; height: 44px; }
   .trilho-sair { margin: 0 0 0 .3rem; }

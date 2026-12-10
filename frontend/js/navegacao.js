@@ -6,6 +6,8 @@
    ========================================================= */
 
 const Navegacao = {
+  // a casinha: a primeira tela depois do login, com todos os módulos
+  INICIO: { href: 'pagina-inicial.html', ic: 'casa', rotulo: 'Página inicial', desc: 'Todos os módulos' },
   COMUNS: [
     { href: 'controle-nc.html', ic: 'pacote', rotulo: 'Controle NC', desc: 'Volumes no setor NC' },
     { href: 'historico.html', ic: 'arquivo', rotulo: 'Histórico de Tickets', desc: 'Entradas e saídas' },
@@ -64,21 +66,33 @@ const Navegacao = {
     </a></li>`;
   },
 
+  /**
+   * Os módulos que este crachá vê, em grupos (o trilho e a Página inicial usam a mesma lista).
+   * → [{ id, titulo, itens: [{ href, ic, rotulo, desc }] }]
+   */
+  modulos(usuario) {
+    const itens = this.itens(usuario);
+    const doSetor = itens.some((i) => this.COMUNS.some((c) => c.href === i.href));
+    const grupos = [
+      { id: 'setor', titulo: doSetor ? 'Setor NC' : 'Módulos', itens },
+      { id: 'utilitarios', titulo: 'Utilitários', itens: this.utilitarios(usuario) },
+      { id: 'pessoal', titulo: 'Pessoal', itens: [this.PESSOAL] },
+    ];
+    return grupos.filter((g) => g.itens.length);
+  },
+
   montar(usuario) {
     if (document.querySelector('.trilho')) return;
-    const itens = this.itens(usuario);
     const atual = location.pathname.split('/').pop() || 'index.html';
     const nav = document.createElement('nav');
     nav.className = 'trilho';
     nav.setAttribute('aria-label', 'Navegação do M-Utility');
     nav.innerHTML = `
-      <a href="${Sessao.destino(usuario)}" class="trilho-marca" title="M-Utility — início"><img src="assets/logo.png" alt="" /><span class="trilho-rotulo">M-<b>Utility</b></span></a>
+      <a href="${Sessao.destino(usuario)}" class="trilho-marca" title="M-Utility — página inicial"><img src="assets/logo.png" alt="" /><span class="trilho-rotulo">M-<b>Utility</b></span></a>
       <ul>
-        ${itens.map((i) => this._item(i, atual)).join('')}
-        ${this.utilitarios(usuario).length ? `<li class="trilho-sep" role="separator"><span class="trilho-rotulo">Utilitários</span></li>` : ''}
-        ${this.utilitarios(usuario).map((i) => this._item(i, atual)).join('')}
-        <li class="trilho-sep" role="separator"><span class="trilho-rotulo">Pessoal</span></li>
-        ${this._item(this.PESSOAL, atual)}
+        ${this._item(this.INICIO, atual)}
+        ${this.modulos(usuario).map((g) => `<li class="trilho-sep" role="separator"><span class="trilho-rotulo">${g.titulo}</span></li>
+        ${g.itens.map((i) => this._item(i, atual)).join('')}`).join('')}
       </ul>
       <button type="button" class="trilho-item trilho-sair" data-trilho-sair title="Sair da conta">
         <span class="trilho-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg></span>
@@ -86,6 +100,17 @@ const Navegacao = {
       </button>`;
     nav.querySelector('[data-trilho-sair]').addEventListener('click', () => Sessao.sair());
     document.body.prepend(nav);
+    // muitas abas numa tela baixa: a lista rola e um degradê mostra que tem mais em cima/embaixo
+    const lista = nav.querySelector('ul');
+    const sombras = () => {
+      lista.classList.toggle('tem-acima', lista.scrollTop > 2);
+      lista.classList.toggle('tem-abaixo', lista.scrollTop + lista.clientHeight < lista.scrollHeight - 2);
+      lista.classList.toggle('tem-direita', lista.scrollLeft + lista.clientWidth < lista.scrollWidth - 2);
+    };
+    lista.addEventListener('scroll', sombras, { passive: true });
+    window.addEventListener('resize', sombras);
+    requestAnimationFrame(sombras);
+    lista.querySelector('.ativo')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     document.body.classList.add('com-trilho');
   },
 };

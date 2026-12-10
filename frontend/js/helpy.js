@@ -55,17 +55,38 @@ class Helpy {
    * os enfeites (faixa, estrelas, flores…) são peças do SVG que só aparecem na garrafa certa.
    */
   static GARRAFAS = [
+    // livres para todo mundo
     { id: 'classica', nome: 'Clássica' },
     { id: 'esportiva', nome: 'Esportiva' },
-    { id: 'termica', nome: 'Térmica' },
-    { id: 'galaxia', nome: 'Galáxia', novo: true },
-    { id: 'floral', nome: 'Floral', novo: true },
-    { id: 'folha', nome: 'Natureza' },
-    { id: 'arcoiris', nome: 'Arco-íris', novo: true },
-    { id: 'melancia', nome: 'Melancia', novo: true },
-    { id: 'dourada', nome: 'Dourada', novo: true },
-    { id: 'total', nome: 'Total Express' },
+    { id: 'total', nome: 'Total Express', novo: true },
+    // EXCLUSIVAS: liberadas com os PONTOS (⭐) do Desafio da Água (cada medalha nova da semana dá pontos)
+    { id: 'termica', nome: 'Térmica', preco: 20 },
+    { id: 'folha', nome: 'Natureza', preco: 40 },
+    { id: 'floral', nome: 'Floral', preco: 60 },
+    { id: 'melancia', nome: 'Melancia', preco: 80 },
+    { id: 'arcoiris', nome: 'Arco-íris', preco: 110 },
+    { id: 'oceano', nome: 'Oceano', preco: 150, novo: true },
+    { id: 'galaxia', nome: 'Galáxia', preco: 190 },
+    { id: 'neon', nome: 'Neon', preco: 240, novo: true },
+    { id: 'dourada', nome: 'Dourada', preco: 300 },
+    { id: 'diamante', nome: 'Diamante', preco: 400, novo: true },
   ];
+  /**
+   * Pontos (⭐) do Desafio da Água de quem está logado: o maior entre os deste computador
+   * e os do crachá (banco online). Nunca diminuem: são o total já ganho.
+   */
+  static estrelas() {
+    const id = window.Sessao?.usuario?.()?.id;
+    let local = 0;
+    try { local = Number(JSON.parse(localStorage.getItem(`mutility-agua-${id || 'anon'}`) || 'null')?.estrelas) || 0; } catch { /* sem storage */ }
+    return Math.max(local, Number(window.Sessao?.usuario?.()?.agua?.estrelas) || 0);
+  }
+  static garrafa(id) { return Helpy.GARRAFAS.find((g) => g.id === id) || null; }
+  /** A garrafa já está liberada? (as sem preço são de todo mundo) */
+  static garrafaLiberada(id, estrelas = Helpy.estrelas()) {
+    const g = Helpy.garrafa(id);
+    return !!g && (!g.preco || estrelas >= g.preco);
+  }
 
   static CHAVE_VISUAL = 'mutility-helpy-visual';
   static chaveVisual() {
@@ -82,7 +103,7 @@ class Helpy {
   static visualValido(v = {}) {
     const ok = Helpy.visualPadrao();
     Helpy.PARTES.forEach((p) => { if (Helpy.MODELOS[p].itens.some((i) => i.id === v?.[p])) ok[p] = v[p]; });
-    if (Helpy.GARRAFAS.some((g) => g.id === v?.garrafa)) ok.garrafa = v.garrafa;
+    if (Helpy.garrafaLiberada(v?.garrafa)) ok.garrafa = v.garrafa;   // bloqueada (ainda sem os pontos): a clássica
     return ok;
   }
   /**
@@ -151,7 +172,10 @@ class Helpy {
           <path class="garrafa-onda" d="M0 0q5-3 10 0t10 0t10 0t10 0v4H0z"/>
           <g class="gf gf-arco"><rect y="20" width="40" height="7" fill="#E5533D"/><rect y="27" width="40" height="7" fill="#F0A030"/><rect y="34" width="40" height="7" fill="#F2DA3A"/><rect y="41" width="40" height="7" fill="#5DBB4E"/><rect y="48" width="40" height="7" fill="#3F8FE0"/><rect y="55" width="40" height="11" fill="#8E5CD6"/></g>
           <g class="gf gf-faixa"><rect y="36" width="40" height="8"/><rect class="gf-faixa-risco" y="39" width="40" height="2"/></g>
-          <g class="gf gf-total"><rect y="38" width="40" height="10"/><text x="20" y="45.6" text-anchor="middle">TOTAL</text></g>
+          <g class="gf gf-total"><path class="gf-total-risco" d="M-2 30l44-10v4L-2 34zM-2 60l44-10v3L-2 63z"/><rect class="gf-total-faixa" y="37" width="40" height="13"/><text x="20" y="45" text-anchor="middle">TOTAL</text><text class="gf-total-exp" x="20" y="48.8" text-anchor="middle">EXPRESS</text></g>
+          <g class="gf gf-oceano"><path d="M0 40q5-4 10 0t10 0t10 0t10 0v30H0z"/><path class="gf-oceano-2" d="M0 50q5-4 10 0t10 0t10 0t10 0v20H0z"/><path class="gf-peixe" d="M13 46q3-3 6 0q-3 3-6 0zM12 46l-2-2v4zM24 57q2.5-2.5 5 0q-2.5 2.5-5 0zM23 57l-1.6-1.6v3.2z"/><circle class="gf-bolha" cx="27" cy="36" r="1.2"/><circle class="gf-bolha" cx="16" cy="31" r=".9"/></g>
+          <g class="gf gf-neon"><path d="M7 30l8 6-8 6 8 6-8 6"/><path class="gf-neon-2" d="M33 28l-8 6 8 6-8 6 8 6"/></g>
+          <g class="gf gf-facetas"><path d="M7 30L20 20L33 30L20 44z"/><path class="gf-faceta-2" d="M7 30L20 44L7 58zM33 30L20 44L33 58z"/><path class="gf-faceta-3" d="M7 58L20 44L33 58L20 68z"/></g>
           <g class="gf gf-melancia"><rect class="gf-casca" y="60" width="40" height="8"/><ellipse cx="14" cy="34" rx="1" ry="1.6"/><ellipse cx="25" cy="30" rx="1" ry="1.6"/><ellipse cx="20" cy="44" rx="1" ry="1.6"/><ellipse cx="12" cy="52" rx="1" ry="1.6"/><ellipse cx="27" cy="50" rx="1" ry="1.6"/></g>
           <g class="gf gf-termica"><rect x="0" y="22" width="40" height="3"/><rect x="0" y="56" width="40" height="3"/></g>
         </g>

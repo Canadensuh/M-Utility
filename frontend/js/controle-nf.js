@@ -11,8 +11,12 @@
    do tempo embaixo. Excluir = o PDF vai para a subpasta "Lixeira" da
    pasta das notas (dá para recuperar de lá).
 
-   Do nome do arquivo sai o que der: a chave de acesso (44 dígitos →
-   CNPJ, série, número e mês), o número da NF e o cliente.
+   O que vale é o que está ESCRITO no PDF (js/nf-leitor.js): NF, pedido,
+   rastreio, destinatário, cidade e remetente. Assim o nome que o cliente
+   dá ao arquivo ("006392.pdf", "etiqueta_01.pdf", "NF_006373_Fulano.pdf"…)
+   não importa. O lido fica guardado neste navegador (só lê de novo se o
+   arquivo mudar). Sem texto no PDF (nota escaneada), sai o que der do
+   nome do arquivo: a chave de acesso (44 dígitos), o número da NF e o cliente.
    ========================================================= */
 
 const usuario = Sessao.exigir(['usuario', 'admin'], { funcao: 'nf' });
@@ -158,7 +162,7 @@ function lerNome(nome) {
   if (chave) {
     // chave de acesso: UF(2) AAMM(4) CNPJ(14) modelo(2) série(3) número(9) …
     return {
-      chaveAcesso: chave, cnpj: chave.slice(6, 20), serie: String(Number(chave.slice(22, 25))), nf: String(Number(chave.slice(25, 34))),
+      chaveAcesso: chave, cnpj: chave.slice(6, 20), serie: String(Number(chave.slice(22, 25))), nf: NfLeitor.numero(chave.slice(25, 34)),
       emissao: `${chave.slice(4, 6)}/20${chave.slice(2, 4)}`,
     };
   }
@@ -168,17 +172,81 @@ function lerNome(nome) {
   const marcado = semCnpj.match(/(?:nf-?e?|nota(?:\s*fiscal)?|danfe|n[ºo°])[\s._#:-]*(\d{1,9})/i);
   const numeros = (semCnpj.match(/\d{3,9}/g) || []).sort((a, b) => b.length - a.length);
   const serie = (semCnpj.match(/s[ée]rie[\s._#:-]*(\d{1,3})/i) || [])[1] || '';
-  return { chaveAcesso: '', cnpj: digitos(cnpj), serie, nf: marcado ? String(Number(marcado[1])) : numeros[0] ? String(Number(numeros[0])) : '', emissao: '' };
+  return { chaveAcesso: '', cnpj: digitos(cnpj), serie, nf: NfLeitor.numero(marcado ? marcado[1] : numeros[0]), emissao: '' };
 }
 
 function clienteDe(info, nome) {
-  if (info.cnpj) {
-    const c = clientes.find((x) => digitos(x.cnpj) === info.cnpj);
+  for (const cnpj of [info.cnpj, ...(info.cnpjs || [])].filter(Boolean)) {
+    const c = clientes.find((x) => digitos(x.cnpj) === cnpj);
     if (c) return c;
   }
-  const n = Busca.normalizar(nome);
+  // o nome do cliente no nome do arquivo ou no remetente da etiqueta
+  const n = Busca.normalizar(`${nome} ${info.remetente?.nome || ''}`);
   return clientes.filter((x) => x.nome && n.includes(Busca.normalizar(x.nome)))
     .sort((a, b) => b.nome.length - a.nome.length)[0] || null;
+}
+
+/* ---------- O que está escrito dentro do PDF (guardado neste navegador) ---------- */
+const Conteudo = {
+  CHAVE: 'mutility-nf-conteudo-v1',
+  _cache: null,
+  _todos() {
+    if (!this._cache) { try { this._cache = JSON.parse(localStorage.getItem(this.CHAVE) || '{}') || {}; } catch { this._cache = {}; } }
+    return this._cache;
+  },
+  marca: (n) => `${n.tamanho}:${n.modificado}`,
+  /** O lido desta nota, se o arquivo não mudou desde a leitura. */
+  de(n) { const c = this._todos()[n.chave]; return c && c.marca === this.marca(n) ? c.info : null; },
+  guardar(n, info) {
+    const t = this._todos();
+    t[n.chave] = { marca: this.marca(n), info, em: Date.now() };
+    const chaves = Object.keys(t);
+    if (chaves.length > 800) chaves.sort((a, b) => (t[a].em || 0) - (t[b].em || 0)).slice(0, chaves.length - 800).forEach((k) => delete t[k]);
+    try { localStorage.setItem(this.CHAVE, JSON.stringify(t)); } catch { /* sem espaço: lê de novo na próxima vez */ }
+  },
+};
+
+/** Junta o lido do PDF com o que veio do nome do arquivo (o do PDF vale mais). */
+function aplicarConteudo(n, c) {
+  if (!c) return n;
+  if (!c.achou) { n.semTexto = true; return n; }   // PDF sem texto (escaneado): fica o do nome do arquivo
+  n.conteudo = c;
+  if (c.nf) n.nf = c.nf;
+  ['chaveAcesso', 'cnpj', 'serie', 'emissao'].forEach((k) => { if (c[k]) n[k] = c[k]; });
+  n.cliente = clienteDe({ ...n, cnpjs: c.cnpjs, remetente: c.remetente }, n.nome) || n.cliente;
+  return n;
+}
+
+let lendoConteudo = false;
+/** Lê, uma de cada vez, o texto dos PDFs que ainda não foram lidos (a mesa vai se atualizando). */
+async function lerConteudos() {
+  if (lendoConteudo) return;
+  const faltam = notas.filter((n) => !n.conteudo && !n.semTexto);
+  if (!faltam.length) return;
+  lendoConteudo = true;
+  let lib;
+  try { lib = await carregarPdfJs(); } catch (erro) { console.warn('Sem o leitor de PDF:', erro); lendoConteudo = false; return; }
+  let mudou = 0;
+  let ultimo = Date.now();
+  try {
+    for (const n of faltam) {
+      if (!notas.includes(n)) continue;   // a pasta foi lida de novo no meio do caminho
+      try {
+        const bytes = new Uint8Array(await (await n.handle.getFile()).arrayBuffer());
+        const info = NfLeitor.ler(await NfLeitor.linhas(lib, bytes));
+        Conteudo.guardar(n, info);
+        if (info.achou) { aplicarConteudo(n, info); mudou += 1; } else n.semTexto = true;
+      } catch (erro) { console.warn('Não li o texto de', n.nome, erro); n.semTexto = true; }
+      // vai mostrando aos poucos (sem redesenhar a cada nota)
+      if (mudou && Date.now() - ultimo > 700) { ultimo = Date.now(); mudou = 0; redesenharSemPerder(); }
+    }
+  } finally { lendoConteudo = false; }
+  if (mudou) redesenharSemPerder();
+}
+/** Redesenha a mesa sem atrapalhar quem está digitando na busca ou com um pop-up aberto. */
+function redesenharSemPerder() {
+  if (document.querySelector('dialog[open]')) { desenharMesa(); return; }
+  renderizar();
 }
 
 /* ---------- Ler a pasta ---------- */
@@ -213,13 +281,15 @@ async function ler({ silencioso = false } = {}) {
       const info = lerNome(a.nome);
       if (!ids.has(a.chave)) ids.set(a.chave, ids.size + 1);
       Tempo.chegou(a.chave);
-      return { ...a, ...info, id: ids.get(a.chave), cliente: clienteDe(info, a.nome) };
+      const n = { ...a, ...info, id: ids.get(a.chave), cliente: clienteDe(info, a.nome) };
+      return aplicarConteudo(n, Conteudo.de(n));
     });
     // o que sumiu da pasta sai da marcação (e, se estava aberto, volta para a mesa)
     const existe = new Set(notas.map((n) => n.chave));
     [...marcados].forEach((k) => { if (!existe.has(k)) marcados.delete(k); });
     if (vendo && !existe.has(vendo)) vendo = null;
     renderizar();
+    lerConteudos();   // o texto de dentro dos PDFs novos (NF, destinatário, rastreio…)
     const novas = primeira ? 0 : notas.filter((n) => !antes.has(n.chave)).length;
     if (silencioso && novas) {
       helpy.limpar();
@@ -248,6 +318,14 @@ function visual(n) {
     cliente_logo: c?.logo || '', cliente_logo_ajuste: c?.logo_ajuste || null,
   };
 }
+/* O lido de dentro do PDF (etiqueta): destinatário, cidade, rastreio… */
+const dest = (n) => n.conteudo?.destinatario || null;
+const lugarDe = (d) => (d?.cidade ? `${d.cidade}${d.uf ? `/${d.uf}` : ''}` : '');
+const rastreioDe = (n) => (n.conteudo?.rastreio ? NfLeitor.rastreioBonito(n.conteudo.rastreio) : '');
+/** O nome grande do ticket: o destinatário da etiqueta (senão, o nome do arquivo). */
+const tituloNota = (n) => dest(n)?.nome || semPdf(n.nome);
+/** A linha de baixo: a cidade do destinatário (senão o rastreio ou a subpasta). */
+const subtituloNota = (n) => lugarDe(dest(n)) || rastreioDe(n) || (n.caminho ? n.caminho.replace(/\/$/, '') : 'PDF');
 const iconePdf = () => `<span class="st-ico nf-pdf" role="img" title="PDF" aria-label="PDF">${ic('documento')}</span>`;
 
 /* ---------- Ticket (na mesa) ---------- */
@@ -265,8 +343,8 @@ function ticket(n, i) {
           <div class="tkp-corpo">
             <div class="tkp-tipo-linha">
               <span class="mini-ico">${ic('documento')}</span>
-              <div class="tkp-tipo"><strong title="${esc(n.nome)}">${esc(semPdf(n.nome))}</strong>
-                <span class="tk-mono">${esc(n.caminho ? n.caminho.replace(/\/$/, '') : 'PDF')}</span></div>
+              <div class="tkp-tipo"><strong title="${esc(`${tituloNota(n)} · arquivo ${n.nome}`)}">${esc(tituloNota(n))}</strong>
+                <span class="tk-mono">${esc(subtituloNota(n))}</span></div>
             </div>
             ${TicketUI.logoNoCorpo(v)}
           </div>
@@ -288,9 +366,12 @@ function ticket(n, i) {
 /* ---------- Tabela (e as colunas da planilha / imagem baixada) ---------- */
 const COLUNAS = [
   { titulo: 'NOTA FISCAL (NF)', valor: (n) => n.nf || '' },
+  { titulo: 'DESTINATÁRIO', valor: (n) => dest(n)?.nome || '' },
+  { titulo: 'CIDADE', valor: (n) => lugarDe(dest(n)) },
+  { titulo: 'RASTREIO', valor: (n) => rastreioDe(n) },
+  { titulo: 'PEDIDO', valor: (n) => n.conteudo?.pedido || '' },
   { titulo: 'ARQUIVO', valor: (n) => n.nome },
   { titulo: 'PASTA', valor: (n) => pastaDe(n) },
-  { titulo: 'TAMANHO', valor: (n) => tamanhoTexto(n.tamanho) },
   { titulo: 'SALVA EM', valor: (n) => dataHora(n.modificado) },
 ];
 function tabela(lista) {
@@ -305,10 +386,7 @@ function tabela(lista) {
             <tr data-ver-nf="${n.id}" class="${marcados.has(n.chave) ? 'marcado' : ''}" tabindex="0">
               <td class="col-caixa"><label class="email-caixa caixa-tabela" title="Marcar"><input type="checkbox" data-marcar-nf="${n.id}" ${marcados.has(n.chave) ? 'checked' : ''} aria-label="Marcar ${esc(n.nome)}" /></label></td>
               <td><b class="cliente-ponto" style="--cor:${esc(n.cliente?.cor || '#8C8577')}"></b> <b>${esc(n.nf || '—')}</b></td>
-              <td class="quebra">${esc(n.nome)}</td>
-              <td class="quebra">${esc(pastaDe(n))}</td>
-              <td>${esc(tamanhoTexto(n.tamanho))}</td>
-              <td>${esc(dataHora(n.modificado))}</td>
+              ${COLUNAS.slice(1).map((c) => `<td class="${/ARQUIVO|PASTA|DESTINAT/.test(c.titulo) ? 'quebra' : ''}">${esc(c.valor(n) || '—')}</td>`).join('')}
             </tr>`).join('')}
           </tbody>
         </table>
@@ -319,13 +397,21 @@ function tabela(lista) {
 /* ---------- Ticket aberto (na mesa, igual ao Controle NC) ---------- */
 function ticketGrande(n) {
   const v = visual(n);
+  const c = n.conteudo || {};
+  const d = c.destinatario || {};
   const dados = [
+    ['Destinatário', esc(d.nome || '')],
+    ['Endereço', esc(d.endereco || '')],
+    ['CEP · Cidade', esc([d.cep, lugarDe(d)].filter(Boolean).join(' · '))],
+    ['Rastreio', esc([rastreioDe(n), c.servico].filter(Boolean).join(' · '))],
+    ['Pedido', esc([c.pedido, c.lojaVirtual && `loja virtual ${c.lojaVirtual}`].filter(Boolean).join(' · '))],
+    ['Volume', esc(c.volume || '')],
+    ['Remetente', esc([c.remetente?.nome, lugarDe(c.remetente)].filter(Boolean).join(' · '))],
+    ['Nota fiscal', esc(n.nf || '—')],
     ['Arquivo', esc(n.nome)],
     ['Pasta', esc(pastaDe(n))],
-    ['Nota fiscal', esc(n.nf || '—')],
-    ['Tamanho', esc(tamanhoTexto(n.tamanho))],
-    ['Salva em', esc(dataHora(n.modificado))],
-  ];
+    ['Salva em', `${esc(dataHora(n.modificado))} · ${esc(tamanhoTexto(n.tamanho))}`],
+  ].filter(([, x]) => x);
   return `
       <div class="ticket-palco">
         <article class="card ticket tk tk-compacto pri-cliente" style="${Catalogo.estiloCliente(v)}">
@@ -338,7 +424,7 @@ function ticketGrande(n) {
             <div class="tk-numero">${n.nf ? esc(n.nf) : 'NF'}</div>
             <div class="tk-tipo">
               <span class="mini-ico">${ic('documento')}</span>
-              <div><strong>Nota fiscal</strong><span class="tk-st">${iconePdf()}</span></div>
+              <div><strong>${esc(dest(n)?.nome || 'Nota fiscal')}</strong><span class="tk-st">${iconePdf()}</span></div>
             </div>
           </div>
           <span class="ticket-picote"></span>
@@ -359,7 +445,7 @@ function telaVer(n) {
 /* ---------- Barra da mesa (botões em cima) ---------- */
 const elBusca = document.createElement('label');
 elBusca.className = 'busca-campo busca-mesa';
-elBusca.innerHTML = `${ic('olho')}<input class="input" id="buscaNf" type="search" autocomplete="off" placeholder="Nome do arquivo, NF, chave, cliente…" aria-label="Buscar nota fiscal" />`;
+elBusca.innerHTML = `${ic('olho')}<input class="input" id="buscaNf" type="search" autocomplete="off" placeholder="NF, destinatário, cidade, rastreio, pedido, arquivo…" aria-label="Buscar nota fiscal" />`;
 const elInputBusca = elBusca.querySelector('input');
 elInputBusca.addEventListener('input', () => desenharMesa());
 elInputBusca.addEventListener('keydown', (e) => { if (e.key === 'Escape') { elInputBusca.value = ''; desenharMesa(); } });
@@ -414,8 +500,10 @@ function filtradas() {
   const termos = Busca.normalizar(elInputBusca.value).split(' ').filter(Boolean);
   if (!termos.length) return notas;
   return notas.filter((n) => {
-    const texto = Busca.normalizar([n.nome, n.caminho, n.nf && `nf ${n.nf}`, n.serie, n.chaveAcesso, n.cnpj, n.cliente?.nome].filter(Boolean).join(' '));
-    const numeros = digitos([n.nome, n.chaveAcesso, n.cnpj].join(' '));
+    const c = n.conteudo || {};
+    const texto = Busca.normalizar([n.nome, n.caminho, n.nf && `nf ${n.nf}`, n.serie, n.chaveAcesso, n.cnpj, n.cliente?.nome,
+      c.destinatario?.nome, c.destinatario?.endereco, lugarDe(c.destinatario), c.rastreio, c.pedido, c.servico, c.remetente?.nome].filter(Boolean).join(' '));
+    const numeros = digitos([n.nome, n.nf, n.chaveAcesso, n.cnpj, c.pedido, c.lojaVirtual, c.rastreio, c.destinatario?.cep].join(' '));
     return termos.every((t) => texto.includes(t) || (/^\d+$/.test(t) && numeros.includes(t)));
   });
 }
@@ -1197,7 +1285,7 @@ async function iniciar() {
       humor: 'piscando', acoes: [{ rotulo: `${ic('check')} Permitir acesso`, destaque: true, fn: () => permitir() }],
     });
   } else {
-    helpy.dizer(`${oi}<p>Tem <strong>${notas.length}</strong> nota${notas.length === 1 ? '' : 's'} na pasta <strong>${esc(pasta.name)}</strong> 📄 Pesquisa pelo nome do arquivo, NF ou cliente que eu acho pra você 😉</p>`, { humor: 'feliz' });
+    helpy.dizer(`${oi}<p>Tem <strong>${notas.length}</strong> nota${notas.length === 1 ? '' : 's'} na pasta <strong>${esc(pasta.name)}</strong> 📄 Eu leio o que tá escrito dentro de cada nota, então pesquisa pela NF, destinatário, cidade, rastreio ou pedido que eu acho pra você 😉</p>`, { humor: 'feliz' });
   }
 }
 

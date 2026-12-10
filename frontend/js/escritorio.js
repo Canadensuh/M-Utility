@@ -268,7 +268,19 @@ const Escritorio = {
         return secao('Cores', Helpy.CORES.map((c) => cartao('cor', c.id, `${mini({ cor: c.id })}<span class="hloja-amostra" style="background:linear-gradient(135deg, ${c.c1}, ${c.c2})"></span>`, c.nome)).join(''));
       }
       if (aba === 'garrafa') {
-        return secao('Garrafa da mesinha', Helpy.GARRAFAS.map((g) => cartao('garrafa', g.id, `<span class="hloja-garrafa-thumb" style="--nivel:.7">${Helpy.garrafaSvg('v', g.id)}</span>`, g.nome, { novo: g.novo })).join(''), 'hloja-grade-garrafas');
+        // as exclusivas ficam com cadeado até juntar os pontos (⭐) do Desafio da Água
+        const pts = Helpy.estrelas();
+        const card = (g) => {
+          const livre = Helpy.garrafaLiberada(g.id, pts);
+          const html = cartao('garrafa', g.id, `<span class="hloja-garrafa-thumb" style="--nivel:.7">${Helpy.garrafaSvg('v', g.id)}</span>`, g.nome, { novo: g.novo && livre, classe: livre ? '' : 'hloja-trancada' });
+          return livre ? html : html.replace('</button>', `<span class="hloja-cadeado" aria-hidden="true">${ic('cadeado')}</span><span class="hloja-preco">⭐ ${g.preco}</span></button>`).replace('aria-pressed=', `aria-label="${escH(g.nome)}: bloqueada, precisa de ${g.preco} pontos" aria-pressed=`);
+        };
+        const livres = Helpy.GARRAFAS.filter((g) => !g.preco);
+        const exclusivas = Helpy.GARRAFAS.filter((g) => g.preco);
+        const liberadas = exclusivas.filter((g) => pts >= g.preco).length;
+        return secao('Garrafas da mesinha', livres.map(card).join(''), 'hloja-grade-garrafas')
+          + secao(`Exclusivas <small>⭐ ${pts} pontos · ${liberadas}/${exclusivas.length} liberadas</small>`, exclusivas.map(card).join(''), 'hloja-grade-garrafas')
+          + '<p class="hloja-dica">💧 Os pontos ⭐ vêm do <strong>Desafio da Água</strong>: cada medalha nova da semana dá pontos, e eles liberam as garrafas exclusivas.</p>';
       }
       // apelido
       return `<div class="hloja-apelido">
@@ -356,6 +368,14 @@ const Escritorio = {
       if (alvo('[data-loja-aba]')) { aba = alvo('[data-loja-aba]').dataset.lojaAba; elItens.scrollTop = 0; desenharVitrine(); if (aba === 'apelido') setTimeout(() => elItens.querySelector('input')?.focus(), 30); return; }
       if (alvo('[data-loja-genero]')) { trocar('genero', alvo('[data-loja-genero]').dataset.lojaGenero); return; }
       const card = alvo('[data-loja-campo]');
+      if (card && card.dataset.lojaCampo === 'garrafa' && !Helpy.garrafaLiberada(card.dataset.lojaValor)) {
+        const g = Helpy.garrafa(card.dataset.lojaValor);
+        const falta = g.preco - Helpy.estrelas();
+        Helpy.som?.('nao');
+        card.classList.remove('treme'); void card.offsetWidth; card.classList.add('treme');
+        falar(`<p>A garrafa <strong>${escH(g.nome)}</strong> é exclusiva 🔒 Faltam <strong>⭐ ${falta}</strong> pontos!</p><p>Os pontos vêm do <strong>Desafio da Água</strong>: sobe de medalha na semana que eles chegam 💧💪`, { humor: 'piscando', som: '' });
+        return;
+      }
       if (card) { trocar(card.dataset.lojaCampo, card.dataset.lojaValor); return; }
       const sugestao = alvo('[data-loja-apelido]');
       if (sugestao) { escolha.nome = sugestao.dataset.lojaApelido; Helpy.som?.('ok'); desenharPalco(true); desenharVitrine(); return; }
