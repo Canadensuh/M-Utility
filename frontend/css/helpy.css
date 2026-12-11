@@ -1514,3 +1514,15 @@ body.saindo-conta { cursor: progress; }
 /* o balão da cantoria: só as notinhas, grandes e no meio */
 .helpy-msg-musica { text-align: center; }
 .helpy-so-notas { margin: 0; font-size: 1.7rem; line-height: 1.2; letter-spacing: .15em; }
+
+/* Cenários desenhados (Vestiário · Cenário): Escritório, Navio pirata, Cozinha, Espaço, Torre do mago,
+   Castelo, Laboratório, Halloween e Delegacia */
+:is(.escritorio, .hloja-cena):is(.sala-padrao) .enf-padrao,
+:is(.escritorio, .hloja-cena).sala-pirata .enf-pirata, :is(.escritorio, .hloja-cena).sala-chef .enf-chef,
+:is(.escritorio, .hloja-cena).sala-astro .enf-astro, :is(.escritorio, .hloja-cena).sala-mago .enf-mago,
+:is(.escritorio, .hloja-cena).sala-rei .enf-rei, :is(.escritorio, .hloja-cena).sala-cientista .enf-cientista,
+:is(.escritorio, .hloja-cena).sala-halloween .enf-halloween, :is(.escritorio, .hloja-cena).sala-policial .enf-policial { display: inline; }
+.enf-vapor path { animation: enf-vapor 2.4s ease-in-out infinite; }
+.enf-vapor path:nth-child(2) { animation-delay: .8s; } .enf-vapor path:nth-child(3) { animation-delay: 1.6s; }
+@keyframes enf-vapor { 0% { opacity: 0; transform: translateY(6px); } 40% { opacity: .9; } 100% { opacity: 0; transform: translateY(-8px); } }
+@media (prefers-reduced-motion: reduce) { .enf-vapor path { animation: none; } }

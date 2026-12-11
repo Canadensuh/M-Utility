@@ -657,6 +657,15 @@ const Escritorio = {
 
   /** SVG dos enfeites de cada skin (Natal, Terno, Verão, São João, Copa). Coordenadas da sala 340 × 226. */
   enfeitesSvg() {
+    // parede de tijolos (Torre do mago, Castelo): um retângulo e um caminho só com as juntas
+    const tijolos = (cor, junta) => {
+      let d = '';
+      for (let y = 0, i = 0; y < 176; y += 12, i += 1) {
+        d += `M0 ${y}H340`;
+        for (let x = i % 2 ? 14 : 0; x < 340; x += 28) d += `M${x} ${y}v12`;
+      }
+      return `<rect width="340" height="176" fill="${cor}"/><path d="${d}" fill="none" stroke="${junta}" stroke-width="1.5"/>`;
+    };
     const fio = (y, cores, tri = false) => {
       // pisca-pisca (bolinhas) ou bandeirinhas (triângulos) num fio que cai um pouco entre os pregos
       const partes = [];
@@ -672,6 +681,116 @@ const Escritorio = {
     };
     return `
       <svg class="sala-enfeites" viewBox="0 0 340 226" preserveAspectRatio="xMinYMin slice" aria-hidden="true">
+        <g class="enf enf-padrao">
+          <!-- placa com a logo do M-Utility na parede -->
+          <line x1="160" y1="6" x2="175" y2="18" stroke="#1D1E1A" stroke-width="1.4"/><line x1="190" y1="18" x2="205" y2="6" stroke="#1D1E1A" stroke-width="1.4"/>
+          <circle cx="182.5" cy="5" r="2.4" fill="#C4452C" stroke="#23291B"/>
+          <path d="M160 6l22.5-1 22.5 1" fill="none" stroke="#1D1E1A" stroke-width="1.4"/>
+          <rect x="148" y="17" width="69" height="56" rx="6" fill="#FFF8EE" stroke="#23291B" stroke-width="2.4"/>
+          <rect x="152" y="21" width="61" height="48" rx="4" fill="#F1E6C8"/>
+          <image href="assets/logo.png" x="155" y="23" width="55" height="44" preserveAspectRatio="xMidYMid meet"/>
+        </g>
+        <g class="enf enf-pirata">
+          <!-- no convés de um navio: céu, mar atrás e a amurada de madeira -->
+          <rect width="340" height="226" fill="#8ED3F5"/>
+          <rect y="60" width="340" height="50" fill="#B7E4F8"/>
+          <g fill="#FFFFFF"><ellipse cx="60" cy="26" rx="20" ry="7"/><ellipse cx="76" cy="21" rx="13" ry="7"/><ellipse cx="262" cy="104" rx="16" ry="5"/></g>
+          <path d="M0 100h340v40H0z" fill="#2E86C8"/>
+          <path d="M0 100q10-5 20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0v6H0z" fill="#56A9E2"/>
+          <path d="M14 116q6-3 12 0M70 124q6-3 12 0M134 112q6-3 12 0M240 120q6-3 12 0M300 112q6-3 12 0" fill="none" stroke="#B9E3FA" stroke-width="1.6" stroke-linecap="round"/>
+          <!-- mastro com a vela -->
+          <rect x="176" y="0" width="9" height="140" fill="#7A4E26" stroke="#23291B" stroke-width="1.6"/>
+          <rect x="142" y="14" width="77" height="5" rx="2" fill="#7A4E26" stroke="#23291B" stroke-width="1.4"/>
+          <path d="M146 19h69q6 34-2 66h-65q-8-32-2-66z" fill="#FBF1D8" stroke="#23291B" stroke-width="1.8"/>
+          <path d="M163 44l17-9 17 9-17 20z" fill="#1D1E1A" opacity=".85"/><circle cx="180" cy="44" r="5" fill="#FBF1D8"/>
+          <path d="M185 20L300 128M176 20L60 128" stroke="#5A3A1C" stroke-width="1.2"/>
+          <!-- amurada (o corrimão do barco) -->
+          <rect x="0" y="122" width="340" height="8" fill="#9A6634" stroke="#23291B" stroke-width="1.6"/>
+          ${Array.from({ length: 17 }, (_, i) => `<rect x="${6 + i * 20}" y="130" width="7" height="44" rx="2" fill="#7A4E26" stroke="#23291B" stroke-width="1.2"/>`).join('')}
+          <rect x="0" y="150" width="340" height="24" fill="#6B4320" opacity=".55"/>
+        </g>
+        <g class="enf enf-chef">
+          <!-- janela com o campo e as árvores -->
+          <rect x="144" y="16" width="72" height="70" rx="4" fill="#9A6A3A" stroke="#23291B" stroke-width="2.2"/>
+          <rect x="150" y="22" width="60" height="58" fill="#A9DDF6"/>
+          <circle cx="198" cy="33" r="6" fill="#FFD447"/>
+          <path d="M150 62q15-12 30-4t30-6v28h-60z" fill="#7CC25A"/>
+          <path d="M150 70q20-8 60-2v12h-60z" fill="#5FA83E"/>
+          <g><rect x="160" y="50" width="3" height="12" fill="#7A4E26"/><circle cx="161.5" cy="47" r="7" fill="#3F8F34" stroke="#23291B" stroke-width="1"/></g>
+          <g><rect x="186" y="54" width="3" height="10" fill="#7A4E26"/><circle cx="187.5" cy="51" r="5.5" fill="#4FA040" stroke="#23291B" stroke-width="1"/></g>
+          <path d="M180 22v58M150 51h60" stroke="#9A6A3A" stroke-width="3"/>
+          <rect x="140" y="84" width="80" height="6" rx="2" fill="#8A5A2B" stroke="#23291B" stroke-width="1.6"/>
+          <!-- panela em cima da mesa, soltando vapor -->
+          <g class="enf-vapor" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" opacity=".85"><path d="M204 136q-4-5 0-10t0-10"/><path d="M214 134q-4-5 0-10t0-10"/><path d="M224 136q-4-5 0-10t0-10"/></g>
+          <rect x="190" y="146" width="48" height="27" rx="5" fill="#8C96A3" stroke="#23291B" stroke-width="2"/>
+          <rect x="186" y="141" width="56" height="7" rx="3" fill="#A9B3BF" stroke="#23291B" stroke-width="1.8"/>
+          <path d="M190 154h-7M238 154h7" stroke="#23291B" stroke-width="3.4" stroke-linecap="round"/>
+          <path d="M194 141q20-11 40 0" fill="#A9B3BF" stroke="#23291B" stroke-width="1.8"/><circle cx="214" cy="133" r="3" fill="#23291B"/>
+          <path d="M196 158h36" stroke="#FFFFFF" stroke-width="2" opacity=".35"/>
+        </g>
+        <g class="enf enf-astro">
+          <!-- a lua lá em cima -->
+          <circle cx="186" cy="34" r="19" fill="#EFE8C9" stroke="#C9BF95" stroke-width="2"/>
+          <circle cx="178" cy="28" r="4.2" fill="#D6CCA2"/><circle cx="193" cy="40" r="5.4" fill="#D6CCA2"/><circle cx="190" cy="24" r="2.4" fill="#D6CCA2"/><circle cx="178" cy="43" r="2.2" fill="#D6CCA2"/>
+          <circle cx="186" cy="34" r="27" fill="none" stroke="#EFE8C9" stroke-width="3" opacity=".18"/>
+        </g>
+        <g class="enf enf-mago">
+          <!-- torre de tijolos de pedra, com a janela pro céu roxo e a lua -->
+          ${tijolos('#5D5674', '#3A3450')}
+          <path d="M146 102V46a34 34 0 0 1 68 0v56z" fill="#2E1A4F" stroke="#26203A" stroke-width="5"/>
+          <path d="M148.5 100V46a31.5 31.5 0 0 1 63 0v54z" fill="#5B2E95"/>
+          <path d="M148.5 100V70q30-10 63 0v30z" fill="#7B45C0"/>
+          <g fill="#F6E7FF"><circle cx="158" cy="44" r="1.2"/><circle cx="170" cy="30" r="1"/><circle cx="200" cy="60" r="1.2"/><circle cx="163" cy="68" r=".9"/><circle cx="205" cy="38" r="1"/><circle cx="184" cy="78" r=".9"/></g>
+          <circle cx="190" cy="44" r="11" fill="#F6E7A8"/><circle cx="195" cy="40" r="9.5" fill="#5B2E95"/>
+          <rect x="140" y="100" width="80" height="8" rx="2" fill="#7A7290" stroke="#26203A" stroke-width="2"/>
+        </g>
+        <g class="enf enf-rei">
+          <!-- castelo de tijolos com bandeiras vermelhas de dragão -->
+          ${tijolos('#9A917F', '#6A6252')}
+          ${[150, 196].map((x) => `
+          <rect x="${x - 4}" y="4" width="36" height="4" rx="2" fill="#C9A94A" stroke="#23291B" stroke-width="1.2"/>
+          <path d="M${x} 8h28v76l-14-10-14 10z" fill="#C42B2B" stroke="#23291B" stroke-width="1.8"/>
+          <path d="M${x + 3} 8v68M${x + 25} 8v68" stroke="#F2C230" stroke-width="1.4"/>
+          <g transform="translate(${x + 14} 40) scale(1.15)" fill="#F2C230" stroke="#7A5A10" stroke-width=".6">
+            <path d="M-11 -2q2-10 9-7q1-4 3-1q6-6 10 6q-5-3-9 0q-2 1-4 0q-4-2-9 2z"/>
+            <path d="M-2 -1q-5 6 0 10q5 3 1 8q-3 3-7 1q4 0 4-3q1-3-3-6q-3-4 1-9z"/>
+            <path d="M3 -8q2-4 6-3l-1 2 3 1-3 2q-2 2-5 0z"/>
+          </g>`).join('')}
+        </g>
+        <g class="enf enf-cientista">
+          <!-- remédios em cima da mesa -->
+          <rect x="190" y="146" width="20" height="27" rx="3" fill="#E89B3C" opacity=".9" stroke="#23291B" stroke-width="1.8"/>
+          <rect x="188" y="139" width="24" height="8" rx="2" fill="#FFFFFF" stroke="#23291B" stroke-width="1.6"/>
+          <rect x="193" y="153" width="14" height="11" rx="1.5" fill="#FFFFFF"/><path d="M200 155.5v6M197 158.5h6" stroke="#D93A3A" stroke-width="2"/>
+          <path d="M224 140h8v10l9 19a3 3 0 0 1-3 4h-20a3 3 0 0 1-3-4l9-19z" fill="#DFF3EE" stroke="#23291B" stroke-width="1.8"/>
+          <path d="M217.5 162h21l2.5 7a2 2 0 0 1-2 3h-22a2 2 0 0 1-2-3z" fill="#5FCB8A"/>
+          <circle cx="226" cy="158" r="1.4" fill="#5FCB8A"/><circle cx="231" cy="153" r="1" fill="#5FCB8A"/>
+          <rect x="246" y="158" width="22" height="15" rx="2" fill="#FFFFFF" stroke="#23291B" stroke-width="1.6"/>
+          <path d="M257 161v9M252.5 165.5h9" stroke="#D93A3A" stroke-width="2.4"/>
+          <g><ellipse cx="180" cy="171" rx="4.5" ry="2.4" fill="#F28CB1" stroke="#23291B" stroke-width="1"/><ellipse cx="274" cy="171" rx="4.5" ry="2.4" fill="#8FC7F0" stroke="#23291B" stroke-width="1"/></g>
+        </g>
+        <g class="enf enf-halloween">
+          <!-- grade de ferro na parede -->
+          <g fill="#26222C" stroke="#0E0C12" stroke-width="1">
+            ${Array.from({ length: 13 }, (_, i) => `<rect x="${8 + i * 27}" y="0" width="5" height="174"/>`).join('')}
+            <rect x="0" y="22" width="340" height="6"/><rect x="0" y="118" width="340" height="6"/>
+          </g>
+          <g fill="#4A4552">${Array.from({ length: 13 }, (_, i) => `<circle cx="${10.5 + i * 27}" cy="25" r="1.6"/><circle cx="${10.5 + i * 27}" cy="121" r="1.6"/>`).join('')}</g>
+          <!-- abóbora em cima da mesa -->
+          <ellipse cx="214" cy="160" rx="22" ry="14" fill="#F28C28" stroke="#23291B" stroke-width="2"/>
+          <path d="M206 147q-4 13 0 26M222 147q4 13 0 26M214 146v28" fill="none" stroke="#C4651A" stroke-width="1.6"/>
+          <path d="M213 147q0-6 4-9" fill="none" stroke="#4C7F3A" stroke-width="3" stroke-linecap="round"/>
+          <path d="M203 156l4-5 4 5zM217 156l4-5 4 5zM204 163q10 6 20 0l-3 4-3-2-4 3-4-3-3 2z" fill="#2A1A08"/>
+        </g>
+        <g class="enf enf-policial">
+          <!-- fitas amarelas da polícia na diagonal, nos dois cantos da parede -->
+          ${[['translate(58 78) rotate(-34)'], ['translate(292 116) rotate(34)']].map(([t]) => `
+          <g transform="${t}">
+            <rect x="-82" y="-7" width="164" height="14" fill="#F7D21E" stroke="#1D1E1A" stroke-width="1.2"/>
+            <path d="M-82 -4.5h164M-82 4.5h164" stroke="#1D1E1A" stroke-width=".8" opacity=".5"/>
+            <text x="0" y="2.6" text-anchor="middle" font-family="Arial, sans-serif" font-size="7" font-weight="900" letter-spacing=".6" fill="#1D1E1A">POLÍCIA • NÃO ULTRAPASSE • POLÍCIA</text>
+          </g>`).join('')}
+        </g>
         <g class="enf enf-natal">
           ${fio(6, ['#E8453C', '#F2C230', '#5FBF4E', '#4FA8E0'])}
           <circle cx="172" cy="104" r="22" fill="none" stroke="#2E7D32" stroke-width="10" stroke-dasharray="5 2"/>
