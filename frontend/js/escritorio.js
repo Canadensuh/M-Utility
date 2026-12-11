@@ -295,8 +295,6 @@ const Escritorio = {
               <button type="button" class="btn key--icon hloja-dado" title="Sortear um apelido" aria-label="Sortear um apelido">${icone('dado')}</button>
             </span>
           </label>
-          <p class="hloja-dica">Aparece nas falas no lugar de <strong>Helpy BOT</strong>. Em branco, volta a ser Helpy BOT.</p>
-          <div class="hloja-sugestoes" aria-label="Sugestões">${APELIDOS.map((n) => `<button type="button" class="btn btn-sm hloja-sugestao ${escolha.nome === n ? 'btn-primary' : ''}" data-loja-apelido="${escH(n)}">${escH(n)}</button>`).join('')}</div>
         </div>`;
     };
 
