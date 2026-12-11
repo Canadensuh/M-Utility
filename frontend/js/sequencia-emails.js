@@ -110,7 +110,7 @@ LIGAR_EXTRAS.seqregra = () => {
     seq.regra = b.dataset.regraSeq;
     irPara('seqcliente');
   }));
-  helpy.dizer('Bora registrar em sequência! 📦 As peças vêm só com <strong>DANFE</strong> ou também com o <strong>nº do pedido</strong>?');
+  helpy.dizer('Bora registrar em sequência! 📦 As peças vêm só com <strong>DANFE</strong> ou também com o <strong>nº do pedido</strong>?', { acoes: Helpy.acoesDaTela('[data-regra-seq]', { raiz: elPalco }) });
 };
 
 // Tela 1: o cliente (cartões do cadastro de Clientes, com busca)
@@ -227,7 +227,7 @@ LIGAR_EXTRAS.sequencia = () => {
     if (!modoSeq().destinos.some((d) => d.local === seq.local)) seq.local = null;
     irPara('seqdestino');
   }));
-  helpy.dizer('Várias peças de uma vez? Escolha o tipo: <strong>Sem arquivo</strong> (só DANFE, para mandar e-mail), <strong>Reimpressão</strong> (DANFE + AWB) ou <strong>Ticket de bloqueio</strong> e <strong>Problemas operacionais</strong> (DANFE + AWB, direto pra Devolução).');
+  helpy.dizer('Várias peças de uma vez? Escolha o tipo: <strong>Sem arquivo</strong> (só DANFE, para mandar e-mail), <strong>Reimpressão</strong> (DANFE + AWB) ou <strong>Ticket de bloqueio</strong> e <strong>Problemas operacionais</strong> (DANFE + AWB, direto pra Devolução).', { acoes: Helpy.acoesDaTela('[data-modo-seq]', { raiz: elPalco }) });
 };
 
 // Tela 2: para onde vão (cartões com desenho, como na etapa Local)

@@ -254,9 +254,9 @@ function renderizar(direcao = 'dir') {
 function falarSobre(etapa) {
   const n = estado.itens.length;
   if (etapa === 'cliente') {
-    helpy.dizer(`<p>${helpy.oi(apelido())}</p><p>Bora separar umas peças? 📦 Escolhe o cliente aí que eu te ajudo a achar cada AWB.</p>`, { humor: 'acenando' });
+    helpy.dizer(`<p>${helpy.oi(apelido())}</p><p>Bora separar umas peças? 📦 De qual cliente?</p>`, { humor: 'acenando', acoes: Helpy.acoesDaTela('[data-cliente]', { max: 5 }) });
   } else if (etapa === 'modo') {
-    helpy.dizer(`<p>Beleza, <strong>${esc(estado.cliente)}</strong>! 🐾</p><p>Vai separar <strong>por lote</strong> ou dividindo em <strong>parcial e integral</strong>?</p>`, { humor: 'pensando' });
+    helpy.dizer(`<p>Beleza, <strong>${esc(estado.cliente)}</strong>! 🐾</p><p>Vai separar <strong>por lote</strong> ou dividindo em <strong>parcial e integral</strong>?</p>`, { humor: 'pensando', acoes: Helpy.acoesDaTela('[data-modo]') });
   } else if (etapa === 'importar') {
     helpy.dizer(estado.modo === 'lote'
       ? '<p>Copia a coluna das <strong>AWBs</strong> da planilha e cola no primeiro campo, depois a coluna dos <strong>lotes</strong> no segundo 📋</p><p>A linha 1 de um casa com a linha 1 do outro, eu confiro tudo pra você 😉</p>'
@@ -286,7 +286,13 @@ function comentarLeitura(r) {
       helpy.dizer(`Metade já foi! 🙌 Faltam <strong>${total - achadas}</strong>.`, { humor: 'comemorando', atraso: 200 });
     }
   } else if (invalidosSeguidos === 3) {
-    helpy.dizer('Ih, 3 inválidos seguidos 🤨 Será que o leitor tá pegando o código de barras errado da etiqueta?', { humor: 'desconfiado', atraso: 200 });
+    helpy.dizer('Ih, 3 inválidos seguidos 🤨 Será que o leitor tá pegando o código de barras errado da etiqueta?', {
+      humor: 'desconfiado', atraso: 200,
+      acoes: [
+        { rotulo: '🔍 Vou conferir', fn: () => helpy.dizer('Boa! Mira no código da <strong>AWB</strong> (não no da nota) e bipa de novo 🔫', { humor: 'piscando', atraso: 150 }) },
+        { rotulo: '👍 Tá certo', fn: () => helpy.dizer('Beleza! Então essas não estão na lista mesmo 📋', { humor: 'feliz', atraso: 150 }) },
+      ],
+    });
   }
 }
 

@@ -987,7 +987,7 @@ function escolherTipo(id) {
   const partes = [`só ${oque}`];
   if (filtroCliente !== 'todos') partes.push(`de <strong>${esc(tituloFiltroTipo(filtroCliente))}</strong> 🏢`);
   if (filtroNc !== 'todos') partes.push(`em <strong>${esc(tituloFiltroTipo(filtroNc))}</strong> 🔍`);
-  helpy.dizer(`Pronto! Na mesa agora: ${partes.join(' ')} (${n}). Clica no filtro da minha mesinha de novo pra mudar ou tirar.`, { humor: 'piscando', atraso: 250 });
+  helpy.dizer(`Pronto! Na mesa agora: ${partes.join(' ')} (${n}).`, { humor: 'piscando', atraso: 250 });
 }
 
 /**
@@ -1024,7 +1024,7 @@ function oferecerFiltroTipo() {
     .map((x) => ({ rotulo: `${esc(x.t.titulo)} (${x.n})${marca(x.t.id === filtroNc)}`, destaque: x.t.id === filtroNc, fn: () => escolherTipo(x.t.id) }));
   const linhas = [forma, cliente, tipos].filter((l) => l.length);
   const ligados = titulosFiltros();
-  helpy.dizer(`<p>Filtrar a mesa por quê? 🔍</p><p>${ligados.length ? `Agora tá filtrado em <strong>${ligados.map(esc).join(' + ')}</strong>.` : 'Escolhe aí:'}</p><p><small>Dá pra juntar uma opção de cada linha 😉 Clica de novo na marcada pra tirar.</small></p>`, {
+  helpy.dizer(`<p>Filtrar a mesa por quê? 🔍</p><p>${ligados.length ? `Agora tá filtrado em <strong>${ligados.map(esc).join(' + ')}</strong>.` : 'Escolhe aí:'}</p>`, {
     humor: 'piscando', atraso: 150, layout: 'coluna',
     acoes: [
       ...(filtroLigado() ? [{ rotulo: `${ic('x')} Mostrar tudo (${aqui.length})`, destaque: true, fn: () => escolherTipo('todos') }] : []),
@@ -1048,7 +1048,7 @@ function oferecerFiltroCliente() {
   const lista = clientesNaMesa(filtrarCom(aqui, { cliente: 'todos' }, aqui));
   const outros = [filtroNc, filtroTipo].filter((x) => x !== 'todos').map(tituloFiltroTipo);
   helpy.calar();
-  helpy.dizer(`<p>De qual cliente? 🏢</p><p><small>Só os que têm ticket aberto na mesa${outros.length ? ` em <strong>${outros.map(esc).join(' + ')}</strong>` : ''}.</small></p>`, {
+  helpy.dizer(`<p>De qual cliente? 🏢</p>${outros.length ? `<p><small>Em <strong>${outros.map(esc).join(' + ')}</strong></small></p>` : ''}`, {
     humor: 'pensando', atraso: 150, layout: 'coluna',
     acoes: [
       ...lista.map((c) => {
@@ -1286,11 +1286,8 @@ function linhasDaTabelaMesa() {
 
 /** Botão de baixar da Minha Mesa: no modo Tickets, troca para a Tabela; aí oferece Planilha ou Imagem. */
 function baixarMesa() {
-  if (visaoMesa !== 'tabela') {
-    alternarVisao('tabela');
-    helpy.calar();
-    helpy.dizer('Troquei para a <strong>Tabela</strong> 📋 É ela que vai no arquivo. Escolhe aí: planilha ou imagem?', { humor: 'piscando', atraso: 150 });
-  }
+  const trocou = visaoMesa !== 'tabela';
+  if (trocou) alternarVisao('tabela');
   setTimeout(() => {   // depois que a barra foi redesenhada (a tecla muda de lugar com a Tabela)
     const botao = document.querySelector('[data-baixar-mesa]');
     if (!botao) return;
@@ -1303,6 +1300,17 @@ function baixarMesa() {
       Efeitos.toast(`${tipo === 'imagem' ? 'Imagem' : 'Planilha'} baixada: <b>${esc(nome)}</b> (${lista.length} volume${lista.length > 1 ? 's' : ''})`, { icone: ic('download'), tipo: 'sucesso' });
     };
     Planilha.menuBaixar(botao, { planilha: () => baixar('planilha'), imagem: () => baixar('imagem') });
+    if (trocou) {
+      // o Helpy pergunta junto com o menu, com os mesmos dois botões
+      helpy.calar();
+      helpy.dizer('Tabela aberta 📋 Vai baixar como planilha ou imagem?', {
+        humor: 'piscando', atraso: 150,
+        acoes: [
+          { rotulo: `${ic('planilha')} Planilha`, fn: () => baixar('planilha') },
+          { rotulo: `${ic('imagem')} Imagem`, fn: () => baixar('imagem') },
+        ],
+      });
+    }
   }, 60);
 }
 
@@ -2332,6 +2340,7 @@ function falarSobre(etapa) {
     };
     helpy.dizer(`<p>${frases[estado.tipo] || ''}</p><p><strong>Qual o status atual da encomenda?</strong></p>`, {
       humor: estado.tipo === 'extravio' ? 'alerta' : 'feliz',
+      acoes: Helpy.acoesDaTela('[data-status]', { raiz: elPalco }),
     });
   }
   if (etapa === 'dados') {
@@ -2344,7 +2353,10 @@ function falarSobre(etapa) {
   }
   if (etapa === 'nota') helpy.dizer('Se tiver algo que valha lembrar sobre a caixa, escreva aqui. Se não, é só clicar em <strong>Revisar ticket</strong>.');
   if (etapa === 'revisao') {
-    helpy.dizer('Tudo certo? Quando clicar em <strong>Gerar ticket</strong>, ele sai da impressora direto para a mesa. <i class="ic ic-ticket" aria-hidden="true"></i>', { humor: 'comemorando' });
+    helpy.dizer('Tudo certo? Quando gerar, o ticket sai da impressora direto para a mesa 🎫', {
+      humor: 'comemorando',
+      acoes: [{ rotulo: `${ic('ticket')} Gerar ticket`, destaque: true, fn: () => document.getElementById('gerarTicket')?.click() }],
+    });
   }
   if (etapa === 'ver') falarDoTicket(volumeVisto());
 }

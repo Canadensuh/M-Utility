@@ -221,7 +221,13 @@ const DesafioAgua = {
         ]), { humor: 'desconfiado' });
         return;
       }
-      helpy.dizer(`<p>Ei, ei, ei... calma lá! 🤨 Tanto gole assim em tão pouco tempo?</p><p>Tá parecendo que você tá <strong>roubando pontos</strong>, hein! 👀 Respira, bebe com calma 😅</p><p>Por <strong>${L.castigo} minutinhos</strong> eu não conto gole nenhum.</p>`, { humor: 'desconfiado', tipo: 'alerta' });
+      helpy.dizer(`<p>Ei, ei, ei... calma lá! 🤨 Tanto gole assim em tão pouco tempo?</p><p>Tá parecendo que você tá <strong>roubando pontos</strong>, hein! 👀 Por <strong>${L.castigo} minutinhos</strong> eu não conto gole nenhum.</p>`, {
+        humor: 'desconfiado', tipo: 'alerta',
+        acoes: [
+          { rotulo: '😅 Vou com calma', fn: () => helpy.dizer('Isso! Um gole de cada vez 💧😌', { humor: 'feliz', atraso: 150 }) },
+          { rotulo: '🙈 Foi sem querer', fn: () => helpy.dizer('Hmm... vou fingir que acredito 🤨😂 Daqui a pouco eu volto a contar!', { humor: 'piscando', atraso: 150 }) },
+        ],
+      });
     }
 
     /** XP dos goles do dia (depois de XP_GOLES_DIA goles, gole não dá mais XP). */
@@ -683,7 +689,13 @@ const DesafioAgua = {
         salvar();
         Helpy.usarGarrafa?.(Helpy.visualAtual?.().garrafa);
         window.Efeitos?.toast('Desafio da Água zerado. Bora começar de novo!', { icone: ico('gota') });
-        helpy.dizer('Zerei tudo! 🧹💧 Bora começar a temporada do zero? 😄', { humor: 'piscando', atraso: 200 });
+        helpy.dizer('Zerei tudo! 🧹💧 Bora começar a temporada do zero? 😄', {
+          humor: 'piscando', atraso: 200,
+          acoes: [
+            { rotulo: '💪 Bora!', fn: () => helpy.dizer('Essa é a atitude! Primeiro gole valendo 💧🏁', { humor: 'comemorando', atraso: 150 }) },
+            { rotulo: '⏳ Mais tarde', fn: () => helpy.dizer('Beleza! Quando quiser é só voltar aqui 😉', { humor: 'feliz', atraso: 150 }) },
+          ],
+        });
       });
       document.body.appendChild(d);
       d.showModal();

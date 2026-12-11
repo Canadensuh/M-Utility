@@ -651,17 +651,17 @@ body.com-carregando { overflow: hidden; }
 /* enfeites da sala: ficam na parede, atrás do Helpy e da mesinha */
 .sala-enfeites { position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; pointer-events: none; }
 .sala-enfeites .enf { display: none; }
-.escritorio.sala-natal .enf-natal, .escritorio.sala-terno .enf-terno, .escritorio.sala-verao .enf-verao,
-.escritorio.sala-junino .enf-junino, .escritorio.sala-copa .enf-copa, .escritorio.sala-total .enf-total { display: inline; }
+:is(.escritorio, .hloja-cena).sala-natal .enf-natal, :is(.escritorio, .hloja-cena).sala-terno .enf-terno, :is(.escritorio, .hloja-cena).sala-verao .enf-verao,
+:is(.escritorio, .hloja-cena).sala-junino .enf-junino, :is(.escritorio, .hloja-cena).sala-copa .enf-copa, :is(.escritorio, .hloja-cena).sala-total .enf-total { display: inline; }
 /* Total Express: parede azul-escura listrada, com a faixa vermelha no alto */
-.escritorio.sala-total { background: repeating-linear-gradient(90deg, rgba(255, 255, 255, .045) 0 14px, transparent 14px 28px), linear-gradient(180deg, #24305E, #182140); }
+:is(.escritorio, .hloja-cena).sala-total { background: repeating-linear-gradient(90deg, rgba(255, 255, 255, .045) 0 14px, transparent 14px 28px), linear-gradient(180deg, #24305E, #182140); }
 .escritorio .escritorio-parede, .escritorio .quadro-aviso { z-index: 1; }
 /* a parede muda de cor com a skin */
-.escritorio.sala-natal { background: repeating-linear-gradient(90deg, rgba(255, 255, 255, .04) 0 14px, transparent 14px 28px), linear-gradient(180deg, #5A1F1A, #3A1612); }
-.escritorio.sala-terno { background: repeating-linear-gradient(90deg, rgba(0, 0, 0, .16) 0 2px, transparent 2px 38px), linear-gradient(180deg, #2B3446, #1C2230); }
-.escritorio.sala-verao { background: linear-gradient(180deg, #8FD3F5 0%, #C6ECFA 55%, #F2DFA8 100%); }
-.escritorio.sala-junino { background: repeating-linear-gradient(90deg, rgba(255, 255, 255, .05) 0 14px, transparent 14px 28px), linear-gradient(180deg, #5A3A1A, #3D2610); }
-.escritorio.sala-copa { background: repeating-linear-gradient(90deg, rgba(255, 255, 255, .05) 0 14px, transparent 14px 28px), linear-gradient(180deg, #1F6B33, #154D24); }
+:is(.escritorio, .hloja-cena).sala-natal { background: repeating-linear-gradient(90deg, rgba(255, 255, 255, .04) 0 14px, transparent 14px 28px), linear-gradient(180deg, #5A1F1A, #3A1612); }
+:is(.escritorio, .hloja-cena).sala-terno { background: repeating-linear-gradient(90deg, rgba(0, 0, 0, .16) 0 2px, transparent 2px 38px), linear-gradient(180deg, #2B3446, #1C2230); }
+:is(.escritorio, .hloja-cena).sala-verao { background: linear-gradient(180deg, #8FD3F5 0%, #C6ECFA 55%, #F2DFA8 100%); }
+:is(.escritorio, .hloja-cena).sala-junino { background: repeating-linear-gradient(90deg, rgba(255, 255, 255, .05) 0 14px, transparent 14px 28px), linear-gradient(180deg, #5A3A1A, #3D2610); }
+:is(.escritorio, .hloja-cena).sala-copa { background: repeating-linear-gradient(90deg, rgba(255, 255, 255, .05) 0 14px, transparent 14px 28px), linear-gradient(180deg, #1F6B33, #154D24); }
 /* Natal: o pisca-pisca pisca */
 .enf-luz { animation: enf-pisca 1.2s steps(2, jump-none) infinite; }
 .enf-luz:nth-of-type(2n) { animation-delay: .6s; }
@@ -973,14 +973,26 @@ body.com-carregando { overflow: hidden; }
 .m-olho-redondos .mo-olho-redondos, .m-olho-led .mo-olho-led, .m-olho-grandes .mo-olho-grandes, .m-olho-felizes .mo-olho-felizes,
 .m-olho-estrela .mo-olho-estrela, .m-olho-coracao .mo-olho-coracao, .m-olho-ciclope .mo-olho-ciclope, .m-olho-pixel .mo-olho-pixel,
 .m-cab-retro .mo-cab-retro, .m-cab-tv .mo-cab-tv,
-.m-boca-dentinho .mo-boca-dentinho, .m-boca-bigode .mo-boca-bigode, .m-boca-vampiro .mo-boca-vampiro { display: inline; }
+.m-boca-dentinho .mo-boca-dentinho, .m-boca-bigode .mo-boca-bigode, .m-boca-vampiro .mo-boca-vampiro,
+.m-cab-gato .mo-cab-gato, .m-cab-blindada .mo-cab-blindada, .m-cab-cupula .mo-cab-cupula,
+.m-ant-coracao .mo-ant-coracao, .m-ant-flor .mo-ant-flor,
+.m-boca-barbicha .mo-boca-barbicha, .m-boca-grade .mo-boca-grade,
+.m-orel-radar .mo-orel-radar, .m-orel-luzes .mo-orel-luzes, .m-orel-asas .mo-orel-asas, .m-orel-engrenagem .mo-orel-engrenagem { display: inline; }
 
 /* cabeça: o mesmo retângulo, com cantos diferentes */
 .m-cab-quadrada .helpy-cabeca { rx: 10px; } .m-cab-quadrada .helpy-visor { rx: 7px; }
 .m-cab-bolha .helpy-cabeca { rx: 31px; } .m-cab-bolha .helpy-visor { rx: 17.5px; }
 .m-cab-tv .helpy-cabeca { rx: 5px; } .m-cab-tv .helpy-visor { rx: 10px; }
 .m-cab-retro .helpy-cabeca { rx: 14px; } .m-cab-retro .helpy-visor { rx: 4px; }
+.m-cab-gato .helpy-cabeca { rx: 26px; }
+.m-cab-blindada .helpy-cabeca { rx: 8px; } .m-cab-blindada .helpy-visor { rx: 9px; }
+.m-cab-cupula .helpy-cabeca { rx: 20px; }
 .mo-cab circle { fill: #23291B; opacity: .6; }
+.mo-gato-orelha { fill: var(--hp-2, #C9A94A); stroke: #23291B; stroke-width: 2.6; stroke-linejoin: round; }
+.mo-gato-dentro { fill: #F7A8C4; }
+.mo-blind-risco { fill: none; stroke: #23291B; stroke-width: 1.6; opacity: .45; }
+.mo-cupula { fill: rgba(190, 232, 255, .32); stroke: rgba(35, 41, 27, .75); stroke-width: 2; }
+.mo-cupula-brilho { fill: none; stroke: rgba(255, 255, 255, .85); stroke-width: 2.2; stroke-linecap: round; }
 .mo-cab-tv circle { opacity: .85; }
 
 /* olhos */
@@ -996,6 +1008,12 @@ body.com-carregando { overflow: hidden; }
 @keyframes mo-helice { 50% { transform: scaleX(.12); } }
 .mo-ant-raio .helpy-luz { fill: #F2C230; }
 .mo-mola { animation: mo-mola 1.6s ease-in-out infinite; transform-origin: 50% 100%; }
+.mo-luz-coracao { fill: #FF6FA3; }
+.mo-folhinha { fill: #5FA83E; stroke: #23291B; stroke-width: 1; }
+.mo-flor circle { fill: #FFFFFF; stroke: #23291B; stroke-width: 1.1; }
+.mo-flor-miolo { fill: #F2C230; stroke: #23291B; stroke-width: 1.1; }
+.mo-flor { transform-box: fill-box; transform-origin: center; animation: mo-flor 4s ease-in-out infinite; }
+@keyframes mo-flor { 50% { transform: rotate(20deg); } }
 @keyframes mo-mola { 50% { transform: scaleY(.8); } }
 /* com chapéu, qualquer antena fica escondida embaixo dele */
 .helpy-avatar:is(.skin-natal, .skin-junino, .skin-total, .skin-pirata, .skin-chef, .skin-mago, .skin-rei, .skin-halloween) .mo-ant { display: none; }
@@ -1006,12 +1024,36 @@ body.com-carregando { overflow: hidden; }
 .mo-fone-luz { fill: #A6F08A; }
 .mo-parafuso { fill: #B8B8AC; stroke: #23291B; stroke-width: 2; }
 .mo-parafuso-risco { fill: none; stroke: #23291B; stroke-width: 1.6; stroke-linecap: round; }
+.mo-radar { fill: #D9D9CF; stroke: #23291B; stroke-width: 2; }
+.mo-radar-haste { fill: none; stroke: #23291B; stroke-width: 3; stroke-linecap: round; }
+.mo-radar-ponto { fill: #E8735C; animation: helpy-luz 1.8s ease-in-out infinite; }
+.mo-luz-base { fill: #23291B; }
+.mo-luz-orel { fill: #6FD0FF; stroke: #23291B; stroke-width: 1.8; animation: mo-pisca 1.2s steps(1) infinite; }
+.mo-luz-orel-2 { fill: #FF7A6B; animation-delay: .6s; }
+@keyframes mo-pisca { 50% { opacity: .35; } }
+.mo-asa { fill: #FFFFFF; stroke: #23291B; stroke-width: 1.8; stroke-linejoin: round; transform-box: fill-box; animation: mo-asa 1.4s ease-in-out infinite; }
+.mo-asa-esq { transform-origin: 100% 40%; } .mo-asa-dir { transform-origin: 0 40%; }
+.mo-asa-pena { fill: none; stroke: #A3A397; stroke-width: 1.1; stroke-linecap: round; }
+@keyframes mo-asa { 50% { transform: rotate(-10deg) scaleY(.92); } }
+.mo-asa-dir { animation-name: mo-asa-dir; }
+@keyframes mo-asa-dir { 50% { transform: rotate(10deg) scaleY(.92); } }
+.mo-engrenagem { fill: #B8B8AC; stroke: #23291B; stroke-width: 4.2; stroke-dasharray: 3.2 2.6; transform-box: fill-box; transform-origin: center; animation: mo-gira 6s linear infinite; }
+.mo-engrenagem-dir { animation-direction: reverse; }
+.mo-engrenagem-miolo { fill: #23291B; }
+@keyframes mo-gira { to { transform: rotate(360deg); } }
 
 /* boca */
 .mo-dente { fill: #F4FFF0; }
 .mo-bigode { fill: #B7793A; stroke: #23291B; stroke-width: 1; }
 .m-boca-lingua .helpy-lingua { opacity: 1; }
-.helpy-avatar:is(.surpreso, .sonolento, .dormindo, .faminto) .mo-boca:not(.mo-boca-bigode) { display: none; }
+.helpy-avatar:is(.surpreso, .sonolento, .dormindo, .faminto, .cantando) .mo-boca:not(.mo-boca-bigode, .mo-boca-barbicha) { display: none; }
+/* batom: o sorriso fica rosado e mais cheinho */
+.m-boca-batom .helpy-boca { stroke: #FF6FA3; stroke-width: 4.2; }
+.mo-barba { fill: #8A5A2B; stroke: #23291B; stroke-width: 1; }
+/* grade robô: no lugar do sorriso (nas caras de boca aberta volta a boca normal) */
+.m-boca-grade:not(.surpreso, .sonolento, .dormindo, .faminto, .cantando) .helpy-boca, .m-boca-grade .helpy-lingua { display: none; }
+.mo-grade { fill: #10140C; stroke: #A6F08A; stroke-width: 1.6; }
+.mo-grade-risco { fill: none; stroke: #A6F08A; stroke-width: 1.4; }
 
 /* =========================================================
    SKINS novas (Vestiário)
@@ -1088,14 +1130,14 @@ body.com-carregando { overflow: hidden; }
 @keyframes sk-morcego { 50% { transform: translate(-3px, 3px) scaleX(.8); } }
 
 /* salinhas das skins novas */
-.escritorio.sala-pirata { background: repeating-linear-gradient(90deg, rgba(255, 255, 255, .04) 0 14px, transparent 14px 28px), linear-gradient(180deg, #1F4E79, #14324F); }
-.escritorio.sala-astro { background: radial-gradient(circle, rgba(255, 255, 255, .8) 0 1px, transparent 1.6px) 0 0 / 37px 41px, radial-gradient(circle, rgba(255, 255, 255, .5) 0 1px, transparent 1.6px) 18px 22px / 53px 47px, linear-gradient(180deg, #141A3A, #0B0F24); }
-.escritorio.sala-mago { background: radial-gradient(circle, rgba(242, 210, 74, .7) 0 1px, transparent 1.6px) 0 0 / 45px 39px, linear-gradient(180deg, #3B2A70, #22174A); }
-.escritorio.sala-ninja { background: repeating-linear-gradient(90deg, rgba(0, 0, 0, .18) 0 3px, transparent 3px 46px), linear-gradient(180deg, #E8D9B5, #CDB98C); }
-.escritorio.sala-rei { background: repeating-linear-gradient(90deg, rgba(242, 194, 48, .14) 0 2px, transparent 2px 30px), linear-gradient(180deg, #7A1520, #4E0D14); }
-.escritorio.sala-chef { background: repeating-linear-gradient(0deg, rgba(0, 0, 0, .08) 0 1px, transparent 1px 22px), repeating-linear-gradient(90deg, rgba(0, 0, 0, .08) 0 1px, transparent 1px 22px), linear-gradient(180deg, #F4F1EA, #E2DDD0); }
-.escritorio.sala-cientista { background: repeating-linear-gradient(0deg, rgba(63, 131, 209, .14) 0 1px, transparent 1px 18px), repeating-linear-gradient(90deg, rgba(63, 131, 209, .14) 0 1px, transparent 1px 18px), linear-gradient(180deg, #E6F0F5, #CFDDE6); }
-.escritorio.sala-halloween { background: radial-gradient(circle at 80% 22%, #F6E7A8 0 16px, transparent 17px), linear-gradient(180deg, #3A1F3F, #1E1022); }
+:is(.escritorio, .hloja-cena).sala-pirata { background: repeating-linear-gradient(90deg, rgba(255, 255, 255, .04) 0 14px, transparent 14px 28px), linear-gradient(180deg, #1F4E79, #14324F); }
+:is(.escritorio, .hloja-cena).sala-astro { background: radial-gradient(circle, rgba(255, 255, 255, .8) 0 1px, transparent 1.6px) 0 0 / 37px 41px, radial-gradient(circle, rgba(255, 255, 255, .5) 0 1px, transparent 1.6px) 18px 22px / 53px 47px, linear-gradient(180deg, #141A3A, #0B0F24); }
+:is(.escritorio, .hloja-cena).sala-mago { background: radial-gradient(circle, rgba(242, 210, 74, .7) 0 1px, transparent 1.6px) 0 0 / 45px 39px, linear-gradient(180deg, #3B2A70, #22174A); }
+:is(.escritorio, .hloja-cena).sala-ninja { background: repeating-linear-gradient(90deg, rgba(0, 0, 0, .18) 0 3px, transparent 3px 46px), linear-gradient(180deg, #E8D9B5, #CDB98C); }
+:is(.escritorio, .hloja-cena).sala-rei { background: repeating-linear-gradient(90deg, rgba(242, 194, 48, .14) 0 2px, transparent 2px 30px), linear-gradient(180deg, #7A1520, #4E0D14); }
+:is(.escritorio, .hloja-cena).sala-chef { background: repeating-linear-gradient(0deg, rgba(0, 0, 0, .08) 0 1px, transparent 1px 22px), repeating-linear-gradient(90deg, rgba(0, 0, 0, .08) 0 1px, transparent 1px 22px), linear-gradient(180deg, #F4F1EA, #E2DDD0); }
+:is(.escritorio, .hloja-cena).sala-cientista { background: repeating-linear-gradient(0deg, rgba(63, 131, 209, .14) 0 1px, transparent 1px 18px), repeating-linear-gradient(90deg, rgba(63, 131, 209, .14) 0 1px, transparent 1px 18px), linear-gradient(180deg, #E6F0F5, #CFDDE6); }
+:is(.escritorio, .hloja-cena).sala-halloween { background: radial-gradient(circle at 80% 22%, #F6E7A8 0 16px, transparent 17px), linear-gradient(180deg, #3A1F3F, #1E1022); }
 
 /* =========================================================
    VESTIÁRIO · GARRAFAS (cores no [data-gf]; enfeites no SVG)
@@ -1186,27 +1228,17 @@ body.com-carregando { overflow: hidden; }
   overflow: hidden;
 }
 /* Gênero: botãozinho no canto de cima, à esquerda */
-.hloja-genero {
-  position: absolute; top: .8rem; left: .9rem; z-index: 2;
-  display: inline-flex; align-items: center; gap: .15rem;
-  padding: .2rem .25rem .2rem .45rem;
-  border: 2px solid #23291B; border-radius: 999px;
-  background: #F1E6C8; box-shadow: 0 3px 0 #23291B;
-}
-.hloja-genero-ico { display: inline-flex; color: #5A4E30; margin-right: .1rem; }
-.hloja-genero-ico svg { width: 15px; height: 15px; }
-.hloja-genero-op {
-  width: 28px; height: 26px; padding: 0;
-  border: 0; border-radius: 999px; background: transparent;
-  font: 800 1rem/1 system-ui, sans-serif; color: #7A6E4E; cursor: pointer;
-  transition: background .15s, color .15s, transform .1s;
-}
-.hloja-genero-op:hover { background: rgba(0, 0, 0, .07); }
-.hloja-genero-op.ativo[data-loja-genero="m"] { background: #3F83D1; color: #FFFFFF; }
-.hloja-genero-op.ativo[data-loja-genero="f"] { background: #E85A9B; color: #FFFFFF; }
-.hloja-genero-op:focus-visible { outline: 3px solid var(--oliva-clara, #8FA858); outline-offset: 2px; }
+/* Gênero: duas teclas 3D no canto de cima, à esquerda (azul ♂ menino · rosa ♀ menina) */
+.hloja-genero { position: absolute; top: .8rem; left: .9rem; z-index: 2; display: inline-flex; align-items: center; gap: .45rem; }
+.hloja-genero-op.btn { font: 900 1.25rem/1 system-ui, sans-serif; text-shadow: 0 1px 0 rgba(0, 0, 0, .3); }
+.hloja .hloja-genero-m.btn { --k-top: #7DB6F0; --k-top-2: #3F83D1; --k-side: #24548F; --k-edge: #163661; --k-text: #FFFFFF; }
+.hloja .hloja-genero-f.btn { --k-top: #F59AC4; --k-top-2: #E0569A; --k-side: #9E2D63; --k-edge: #6A1A41; --k-text: #FFFFFF; }
+/* a escolhida fica "apertada"; a outra, apagadinha */
+.hloja .hloja-genero-op.btn:not(.ativo) { filter: saturate(.45) brightness(.92); opacity: .8; }
+.hloja .hloja-genero-op.btn.ativo { transform: translateY(2px); box-shadow: 0 2px 0 var(--k-side), 0 3px 0 var(--k-edge); }
+.hloja .hloja-genero-op.btn:not(.ativo):hover { filter: none; opacity: 1; }
 
-.hloja-topo { display: flex; align-items: center; justify-content: center; gap: 1rem; min-height: 46px; padding: 0 3.4rem 0 8.5rem; }
+.hloja-topo { display: flex; align-items: center; justify-content: center; gap: 1rem; min-height: 46px; padding: 0 10.5rem; }
 .hloja-titulo { display: flex; flex-direction: column; align-items: center; gap: .2rem; margin: 0; text-align: center; }
 .hloja-placa {
   display: inline-flex; align-items: center; gap: .5rem;
@@ -1220,6 +1252,17 @@ body.com-carregando { overflow: hidden; }
 .hloja-placa svg { width: 22px; height: 22px; }
 .hloja-titulo small { font-size: .78rem; font-weight: 600; color: #CFC6A8; }
 .hloja .hloja-fechar.btn { position: absolute; top: .8rem; right: .9rem; }
+/* os pontos ⭐ do Desafio da Água, no canto direito (ao lado do fechar) */
+.hloja-pontos {
+  position: absolute; top: .95rem; right: 4.2rem; z-index: 2;
+  display: inline-flex; align-items: baseline; gap: .3rem;
+  padding: .3rem .75rem; border: 2px solid #23291B; border-radius: 999px;
+  background: linear-gradient(180deg, #F7DC72, #E2B53A); color: #3A2A05;
+  box-shadow: 0 3px 0 #23291B; font-weight: 800;
+}
+.hloja-pontos b { font-size: .95rem; }
+.hloja-pontos strong { font: 900 1.05rem/1 var(--font-display, system-ui); }
+.hloja-pontos small { font-size: .7rem; text-transform: uppercase; letter-spacing: .06em; }
 
 .hloja-corpo { display: grid; grid-template-columns: minmax(200px, .85fr) minmax(0, 1.65fr); gap: .9rem; min-height: 0; }
 
@@ -1290,11 +1333,14 @@ body.com-carregando { overflow: hidden; }
   background: radial-gradient(circle, rgba(35, 41, 27, .07) 1px, transparent 1.6px) 0 0 / 16px 16px, #FBF5E6;
   color: #23291B;
 }
-.hloja-abas { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .45rem; }
+.hloja-abas { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: .45rem; }
 .hloja-aba.btn { display: inline-flex; align-items: center; justify-content: center; gap: .3rem; min-width: 0; min-height: 40px; padding: .35rem .3rem; font-size: .72rem; letter-spacing: .03em; text-transform: uppercase; }
 .hloja-aba svg, .hloja-aba .ic { width: 16px; height: 16px; flex: none; }
 .hloja-aba span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.hloja-itens { min-height: 0; overflow-x: hidden; overflow-y: auto; padding: .5rem .55rem .8rem .1rem; scrollbar-width: thin; }
+/* rolagem: a barra verde padrão do M-Utility (a de base.css), sem a fininha do navegador */
+.hloja-itens { min-height: 0; overflow-x: hidden; overflow-y: auto; padding: .5rem calc(.55rem + 1.1rem) .8rem .1rem; margin-right: -1.95rem; }
+/* a barra fica na moldura escura, do lado de fora do painel branco */
+.hloja-vitrine { padding-right: .8rem; }
 .hloja-secao + .hloja-secao { margin-top: .9rem; }
 .hloja-secao-titulo {
   display: flex; align-items: center; gap: .5rem; margin: 0 0 .5rem;
@@ -1324,7 +1370,26 @@ body.com-carregando { overflow: hidden; }
 }
 .hloja-novo { background: #E85A3C; color: #FFFFFF; transform: rotate(6deg); animation: hloja-novo 1.6s ease-in-out infinite; }
 @keyframes hloja-novo { 50% { transform: rotate(6deg) scale(1.08); } }
-.hloja-equipado { background: #FFF8EE; color: #3D4C22; }
+/* equipado: só um check verde no canto direito do cartão */
+.hloja-equipado {
+  position: absolute; top: -7px; right: -7px; z-index: 1;
+  display: grid; place-items: center; width: 24px; height: 24px;
+  border: 2px solid #23291B; border-radius: 50%;
+  background: #5FA83E; color: #FFFFFF; box-shadow: 0 2px 0 #23291B; pointer-events: none;
+}
+.hloja-equipado .ic { width: 14px; height: 14px; stroke-width: 3; }
+/* cenários: a salinha em miniatura com o Helpy */
+.hloja-grade-cenas { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+.hloja-card-cena .hloja-thumb { aspect-ratio: 340 / 226; }
+.hloja-cena {
+  position: relative; display: block; width: 100%; height: 100%; overflow: hidden;
+  background: repeating-linear-gradient(90deg, rgba(255, 255, 255, .035) 0 14px, transparent 14px 28px), linear-gradient(180deg, #3A4429, #2C3520);
+}
+.hloja-cena .sala-enfeites { position: absolute; inset: 0; width: 100%; height: 100%; }
+.hloja-cena-helpy { position: absolute; left: 6%; bottom: 0; width: 42%; aspect-ratio: 1; }
+.hloja-cena-helpy .helpy-avatar { width: 100%; height: 100%; }
+.hloja-cena-helpy .helpy-avatar .helpy-corpo, .hloja-cena-helpy .helpy-avatar .helpy-sombra { animation: none; }
+.hloja-aviso { margin: 0 0 .7rem; padding: .45rem .7rem; border: 2px dashed rgba(35, 41, 27, .3); border-radius: 10px; font-size: .85rem; color: #4A5238; }
 .hloja-amostra { position: absolute; left: .45rem; top: .45rem; width: 16px; height: 16px; border: 2px solid #23291B; border-radius: 50%; }
 .hloja-grade-garrafas .hloja-thumb { padding: .4rem 0; }
 .hloja-grade-garrafas .hloja-garrafa-thumb { width: 38%; }
@@ -1346,8 +1411,7 @@ body.com-carregando { overflow: hidden; }
 /* rodapé */
 .hloja-rodape { display: flex; align-items: center; justify-content: flex-end; gap: .7rem; }
 .hloja-rodape .btn { margin-bottom: 6px; }
-.hloja-status { margin-right: auto; font-size: .85rem; color: #CFC6A8; }
-.hloja-status b { color: #F2D24A; }
+
 
 /* abas apertadas: só o nome (sem o ícone) */
 @container hloja (max-width: 900px) { .hloja-aba svg, .hloja-aba .ic { display: none; } }
@@ -1358,7 +1422,7 @@ body.com-carregando { overflow: hidden; }
   .hloja-boneco .helpy-avatar { width: 110px; height: 110px; }
   .hloja-pedestal { display: none; }
   .hloja-cracha { margin-top: 0; min-width: 0; }
-  .hloja-topo { padding: 0 3.2rem 0 7.5rem; }
+  .hloja-topo { padding: 0 8rem 0 7rem; } .hloja-pontos small { display: none; }
   .hloja-titulo small { display: none; }
   .hloja-aba span { display: none; }
 }
@@ -1411,7 +1475,7 @@ body.saindo-conta { cursor: progress; }
 .sk-pol-aba { fill: #111827; stroke: #23291B; stroke-width: 1.6; }
 .sk-pol-escudo { fill: #F2C230; stroke: #8A6512; stroke-width: 1.4; stroke-linejoin: round; }
 .sk-pol-escudo-estrela { fill: #8A6512; }
-.escritorio.sala-policial {
+:is(.escritorio, .hloja-cena).sala-policial {
   background:
     radial-gradient(circle at 12% 18%, rgba(229, 57, 53, .35), transparent 30%),
     radial-gradient(circle at 88% 18%, rgba(63, 131, 209, .35), transparent 30%),
@@ -1421,7 +1485,8 @@ body.saindo-conta { cursor: progress; }
 
 /* Vestiário · garrafas EXCLUSIVAS (liberadas com os pontos ⭐ do Desafio da Água) */
 .hloja-card.hloja-trancada { position: relative; }
-.hloja-card.hloja-trancada .hloja-thumb { filter: grayscale(.85) brightness(.82); opacity: .7; }
+/* a trancada aparece inteira (dá pra provar no palco); o cadeado e o preço avisam */
+.hloja-card.hloja-trancada .hloja-thumb { filter: none; opacity: 1; }
 .hloja-cadeado {
   position: absolute; top: 8px; right: 8px; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%;
   background: #23291B; color: #F2D46A; box-shadow: 0 2px 0 rgba(0, 0, 0, .35);
@@ -1435,3 +1500,17 @@ body.saindo-conta { cursor: progress; }
 .hloja-card.treme { animation: hloja-treme .4s ease; }
 @keyframes hloja-treme { 20%, 60% { transform: translateX(-4px); } 40%, 80% { transform: translateX(4px); } }
 .hloja-dica { margin: .2rem .2rem 1rem; font-size: .86rem; color: #4A5238; }
+
+/* com chapéu: orelhinhas de gato e cúpula somem embaixo dele */
+.helpy-avatar:is(.skin-natal, .skin-junino, .skin-total, .skin-pirata, .skin-chef, .skin-mago, .skin-rei, .skin-halloween, .skin-policial, .skin-astro) :is(.mo-cab-gato, .mo-cab-cupula) { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .mo-flor, .mo-luz-orel, .mo-asa, .mo-engrenagem, .mo-radar-ponto { animation: none !important; }
+}
+
+/* cantando (três cliques): boca bem aberta e olhos fechadinhos, curtindo a música */
+.helpy-avatar.cantando .helpy-boca { d: path("M49 59q11 14 22 0z"); fill: #10140C; stroke-linejoin: round; }
+.helpy-avatar.cantando .helpy-olho { animation: none; transform: scaleY(.12) translateY(2px); filter: none; }
+.helpy-avatar.cantando .mo-brilho, .helpy-avatar.cantando .helpy-lingua { display: none; }
+/* o balão da cantoria: só as notinhas, grandes e no meio */
+.helpy-msg-musica { text-align: center; }
+.helpy-so-notas { margin: 0; font-size: 1.7rem; line-height: 1.2; letter-spacing: .15em; }

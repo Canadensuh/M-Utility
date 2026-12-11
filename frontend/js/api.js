@@ -558,7 +558,7 @@ const Banco = (() => {
       // o visual do Vestiário (skin, modelo e garrafa): só ids curtos; sem ele, fica o que já estava
       const visualOk = {};
       Object.entries(visual && typeof visual === 'object' ? visual : (conta.helpy?.visual || {})).forEach(([k, v]) => {
-        if (/^(skin|cabeca|olhos|antena|boca|orelhas|garrafa)$/.test(k) && /^[a-z0-9-]{1,20}$/.test(String(v || ''))) visualOk[k] = String(v);
+        if (/^(skin|cabeca|olhos|antena|boca|orelhas|garrafa|cenario)$/.test(k) && /^[a-z0-9-]{1,20}$/.test(String(v || ''))) visualOk[k] = String(v);
       });
       conta.helpy = { nome: limpo, genero: genero === 'f' ? 'f' : 'm', cor: corOk, visual: visualOk };
       registrar(db, conta, 'Mudou o visual do Helpy', limpo || 'Helpy BOT', `${conta.helpy.genero === 'f' ? 'Feminino' : 'Masculino'}${corOk ? ` · cor ${corOk}` : ''}`);

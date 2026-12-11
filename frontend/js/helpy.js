@@ -29,6 +29,7 @@ class Helpy {
     cabeca: { titulo: 'Cabeça', itens: [
       { id: 'redonda', nome: 'Clássica' }, { id: 'quadrada', nome: 'Quadrada' }, { id: 'bolha', nome: 'Bolha' },
       { id: 'tv', nome: 'TV antiga' }, { id: 'retro', nome: 'Retrô' },
+      { id: 'gato', nome: 'Gatinho', novo: true }, { id: 'blindada', nome: 'Blindada', novo: true }, { id: 'cupula', nome: 'Cúpula', novo: true },
     ] },
     olhos: { titulo: 'Olhos', itens: [
       { id: 'redondos', nome: 'Clássicos' }, { id: 'led', nome: 'LED' }, { id: 'grandes', nome: 'Fofos' }, { id: 'felizes', nome: 'Felizes' },
@@ -36,14 +37,18 @@ class Helpy {
     ] },
     antena: { titulo: 'Antena', itens: [
       { id: 'classica', nome: 'Clássica' }, { id: 'dupla', nome: 'Dupla' }, { id: 'raio', nome: 'Raio' },
-      { id: 'helice', nome: 'Hélice' }, { id: 'mola', nome: 'Mola' }, { id: 'nenhuma', nome: 'Sem antena' },
+      { id: 'helice', nome: 'Hélice' }, { id: 'mola', nome: 'Mola' },
+      { id: 'coracao', nome: 'Coração', novo: true }, { id: 'flor', nome: 'Florzinha', novo: true }, { id: 'nenhuma', nome: 'Sem antena' },
     ] },
     boca: { titulo: 'Boca', itens: [
       { id: 'sorriso', nome: 'Sorriso' }, { id: 'dentinho', nome: 'Dentinho' }, { id: 'bigode', nome: 'Bigode' },
       { id: 'lingua', nome: 'Linguinha' }, { id: 'vampiro', nome: 'Vampiro' },
+      { id: 'batom', nome: 'Batom', novo: true }, { id: 'barbicha', nome: 'Barbicha', novo: true }, { id: 'grade', nome: 'Grade robô', novo: true },
     ] },
     orelhas: { titulo: 'Orelhas', itens: [
-      { id: 'classicas', nome: 'Clássicas' }, { id: 'fones', nome: 'Fones' }, { id: 'parafusos', nome: 'Parafusos' }, { id: 'nenhuma', nome: 'Sem orelhas' },
+      { id: 'classicas', nome: 'Clássicas' }, { id: 'fones', nome: 'Fones' }, { id: 'parafusos', nome: 'Parafusos' },
+      { id: 'radar', nome: 'Radar', novo: true }, { id: 'luzes', nome: 'Pisca-pisca', novo: true }, { id: 'asas', nome: 'Asinhas', novo: true },
+      { id: 'engrenagem', nome: 'Engrenagens', novo: true }, { id: 'nenhuma', nome: 'Sem orelhas' },
     ] },
   };
   static PARTES = ['cabeca', 'olhos', 'antena', 'boca', 'orelhas'];
@@ -104,6 +109,7 @@ class Helpy {
     const ok = Helpy.visualPadrao();
     Helpy.PARTES.forEach((p) => { if (Helpy.MODELOS[p].itens.some((i) => i.id === v?.[p])) ok[p] = v[p]; });
     if (Helpy.garrafaLiberada(v?.garrafa)) ok.garrafa = v.garrafa;   // bloqueada (ainda sem os pontos): a clássica
+    if (Helpy.cenario(v?.cenario)) ok.cenario = v.cenario;
     return ok;
   }
   /**
@@ -251,6 +257,22 @@ class Helpy {
     return `<ul class="helpy-lista">${linhas.join('')}</ul>`;
   }
 
+  /**
+   * Botões de resposta a partir das opções que já estão na tela (cartões, placas…):
+   * a pergunta do Helpy ganha os mesmos botões, e clicar num deles clica na opção da tela.
+   */
+  static acoesDaTela(seletor, { raiz = document, max = 6 } = {}) {
+    const e = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+    return [...raiz.querySelectorAll(seletor)]
+      .filter((el) => !el.disabled && el.getClientRects().length)
+      .slice(0, max)
+      .map((el) => {
+        const nome = (el.querySelector('strong, h3, h4, b, .titulo') || el).textContent.replace(/\s+/g, ' ').trim();
+        return { rotulo: e(nome.length > 26 ? `${nome.slice(0, 25)}…` : nome), fn: () => el.click() };
+      })
+      .filter((a) => a.rotulo);
+  }
+
   /** Expressões do rosto (classe no .helpy-avatar). */
   static HUMORES = ['feliz', 'pensando', 'comemorando', 'acenando', 'alerta', 'surpreso', 'piscando', 'desconfiado', 'faminto', 'triste', 'sonolento', 'dormindo', 'apaixonado'];
 
@@ -311,14 +333,34 @@ class Helpy {
     } catch { /* sem storage */ }
     return id || Helpy.skinPadrao();
   }
-  /** Troca a skin de todos os Helpys da página (e guarda a escolha). */
-  static usarSkin(id, { salvar = true } = {}) {
+  /**
+   * CENÁRIOS da salinha do Helpy (Vestiário · aba Cenário): escolhidos à parte da skin.
+   * Só a skin Total Express traz o cenário dela junto (por isso a Total não está na lista).
+   */
+  static CENARIOS = [
+    { id: 'padrao', nome: 'Escritório' }, { id: 'natal', nome: 'Natal' }, { id: 'terno', nome: 'Reunião' },
+    { id: 'verao', nome: 'Praia' }, { id: 'junino', nome: 'Arraiá' }, { id: 'copa', nome: 'Copa' },
+    { id: 'pirata', nome: 'Navio pirata' }, { id: 'chef', nome: 'Cozinha' }, { id: 'astro', nome: 'Espaço' },
+    { id: 'mago', nome: 'Torre do mago' }, { id: 'ninja', nome: 'Dojô' }, { id: 'rei', nome: 'Castelo' },
+    { id: 'cientista', nome: 'Laboratório' }, { id: 'halloween', nome: 'Halloween' }, { id: 'policial', nome: 'Delegacia' },
+  ];
+  static cenario(id) { return Helpy.CENARIOS.find((c) => c.id === id) || null; }
+  /** O cenário escolhido (quem nunca escolheu fica com o da skin, como era antes). */
+  static cenarioEscolhido(v = Helpy.visualAtual(), skin = Helpy.skinAtual()) {
+    return Helpy.cenario(v?.cenario)?.id || Helpy.cenario(skin)?.id || 'padrao';
+  }
+  /** A sala que aparece: a da Total Express com a skin dela; senão, o cenário escolhido. */
+  static salaDe(skin, cenario) { return skin === 'total' ? 'total' : (Helpy.cenario(cenario)?.id || Helpy.cenario(skin)?.id || 'padrao'); }
+  static salaAtual() { return Helpy.salaDe(Helpy.skinAtual(), Helpy.cenarioEscolhido()); }
+  /** Troca a skin de todos os Helpys da página (e guarda a escolha). cenario: o da sala (padrão: o escolhido). */
+  static usarSkin(id, { salvar = true, cenario = Helpy.cenarioEscolhido(undefined, id) } = {}) {
     // salvar: false = só mostra (o cabide usa como prévia enquanto a pessoa escolhe)
     if (salvar) { try { localStorage.setItem(Helpy.chaveSkin(), id); } catch { /* */ } }
     // a salinha do Helpy também se enfeita (sala-natal, sala-verao…)
-    document.querySelectorAll('.escritorio').forEach((sala) => {
-      sala.classList.remove(...Helpy.SKINS.map((s) => `sala-${s.id}`));
-      sala.classList.add(`sala-${id}`);
+    const sala = Helpy.salaDe(id, cenario);
+    document.querySelectorAll('.escritorio').forEach((el) => {
+      el.classList.remove(...Helpy.SKINS.map((s) => `sala-${s.id}`));
+      el.classList.add(`sala-${sala}`);
     });
     // as miniaturas do painel de configurações ficam cada uma com a sua
     [...document.querySelectorAll('.helpy-avatar')].filter((av) => !av.closest('.config-skin, .skin-mini, [data-genero-fixo]')).forEach((av) => {
@@ -351,13 +393,22 @@ class Helpy {
             <g class="mo-ant mo-ant-dupla"><path class="helpy-antena" d="M47 24l-6-12M73 24l6-12"/><circle class="helpy-luz" cx="40" cy="9.5" r="4.2"/><circle class="helpy-luz" cx="80" cy="9.5" r="4.2"/></g>
             <g class="mo-ant mo-ant-raio"><path class="helpy-antena" d="M60 24l-4-5 6-3-4-6"/><path class="helpy-luz" d="M57.5 1.5l5 0-2.6 4.2 3.6 0-6.4 7.3 1.6-5.3-3.2 0z"/></g>
             <g class="mo-ant mo-ant-helice"><line class="helpy-antena" x1="60" y1="24" x2="60" y2="13"/><g class="mo-helice"><ellipse cx="60" cy="11" rx="14" ry="2.8"/></g><circle class="helpy-luz" cx="60" cy="11" r="2.6"/></g>
+            <g class="mo-ant mo-ant-coracao"><line class="helpy-antena" x1="60" y1="24" x2="60" y2="14"/><path class="helpy-luz mo-luz-coracao" d="${h(60, 9.5, 5.6)}"/></g>
+            <g class="mo-ant mo-ant-flor"><path class="helpy-antena" d="M60 24q-3-6 0-12"/><path class="mo-folhinha" d="M59.2 19.5q-6.5-.5-8-6q6.5-.2 8 6z"/><g class="mo-flor">${[0, 72, 144, 216, 288].map((a) => `<circle cx="${(60 + 4.2 * Math.cos((a - 90) * Math.PI / 180)).toFixed(2)}" cy="${(8 + 4.2 * Math.sin((a - 90) * Math.PI / 180)).toFixed(2)}" r="3.3"/>`).join('')}</g><circle class="mo-flor-miolo" cx="60" cy="8" r="2.6"/></g>
             <g class="mo-ant mo-ant-mola"><path class="helpy-antena mo-mola" d="M60 24q5-1 0-2.6t0-2.6 0-2.6 0-2.6"/><circle class="helpy-luz" cx="60" cy="9" r="4.4"/></g>
             <!-- orelhas -->
             <g class="mo-orel mo-orel-classicas"><rect class="helpy-orelha" x="13" y="45" width="9" height="18" rx="4"/><rect class="helpy-orelha" x="98" y="45" width="9" height="18" rx="4"/></g>
             <g class="mo-orel mo-orel-fones"><path class="mo-fone-arco" d="M16 50q0-42 44-42t44 42"/><rect class="mo-fone" x="9" y="41" width="14" height="25" rx="6"/><rect class="mo-fone" x="97" y="41" width="14" height="25" rx="6"/><rect class="mo-fone-luz" x="12" y="50" width="3" height="8" rx="1.5"/><rect class="mo-fone-luz" x="105" y="50" width="3" height="8" rx="1.5"/></g>
             <g class="mo-orel mo-orel-parafusos"><circle class="mo-parafuso" cx="17" cy="54" r="6.5"/><circle class="mo-parafuso" cx="103" cy="54" r="6.5"/><path class="mo-parafuso-risco" d="M13.5 54h7M17 50.5v7M99.5 54h7M103 50.5v7"/></g>
+            <g class="mo-orel mo-orel-radar"><path class="mo-radar-haste" d="M21 54h-6M99 54h6"/><ellipse class="mo-radar" cx="11" cy="54" rx="4.2" ry="11.5"/><ellipse class="mo-radar" cx="109" cy="54" rx="4.2" ry="11.5"/><circle class="mo-radar-ponto" cx="11" cy="54" r="1.7"/><circle class="mo-radar-ponto" cx="109" cy="54" r="1.7"/></g>
+            <g class="mo-orel mo-orel-luzes"><rect class="mo-luz-base" x="14" y="46" width="8" height="16" rx="2.5"/><rect class="mo-luz-base" x="98" y="46" width="8" height="16" rx="2.5"/><circle class="mo-luz-orel" cx="13" cy="54" r="4.6"/><circle class="mo-luz-orel mo-luz-orel-2" cx="107" cy="54" r="4.6"/></g>
+            <g class="mo-orel mo-orel-asas"><path class="mo-asa mo-asa-esq" d="M22 50q-14-12-19 1q5-1 8 1q-6 2-7 7q9 0 18-5z"/><path class="mo-asa mo-asa-dir" d="M98 50q14-12 19 1q-5-1-8 1q6 2 7 7q-9 0-18-5z"/><path class="mo-asa-pena" d="M17 50q-5-3-9-1M17 55q-5 0-8 2M103 50q5-3 9-1M103 55q5 0 8 2"/></g>
+            <g class="mo-orel mo-orel-engrenagem"><circle class="mo-engrenagem mo-engrenagem-esq" cx="16" cy="54" r="7.4"/><circle class="mo-engrenagem mo-engrenagem-dir" cx="104" cy="54" r="7.4"/><circle class="mo-engrenagem-miolo" cx="16" cy="54" r="2.6"/><circle class="mo-engrenagem-miolo" cx="104" cy="54" r="2.6"/></g>
+            <g class="mo-cab mo-cab-gato"><path class="mo-gato-orelha" d="M23 40l3-27 21 12z"/><path class="mo-gato-orelha" d="M97 40l-3-27-21 12z"/><path class="mo-gato-dentro" d="M28 31l1.6-12.5 9.6 5.8z"/><path class="mo-gato-dentro" d="M92 31l-1.6-12.5-9.6 5.8z"/></g>
             <rect class="helpy-cabeca" x="20" y="22" width="80" height="62" rx="24" fill="url(#${grad})"/>
             <g class="mo-cab mo-cab-retro"><circle cx="28" cy="30" r="2"/><circle cx="92" cy="30" r="2"/><circle cx="28" cy="76" r="2"/><circle cx="92" cy="76" r="2"/></g>
+            <g class="mo-cab mo-cab-blindada"><path class="mo-blind-risco" d="M21 31h78M21 76h78"/><circle cx="25.5" cy="26.5" r="1.9"/><circle cx="94.5" cy="26.5" r="1.9"/><circle cx="25.5" cy="80" r="1.9"/><circle cx="94.5" cy="80" r="1.9"/><circle cx="60" cy="26.5" r="1.9"/></g>
+            <g class="mo-cab mo-cab-cupula"><path class="mo-cupula" d="M29 27q0-24 31-24t31 24z"/><path class="mo-cupula-brilho" d="M38 19q3-9 13-11"/></g>
             <g class="mo-cab mo-cab-tv"><circle cx="93" cy="77" r="2.4"/><circle cx="86.5" cy="77" r="2.4"/></g>
             <rect class="helpy-visor" x="31" y="35" width="58" height="35" rx="15"/>
             <!-- olhos: cada modelo tem o seu par (os humores mexem em .helpy-olho de qualquer um) -->
@@ -378,6 +429,8 @@ class Helpy {
             <!-- bocas (enfeites em volta do sorriso) -->
             <rect class="mo-boca mo-boca-dentinho mo-dente" x="57.2" y="63.2" width="5.6" height="4.2" rx="1"/>
             <path class="mo-boca mo-boca-bigode mo-bigode" d="M60 59.5c-3-3.4-8.5-3.6-11.5-.4c-1.3 1.4-3 1.6-4.5.6c1 3.6 5.2 4.6 8.4 3.3c3-1.2 5.3-1.6 7.6-1.6s4.6.4 7.6 1.6c3.2 1.3 7.4.3 8.4-3.3c-1.5 1-3.2.8-4.5-.6c-3-3.2-8.5-3-11.5.4z"/>
+            <path class="mo-boca mo-boca-barbicha mo-barba" d="M53.5 69.5q6.5 5 13 0q-1.2 7.4-6.5 10.4q-5.3-3-6.5-10.4z"/>
+            <g class="mo-boca mo-boca-grade"><rect class="mo-grade" x="48.5" y="59.5" width="23" height="9" rx="2.4"/><path class="mo-grade-risco" d="M54.3 59.5v9M60 59.5v9M65.7 59.5v9"/></g>
             <path class="mo-boca mo-boca-vampiro mo-dente" d="M53.6 63.2l1.8 4.6 1.8-4.2zM62.8 63.6l1.8 4.2 1.8-4.6z"/>
             <path class="helpy-gota" d="M95 30q-4 6 0 8.5q4-2.5 0-8.5z"/>
             <circle class="helpy-bochecha" cx="38" cy="63" r="3"/>
@@ -512,7 +565,19 @@ class Helpy {
     this.fila = Promise.resolve();
     this._ligarCarinho();
     // clique simples no Helpy: cada página pode trocar (no Controle NC ele oferece o filtro por tipo)
-    this.aoClicar = () => this.dizer(Helpy.sortear(['Oi! 😄 Tô aqui se precisar!', 'Hehe, me chamou? 👀', 'Psiu: segura o clique e passa o mouse em mim que eu ganho carinho 🥰']), { humor: 'acenando', atraso: 150 });
+    this.aoClicar = () => {
+      if (Math.random() < 0.34) {
+        this.dizer('Hehe, me chamou? 👀', {
+          humor: 'acenando', atraso: 150,
+          acoes: [
+            { rotulo: '👋 Só um oi', fn: () => this.dizer('Oi, oi! 😄💚 Bom te ver!', { humor: 'feliz', atraso: 150 }) },
+            { rotulo: '😅 Foi sem querer', fn: () => this.dizer('Tranquilo! Tô aqui se precisar 😉', { humor: 'piscando', atraso: 150 }) },
+          ],
+        });
+        return;
+      }
+      this.dizer(Helpy.sortear(['Oi! 😄 Tô aqui se precisar!', 'Psiu: segura o clique e passa o mouse em mim que eu ganho carinho 🥰']), { humor: 'acenando', atraso: 150 });
+    };
   }
 
   /** Descarta as falas que ainda estão na fila (ex.: o usuário mudou de tela). */
@@ -562,13 +627,21 @@ class Helpy {
       setTimeout(() => {
         digitando.remove();
         if (geracao !== this.geracao) { resolver(null); return; }   // foi calado enquanto "digitava"
+        // os botões de resposta ficam SEMPRE centralizados e do mesmo tamanho:
+        // poucos e curtinhos lado a lado; o resto um embaixo do outro
+        const botoes = acoes.filter((a) => !a.separador);
+        if (!layout && botoes.length) {
+          const curto = (a) => String(a.rotulo || '').replace(/<[^>]*>/g, '').trim().length <= 14;
+          layout = botoes.length <= 3 && botoes.length === acoes.length && botoes.every(curto) ? 'lado' : 'coluna';
+        }
         const msg = document.createElement('div');
         msg.className = `helpy-msg ${tipo ? `helpy-msg-${tipo}` : ''} ${layout ? `helpy-msg-centro helpy-msg-${layout}` : ''}`;
-        msg.innerHTML = Helpy.comNome(html);
+        // 'musica' (ele cantando): só as notinhas, sem o nome
+        msg.innerHTML = layout === 'musica' ? html : Helpy.comNome(html);
         if (acoes.length) {
           const linha = document.createElement('div');
           linha.className = `helpy-acoes ${layout ? `helpy-acoes-${layout}` : ''}`;
-          if (layout === 'lado') linha.style.setProperty('--colunas', acoes.length);
+          if (layout === 'lado') linha.style.setProperty('--colunas', botoes.length);
           acoes.forEach((acao) => {
             // { separador: true }: uma linha separando grupos de botões
             if (acao.separador) { const sep = document.createElement('hr'); sep.className = 'helpy-acoes-sep'; linha.appendChild(sep); return; }
@@ -661,6 +734,8 @@ class Helpy {
   };
   /** Skins que têm som próprio (tocam ao vestir no Vestiário). */
   static SOM_DA_SKIN = { natal: 'natal', halloween: 'halloween', policial: 'policial' };
+  /** Três cliques (ele canta): essas skins têm uma 4ª música, o som delas. */
+  static CANTO_DA_SKIN = { natal: 'natal', policial: 'policial' };
   static CHAVE_SOM = 'mutility-helpy-som';
   static somLigado() { try { return localStorage.getItem(Helpy.CHAVE_SOM) !== 'nao'; } catch { return true; } }
   static ligarSom(sim) { try { localStorage.setItem(Helpy.CHAVE_SOM, sim ? 'sim' : 'nao'); } catch { /* sem storage */ } if (!sim) Helpy.pararSom(); }
@@ -763,13 +838,15 @@ class Helpy {
       this.dizer('Eu cantaria pra você 🎤 mas os <strong>Efeitos Sonoros</strong> estão desligados 🤐 Liga na engrenagem da mesinha!', { humor: 'piscando', atraso: 100, som: '' });
       return;
     }
-    const a = Helpy.som('musica');
+    // com a skin de Natal ou de Policial, o som da skin entra como a 4ª música (Jingle Bells / Wiu Wiu)
+    const daSkin = Helpy.CANTO_DA_SKIN[Helpy.skinAtual()];
+    const a = Helpy.som(daSkin && Math.random() < 0.25 ? daSkin : 'musica');
     if (!a) return;
     this._cantando = true;
     this.calar?.();
     av?.classList.add('cantando');
-    this.humor('comemorando');
-    this.dizer(Helpy.sortear(['🎵 La la la~ 🎶', '🎤 Solta o som! 🎶', '🎶 Essa é pra você! 🎵']), { humor: 'comemorando', atraso: 0, som: '' });
+    // cantando: boca aberta e olhos fechados; no balão, só as notinhas
+    this.dizer(`<p class="helpy-so-notas">${Helpy.sortear(['🎵🎶🎵', '🎶🎵🎶', '🎵🎤🎶'])}</p>`, { humor: '', atraso: 0, som: '', layout: 'musica' });
     // notinhas subindo enquanto canta
     const pai = av?.parentElement;
     const nota = () => {
@@ -912,9 +989,29 @@ class Helpy {
         });
       } },
       { chave: 'almoco-ainda', de: ALMOCO + 10, ate: ALMOCO + 50, falar: () =>
-        this.dizer(`Ué, ${nome}, não foi almoçar? 👀 Vai lá comer alguma coisa, eu seguro as pontas aqui! 🍽️`, { humor: 'desconfiado' }) },
+        this.dizer(`Ué, ${nome}, não foi almoçar? 👀`, {
+          humor: 'desconfiado',
+          acoes: [
+            { rotulo: '🏃 Já vou!', fn: () => this.dizer('Isso! Vai lá que eu seguro as pontas aqui 🍽️💪', { humor: 'feliz', atraso: 150 }) },
+            { rotulo: '😅 Hoje não dá', fn: () => this.dizer('Poxa 😕 Pelo menos belisca alguma coisa e bebe uma água, tá? 💧', { humor: 'triste', atraso: 150 }) },
+          ],
+        }) },
       { chave: 'volta-almoco', de: ALMOCO + 60, ate: ALMOCO + 120, falar: () =>
-        this.dizer(Helpy.sortear([`E aí, ${nome}, o almoço tava bom? 😋`, 'Voltou! 😄 Bateu aquela preguicinha pós-almoço? 😴☕']), { humor: 'feliz' }) },
+        (Math.random() < 0.5
+          ? this.dizer(`E aí, ${nome}, o almoço tava bom? 😋`, {
+            humor: 'feliz',
+            acoes: [
+              { rotulo: '😋 Tava ótimo!', fn: () => this.dizer('Aí sim! Barriga cheia, cabeça boa 😄 Bora pra tarde!', { humor: 'comemorando', atraso: 150 }) },
+              { rotulo: '😐 Mais ou menos', fn: () => this.dizer('Ah, amanhã tem mais! 😄 Pelo menos agora a energia voltou 💪', { humor: 'piscando', atraso: 150 }) },
+            ],
+          })
+          : this.dizer('Voltou! 😄 Bateu aquela preguicinha pós-almoço? 😴☕', {
+            humor: 'feliz',
+            acoes: [
+              { rotulo: '😴 Bateu!', fn: () => this.dizer('Hehe, um cafezinho resolve ☕ Ou um copo d\'água bem gelado 💧', { humor: 'sonolento', atraso: 150 }) },
+              { rotulo: '💪 Tô a mil!', fn: () => this.dizer('Essa é a energia! Bora zerar essa mesa 🚀', { humor: 'comemorando', atraso: 150 }) },
+            ],
+          })) },
       { chave: 'saida', de: SAIDA - 18, ate: SAIDA, falar: () =>
         this.dizer(Helpy.sortear([
           `<p>Falta pouquinho pra ir embora, ${nome}! 🏃💨</p><p>Às 17:48 tá liberado. Já deixa tudo organizado 😉</p>`,

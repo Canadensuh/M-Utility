@@ -174,15 +174,16 @@ const Escritorio = {
      no "Salvar visual". Fechou sem salvar: volta tudo como estava.
      Nome, gênero, cor, skin, modelo e garrafa vão para o crachá (banco online) e ficam
      guardados também neste computador. */
-  const SVG_GENERO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="11.5" r="4.5"/><path d="M10 16v6M7.2 19.2h5.6"/><path d="M13.2 8.3 19.5 2M15.5 2h4v4"/></svg>';
   const SVG_COR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.4 0 2-1 2-2 0-1.4-1.2-1.6-1.2-3 0-1.1.9-2 2-2H17a4 4 0 0 0 4-4c0-3.9-4-7-9-7z"/><circle cx="7.5" cy="11" r="1.3" fill="currentColor"/><circle cx="10" cy="7" r="1.3" fill="currentColor"/><circle cx="15" cy="7.5" r="1.3" fill="currentColor"/></svg>';
   const SVG_MODELO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="7" width="16" height="12" rx="4"/><path d="M12 7V4"/><circle cx="12" cy="3" r="1"/><circle cx="9" cy="13" r="1.2" fill="currentColor"/><circle cx="15" cy="13" r="1.2" fill="currentColor"/><path d="M2 12v2M22 12v2"/></svg>';
   const SVG_GARRAFA = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2h4v3l2 3v12a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2V8l2-3z"/><path d="M8 13h8"/></svg>';
+  const SVG_CENARIO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 15l5-5 4 4 3-3 6 6"/><circle cx="16" cy="8.5" r="1.6"/></svg>';
   const ABAS_LOJA = [
     { id: 'modelo', titulo: 'Modelo', ico: SVG_MODELO },
     { id: 'skins', titulo: 'Skins', ico: SVG_CABIDE },
     { id: 'cores', titulo: 'Cores', ico: SVG_COR },
     { id: 'garrafa', titulo: 'Garrafa', ico: SVG_GARRAFA },
+    { id: 'cenario', titulo: 'Cenário', ico: SVG_CENARIO },
     { id: 'apelido', titulo: 'Apelido', ico: icone('caneta') },
   ];
   const APELIDOS = ['Bip', 'Faísca', 'Pixel', 'Chip', 'Bolota', 'Turbo', 'Luna', 'Nina', 'Zezinho', 'Biscoito', 'Pipoca', 'Robozinho', 'Cometa', 'Tico', 'Juju', 'Parafuso'];
@@ -192,7 +193,7 @@ const Escritorio = {
     if (!window.Helpy?.SKINS || document.querySelector('.hloja')) return;
     calar();
     const p = Helpy.perfil();
-    const salvo = { skin: Helpy.skinAtual(), genero: p.genero, cor: p.cor, nome: p.nome === 'Helpy BOT' ? '' : p.nome, ...Helpy.visualAtual() };
+    const salvo = { skin: Helpy.skinAtual(), genero: p.genero, cor: p.cor, nome: p.nome === 'Helpy BOT' ? '' : p.nome, ...Helpy.visualAtual(), cenario: Helpy.cenarioEscolhido() };
     const escolha = { ...salvo };
     let aba = 'modelo';
     let salvou = false;
@@ -208,12 +209,12 @@ const Escritorio = {
     el.innerHTML = `
       <div class="hloja-moldura">
         <div class="hloja-genero" role="radiogroup" aria-label="Gênero do Helpy">
-          <span class="hloja-genero-ico" aria-hidden="true">${SVG_GENERO}</span>
-          <button type="button" class="hloja-genero-op" role="radio" data-loja-genero="m" title="Menino" aria-label="Menino">♂</button>
-          <button type="button" class="hloja-genero-op" role="radio" data-loja-genero="f" title="Menina" aria-label="Menina">♀</button>
+          <button type="button" class="btn key--icon hloja-genero-op hloja-genero-m" role="radio" data-loja-genero="m" title="Menino" aria-label="Menino">♂</button>
+          <button type="button" class="btn key--icon hloja-genero-op hloja-genero-f" role="radio" data-loja-genero="f" title="Menina" aria-label="Menina">♀</button>
         </div>
         <header class="hloja-topo">
-          <h2 class="hloja-titulo"><span class="hloja-placa">${SVG_CABIDE} Vestiário</span><small>Monte o visual do seu Helpy · tudo de graça 😄</small></h2>
+          <h2 class="hloja-titulo"><span class="hloja-placa">${SVG_CABIDE} Vestiário</span></h2>
+          <span class="hloja-pontos" title="Seus pontos do Desafio da Água"><b aria-hidden="true">⭐</b><strong class="hloja-pontos-n">0</strong><small>pontos</small></span>
           <button type="button" class="btn key--red key--icon hloja-fechar" aria-label="Fechar o vestiário" title="Fechar (Esc)">${icone('x')}</button>
         </header>
         <div class="hloja-corpo">
@@ -232,7 +233,6 @@ const Escritorio = {
           </section>
         </div>
         <footer class="hloja-rodape">
-          <span class="hloja-status" aria-live="polite"></span>
           <button type="button" class="btn hloja-desfazer">${icone('atualizar')} Desfazer</button>
           <button type="button" class="btn btn-primary hloja-salvar">${icone('check')} Salvar visual</button>
         </footer>
@@ -251,7 +251,7 @@ const Escritorio = {
       return `<button type="button" class="btn hloja-card ${classe} ${ativo ? 'ativo btn-primary' : ''}" data-loja-campo="${campo}" data-loja-valor="${escH(valor)}" aria-pressed="${ativo}">
         <span class="hloja-thumb">${thumb}</span>
         <span class="hloja-card-nome">${escH(nome)}</span>
-        ${ativo ? '<span class="hloja-selo hloja-equipado">✓ Equipado</span>' : (novo ? '<span class="hloja-selo hloja-novo">Novo!</span>' : '')}
+        ${ativo ? `<span class="hloja-equipado" title="Equipado" aria-label="Equipado">${icone('check')}</span>` :(novo ? '<span class="hloja-selo hloja-novo">Novo!</span>' : '')}
       </button>`;
     };
     const secao = (titulo, html, classe = '') => `<div class="hloja-secao"><h3 class="hloja-secao-titulo">${titulo}</h3><div class="hloja-grade ${classe}">${html}</div></div>`;
@@ -259,7 +259,7 @@ const Escritorio = {
     const vitrine = () => {
       if (aba === 'modelo') {
         return Helpy.PARTES.map((parte) => secao(Helpy.MODELOS[parte].titulo,
-          Helpy.MODELOS[parte].itens.map((i) => cartao(parte, i.id, mini({ [parte]: i.id, skin: 'padrao' }), i.nome, { classe: `hloja-rosto hloja-rosto-${parte}` })).join(''))).join('');
+          Helpy.MODELOS[parte].itens.map((i) => cartao(parte, i.id, mini({ [parte]: i.id, skin: 'padrao' }), i.nome, { novo: i.novo, classe: `hloja-rosto hloja-rosto-${parte}` })).join(''))).join('');
       }
       if (aba === 'skins') {
         return secao(`Skins <small>${Helpy.SKINS.length} visuais</small>`, Helpy.SKINS.map((s) => cartao('skin', s.id, mini({ skin: s.id }), s.nome, { novo: s.novo })).join(''));
@@ -279,8 +279,13 @@ const Escritorio = {
         const exclusivas = Helpy.GARRAFAS.filter((g) => g.preco);
         const liberadas = exclusivas.filter((g) => pts >= g.preco).length;
         return secao('Garrafas da mesinha', livres.map(card).join(''), 'hloja-grade-garrafas')
-          + secao(`Exclusivas <small>⭐ ${pts} pontos · ${liberadas}/${exclusivas.length} liberadas</small>`, exclusivas.map(card).join(''), 'hloja-grade-garrafas')
-          + '<p class="hloja-dica">💧 Os pontos ⭐ vêm do <strong>Desafio da Água</strong>: cada medalha nova da semana dá pontos, e eles liberam as garrafas exclusivas.</p>';
+          + secao(`Exclusivas <small>${liberadas}/${exclusivas.length} liberadas</small>`, exclusivas.map(card).join(''), 'hloja-grade-garrafas');
+      }
+      if (aba === 'cenario') {
+        // o cenário da salinha do Helpy (separado da skin; só a Total Express traz o dela junto)
+        const cena = (c) => `<span class="hloja-cena sala-${c.id}">${Escritorio.enfeitesSvg()}<span class="hloja-cena-helpy">${mini({ skin: escolha.skin })}</span></span>`;
+        const aviso = escolha.skin === 'total' ? '<p class="hloja-aviso">🚚 Com a skin <strong>Total Express</strong> o cenário é o da Total.</p>' : '';
+        return aviso + secao('Cenários', Helpy.CENARIOS.map((c) => cartao('cenario', c.id, cena(c), c.nome, { novo: c.novo, classe: 'hloja-card-cena' })).join(''), 'hloja-grade-cenas');
       }
       // apelido
       return `<div class="hloja-apelido">
@@ -306,7 +311,7 @@ const Escritorio = {
         b.classList.toggle('ativo', sim); b.setAttribute('aria-checked', String(sim));
       });
       const n = mudancas();
-      el.querySelector('.hloja-status').innerHTML = n ? `<b>${n}</b> mudança${n > 1 ? 's' : ''} sem salvar` : 'Tudo salvo ✓';
+      el.querySelector('.hloja-pontos-n').textContent = Helpy.estrelas();
       el.querySelector('.hloja-salvar').disabled = !n;
       el.querySelector('.hloja-desfazer').disabled = !n;
       if (girar) {
@@ -335,7 +340,7 @@ const Escritorio = {
     };
     // a prévia também no Helpy da mesinha (volta ao normal se fechar sem salvar)
     const previa = (v) => {
-      Helpy.usarSkin(v.skin, { salvar: false });
+      Helpy.usarSkin(v.skin, { salvar: false, cenario: v.cenario });
       Helpy.aplicarPerfil({ genero: v.genero, cor: v.cor });
       Helpy.usarModelo(modeloDe(v));
       Helpy.usarGarrafa(v.garrafa);
@@ -371,9 +376,9 @@ const Escritorio = {
       if (card && card.dataset.lojaCampo === 'garrafa' && !Helpy.garrafaLiberada(card.dataset.lojaValor)) {
         const g = Helpy.garrafa(card.dataset.lojaValor);
         const falta = g.preco - Helpy.estrelas();
-        Helpy.som?.('nao');
-        card.classList.remove('treme'); void card.offsetWidth; card.classList.add('treme');
-        falar(`<p>A garrafa <strong>${escH(g.nome)}</strong> é exclusiva 🔒 Faltam <strong>⭐ ${falta}</strong> pontos!</p><p>Os pontos vêm do <strong>Desafio da Água</strong>: sobe de medalha na semana que eles chegam 💧💪`, { humor: 'piscando', som: '' });
+        // trancada: dá pra provar no palco, só não dá pra salvar
+        trocar('garrafa', g.id);
+        falar(`A <strong>${escH(g.nome)}</strong> é exclusiva 🔒 Faltam <strong>⭐ ${falta}</strong> pontos pra ela ficar sua!`, { humor: 'piscando', som: '' });
         return;
       }
       if (card) { trocar(card.dataset.lojaCampo, card.dataset.lojaValor); return; }
@@ -399,7 +404,10 @@ const Escritorio = {
       if (!mudancas() || botao.disabled) return;
       botao.disabled = true;
       const nome = String(escolha.nome || '').trim().slice(0, 24);
-      const visual = { skin: escolha.skin, ...modeloDe(escolha), garrafa: escolha.garrafa };
+      // garrafa trancada só dá pra provar: fica a de antes
+      const trancada = !Helpy.garrafaLiberada(escolha.garrafa) ? Helpy.garrafa(escolha.garrafa) : null;
+      if (trancada) escolha.garrafa = salvo.garrafa;
+      const visual = { skin: escolha.skin, ...modeloDe(escolha), garrafa: escolha.garrafa, cenario: escolha.cenario };
       const mudouPerfil = nome !== salvo.nome || escolha.genero !== salvo.genero || escolha.cor !== salvo.cor;
       let r = null;
       try { r = await API.salvarHelpy(nome, escolha.genero, escolha.cor, visual); } catch { r = null; }
@@ -411,7 +419,7 @@ const Escritorio = {
       if (r?.ok) Sessao.atualizarUsuario({ helpy: r.dados });
       Helpy.guardarVisualLocal(visual);
       salvou = true;
-      Helpy.usarSkin(escolha.skin);
+      Helpy.usarSkin(escolha.skin, { cenario: escolha.cenario });
       Helpy.aplicarPerfil();
       Helpy.usarModelo(visual);
       Helpy.usarGarrafa(visual.garrafa);
@@ -421,6 +429,8 @@ const Escritorio = {
       const trocouSkin = escolha.skin !== salvo.skin;
       if (trocouSkin) partes.push(Helpy.SKINS.find((s) => s.id === escolha.skin)?.reacao || 'Roupa nova! 😎');
       if (Helpy.PARTES.some((k) => escolha[k] !== salvo[k])) partes.push('Corpinho novo! 🤖✨ Tô me sentindo outro robô!');
+      if (escolha.cenario !== salvo.cenario && escolha.skin !== 'total') partes.push(`Cenário novo: <strong>${escH(Helpy.cenario(escolha.cenario)?.nome || '')}</strong> 🖼️ Ficou lindo aqui!`);
+      if (trancada) partes.push(`A <strong>${escH(trancada.nome)}</strong> ainda tá trancada 🔒 Deixei a garrafa de antes.`);
       if (escolha.garrafa !== salvo.garrafa) partes.push(`Garrafa nova na mesinha: <strong>${escH(Helpy.GARRAFAS.find((g) => g.id === escolha.garrafa)?.nome || '')}</strong> 💧 Agora dá até mais vontade de beber água!`);
       if (escolha.genero !== salvo.genero) partes.push(escolha.genero === 'f' ? 'Agora eu sou menina! 💖' : 'De volta ao menino! 😎');
       if (escolha.cor !== salvo.cor) partes.push(`Cor nova: <strong>${escH(Helpy.cor(escolha.cor).nome)}</strong> 🎨 Combinou comigo, né?`);
@@ -560,7 +570,7 @@ const Escritorio = {
   // ---------- Enfeites da sala (mudam junto com a skin do Helpy) ----------
   if (mesa && !mesa.querySelector('.sala-enfeites')) {
     mesa.insertAdjacentHTML('afterbegin', Escritorio.enfeitesSvg());
-    mesa.classList.add(`sala-${window.Helpy?.skinAtual ? Helpy.skinAtual() : 'padrao'}`);
+    mesa.classList.add(`sala-${window.Helpy?.salaAtual ? Helpy.salaAtual() : 'padrao'}`);
   }
 
   // ---------- Lixeira no chão, na frente da mesinha ----------
