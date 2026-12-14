@@ -1171,10 +1171,6 @@ body.tela-mesa.sem-bandeja.abrindo-chamado .mesa { grid-template-columns: minmax
 }
 
 /* "Qual é a não conformidade?": 8 tipos + Registro em sequência = 9 cartões, em 5 colunas (2 linhas, sem rolagem) */
-.tela-colab .cartao-sequencia {
-  background: repeating-linear-gradient(135deg, var(--surface) 0 14px, color-mix(in srgb, var(--primary-soft) 70%, var(--surface)) 14px 28px);
-  border-style: dashed;
-}
 @container palco (min-width: 760px) { .tela-colab .generos { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
 @container palco (min-width: 560px) and (max-width: 759px) { .tela-colab .generos { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @container palco (min-width: 760px) and (max-width: 1100px) {
@@ -2482,22 +2478,6 @@ html.perfil-suporte :is([data-abrir], [data-excluir], [data-excluir-marcados], [
 /* =========================================================
    Validação de volume (js/validacao-volume.js)
    ========================================================= */
-/* 8 tipos + Registro em sequência + Validação = 10 cartões, em 5 colunas */
-.tela-colab .cartao-validacao {
-  background: repeating-linear-gradient(135deg, var(--surface) 0 14px, color-mix(in srgb, rgba(79, 159, 67, .22) 70%, var(--surface)) 14px 28px);
-}
-/* o placar no lugar da impressora: tickets encontrados · sem ticket */
-.val-placar { display: flex; gap: .8rem; justify-content: center; width: 100%; margin-top: .4rem; }
-.val-num {
-  display: grid; justify-items: center; min-width: 9rem; padding: .7rem 1rem;
-  background: var(--g-preto, #1D1E1A); color: #F4EBC8; border-radius: 10px; outline: 3px solid var(--g-amarelo, #F2C230);
-  box-shadow: 4px 4px 0 rgba(0, 0, 0, .35);
-}
-.val-num b { font: 800 2rem var(--font-mono, monospace); color: #8FD16A; line-height: 1.1; }
-.val-num small { font-size: .78rem; font-weight: 700; letter-spacing: .04em; }
-.val-num-sem b { color: #F2A23A; }
-.val-sem { color: #B5651D; font-weight: 800; display: inline-flex; align-items: center; gap: .25rem; }
-.val-sem .ic { width: .9rem; height: .9rem; }
 .seq-item small .tag { font-size: .62rem; padding: .02rem .4rem; }
 /* revisão */
 .val-tabela { margin-top: .6rem; }
@@ -2513,3 +2493,22 @@ html.perfil-suporte :is([data-abrir], [data-excluir], [data-excluir-marcados], [
 .val-tipo { display: inline-flex; align-items: center; gap: .45rem; font-weight: 800; }
 .val-tipo .input { width: auto; min-width: 12rem; padding: .3rem .5rem; }
 body.seq-escuro .seq-galpao .seq-item small .tag { background: #F4EBC8; font-weight: 800; opacity: 1; }
+/* o SCORE conta a sessão da validação (peças bipadas · tickets encontrados · sem ticket) */
+.score-sessao-itens { display: none; }
+.score.score-sessao > .score-item { display: none; }
+.score.score-sessao .score-sessao-itens { display: contents; }
+.score-sessao .score-item.score-alerta .score-valor { color: #F2A23A; }
+/* a impressora: o ticket sai com o status anterior e gira na horizontal para o novo */
+.val-giro { position: relative; transform-style: preserve-3d; transition: transform .75s cubic-bezier(.45, .05, .3, 1); }
+.val-giro.virado { transform: rotateY(180deg); }
+.val-face { backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.val-verso { position: absolute; inset: 0; transform: rotateY(180deg); }
+.seq-imprime .ticket-palco:has(.val-giro) { perspective: 1100px; }
+@media (prefers-reduced-motion: reduce) { .val-giro { transition: none; } }
+.val-face { position: relative; }
+.val-verso { position: absolute; }
+.val-selo {
+  position: absolute; right: -10px; top: -12px; z-index: 2; transform: rotate(6deg);
+  padding: .25rem .7rem; font-size: .82rem; font-weight: 800; background: #FFFDF3; border-width: 2.5px;
+  box-shadow: 2px 3px 0 rgba(0, 0, 0, .35);
+}

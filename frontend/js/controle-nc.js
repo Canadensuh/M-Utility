@@ -181,6 +181,8 @@ function renderizarCabecalho() {
   atualizarBandejaVisivel();
   // Registro em sequência: só a tela de bipagem ("Bipe a DANFE…") fica com a mesa escura
   document.body.classList.toggle("seq-escuro", etapaAtual === "bipagem" || etapaAtual === "valbipagem");
+  // Validação de volume: o SCORE conta a sessão (peças bipadas · encontrados · sem ticket)
+  document.getElementById('scoreMesa')?.classList.toggle('score-sessao', etapaAtual === 'valbipagem' || etapaAtual === 'valrevisao');
   if (etapaAtual === 'mesa') {
     elTitulo.innerHTML = `${ic('pacote')} ${esc(NOME_MESA)}${filtroLocal === 'todos' ? '' : ` <span class="titulo-filtro">· ${esc(filtroAtual().titulo)}</span>`}${titulosFiltros().map((t) => ` <span class="titulo-filtro">· ${esc(t)}</span>`).join('')}`;
     document.getElementById('botaoFiltro')?.classList.toggle('filtro-ligado', filtroLigado());
@@ -2629,7 +2631,7 @@ async function gerarTicket() {
  * Registro em sequência terminado: a mesma telinha da impressora, só que saindo a
  * ETIQUETA DO PACOTE. Imprime a etiqueta e volta para a mesa com o pacote chegando.
  */
-async function animarPacote(membros) {
+async function animarPacote(membros, opcoes = {}) {
   const espera = (ms) => new Promise((ok) => setTimeout(ok, ms));
   const codigo = TicketUI.codigoPacote(membros[0].pacote);
   helpy.calar();
@@ -2694,10 +2696,10 @@ async function animarPacote(membros) {
   const onde = saiu
     ? `O pacote foi pro <strong>${esc(local)}</strong> e já tá no <a href="historico.html">Histórico de Tickets</a> 🚚`
     : `O ticket do pacote foi parar na <strong>${esc(NOME_MESA)}</strong>: clica nele pra ver os tickets de dentro 😉`;
-  helpy.dizer(`<p>Peguei! 🙌 Registrei <strong>${membros.length}</strong> peças como <strong>${esc(st.titulo)}</strong> no pacote <strong>${esc(codigo)}</strong> 📦</p>${Helpy.listaTickets(membros.map((v) => ({ codigo: v.codigo, extra: v.nf ? `NF ${v.nf}` : '' })))}
+  helpy.dizer(`<p>Peguei! 🙌 ${opcoes.verbo || 'Registrei'} <strong>${membros.length}</strong> peças como <strong>${esc(st.titulo)}</strong> no pacote <strong>${esc(codigo)}</strong> 📦</p>${Helpy.listaTickets(membros.map((v) => ({ codigo: v.codigo, extra: v.nf ? `NF ${v.nf}` : '' })))}
     <p>${onde}</p>`, {
     humor: 'comemorando', tipo: 'sucesso',
-    acoes: [{ rotulo: `${ic('codigo-barras')} Bipar mais`, fn: () => iniciarSequencia() }],
+    acoes: [opcoes.mais || { rotulo: `${ic('codigo-barras')} Bipar mais`, fn: () => iniciarSequencia() }],
   });
 }
 

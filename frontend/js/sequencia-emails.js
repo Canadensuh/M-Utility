@@ -378,7 +378,8 @@ function atualizarPacoteSeq() {
  */
 let visaoSeqPacote = 'tickets';
 function abrirPacoteSeq() {
-  if (etapaAtual !== 'bipagem') return;
+  if (etapaAtual === "valbipagem") { irPara("valrevisao", "dir", { falar: false }); return; }   // Validação de volume: o pacote abre a revisão
+  if (etapaAtual !== "bipagem") return;
   irPara('seqpacote', 'dir', { falar: false });
 }
 function telaSeqPacote() {

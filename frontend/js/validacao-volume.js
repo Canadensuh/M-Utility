@@ -46,13 +46,15 @@ function telaSeqValidar() {
       <h1>Qual o tipo de <span class="acento">validação</span>?</h1>
       <p>Todos os tickets bipados vão para esse status.</p>
     </div>
-    <div class="nc-locais seq-destinos">
-      ${VALIDACOES.map((x, i) => `
-        <button type="button" class="nc-local ${seq.status === x.status ? 'selecionada' : ''}" data-validacao-tipo="${x.status}" style="--i:${i}">
-          <span class="nc-local-cena">${DESENHO_LOCAL[x.local] || ''}</span>
-          <strong>${esc(x.titulo)}</strong>
-          <small>${esc(x.sub)}</small>
-        </button>`).join('')}
+    <div class="opcoes">
+      ${VALIDACOES.map((x, i) => {
+        const s = Catalogo.statusDe(x.status);
+        return `
+        <button type="button" class="opcao nc-st st-${s.id} ${seq.status === s.id ? 'selecionada' : ''}" data-validacao-tipo="${s.id}" style="--i:${i}">
+          <span class="opcao-emoji">${ic(s.ic)}</span>
+          <span><strong>${esc(s.titulo)}</strong><small>${esc(s.descricao)}</small></span>
+        </button>`;
+      }).join('')}
     </div>`;
 }
 BARRAS_EXTRAS.seqvalidar = ({ esq, dir, cancelar, tecla }) => {
@@ -82,7 +84,7 @@ function telaValBipagem() {
       <div class="seq-galpao-esq">
         <section class="seq-bipadas" aria-labelledby="seqTituloLista">
           <header class="seq-bipadas-cab">
-            <h3 id="seqTituloLista">${ic('codigo-barras')} DANFEs bipadas</h3>
+            <h3 id="seqTituloLista">${ic('codigo-barras')} Peças bipadas</h3>
             <span class="seq-contagem" id="seqContagem"></span>
           </header>
           <ol class="seq-itens" id="seqLista"></ol>
@@ -95,7 +97,11 @@ function telaValBipagem() {
           ${telinha('seqAwb', 'AWB', 20)}
           <span class="nc-leitura seq-leitura" id="seqLeitura" aria-live="polite"></span>
         </div>
-        <div class="val-placar" id="valPlacar" aria-live="polite"></div>
+        <div class="seq-imprime envio-impressao" id="seqImprime">
+          <div class="impressora"><span class="impressora-luz"></span></div>
+          <div class="saida-papel" id="seqSaida"></div>
+          <p class="envio-status" id="seqImprimeStatus" hidden></p>
+        </div>
       </div>
     </div>`;
 }
@@ -149,9 +155,9 @@ function adicionarVal(d, awb) {
     return;
   }
   seqItens.push({ danfe: d.chave, awb, nf: d.pedido ? '' : String(Number(d.nf)), cnpj: d.cnpj, pedido: !!d.pedido, estado: 'ok', numero: t?.numero ?? null, registrar: false });
-  leituraVal('ok', t
-    ? `${ic('check')} ${ref} · <b>${esc(t.codigo)}</b> · ${esc(t.status_titulo)} → <b>${esc(validacaoAtual().titulo)}</b>`
-    : `${ic('alerta')} ${ref} · <b>sem ticket</b> no M-Utility (no fim dá para registrar)`, t ? 'encontrado' : 'ja-bipado');
+  const item = seqItens[seqItens.length - 1];
+  leituraVal('ok', `${ic('check')} Peça ${seqItens.length}: ${item.pedido ? ref : `${ref} · ${quemSeq(item)}`}${t ? '' : ' <span class="seq-repete">sem ticket</span>'}`, t ? 'encontrado' : 'ja-bipado');
+  imprimirTicketVal(item, seqItens.length - 1, t);
   renderizarVal(true);
 }
 
@@ -193,28 +199,22 @@ function renderizarVal(novo = false) {
   const lista = elSeq('seqLista');
   if (!lista) return;
   const alvo = validacaoAtual();
+  // igual à lista do Registro em sequência: a DANFE, a NF, o cliente e a AWB
   lista.innerHTML = seqItens.length ? seqItens.map((x, i) => {
-    const t = volumePorNumero(x.numero);
-    const info = t
-      ? `<b>${esc(t.codigo)}</b> · <span class="tag ${Catalogo.statusDe(t.status)?.tag || ''}">${esc(t.status_titulo)}</span> → <span class="tag ${Catalogo.statusDe(alvo.status).tag}">${esc(alvo.titulo)}</span>`
-      : `<span class="val-sem">${ic('alerta')} Sem ticket no M-Utility</span>`;
+    const info = `${x.pedido ? 'Pedido' : `NF <b>${esc(x.nf)}</b> · ${quemSeq(x)}`}${x.awb ? ` · AWB <b>${esc(x.awb)}</b>` : ''}${x.numero == null ? ' <span class="seq-repete">sem ticket</span>' : ''}`;
     return `
-      <li class="seq-item ${t ? 'ok' : 'falha'} ${novo && i === seqItens.length - 1 ? 'chegou' : ''}" style="order:${seqItens.length - i}">
+      <li class="seq-item ok ${novo && i === seqItens.length - 1 ? 'chegou' : ''}" style="order:${seqItens.length - i}">
         <span class="seq-n">${String(i + 1).padStart(2, '0')}</span>
-        <span class="seq-item-danfe"><b class="tk-mono">${esc(x.pedido ? x.danfe : `NF ${x.nf}`)}</b><small>${info} · AWB <b>${esc(x.awb)}</b></small></span>
-        <button type="button" class="btn key--red key--icon seq-tirar" data-tirar-val="${i}" title="Tirar da lista" aria-label="Tirar a DANFE ${i + 1} da lista">${ic('x')}</button>
+        <span class="seq-item-danfe"><b class="tk-mono">${esc(x.pedido ? x.danfe : Catalogo.formatarChave(x.danfe))}</b><small>${info}</small></span>
+        <button type="button" class="btn key--red key--icon seq-tirar" data-tirar-val="${i}" title="Tirar da lista" aria-label="Tirar a peça ${i + 1} da lista">${ic('x')}</button>
       </li>`;
-  }).join('') : `<li class="seq-vazia">${ic('codigo-barras')} As DANFEs bipadas aparecem aqui.</li>`;
+  }).join('') : `<li class="seq-vazia">${ic('codigo-barras')} As peças bipadas aparecem aqui.</li>`;
   const achados = seqItens.filter((x) => x.numero != null).length;
   const sem = seqItens.length - achados;
   const cont = elSeq('seqContagem');
-  if (cont) cont.innerHTML = `<b>${achados}</b> ticket${achados === 1 ? '' : 's'}${sem ? ` · <span class="seq-erro">${sem} sem ticket</span>` : ''}`;
-  const placar = elSeq('valPlacar');
-  if (placar) {
-    placar.innerHTML = `
-      <span class="val-num"><b>${achados}</b><small>ticket${achados === 1 ? '' : 's'} encontrado${achados === 1 ? '' : 's'}</small></span>
-      <span class="val-num ${sem ? 'val-num-sem' : ''}"><b>${sem}</b><small>sem ticket</small></span>`;
-  }
+  if (cont) cont.innerHTML = `<b>${seqItens.length}</b> para validar`;
+  placarSessaoVal();
+  atualizarPacoteSeq();
   const botao = elSeq('valRevisar');
   if (botao) {
     botao.disabled = !seqItens.length;
@@ -222,8 +222,124 @@ function renderizarVal(novo = false) {
   }
 }
 
+/* ---------- Score da sessão ----------
+   Na bipagem e na revisão, o SCORE do canto conta a sessão: peças bipadas,
+   tickets encontrados e sem ticket (fora delas, volta ao score do setor). */
+function placarSessaoVal() {
+  const score = document.getElementById('scoreMesa');
+  if (!score) return;
+  let caixa = score.querySelector('.score-sessao-itens');
+  if (!caixa) {
+    score.insertAdjacentHTML('beforeend', `<div class="score-sessao-itens">
+      <div class="score-item"><span class="score-valor" data-sessao="bipadas">0</span><span class="score-rotulo">peças bipadas</span></div>
+      <div class="score-item score-destaque"><span class="score-valor" data-sessao="achados">0</span><span class="score-rotulo">tickets encontrados</span></div>
+      <div class="score-item"><span class="score-valor" data-sessao="sem">0</span><span class="score-rotulo">sem ticket</span></div>
+    </div>`);
+    caixa = score.querySelector('.score-sessao-itens');
+  }
+  const achados = seqItens.filter((x) => x.numero != null).length;
+  const valores = { bipadas: seqItens.length, achados, sem: seqItens.length - achados };
+  caixa.querySelectorAll('[data-sessao]').forEach((el) => {
+    const n = valores[el.dataset.sessao];
+    if (el.textContent !== String(n)) { if (window.Efeitos) Efeitos.contarAte(el, n); else el.textContent = n; }
+  });
+  caixa.querySelector('[data-sessao="sem"]').closest('.score-item').classList.toggle('score-alerta', valores.sem > 0);
+}
+
+/* ---------- Impressora: o ticket sai com o status ANTERIOR, gira e mostra o NOVO ----------
+   Depois vai para a mão do Helpy, que guarda no pacote da mesinha (igual ao Registro em sequência). */
+function ticketsDoGiro(x, i, t) {
+  const alvo = validacaoAtual();
+  const st = Catalogo.statusDe(alvo.status);
+  const local = Catalogo.local(alvo.local);
+  const agora = new Date().toISOString();
+  const opcoes = { clique: false, carimbo: false };
+  if (t) {
+    const novo = { ...t, status: st.id, status_titulo: st.titulo, local: local.id, local_titulo: local.titulo, awb: x.awb || t.awb, data_saida: st.saida ? agora : null };
+    return { frente: TicketUI.padrao(t, opcoes), verso: TicketUI.padrao(novo, opcoes) };
+  }
+  // sem ticket: sai como peça nova (o #ID só existe se você registrar no fim), sem girar
+  const cli = dadosClienteSeq(clienteSeq()?.nome);
+  const peca = {
+    numero: -(i + 1), codigo: `PEÇA ${String(i + 1).padStart(2, '0')}`, tipo: tipoPalpite(), tipo_titulo: Catalogo.tipo(tipoPalpite())?.titulo || '',
+    status: st.id, status_titulo: st.titulo, local: local.id, local_titulo: local.titulo,
+    cliente_nome: cli?.nome || clienteSeq()?.nome || '', cliente_cor: cli?.cor,
+    nf: x.pedido ? '' : x.nf, pedido: x.pedido ? x.danfe : '', awb: x.awb, chave: x.pedido ? '' : x.danfe, codigo_caixa: x.danfe, cnpj: x.cnpj || '',
+    criado_por: usuario?.nome || '', data_entrada: agora, data_saida: st.saida ? agora : null,
+  };
+  return { frente: null, verso: TicketUI.padrao(peca, opcoes) };
+}
+function imprimirTicketVal(x, i, t) {
+  seqNaFila += 1;
+  seqFila = seqFila.then(async () => {
+    try {
+      const rapido = seqNaFila > 1 || matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const imprime = elSeq('seqImprime');
+      const saida = elSeq('seqSaida');
+      const status = elSeq('seqImprimeStatus');
+      if (!imprime || !seqItens.includes(x)) return;
+      if (!rapido) {
+        const { frente, verso } = ticketsDoGiro(x, i, t);
+        const alvo = validacaoAtual();
+        // o selo com o nome do status em cada lado (frente: o anterior · verso: o novo)
+        const selo = (id) => { const s = Catalogo.statusDe(id); return s ? `<span class="val-selo tag ${s.tag}">${esc(s.titulo)}</span>` : ""; };
+        saida.innerHTML = frente
+          ? `<div class="ticket-palco"><div class="val-giro"><div class="val-face val-frente"><ul class="seq-tk-unico">${frente}</ul>${selo(t.status)}</div><div class="val-face val-verso"><ul class="seq-tk-unico">${verso}</ul>${selo(alvo.status)}</div></div></div>`
+          : `<div class="ticket-palco"><ul class="seq-tk-unico">${verso}</ul></div>`;
+        TicketUI.alinharPicotes(saida);
+        status.innerHTML = `${ic('impressora')} Imprimindo ${t ? `o <b>${esc(t.codigo)}</b> · ${esc(t.status_titulo)}` : `a peça ${i + 1} (sem ticket)`}…`;
+        status.hidden = false;
+        imprime.classList.remove('imprimindo'); void imprime.offsetWidth; imprime.classList.add('imprimindo');
+        await esperaSeq(1050);
+        const giro = saida.querySelector('.val-giro');
+        if (giro) {
+          // gira na horizontal: do outro lado, o status novo
+          await esperaSeq(250);
+          status.innerHTML = `${ic('atualizar')} Virando para <b>${esc(alvo.titulo)}</b>…`;
+          giro.classList.add('virado');
+          await esperaSeq(800);
+          // fica só o lado novo (o que voa para o Helpy)
+          saida.querySelector(".ticket-palco").innerHTML = `<div class="val-face"><ul class="seq-tk-unico">${verso}</ul>${selo(alvo.status)}</div>`;
+          TicketUI.alinharPicotes(saida);
+          await esperaSeq(350);
+        }
+        const ticket = saida.querySelector('.tkp-item');
+        const escritorio = document.querySelector('.escritorio');
+        const helpyEl = escritorio?.querySelector('.helpy-avatar') || escritorio;
+        status.innerHTML = `${ic('robo')} Jogando para o Helpy…`;
+        if (ticket && helpyEl) { ticket.style.visibility = 'hidden'; await Efeitos.voar(ticket, helpyEl, { duracao: 700, escalaFinal: .22 }); }
+        if (escritorio) { escritorio.classList.remove('pegou'); void escritorio.offsetWidth; escritorio.classList.add('pegou'); }
+        const caixa = caixaHelpySeq();
+        if (helpyEl && caixa) {
+          const mini = document.createElement('span');
+          mini.className = 'seq-mini-ticket';
+          mini.innerHTML = `${ic('ticket')} ${t ? esc(t.codigo) : String(i + 1).padStart(2, '0')}`;
+          const de = helpyEl.getBoundingClientRect();
+          mini.style.cssText = `position:fixed; left:${de.left + de.width * .6}px; top:${de.top + de.height * .45}px;`;
+          document.body.appendChild(mini);
+          await esperaSeq(120);
+          await Efeitos.voar(mini, caixa, { duracao: 450, escalaFinal: .5 });
+          mini.remove();
+        }
+        saida.innerHTML = '';
+        imprime.classList.remove('imprimindo');
+        status.hidden = true;
+      }
+      seqGuardadas += 1;
+      atualizarPacoteSeq();
+      const caixa = caixaHelpySeq();
+      if (caixa) { caixa.classList.remove('recebeu'); void caixa.offsetWidth; caixa.classList.add('recebeu'); }
+    } finally {
+      seqNaFila -= 1;
+    }
+  });
+  return seqFila;
+}
+
 LIGAR_EXTRAS.valbipagem = () => {
   seqItens = seqItens.filter((x) => x.estado !== 'feito');
+  seqGuardadas = seqItens.length;   // as que já estavam na lista já estão no pacote do Helpy
+  caixaHelpySeq();
   const inDanfe = elSeq('seqDanfe');
   const inAwb = elSeq('seqAwb');
   renderizarVal();
@@ -353,6 +469,7 @@ LIGAR_EXTRAS.valrevisao = () => {
   }));
   elPalco.querySelector('#valTipoNovo')?.addEventListener('change', (e) => { valTipoNovo = e.target.value; });
   atualizarBotaoConcluir();
+  placarSessaoVal();
   const sem = seqItens.filter((x) => x.numero == null);
   if (!sem.length || sem.some((x) => x.registrar)) return;
   const st = validacaoAtual().titulo;
@@ -370,27 +487,30 @@ async function concluirValidacao() {
   if (concluindoVal) return;
   const alvo = validacaoAtual();
   const st = Catalogo.statusDe(alvo.status);
-  const trocar = seqItens.filter((x) => { const t = volumePorNumero(x.numero); return t && t.status !== alvo.status; });
+  const achados = seqItens.filter((x) => volumePorNumero(x.numero));
+  const trocar = achados.filter((x) => volumePorNumero(x.numero).status !== alvo.status);
   const novos = seqItens.filter((x) => x.numero == null && x.registrar);
   const total = trocar.length + novos.length;
   if (!total) return;
   concluindoVal = true;
   const feitos = []; const registrados = []; const falhas = [];
+  const membros = achados.length + novos.length;
+  let pacote = null;
   const tela = Efeitos.carregando(`Validando ${total} ticket${total > 1 ? 's' : ''}`, 'Preparando…');
   try {
     await API.emLote(async () => {
       let passo = 0;
+      // por baixo dos panos: todos os tickets validados vão para um pacote NOVO, só deles (ex.: um pacote só de Tratado)
+      if (membros > 1) { const np = await API.novoPacote(); pacote = np.ok ? np.dados.id : null; }
       for (const x of trocar) {
         const t = volumePorNumero(x.numero);
         tela.passo(passo++, total, `${t.codigo} → ${st.titulo}`);
         const r = await API.atualizarVolume(t.numero, { status: alvo.status, local: alvo.local, awb: x.awb });
-        if (r.ok) { feitos.push({ ...r.dados, antes: t.status_titulo }); x.estado = 'feito'; } else { falhas.push(`${t.codigo}: ${r.dados.erro}`); x.estado = "falha"; }
+        if (r.ok) { feitos.push({ ...r.dados, antes: t.status_titulo }); x.estado = 'feito'; } else { falhas.push(`${t.codigo}: ${r.dados.erro}`); x.estado = 'falha'; }
       }
       if (novos.length) {
         const tipo = valTipoNovo || tipoPalpite();
         const local = Catalogo.locaisPermitidos(tipo, alvo.status).some((l) => l.id === alvo.local) ? alvo.local : Catalogo.locaisPermitidos(tipo, alvo.status)[0]?.id;
-        let pacote = null;
-        if (novos.length > 1) { const np = await API.novoPacote(); pacote = np.ok ? np.dados.id : null; }
         for (const x of novos) {
           tela.passo(passo++, total, `Registrando a NF ${x.nf || x.danfe}`);
           const cli = clienteSeq();
@@ -398,22 +518,46 @@ async function concluirValidacao() {
             tipo, status: alvo.status, local, codigo_caixa: x.danfe, awb: x.awb,
             cliente_nome: dadosClienteSeq(cli.nome)?.nome || cli.nome, ...(pacote ? { pacote } : {}),
           });
-          if (r.ok) { registrados.push(r.dados); x.estado = 'feito'; } else { falhas.push(`NF ${x.nf || x.danfe}: ${r.dados.erro}`); x.estado = "falha"; }
+          if (r.ok) { registrados.push(r.dados); x.estado = 'feito'; } else { falhas.push(`NF ${x.nf || x.danfe}: ${r.dados.erro}`); x.estado = 'falha'; }
         }
       }
+      // os achados (de outros pacotes ou soltos) entram no pacote novo; os que deram erro ficam onde estavam
+      const juntar = achados.filter((x) => x.estado !== 'falha').map((x) => x.numero);
+      if (pacote && juntar.length) {
+        tela.passo(total, total, 'Montando o pacote…');
+        const r = await API.moverParaPacote(juntar, pacote);
+        if (!r.ok) falhas.push(`Pacote: ${r.dados.erro}`);
+      }
+      achados.forEach((x) => { if (x.estado !== 'falha') x.estado = 'feito'; });
       tela.passo(total, total, 'Salvando no banco online…');
     });
     await atualizar(true);
   } finally { tela.fechar(); concluindoVal = false; }
 
-  // o que já estava no status certo (ou ficou de fora) não fica pendente: só sobra o que deu erro
-  seqItens = falhas.length ? seqItens.filter((x) => x.estado !== "feito") : [];
+  // só sobra na lista o que deu erro
+  seqItens = falhas.length ? seqItens.filter((x) => x.estado !== 'feito') : [];
   if (!feitos.length && !registrados.length) {
     helpy.dizer(`Não consegui validar 😟 ${esc(falhas[0] || 'erro')}`, { tipo: 'alerta', humor: 'alerta' });
     irPara('valrevisao', 'dir', { falar: false });
     return;
   }
   Efeitos.toast(`${feitos.length + registrados.length} ticket${feitos.length + registrados.length > 1 ? 's' : ''} como <b>${esc(st.titulo)}</b>`, { icone: ic('check'), tipo: 'sucesso', duracao: 6000 });
+  const noPacote = pacote ? volumes.filter((v) => v.pacote === pacote) : [];
+  // tudo certo e com pacote: imprime a etiqueta do PACOTE (igual ao Registro em sequência) e volta para a mesa
+  if (noPacote.length > 1 && !falhas.length) {
+    await animarPacote(noPacote, { verbo: 'Validei', mais: { rotulo: `${ic('check-circulo')} Validar mais`, fn: () => irPara('valbipagem', 'dir', { falar: false }) } });
+    return;
+  }
+  // um ticket só: pergunta da etiqueta dele
+  const sozinho = [...feitos, ...registrados].length === 1 && !falhas.length ? volumes.find((v) => v.numero === (feitos[0] || registrados[0]).numero) : null;
+  if (sozinho) {
+    const imprimir = await perguntarImpressaoLote([sozinho]);
+    if (imprimir) {
+      const r = await Impressao.imprimir(sozinho).catch((e) => ({ ok: false, erro: e.message }));
+      if (r?.ok) Efeitos.toast('Etiqueta mandada para a impressora.', { icone: ic('impressora'), tipo: 'sucesso' });
+      else Efeitos.toast(`Não imprimiu: ${esc(r?.erro || 'impressora indisponível')}`, { icone: ic('alerta'), tipo: 'alerta', duracao: 8000 });
+    }
+  }
   const sobrou = seqItens.length;
   irPara(falhas.length ? 'valrevisao' : 'mesa', falhas.length ? 'dir' : 'esq', { falar: false });
   helpy.dizer(`<p>Validado! 🎉 ${feitos.length ? `<strong>${feitos.length}</strong> ticket${feitos.length > 1 ? 's foram' : ' foi'} para <strong>${esc(st.titulo)}</strong>:` : ''}</p>
@@ -422,7 +566,7 @@ async function concluirValidacao() {
     <p>Já ${feitos.length + registrados.length > 1 ? 'estão' : 'está'} no <a href="historico.html">Histórico de Tickets</a>.</p>
     ${falhas.length ? `<p>${falhas.length} ficou com erro: ${esc(falhas[0])}</p>` : ''}`, {
     humor: 'comemorando', tipo: 'sucesso',
-    acoes: falhas.length || sobrou ? [] : [{ rotulo: `${ic('codigo-barras')} Validar mais`, destaque: true, fn: () => irPara('valbipagem', 'dir', { falar: false }) }, { rotulo: '👍 Valeu!', fn: () => {} }],
+    acoes: falhas.length || sobrou ? [] : [{ rotulo: `${ic('check-circulo')} Validar mais`, destaque: true, fn: () => irPara('valbipagem', 'dir', { falar: false }) }, { rotulo: '👍 Valeu!', fn: () => {} }],
   });
 }
 
