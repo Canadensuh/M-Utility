@@ -354,7 +354,7 @@
 .nc-st.st-aguardando-entrega{ --st: #6E9BC4; --st-tinta: #0F2235; }
 .nc-st.st-tratado           { --st: #4F9F43; --st-tinta: #1B4514; }
 .nc-st.st-devolucao         { --st: #9C7FD6; --st-tinta: #36206E; }
-.nc-st.st-ticket-aberto     { --st: #D64C62; --st-tinta: #FFF4F5; }
+.nc-st.st-ticket-aberto     { --st: #D64C62; --st-tinta: #5C0D1B; }
 .opcao.nc-st {
   border-color: color-mix(in srgb, var(--st) 70%, var(--tinta));
   background: color-mix(in srgb, var(--st) 14%, var(--surface));
