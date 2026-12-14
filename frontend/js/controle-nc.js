@@ -46,7 +46,7 @@ if (SUPORTE) {
 }
 if (SUPORTE) {
   const dizer = helpy.dizer.bind(helpy);
-  const proibida = (a) => a.fn === iniciarVolume || (a.fn && a.fn === window.iniciarSequencia) || /Inserir volume|Montar o e-mail por cliente|Bipar mais/.test(String(a.rotulo || ''));
+  const proibida = (a) => a.fn === iniciarVolume || (a.fn && (a.fn === window.iniciarSequencia || a.fn === window.iniciarValidacao)) || /Inserir volume|Montar o e-mail por cliente|Bipar mais/.test(String(a.rotulo || ''));
   helpy.dizer = (html, opcoes = {}) => dizer(String(html).replace(/ ?(Chegou caixa com problema\? )?É só inserir o volume que eu te ajudo\.?/g, ''),
     { ...opcoes, ...(opcoes.acoes ? { acoes: opcoes.acoes.filter((a) => !proibida(a)) } : {}) });
 }
@@ -180,7 +180,7 @@ document.addEventListener('click', (e) => { if (e.target.closest('[data-alternar
 function renderizarCabecalho() {
   atualizarBandejaVisivel();
   // Registro em sequência: só a tela de bipagem ("Bipe a DANFE…") fica com a mesa escura
-  document.body.classList.toggle("seq-escuro", etapaAtual === "bipagem");
+  document.body.classList.toggle("seq-escuro", etapaAtual === "bipagem" || etapaAtual === "valbipagem");
   if (etapaAtual === 'mesa') {
     elTitulo.innerHTML = `${ic('pacote')} ${esc(NOME_MESA)}${filtroLocal === 'todos' ? '' : ` <span class="titulo-filtro">· ${esc(filtroAtual().titulo)}</span>`}${titulosFiltros().map((t) => ` <span class="titulo-filtro">· ${esc(t)}</span>`).join('')}`;
     document.getElementById('botaoFiltro')?.classList.toggle('filtro-ligado', filtroLigado());
@@ -733,7 +733,7 @@ const escritorio = Escritorio.montar({ filtrar: () => oferecerFiltroTipo(), reor
 
 function cancelarVolume() {
   // Registro em sequência: confirma antes de largar (as peças bipadas ainda não registradas se perdem)
-  if (['seqregra', 'seqcliente', 'sequencia', 'seqdestino', 'bipagem'].includes(etapaAtual)) { confirmarCancelarSequencia(); return; }
+  if (ETAPAS_SEQUENCIA.includes(etapaAtual)) { confirmarCancelarSequencia(); return; }
   const estavaInserindo = PASSOS.some((p) => p.id === etapaAtual);
   if (estado.anexos?.length) Anexos.apagar(estado.anexos.map((a) => a.id));   // fotos do rascunho descartado
   const doPacote = estado.pacote;
@@ -746,16 +746,17 @@ function cancelarVolume() {
 
 function confirmarCancelarSequencia() {
   const pendentes = (typeof seqItens !== 'undefined' ? seqItens : []).filter((x) => x.estado === 'ok' || x.estado === 'falha').length;
+  const validando = typeof seq !== 'undefined' && !!seq.validacao;
   const d = document.createElement('dialog');
   d.className = 'modal modal-pergunta';
   d.innerHTML = `
     <div class="modal-conteudo">
       <span class="pergunta-ico">${ic('alerta')}</span>
-      <h2>Cancelar o registro em sequência?</h2>
-      <p>${pendentes > 1 ? `As <b>${pendentes}</b> peças bipadas e ainda não registradas vão sair da lista.` : pendentes ? 'A peça bipada e ainda não registrada vai sair da lista.' : `Você volta para a ${esc(NOME_MESA)}.`}</p>
+      <h2>${validando ? 'Cancelar a validação?' : 'Cancelar o registro em sequência?'}</h2>
+      <p>${validando ? (pendentes ? `${pendentes > 1 ? `As <b>${pendentes}</b> DANFEs bipadas saem` : 'A DANFE bipada sai'} da lista e nenhum status muda.` : `Você volta para a ${esc(NOME_MESA)}.`) : pendentes > 1 ? `As <b>${pendentes}</b> peças bipadas e ainda não registradas vão sair da lista.` : pendentes ? 'A peça bipada e ainda não registrada vai sair da lista.' : `Você volta para a ${esc(NOME_MESA)}.`}</p>
       <div class="modal-acoes">
         <button type="button" class="btn" data-resposta="nao">Continuar bipando</button>
-        <button type="button" class="btn key--red" data-resposta="sim">${ic('x')} Cancelar sequência</button>
+        <button type="button" class="btn key--red" data-resposta="sim">${ic('x')} ${validando ? 'Cancelar validação' : 'Cancelar sequência'}</button>
       </div>
     </div>`;
   const fim = () => { d.close(); d.remove(); };
@@ -769,7 +770,7 @@ function confirmarCancelarSequencia() {
     ['seqDanfe', 'seqAwb'].forEach((id) => { const el = document.getElementById(id); if (el) el.value = ''; });   // cancelou: o módulo de segurança não pergunta de novo
     estado = novoEstado();
     irPara('mesa', 'esq', { falar: false });
-    helpy.dizer('Tudo bem, cancelei o registro em sequência 👍 Quando quiser, é só começar de novo.', { humor: 'feliz' });
+    helpy.dizer(`Tudo bem, cancelei ${validando ? 'a validação' : 'o registro em sequência'} 👍 Quando quiser, é só começar de novo.`, { humor: 'feliz' });
   });
   document.body.appendChild(d);
   d.showModal();
@@ -812,7 +813,7 @@ BARRAS_EXTRAS.pacote = ({ esq, dir, tecla }) => {
 };
 
 /* ---------- Módulo de segurança (js/guarda-saida.js): peças bipadas e não registradas ---------- */
-const ETAPAS_SEQUENCIA = ['seqregra', 'seqcliente', 'sequencia', 'seqdestino', 'bipagem'];
+const ETAPAS_SEQUENCIA = ['seqregra', 'seqcliente', 'sequencia', 'seqdestino', 'bipagem', 'seqvalidar', 'valbipagem', 'valrevisao'];
 function pendentesSequencia() {
   if (!ETAPAS_SEQUENCIA.includes(etapaAtual)) return 0;
   const naLista = (typeof seqItens !== 'undefined' ? seqItens : []).filter((x) => x.estado === 'ok' || x.estado === 'falha').length;
@@ -823,6 +824,12 @@ function pendentesSequencia() {
 GuardaSaida.vigiar(() => {
   const n = pendentesSequencia();
   if (!n) return null;
+  if (typeof seq !== 'undefined' && seq.validacao) {
+    return {
+      titulo: 'Sair sem concluir a validação?',
+      texto: `${n > 1 ? `Tem <b>${n}</b> DANFEs bipadas` : 'Tem <b>1</b> DANFE bipada'} na Validação de volume. Se sair agora, nenhum status muda.<br>Para terminar, clique em <b>Revisar</b> e depois em <b>Concluir</b>.`,
+    };
+  }
   return {
     titulo: 'Sair sem registrar as peças?',
     texto: `${n > 1 ? `Tem <b>${n}</b> peças bipadas` : 'Tem <b>1</b> peça bipada'} no Registro em sequência que ${n > 1 ? 'ainda não foram registradas' : 'ainda não foi registrada'}. Se sair agora, ${n > 1 ? 'elas se perdem' : 'ela se perde'}.<br>Para guardar, clique em <b>Registrar peças</b>.`,
@@ -1843,6 +1850,11 @@ function telaTipo() {
         <strong>Registro em sequência</strong>
         <span class="cartao-desc">Várias peças de uma vez, bipando uma atrás da outra</span>
       </button>
+      <button type="button" class="cartao cartao-sequencia cartao-validacao" data-validacao="1" style="--i:${Catalogo.tipos.length + 1}">
+        <span class="cartao-ico">${ic('check-circulo')}</span>
+        <strong>Validação de volume</strong>
+        <span class="cartao-desc">Bipe tickets já abertos e troque o status de todos de uma vez</span>
+      </button>
 `}
     </div>`;
 }
@@ -2272,7 +2284,7 @@ function ligarEventos(etapa) {
   elPalco.querySelectorAll('.cartao').forEach((cartao) => {
     cartao.addEventListener('pointerenter', () => cartao.classList.add('ativo-ico'));
     cartao.addEventListener('pointerleave', () => cartao.classList.remove('ativo-ico'));
-    cartao.addEventListener('click', () => (cartao.dataset.sequencia ? iniciarSequencia() : escolher('tipo', cartao.dataset.tipo, cartao)));
+    cartao.addEventListener('click', () => (cartao.dataset.validacao ? iniciarValidacao() : cartao.dataset.sequencia ? iniciarSequencia() : escolher('tipo', cartao.dataset.tipo, cartao)));
   });
   elPalco.querySelectorAll('[data-status]').forEach((b) => b.addEventListener('click', () => escolher('status', b.dataset.status, b)));
   elPalco.querySelectorAll('[data-local]').forEach((b) => b.addEventListener('click', () => escolher('local', b.dataset.local, b)));

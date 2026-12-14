@@ -74,10 +74,12 @@ function sumirFalaSeq(ms) {
   }, ms);
 }
 
-async function iniciarSequencia() {
+async function iniciarSequencia(opcoes) {
   if (window.SUPORTE) return;
   seqExplicou = false;
-  seq = { regra: null, cliente: null, modo: null, local: null };
+  // Validação de volume (js/validacao-volume.js): as mesmas telas de bipagem e cliente
+  const validacao = !!opcoes?.validacao;
+  seq = { regra: null, cliente: null, modo: null, local: null, validacao, status: null };
   seqItens = [];
   // os clientes mais recentes do cadastro (um cliente novo já aparece na escolha)
   try { const r = await API.clientes(); if (r.ok) clientes = r.dados; } catch { /* segue com os que já estão na tela */ }
@@ -103,14 +105,15 @@ BARRAS_EXTRAS.seqregra = ({ esq, dir, cancelar, tecla }) => {
   esq.push(tecla('btn-voltar', 'data-seq-ir="tipo"', '← Voltar'));
   dir.push(cancelar);
 };
-TITULOS_EXTRAS.seqregra = () => `${ic('codigo-barras')} Registro em sequência`;
+const tituloSeq = () => (seq.validacao ? `${ic('check-circulo')} Validação de volume` : `${ic('codigo-barras')} Registro em sequência`);
+TITULOS_EXTRAS.seqregra = tituloSeq;
 LIGAR_EXTRAS.seqregra = () => {
   elPalco.querySelectorAll('[data-regra-seq]').forEach((b) => b.addEventListener('click', () => {
     if (seq.regra !== b.dataset.regraSeq) seqItens = [];   // trocou a regra: a lista recomeça
     seq.regra = b.dataset.regraSeq;
     irPara('seqcliente');
   }));
-  helpy.dizer('Bora registrar em sequência! 📦 As peças vêm só com <strong>DANFE</strong> ou também com o <strong>nº do pedido</strong>?', { acoes: Helpy.acoesDaTela('[data-regra-seq]', { raiz: elPalco }) });
+  helpy.dizer(seq.validacao ? 'Bora validar! ✅ As peças vêm só com <strong>DANFE</strong> ou também com o <strong>nº do pedido</strong>?' : 'Bora registrar em sequência! 📦 As peças vêm só com <strong>DANFE</strong> ou também com o <strong>nº do pedido</strong>?', { acoes: Helpy.acoesDaTela('[data-regra-seq]', { raiz: elPalco }) });
 };
 
 // Tela 1: o cliente (cartões do cadastro de Clientes, com busca)
@@ -135,7 +138,7 @@ function telaSeqCliente() {
     <div class="etapa-cabeca">
       ${regra ? `<span class="seq-chip">${ic(regra.ic)} <b>${esc(regra.titulo)}</b></span>` : ''}
       <h1>De qual <span class="acento">cliente</span> são as peças?</h1>
-      <p>Toque no cliente. Para peças de vários clientes, use <b>Qualquer cliente</b>.</p>
+      <p>${seq.validacao ? 'Toque no cliente. Só entram as DANFEs dele.' : 'Toque no cliente. Para peças de vários clientes, use <b>Qualquer cliente</b>.'}</p>
     </div>
     <div class="seq-cli-busca">
       <label class="busca-campo">${ic('olho')}<input class="input" id="seqBuscaCliente" type="search" autocomplete="off" spellcheck="false"
@@ -143,14 +146,14 @@ function telaSeqCliente() {
       <span class="seq-cli-total" id="seqCliTotal">${lista.length} cliente${lista.length === 1 ? '' : 's'}</span>
     </div>
     <div class="seq-clientes" id="seqClientes">
-      <button type="button" class="cli-card seq-cli-card seq-cli-geral ${seq.cliente === SEQ_GERAL ? 'selecionada' : ''}" data-cliente-seq="${SEQ_GERAL}"
+      ${seq.validacao ? '' : `<button type="button" class="cli-card seq-cli-card seq-cli-geral ${seq.cliente === SEQ_GERAL ? 'selecionada' : ''}" data-cliente-seq="${SEQ_GERAL}"
           data-busca="qualquer cliente geral varios" style="--cor:#4F7FC0;--cor-tinta:#fff;--i:0">
         <span class="cli-faixa" aria-hidden="true"></span>
         <span class="cli-topo">
           <span class="cli-inicial" aria-hidden="true">${ic('equipe')}</span>
           <span class="cli-nome"><strong>Qualquer cliente</strong><span>O cliente vem do CNPJ da DANFE</span></span>
         </span>
-      </button>
+      </button>`}
       ${lista.map((c, i) => cartaoClienteSeq(c, i + 1)).join('')}
     </div>
     <p class="seq-cli-vazio" id="seqCliVazio" hidden>Nenhum cliente encontrado. Cadastre em <b>Clientes</b> ou use <b>Qualquer cliente</b>.</p>`;
@@ -159,12 +162,12 @@ BARRAS_EXTRAS.seqcliente = ({ esq, dir, cancelar, tecla }) => {
   esq.push(tecla('btn-voltar', 'data-seq-ir="seqregra"', '← Trocar a bipagem'));
   dir.push(cancelar);
 };
-TITULOS_EXTRAS.seqcliente = () => `${ic('codigo-barras')} Registro em sequência`;
+TITULOS_EXTRAS.seqcliente = tituloSeq;
 LIGAR_EXTRAS.seqcliente = () => {
   elPalco.querySelectorAll('[data-cliente-seq]').forEach((b) => b.addEventListener('click', () => {
     if (seq.cliente !== b.dataset.clienteSeq) seqItens = [];   // trocou de cliente: a lista recomeça
     seq.cliente = b.dataset.clienteSeq;
-    irPara('sequencia');
+    irPara(seq.validacao ? 'seqvalidar' : 'sequencia');
   }));
   // busca: filtra os cartões enquanto digita (nome ou CNPJ, sem ligar para acentos)
   const campo = elPalco.querySelector('#seqBuscaCliente');
@@ -179,7 +182,8 @@ LIGAR_EXTRAS.seqcliente = () => {
       if (ok && c.dataset.clienteSeq !== SEQ_GERAL) n += 1;
     });
     elPalco.querySelector('#seqCliVazio').hidden = cartoes.some((c) => !c.hidden);
-    elPalco.querySelector('#seqCliTotal').textContent = termo ? `${n} encontrado${n === 1 ? '' : 's'}` : `${cartoes.length - 1} cliente${cartoes.length - 1 === 1 ? '' : 's'}`;
+    const todos = cartoes.filter((c) => c.dataset.clienteSeq !== SEQ_GERAL).length;
+    elPalco.querySelector('#seqCliTotal').textContent = termo ? `${n} encontrado${n === 1 ? '' : 's'}` : `${todos} cliente${todos === 1 ? '' : 's'}`;
   });
   // Enter na busca com um cliente só na tela: escolhe ele
   campo?.addEventListener('keydown', (e) => {
@@ -188,7 +192,7 @@ LIGAR_EXTRAS.seqcliente = () => {
     if (visiveis.length === 1) { e.preventDefault(); visiveis[0].click(); }
   });
   setTimeout(() => campo?.focus(), 80);
-  helpy.dizer('Agora me fala de qual <strong>cliente</strong> são as peças 🔍 Dá pra buscar pelo nome ou pelo CNPJ.');
+  helpy.dizer(seq.validacao ? 'De qual <strong>cliente</strong> são as peças? 🔍 Só vale DANFE dele.' : 'Agora me fala de qual <strong>cliente</strong> são as peças 🔍 Dá pra buscar pelo nome ou pelo CNPJ.');
 };
 
 // Tela 1: o modo

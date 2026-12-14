@@ -1925,7 +1925,7 @@ body.seq-escuro .tampo {
   background-position: 0 0, 0 100%, 0 0, 6px 8px, 0 0;
   background-repeat: no-repeat, no-repeat, repeat, repeat, repeat;
 }
-.palco > .etapa-bipagem { flex: 1 1 0; min-height: 520px; display: flex; flex-direction: column; max-width: none; }
+.palco > :is(.etapa-bipagem, .etapa-valbipagem) { flex: 1 1 0; min-height: 520px; display: flex; flex-direction: column; max-width: none; }
 /* lista: escura, com a etiqueta amarela de galpão em cima */
 body.seq-escuro .seq-galpao .seq-bipadas { border: 0; outline: 3px solid var(--g-preto); border-radius: 10px; box-shadow: 4px 4px 0 rgba(0, 0, 0, .4); }
 body.seq-escuro .seq-galpao .seq-bipadas-cab { background: var(--g-amarelo); border-bottom: 3px solid var(--g-preto); padding: .55rem .8rem; }
@@ -2016,7 +2016,7 @@ body.seq-escuro .seq-galpao .seq-chip { background: var(--g-preto); color: var(-
   .seq-galpao { grid-template-columns: minmax(0, 1fr); }
   .seq-galpao-dir.nc-bipagem { order: -1; }
   .seq-galpao-esq .seq-bipadas { flex: none; max-height: 340px; }
-  .palco > .etapa-bipagem { min-height: 0; flex: none; }
+  .palco > :is(.etapa-bipagem, .etapa-valbipagem) { min-height: 0; flex: none; }
 }
 /* a lista saiu de dentro da área de bipar: continua no modo escuro */
 body.seq-escuro .seq-galpao .seq-bipadas { background: #1A1E14; color: #ECEFDC; box-shadow: inset 0 6px 16px rgba(0, 0, 0, .35), 4px 4px 0 rgba(0, 0, 0, .4); }
@@ -2478,3 +2478,38 @@ html.perfil-suporte :is([data-abrir], [data-excluir], [data-excluir-marcados], [
 .tkp-v2 .tkp-logo { border-radius: 7px; }
 .cli-inicial.com-logo { border-radius: 8px; }
 .cli-inicial.com-logo img { border-radius: 6px; }
+
+/* =========================================================
+   Validação de volume (js/validacao-volume.js)
+   ========================================================= */
+/* 8 tipos + Registro em sequência + Validação = 10 cartões, em 5 colunas */
+.tela-colab .cartao-validacao {
+  background: repeating-linear-gradient(135deg, var(--surface) 0 14px, color-mix(in srgb, rgba(79, 159, 67, .22) 70%, var(--surface)) 14px 28px);
+}
+/* o placar no lugar da impressora: tickets encontrados · sem ticket */
+.val-placar { display: flex; gap: .8rem; justify-content: center; width: 100%; margin-top: .4rem; }
+.val-num {
+  display: grid; justify-items: center; min-width: 9rem; padding: .7rem 1rem;
+  background: var(--g-preto, #1D1E1A); color: #F4EBC8; border-radius: 10px; outline: 3px solid var(--g-amarelo, #F2C230);
+  box-shadow: 4px 4px 0 rgba(0, 0, 0, .35);
+}
+.val-num b { font: 800 2rem var(--font-mono, monospace); color: #8FD16A; line-height: 1.1; }
+.val-num small { font-size: .78rem; font-weight: 700; letter-spacing: .04em; }
+.val-num-sem b { color: #F2A23A; }
+.val-sem { color: #B5651D; font-weight: 800; display: inline-flex; align-items: center; gap: .25rem; }
+.val-sem .ic { width: .9rem; height: .9rem; }
+.seq-item small .tag { font-size: .62rem; padding: .02rem .4rem; }
+/* revisão */
+.val-tabela { margin-top: .6rem; }
+.val-tabela .tabela-mesa td:last-child { width: 1%; }
+.val-tabela .seq-tirar { width: 30px; height: 30px; padding: 0; display: grid; place-items: center; margin-bottom: 4px; }
+.val-seta { font-weight: 800; color: var(--oliva-escura, #4A5A2A); width: 1%; }
+.val-solto { color: var(--text-muted, #7A7A6A); font-style: italic; }
+.val-igual td { opacity: .6; }
+.val-sem-ticket { margin-top: 1.4rem; padding: .9rem 1rem; border: 2px dashed #C98B3A; border-radius: 12px; background: rgba(242, 162, 58, .08); }
+.val-sem-ticket h3 { margin: 0 0 .3rem; display: flex; align-items: center; gap: .4rem; color: #8C5A12; font-size: 1rem; }
+.val-sem-ticket h3 .ic { width: 1.1rem; height: 1.1rem; }
+.val-sem-ticket p { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .9rem; font-size: .9rem; }
+.val-tipo { display: inline-flex; align-items: center; gap: .45rem; font-weight: 800; }
+.val-tipo .input { width: auto; min-width: 12rem; padding: .3rem .5rem; }
+body.seq-escuro .seq-galpao .seq-item small .tag { background: #F4EBC8; font-weight: 800; opacity: 1; }
