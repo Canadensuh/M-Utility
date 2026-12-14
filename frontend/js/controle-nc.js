@@ -362,7 +362,12 @@ const membrosDoPacote = (id) => noSetor().filter((v) => v.pacote === id)
   .sort(TicketUI.ordemNoPacote);
 
 function abrirPacote(id) {
-  if (id !== pacoteAberto) { visaoPacote = 'tickets'; elBuscaPacote.querySelector('input').value = ''; }
+  if (id !== pacoteAberto) {
+    visaoPacote = "tickets";
+    // a busca da mesa entra junto no pacote (se achou algo dentro dele): os outros tickets já abrem semi apagados
+    const termo = elInputBusca.value.trim();
+    elBuscaPacote.querySelector("input").value = termo && membrosDoPacote(id).some((v) => Busca.volume(v, termo)) ? termo : "";
+  }
   editandoPacote = false;
   pacoteAberto = id;
   irPara('pacote', 'dir');

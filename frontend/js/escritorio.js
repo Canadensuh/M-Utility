@@ -727,10 +727,17 @@ const Escritorio = {
           <path d="M196 158h36" stroke="#FFFFFF" stroke-width="2" opacity=".35"/>
         </g>
         <g class="enf enf-astro">
-          <!-- a lua lá em cima -->
-          <circle cx="186" cy="34" r="19" fill="#EFE8C9" stroke="#C9BF95" stroke-width="2"/>
-          <circle cx="178" cy="28" r="4.2" fill="#D6CCA2"/><circle cx="193" cy="40" r="5.4" fill="#D6CCA2"/><circle cx="190" cy="24" r="2.4" fill="#D6CCA2"/><circle cx="178" cy="43" r="2.2" fill="#D6CCA2"/>
-          <circle cx="186" cy="34" r="27" fill="none" stroke="#EFE8C9" stroke-width="3" opacity=".18"/>
+          <!-- o planeta Terra lá em cima (o Helpy está na lua) -->
+          <circle cx="186" cy="34" r="27" fill="none" stroke="#8EC9FF" stroke-width="4" opacity=".22"/>
+          <circle cx="186" cy="34" r="19" fill="#2F7FD0"/>
+          <path d="M173 24q4-5 10-3t5 6q-2 4-7 3t-6 4q-3 2-4-2t2-8z" fill="#4FA34A"/>
+          <path d="M191 31q5-2 8 1t1 8q-3 5-7 4t-4-5q-2-5 2-8z" fill="#4FA34A"/>
+          <path d="M177 43q4-1 6 1t0 5q-3 1-5-1t-1-5z" fill="#5FB356"/>
+          <path d="M175 19q8-4 17-1q-3 2-8 2t-9-1z" fill="#F4F7FF" opacity=".9"/>
+          <path d="M182 49q6 2 12-1q-2 3-7 3t-5-2z" fill="#F4F7FF" opacity=".85"/>
+          <path d="M203.9 27.5A19 19 0 0 1 176.5 50.5A24 24 0 0 0 203.9 27.5z" fill="#0B1A3A" opacity=".3"/>
+          <circle cx="186" cy="34" r="19" fill="none" stroke="#1D4F8A" stroke-width="2"/>
+          <circle cx="179" cy="26" r="5" fill="#fff" opacity=".18"/>
         </g>
         <g class="enf enf-mago">
           <!-- torre de tijolos de pedra, com a janela pro céu roxo e a lua -->

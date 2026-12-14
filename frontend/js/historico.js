@@ -248,7 +248,12 @@ function abrir(numero) {
   elArea.scrollTop = 0;
 }
 function abrirPacote(id, fora) {
-  if (aberto?.id !== id || aberto?.fora !== fora) { visaoPacote = 'tickets'; marcadosPac.clear(); buscaPac.querySelector('input').value = ''; }
+  if (aberto?.id !== id || aberto?.fora !== fora) {
+    visaoPacote = "tickets"; marcadosPac.clear();
+    // a busca do histórico entra junto no pacote (se achou algo dentro dele)
+    const termo = elBusca.value.trim();
+    buscaPac.querySelector("input").value = termo && membrosDe(id, fora).some((v) => Busca.volume(v, termo)) ? termo : "";
+  }
   editandoPac = false;
   aberto = { tipo: 'pacote', id, fora };
   renderizar();

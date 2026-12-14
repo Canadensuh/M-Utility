@@ -2507,8 +2507,15 @@ body.seq-escuro .seq-galpao .seq-item small .tag { background: #F4EBC8; font-wei
 @media (prefers-reduced-motion: reduce) { .val-giro { transition: none; } }
 .val-face { position: relative; }
 .val-verso { position: absolute; }
-.val-selo {
-  position: absolute; right: -10px; top: -12px; z-index: 2; transform: rotate(6deg);
-  padding: .25rem .7rem; font-size: .82rem; font-weight: 800; background: #FFFDF3; border-width: 2.5px;
-  box-shadow: 2px 3px 0 rgba(0, 0, 0, .35);
-}
+/* depois de impresso, o ticket se solta da impressora (desce um pouco) e só então gira */
+.val-giro.solto { transform: translateY(34px); }
+.val-giro.solto.virado { transform: translateY(34px) rotateY(180deg); }
+.seq-imprime .saida-papel.val-solta { overflow: visible; }
+/* Tratado e Devolução: lado a lado, no centro */
+.opcoes.val-opcoes { grid-template-columns: repeat(2, minmax(0, 340px)); justify-content: center; }
+@media (max-width: 560px) { .opcoes.val-opcoes { grid-template-columns: minmax(0, 1fr); } }
+/* o chip de cima quebra só entre as partes (nunca no meio de "só DANFE") */
+.val-galpao .seq-chip { flex-wrap: wrap; white-space: nowrap; row-gap: .15rem; }
+/* pacote aberto: a busca do pacote nunca some espremida; sem espaço, os botões descem para a linha de baixo */
+.tela-mesa .desktop-acao:has(.busca-pacote) { flex-wrap: wrap; }
+.tela-mesa .desktop-acao .acao-lado .busca-pacote { min-width: 200px; }

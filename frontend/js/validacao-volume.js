@@ -46,7 +46,7 @@ function telaSeqValidar() {
       <h1>Qual o tipo de <span class="acento">validação</span>?</h1>
       <p>Todos os tickets bipados vão para esse status.</p>
     </div>
-    <div class="opcoes">
+    <div class="opcoes val-opcoes">
       ${VALIDACOES.map((x, i) => {
         const s = Catalogo.statusDe(x.status);
         return `
@@ -70,6 +70,13 @@ LIGAR_EXTRAS.seqvalidar = () => {
   helpy.dizer('Esses tickets vão virar o quê? 🤔', { acoes: Helpy.acoesDaTela('[data-validacao-tipo]', { raiz: elPalco }) });
 };
 
+/** O chip de cima, no padrão do Registro em sequência: cliente · Validação · status · para onde vai. */
+function chipValidacao() {
+  const x = validacaoAtual();
+  const local = Catalogo.local(x.local);
+  return `${chipClienteSeq()} · ${ic('check-circulo')} <b>Validação</b> · ${esc(Catalogo.statusDe(x.status).titulo)} · ${ic(TicketUI.iconeLocal(local.id))} ${esc(local.titulo)}`;
+}
+
 /* ---------- Tela: bipagem (DANFE + AWB) ---------- */
 function telaValBipagem() {
   const x = validacaoAtual();
@@ -91,7 +98,7 @@ function telaValBipagem() {
         </section>
       </div>
       <div class="seq-galpao-dir nc-bipagem seq-bipagem">
-        <span class="seq-chip">${chipClienteSeq()} · ${ic('check-circulo')} <b>Validação</b> · vai para <span class="tag ${Catalogo.statusDe(x.status).tag}">${esc(x.titulo)}</span></span>
+        <span class="seq-chip">${chipValidacao()}</span>
         <div class="seq-visores duplo" id="seqVisor">
           ${telinha('seqDanfe', 'DANFE', 60)}
           ${telinha('seqAwb', 'AWB', 20)}
@@ -281,10 +288,8 @@ function imprimirTicketVal(x, i, t) {
       if (!rapido) {
         const { frente, verso } = ticketsDoGiro(x, i, t);
         const alvo = validacaoAtual();
-        // o selo com o nome do status em cada lado (frente: o anterior · verso: o novo)
-        const selo = (id) => { const s = Catalogo.statusDe(id); return s ? `<span class="val-selo tag ${s.tag}">${esc(s.titulo)}</span>` : ""; };
         saida.innerHTML = frente
-          ? `<div class="ticket-palco"><div class="val-giro"><div class="val-face val-frente"><ul class="seq-tk-unico">${frente}</ul>${selo(t.status)}</div><div class="val-face val-verso"><ul class="seq-tk-unico">${verso}</ul>${selo(alvo.status)}</div></div></div>`
+          ? `<div class="ticket-palco"><div class="val-giro"><div class="val-face val-frente"><ul class="seq-tk-unico">${frente}</ul></div><div class="val-face val-verso"><ul class="seq-tk-unico">${verso}</ul></div></div></div>`
           : `<div class="ticket-palco"><ul class="seq-tk-unico">${verso}</ul></div>`;
         TicketUI.alinharPicotes(saida);
         status.innerHTML = `${ic('impressora')} Imprimindo ${t ? `o <b>${esc(t.codigo)}</b> · ${esc(t.status_titulo)}` : `a peça ${i + 1} (sem ticket)`}…`;
@@ -293,13 +298,19 @@ function imprimirTicketVal(x, i, t) {
         await esperaSeq(1050);
         const giro = saida.querySelector('.val-giro');
         if (giro) {
-          // gira na horizontal: do outro lado, o status novo
-          await esperaSeq(250);
+          // o ticket sai inteiro da impressora (solto) e gira na horizontal: do outro lado, o status novo
+          imprime.classList.add('impresso');   // trava o ticket inteiro fora da impressora
+          saida.classList.add('val-solta');
+          giro.classList.add('solto');
+          await esperaSeq(380);
           status.innerHTML = `${ic('atualizar')} Virando para <b>${esc(alvo.titulo)}</b>…`;
           giro.classList.add('virado');
           await esperaSeq(800);
           // fica só o lado novo (o que voa para o Helpy)
-          saida.querySelector(".ticket-palco").innerHTML = `<div class="val-face"><ul class="seq-tk-unico">${verso}</ul>${selo(alvo.status)}</div>`;
+          giro.style.transition = 'none';
+          giro.classList.remove('virado');
+          giro.querySelector('.val-frente').innerHTML = `<ul class="seq-tk-unico">${verso}</ul>`;
+          giro.querySelector('.val-verso').remove();
           TicketUI.alinharPicotes(saida);
           await esperaSeq(350);
         }
@@ -322,7 +333,8 @@ function imprimirTicketVal(x, i, t) {
           mini.remove();
         }
         saida.innerHTML = '';
-        imprime.classList.remove('imprimindo');
+        saida.classList.remove('val-solta');
+        imprime.classList.remove('imprimindo', 'impresso');
         status.hidden = true;
       }
       seqGuardadas += 1;
@@ -391,7 +403,7 @@ function telaValRevisao() {
   const x = (i, rotulo) => `<button type="button" class="btn key--red key--icon seq-tirar" data-tirar-rev="${i}" title="Tirar" aria-label="Tirar ${esc(rotulo)}">${ic('x')}</button>`;
   return `
     <div class="etapa-cabeca">
-      <span class="seq-chip">${chipClienteSeq()} · vai para ${tag(alvo.status)}</span>
+      <span class="seq-chip">${chipValidacao()}</span>
       <h1>Confere a <span class="acento">validação</span></h1>
       <p>${achados.length} ticket${achados.length === 1 ? '' : 's'} ${achados.length === 1 ? 'vai' : 'vão'} para <b>${esc(st.titulo)}</b>. Clique no X para tirar algum.</p>
     </div>
