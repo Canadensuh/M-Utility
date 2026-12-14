@@ -62,6 +62,7 @@
 .tag-st-aguardando{ background: rgba(110, 155, 196, .2);  color: #234C74; border: 1.5px solid rgba(110, 155, 196, .7); }
 .tag-st-tratado   { background: rgba(79, 159, 67, .18);   color: #2F6A28; border: 1.5px solid rgba(79, 159, 67, .6); }
 .tag-st-devolucao { background: rgba(156, 127, 214, .18); color: #5B3FA0; border: 1.5px solid rgba(156, 127, 214, .6); }
+.tag-st-aberto    { background: rgba(214, 76, 98, .15);   color: #9E2238; border: 1.5px solid rgba(214, 76, 98, .6); }
 
 /* ---------- Ticket com a cor do cliente ---------- */
 .tkp-cliente {
@@ -346,13 +347,14 @@
 .tkp-hist .tkp-rodape > span { max-width: 54%; }
 
 /* ---------- Cartões de status, cada um na sua cor ----------
-   Enviar e-mail = amarelo · E-mail enviado = laranja · Aguardando = azul
+   Enviar e-mail = amarelo · E-mail enviado = laranja · Aguardando = azul · Ticket aberto = vermelho
    Tratado = verde · Devolução = roxo (as etiquetas e o carimbo seguem as mesmas cores) */
 .nc-st.st-enviar-email      { --st: #E3C567; --st-tinta: #5E4609; }
 .nc-st.st-email-enviado     { --st: #E8893A; --st-tinta: #6E2E06; }
 .nc-st.st-aguardando-entrega{ --st: #6E9BC4; --st-tinta: #0F2235; }
 .nc-st.st-tratado           { --st: #4F9F43; --st-tinta: #1B4514; }
 .nc-st.st-devolucao         { --st: #9C7FD6; --st-tinta: #36206E; }
+.nc-st.st-ticket-aberto     { --st: #D64C62; --st-tinta: #FFF4F5; }
 .opcao.nc-st {
   border-color: color-mix(in srgb, var(--st) 70%, var(--tinta));
   background: color-mix(in srgb, var(--st) 14%, var(--surface));

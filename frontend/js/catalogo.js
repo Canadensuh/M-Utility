@@ -63,11 +63,11 @@ const ICONES_NC = {
 /* ---------- Tipos de não conformidade ----------
    status: com quais status o volume pode ENTRAR (na edição dá para trocar depois).
    locais(status): para onde o volume pode ir. Uma opção só = a etapa é preenchida e pulada. */
-/* Todos os tipos aceitam: Enviar e-mail · E-mail enviado · Aguardando entrega realizada · Tratado · Devolução.
+/* Todos os tipos aceitam: Enviar e-mail · E-mail enviado · Aguardando entrega realizada · Ticket aberto · Tratado · Devolução.
    O Extravio tem um status a mais (GRIS).
    O destino padrão de cada status (quando o tipo não define um próprio):
      e-mail (enviar/enviado) → Prateleira ou Pallet de dentro · Tratado → Crossdocking · Devolução → setor de Devolução */
-const STATUS_PADRAO = ['enviar-email', 'email-enviado', 'aguardando-entrega', 'tratado', 'devolucao'];
+const STATUS_PADRAO = ['enviar-email', 'email-enviado', 'aguardando-entrega', 'ticket-aberto', 'tratado', 'devolucao'];
 const localPadrao = (st) => (st === 'tratado' ? ['crossdocking'] : st === 'devolucao' ? ['setor-devolucao']
   : st === 'aguardando-entrega' ? ['pallet-fora'] : st === 'gris' ? ['gris'] : ['prateleira', 'pallet-dentro']);
 /** Destino: o próprio do tipo para os status que ele já tinha; o padrão para os demais. */
@@ -77,7 +77,7 @@ const TIPOS_NC = [
   { id: 'cep', titulo: 'CEP', descricao: 'O cliente errou o CEP do endereço',
     status: STATUS_PADRAO, locais: destinos({ devolucao: ['crossdocking'], tratado: ['crossdocking'] }) },
   { id: 'duplicidade', titulo: 'Duplicidade', descricao: 'Etiqueta saiu duas vezes ou foi colada na caixa errada',
-    status: ['enviar-email', 'email-enviado', 'aguardando-entrega', 'tratado', 'devolucao'], locais: destinos() },
+    status: STATUS_PADRAO, locais: destinos() },
   { id: 'reimpressao', titulo: 'Reimpressão', descricao: 'Etiqueta rasgada, apagada ou ilegível',
     status: STATUS_PADRAO, locais: destinos({ tratado: ['crossdocking', 'setor-devolucao'], devolucao: ['crossdocking', 'setor-devolucao'] }) },
   { id: 'sem-integracao', titulo: 'Sem integração', descricao: 'Pendente de integração de arquivos', prazo: true,
@@ -104,6 +104,9 @@ const STATUS_NC = [
     descricao: 'O e-mail já foi enviado, aguardando retorno' },
   { id: 'aguardando-entrega', titulo: 'Aguardando entrega realizada', curto: 'Aguardando...', ic: 'relogio', tag: 'tag-st-aguardando',
     descricao: 'Esperando o status de entrega para virar devolução' },
+  // só identifica: o volume tem um ticket aberto (o Helpy lembra de conferir se já responderam)
+  { id: 'ticket-aberto', titulo: 'Ticket aberto', ic: 'ticket', tag: 'tag-st-aberto',
+    descricao: 'Tem um ticket aberto, aguardando resposta' },
   { id: 'tratado', titulo: 'Tratado', ic: 'check-circulo', tag: 'tag-st-tratado', saida: true, awb: true,
     descricao: 'Tratado e enviado para o Crossdocking' },
   { id: 'devolucao', titulo: 'Devolução', ic: 'atualizar', tag: 'tag-st-devolucao', saida: true, awb: true,

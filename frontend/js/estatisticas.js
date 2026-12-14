@@ -19,7 +19,7 @@ const elOffline = document.getElementById('avisoOffline');
 const COR = {
   entradas: '#2a78d6', saidas: '#eb6834',
   barra: '#2a78d6', grade: '#E8DFC6',
-  'enviar-email': '#C99300', 'email-enviado': '#E07B24', 'aguardando-entrega': '#2a78d6', tratado: '#2E8B2E', devolucao: '#7A5CC0', gris: '#C4452C',
+  'enviar-email': '#C99300', 'email-enviado': '#E07B24', 'aguardando-entrega': '#2a78d6', 'ticket-aberto': '#D64C62', tratado: '#2E8B2E', devolucao: '#7A5CC0', gris: '#C4452C',
 };
 
 document.getElementById('helpyAvatar').outerHTML = Helpy.avatar('acenando');

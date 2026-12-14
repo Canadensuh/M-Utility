@@ -2425,6 +2425,7 @@ function falarDoTicket(v) {
     }
     if (v.status === 'enviar-email') partes.push('Ah, e o e-mail ainda não foi enviado, hein! 📧 Mandou? É só trocar para <strong>E-mail enviado</strong>.');
     if (v.status === 'aguardando-entrega') partes.push('Quando sair a entrega realizada, ele vira devolução 📦');
+    if (v.status === 'ticket-aberto') partes.push('Ah, esse volume tem um <strong>ticket aberto</strong> 🎫 Dá uma conferida se já responderam!');
     if (v.tipo === 'extravio') humor = 'alerta';
   }
   helpy.dizer(partes.map((p) => `<p>${p}</p>`).join(''), { humor });
@@ -2495,7 +2496,7 @@ function falarDaMesa() {
     });
   }
   if (emails.length) lembrarEmails(emails);
-  else if (!lembrarIntegracao()) lembrarAguardando();   // um lembrete por vez: e-mail > integração > entrega
+  else lembrarConferir();   // um lembrete por vez: e-mail > integração / ticket aberto > entrega
 }
 
 /** Há quantos dias o volume está no setor, para as listas do Helpy. */
@@ -2533,6 +2534,28 @@ function lembrarIntegracao(lista = noSetor().filter((v) => v.tipo === 'sem-integ
   const ordem = maisAntigos(lista);
   helpy.dizer(`<p>Dá uma olhada se já integrou! 🔄</p>
     <p>${ordem.length > 1 ? `${ordem.length} volumes estão` : 'Um volume está'} sem integração:</p>${listaHelpy(ordem)}`, {
+    tipo: 'alerta', humor: 'pensando', layout: 'coluna',
+    acoes: [{ rotulo: `${ic('olho')} Ver ${ordem[0].codigo}`, destaque: true, fn: () => abrirVolume(ordem[0].numero) }],
+  });
+  return true;
+}
+
+/** Um lembrete de conferência por vez: integração e ticket aberto revezam (sorteio); se nenhum tiver, a entrega. */
+function lembrarConferir() {
+  const conferir = Math.random() < 0.5 ? [lembrarIntegracao, lembrarTicketAberto] : [lembrarTicketAberto, lembrarIntegracao];
+  if (!conferir.some((f) => f())) lembrarAguardando();
+}
+
+/**
+ * Ticket aberto: o status só identifica, mas o Helpy lembra de conferir se o ticket já foi respondido.
+ * Entra a partir de 1 dia no setor.
+ */
+function lembrarTicketAberto(lista = noSetor().filter((v) => v.status === 'ticket-aberto' && Catalogo.dias(v) >= 1)) {
+  if (SUPORTE) return false;
+  if (!lista.length) return false;
+  const ordem = maisAntigos(lista);
+  helpy.dizer(`<p>Dá uma olhada se o ticket já foi respondido! 🎫</p>
+    <p>${ordem.length > 1 ? `${ordem.length} volumes estão` : 'Um volume está'} com <strong>Ticket aberto</strong>:</p>${listaHelpy(ordem)}`, {
     tipo: 'alerta', humor: 'pensando', layout: 'coluna',
     acoes: [{ rotulo: `${ic('olho')} Ver ${ordem[0].codigo}`, destaque: true, fn: () => abrirVolume(ordem[0].numero) }],
   });
@@ -2933,8 +2956,8 @@ async function avisarCicloEPasta() {
   setInterval(() => { if (!document.hidden) atualizar(); }, 5000);
   // A cada 30 minutos o Helpy volta a cobrar os e-mails pendentes
   setInterval(() => { if (etapaAtual === 'mesa' && !document.hidden && helpy.estado !== 'dormindo') lembrarEmails(); }, 30 * 60000);
-  // 15 min depois do e-mail, e a cada 30 min: conferir os Aguardando entrega realizada
-  setTimeout(() => setInterval(() => { if (etapaAtual === 'mesa' && !document.hidden && helpy.estado !== 'dormindo' && !lembrarIntegracao()) lembrarAguardando(); }, 30 * 60000), 15 * 60000);
+  // 15 min depois do e-mail, e a cada 30 min: conferir integração, ticket aberto ou entrega
+  setTimeout(() => setInterval(() => { if (etapaAtual === 'mesa' && !document.hidden && helpy.estado !== 'dormindo') lembrarConferir(); }, 30 * 60000), 15 * 60000);
 })();
 
 // AWB digitada ou bipada: assim que fica completa, vira o formato do M-Utility (TXAQ123456789tx)
