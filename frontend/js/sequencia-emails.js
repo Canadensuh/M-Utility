@@ -438,15 +438,12 @@ function imprimirTicketSeq(x, i) {
       if (!rapido) {
         saida.innerHTML = `<div class="ticket-palco"><ul class="seq-tk-unico">${ticketSeqHtml(x, i)}</ul></div>`;
         TicketUI.alinharPicotes(saida);
-        status.innerHTML = `${ic('impressora')} Imprimindo o ticket da peça ${i + 1}…`;
-        status.hidden = false;
         imprime.classList.remove('imprimindo'); void imprime.offsetWidth; imprime.classList.add('imprimindo');
         await esperaSeq(1050);
         // a impressora joga o ticket na mão do Helpy…
         const ticket = saida.querySelector('.tkp-item');
         const escritorio = document.querySelector('.escritorio');
         const helpyEl = escritorio?.querySelector('.helpy-avatar') || escritorio;
-        status.innerHTML = `${ic('robo')} Jogando para o Helpy…`;
         if (ticket && helpyEl) { ticket.style.visibility = 'hidden'; await Efeitos.voar(ticket, helpyEl, { duracao: 700, escalaFinal: .22 }); }
         if (escritorio) { escritorio.classList.remove('pegou'); void escritorio.offsetWidth; escritorio.classList.add('pegou'); }
         // …e ele guarda no pacote

@@ -292,8 +292,6 @@ function imprimirTicketVal(x, i, t) {
           ? `<div class="ticket-palco"><div class="val-giro"><div class="val-face val-frente"><ul class="seq-tk-unico">${frente}</ul></div><div class="val-face val-verso"><ul class="seq-tk-unico">${verso}</ul></div></div></div>`
           : `<div class="ticket-palco"><ul class="seq-tk-unico">${verso}</ul></div>`;
         TicketUI.alinharPicotes(saida);
-        status.innerHTML = `${ic('impressora')} Imprimindo ${t ? `o <b>${esc(t.codigo)}</b> · ${esc(t.status_titulo)}` : `a peça ${i + 1} (sem ticket)`}…`;
-        status.hidden = false;
         imprime.classList.remove('imprimindo'); void imprime.offsetWidth; imprime.classList.add('imprimindo');
         await esperaSeq(1050);
         const giro = saida.querySelector('.val-giro');
@@ -303,7 +301,6 @@ function imprimirTicketVal(x, i, t) {
           saida.classList.add('val-solta');
           giro.classList.add('solto');
           await esperaSeq(380);
-          status.innerHTML = `${ic('atualizar')} Virando para <b>${esc(alvo.titulo)}</b>…`;
           giro.classList.add('virado');
           await esperaSeq(800);
           // fica só o lado novo (o que voa para o Helpy)
@@ -317,7 +314,6 @@ function imprimirTicketVal(x, i, t) {
         const ticket = saida.querySelector('.tkp-item');
         const escritorio = document.querySelector('.escritorio');
         const helpyEl = escritorio?.querySelector('.helpy-avatar') || escritorio;
-        status.innerHTML = `${ic('robo')} Jogando para o Helpy…`;
         if (ticket && helpyEl) { ticket.style.visibility = 'hidden'; await Efeitos.voar(ticket, helpyEl, { duracao: 700, escalaFinal: .22 }); }
         if (escritorio) { escritorio.classList.remove('pegou'); void escritorio.offsetWidth; escritorio.classList.add('pegou'); }
         const caixa = caixaHelpySeq();
@@ -400,20 +396,23 @@ function telaValRevisao() {
   const sem = seqItens.map((x, i) => ({ x, i })).filter((o) => o.x.numero == null);
   if (!valTipoNovo) valTipoNovo = tipoPalpite();
   const tag = (s) => `<span class="tag ${Catalogo.statusDe(s)?.tag || ''}">${esc(Catalogo.statusDe(s)?.titulo || s)}</span>`;
-  const x = (i, rotulo) => `<button type="button" class="btn key--red key--icon seq-tirar" data-tirar-rev="${i}" title="Tirar" aria-label="Tirar ${esc(rotulo)}">${ic('x')}</button>`;
+  // caixinha de marcar (à esquerda de cada linha): as marcadas saem pelo X da barra
+  const caixa = (i, rotulo) => `<td class="col-caixa"><label class="email-caixa caixa-tabela" title="Marcar"><input type="checkbox" data-marcar-rev="${i}" ${seqItens[i].marcado ? 'checked' : ''} aria-label="Marcar ${esc(rotulo)}" /></label></td>`;
+  const todos = (lista, grupo) => `<th scope="col" class="col-caixa"><label class="email-caixa caixa-tabela" title="Marcar todos"><input type="checkbox" data-marcar-todos-rev="${grupo}" ${lista.length && lista.every(({ i }) => seqItens[i].marcado) ? 'checked' : ''} aria-label="Marcar todos" /></label></th>`;
   return `
     <div class="etapa-cabeca">
       <span class="seq-chip">${chipValidacao()}</span>
       <h1>Confere a <span class="acento">validação</span></h1>
-      <p>${achados.length} ticket${achados.length === 1 ? '' : 's'} ${achados.length === 1 ? 'vai' : 'vão'} para <b>${esc(st.titulo)}</b>. Clique no X para tirar algum.</p>
+      <p>${achados.length} ticket${achados.length === 1 ? '' : 's'} ${achados.length === 1 ? 'vai' : 'vão'} para <b>${esc(st.titulo)}</b>.</p>
     </div>
     ${achados.length ? `
     <div class="mesa-tabela val-tabela">
       <div class="tabela-rolagem">
         <table class="tabela-papel tabela-mesa">
-          <thead><tr><th scope="col">Ticket</th><th scope="col">NF / Pedido</th><th scope="col">AWB</th><th scope="col">Pacote</th><th scope="col">Status anterior</th><th scope="col"></th><th scope="col">Status novo</th><th scope="col"></th></tr></thead>
+          <thead><tr>${todos(achados, 'achados')}<th scope="col">Ticket</th><th scope="col">NF / Pedido</th><th scope="col">AWB</th><th scope="col">Pacote</th><th scope="col">Status anterior</th><th scope="col"></th><th scope="col">Status novo</th></tr></thead>
           <tbody>${achados.map(({ x: it, i, t }) => `
-            <tr class="${t.status === alvo.status ? 'val-igual' : ''}">
+            <tr class="${t.status === alvo.status ? 'val-igual' : ''} ${it.marcado ? 'marcada' : ''}">
+              ${caixa(i, t.codigo)}
               <td><b>${esc(t.codigo)}</b></td>
               <td>${esc(it.pedido ? it.danfe : it.nf)}</td>
               <td class="tk-mono">${esc(it.awb)}</td>
@@ -421,7 +420,6 @@ function telaValRevisao() {
               <td class="quebra">${tag(t.status)}</td>
               <td class="val-seta" aria-hidden="true">→</td>
               <td class="quebra">${t.status === alvo.status ? `<small>já está como ${esc(st.titulo)}</small>` : tag(alvo.status)}</td>
-              <td>${x(i, t.codigo)}</td>
             </tr>`).join('')}</tbody>
         </table>
       </div>
@@ -436,14 +434,14 @@ function telaValRevisao() {
       <div class="mesa-tabela val-tabela">
         <div class="tabela-rolagem">
           <table class="tabela-papel tabela-mesa">
-            <thead><tr><th scope="col">Registrar</th><th scope="col">NF / Pedido</th><th scope="col">DANFE</th><th scope="col">AWB</th><th scope="col"></th></tr></thead>
+            <thead><tr>${todos(sem, 'sem')}<th scope="col">NF / Pedido</th><th scope="col">DANFE</th><th scope="col">AWB</th><th scope="col">Registrar</th></tr></thead>
             <tbody>${sem.map(({ x: it, i }) => `
-              <tr>
-                <td><label class="email-caixa caixa-tabela" title="Registrar como ${esc(st.titulo)}"><input type="checkbox" data-registrar-val="${i}" ${it.registrar ? 'checked' : ''} aria-label="Registrar a NF ${esc(it.nf || it.danfe)}" /></label></td>
+              <tr class="${it.marcado ? 'marcada' : ''}">
+                ${caixa(i, `a NF ${it.nf || it.danfe}`)}
                 <td>${esc(it.pedido ? it.danfe : it.nf)}</td>
                 <td class="mono">${esc(it.pedido ? '' : it.danfe)}</td>
                 <td class="tk-mono">${esc(it.awb)}</td>
-                <td>${x(i, `a NF ${it.nf || it.danfe}`)}</td>
+                <td><label class="val-registrar" title="Registrar como ${esc(st.titulo)}"><input type="checkbox" data-registrar-val="${i}" ${it.registrar ? 'checked' : ''} aria-label="Registrar a NF ${esc(it.nf || it.danfe)}" /> Registrar</label></td>
               </tr>`).join('')}</tbody>
           </table>
         </div>
@@ -460,9 +458,22 @@ const contaConcluir = () => {
 BARRAS_EXTRAS.valrevisao = ({ esq, dir, cancelar, tecla }) => {
   esq.push(tecla('btn-voltar', 'data-seq-ir="valbipagem"', '← Voltar para a bipagem'));
   const n = contaConcluir().total;
-  dir.push(cancelar, tecla('btn-primary', `id="valConcluir" data-val-concluir ${n ? '' : 'disabled'}`, `${ic('check')} Concluir${n ? ` (${n})` : ''}`));
+  dir.push(cancelar, botaoExcluirRev(tecla), tecla('btn-primary', `id="valConcluir" data-val-concluir ${n ? '' : 'disabled'}`, `${ic('check')} Concluir${n ? ` (${n})` : ''}`));
 };
 TITULOS_EXTRAS.valrevisao = tituloValidacao;
+/** O X da barra (no padrão dos X da mesa): apaga as linhas marcadas; sem marcação fica apagado. */
+function botaoExcluirRev(tecla) {
+  const n = seqItens.filter((x) => x.marcado).length;
+  return n
+    ? tecla('key--red btn-excluir-marcados com-marcados', `id="valExcluir" data-val-excluir title="Tirar as linhas marcadas" aria-label="Tirar ${n} linha${n > 1 ? 's' : ''} marcada${n > 1 ? 's' : ''}"`, `${ic('x')}<span class="excluir-qtd">${n}</span>`)
+    : tecla('key--red key--icon', 'id="valExcluir" data-val-excluir disabled title="Marque as linhas para tirar" aria-label="Tirar as linhas marcadas"', ic('x'));
+}
+function atualizarBotaoExcluirRev() {
+  const b = elSeq('valExcluir');
+  if (!b) return;
+  const tecla = (classe, atributos, html) => `<button type="button" class="btn ${classe}" ${atributos}>${html}</button>`;
+  b.outerHTML = botaoExcluirRev(tecla);
+}
 function atualizarBotaoConcluir() {
   const b = elSeq('valConcluir');
   if (!b) return;
@@ -471,9 +482,20 @@ function atualizarBotaoConcluir() {
   b.innerHTML = `${ic('check')} Concluir${n ? ` (${n})` : ''}`;
 }
 LIGAR_EXTRAS.valrevisao = () => {
-  elPalco.querySelectorAll('[data-tirar-rev]').forEach((b) => b.addEventListener('click', () => {
-    seqItens.splice(Number(b.dataset.tirarRev), 1);
-    irPara('valrevisao', 'dir', { falar: false });
+  elPalco.querySelectorAll('[data-marcar-rev]').forEach((c) => c.addEventListener('change', () => {
+    seqItens[Number(c.dataset.marcarRev)].marcado = c.checked;
+    c.closest('tr')?.classList.toggle('marcada', c.checked);
+    const grupo = c.closest('table')?.querySelector('[data-marcar-todos-rev]');
+    if (grupo) grupo.checked = [...c.closest('tbody').querySelectorAll('[data-marcar-rev]')].every((x) => x.checked);
+    atualizarBotaoExcluirRev();
+  }));
+  elPalco.querySelectorAll('[data-marcar-todos-rev]').forEach((c) => c.addEventListener('change', () => {
+    c.closest('table').querySelectorAll('tbody [data-marcar-rev]').forEach((x) => {
+      x.checked = c.checked;
+      seqItens[Number(x.dataset.marcarRev)].marcado = c.checked;
+      x.closest('tr')?.classList.toggle('marcada', c.checked);
+    });
+    atualizarBotaoExcluirRev();
   }));
   elPalco.querySelectorAll('[data-registrar-val]').forEach((c) => c.addEventListener('change', () => {
     seqItens[Number(c.dataset.registrarVal)].registrar = c.checked;
@@ -586,6 +608,12 @@ document.addEventListener('click', (e) => {
   const alvo = (s) => e.target.closest(s);
   if (alvo('[data-val-revisar]') && !alvo('[data-val-revisar]').disabled) irPara('valrevisao', 'dir', { falar: false });
   else if (alvo('[data-val-concluir]') && !alvo('[data-val-concluir]').disabled) concluirValidacao();
+  else if (alvo('[data-val-excluir]') && !alvo('[data-val-excluir]').disabled && etapaAtual === 'valrevisao') {
+    const n = seqItens.filter((x) => x.marcado).length;
+    seqItens = seqItens.filter((x) => !x.marcado);
+    irPara('valrevisao', 'dir', { falar: false });
+    Efeitos.toast(`${n} linha${n > 1 ? 's' : ''} fora da validação`, { icone: ic('x') });
+  }
 });
 
 RENDER.seqvalidar = telaSeqValidar;

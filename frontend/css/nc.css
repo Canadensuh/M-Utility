@@ -2519,3 +2519,8 @@ body.seq-escuro .seq-galpao .seq-item small .tag { background: #F4EBC8; font-wei
 /* pacote aberto: a busca do pacote nunca some espremida; sem espaço, os botões descem para a linha de baixo */
 .tela-mesa .desktop-acao:has(.busca-pacote) { flex-wrap: wrap; }
 .tela-mesa .desktop-acao .acao-lado .busca-pacote { min-width: 200px; }
+/* revisão: caixinhas à esquerda; as marcadas saem pelo X da barra */
+.val-tabela .col-caixa { width: 1%; }
+.val-tabela tr.marcada td { background: rgba(196, 69, 44, .1); }
+.val-registrar { display: inline-flex; align-items: center; gap: .35rem; font-weight: 800; cursor: pointer; white-space: nowrap; }
+.val-registrar input { width: 18px; height: 18px; accent-color: var(--oliva-escura, #4A5A2A); }
