@@ -143,7 +143,13 @@ class Helpy {
   static usarGarrafa(id) {
     const g = Helpy.visualValido({ garrafa: id }).garrafa;
     document.documentElement.dataset.gf = g;
-    document.querySelectorAll('.garrafa-svg').forEach((s) => { if (!s.closest('[data-genero-fixo]')) s.dataset.gf = g; });
+    document.querySelectorAll('.garrafa-svg.gfm').forEach((s) => {
+      if (s.closest('[data-genero-fixo]') || s.dataset.gf === g) return;
+      const cara = s.querySelector('.gfm-cara')?.innerHTML;
+      const tmp = document.createElement('div');
+      tmp.innerHTML = Helpy.garrafaSvg(s.dataset.cls || '', g, { humor: cara ? 'ok' : '' });
+      s.replaceWith(tmp.firstElementChild);
+    });
   }
   /** Estrela de 5 pontas (path) — usada nos enfeites do Helpy e da garrafa. */
   static estrela(cx, cy, r) {
@@ -160,37 +166,175 @@ class Helpy {
     return `M${cx} ${cy + r * 0.9}C${cx - r * 1.5} ${cy - r * 0.1} ${cx - r * 0.7} ${cy - r * 1.3} ${cx} ${cy - r * 0.45}C${cx + r * 0.7} ${cy - r * 1.3} ${cx + r * 1.5} ${cy - r * 0.1} ${cx} ${cy + r * 0.9}z`;
   }
   /**
-   * A garrafa (mesinha, tela do Desafio da Água, Vestiário). cls deixa o id do recorte único.
-   * gf: a garrafa escolhida (padrão: a de quem está logado).
+   * ARTE das garrafas (no estilo "cozy" do Desafio da Água): cores do corpo, do traço, da tampa
+   * e da água, o enfeite de dentro (deco), o enfeite da tampa (topo) e a tinta do rostinho.
+   * escuro: garrafa de vidro escuro (galáxia, neon): o rostinho e o brilho ficam claros.
    */
-  static garrafaSvg(cls = '', gf = Helpy.visualAtual().garrafa) {
-    const corpo = 'M13 14h14v4c4 3 6 7 6 12v30a6 6 0 0 1-6 6H13a6 6 0 0 1-6-6V30c0-5 2-9 6-12z';
-    const id = `garrafaCorpo${cls}${(Helpy._nGarrafa = (Helpy._nGarrafa || 0) + 1)}`;
-    const e = Helpy.estrela;
-    const flor = (x, y) => `<g class="gf-flor">${[0, 72, 144, 216, 288].map((a) => `<circle cx="${(x + 2.6 * Math.cos(a * Math.PI / 180)).toFixed(2)}" cy="${(y + 2.6 * Math.sin(a * Math.PI / 180)).toFixed(2)}" r="1.9"/>`).join('')}<circle class="gf-miolo" cx="${x}" cy="${y}" r="1.4"/></g>`;
-    return `
-      <svg class="garrafa-svg ${cls}" viewBox="0 0 40 70" data-gf="${gf}" aria-hidden="true">
-        <defs><clipPath id="${id}"><path d="${corpo}"/></clipPath></defs>
-        <rect class="garrafa-tampa" x="13" y="3" width="14" height="9" rx="2.5"/>
-        <rect class="gf gf-bico" x="16.5" y="0" width="7" height="4" rx="1.5"/>
-        <path class="garrafa-vidro" d="${corpo}"/>
-        <g clip-path="url(#${id})"><rect class="garrafa-agua-nivel" x="0" y="0" width="40" height="70"/>
-          <path class="garrafa-onda" d="M0 0q5-3 10 0t10 0t10 0t10 0v4H0z"/>
-          <g class="gf gf-arco"><rect y="20" width="40" height="7" fill="#E5533D"/><rect y="27" width="40" height="7" fill="#F0A030"/><rect y="34" width="40" height="7" fill="#F2DA3A"/><rect y="41" width="40" height="7" fill="#5DBB4E"/><rect y="48" width="40" height="7" fill="#3F8FE0"/><rect y="55" width="40" height="11" fill="#8E5CD6"/></g>
-          <g class="gf gf-faixa"><rect y="36" width="40" height="8"/><rect class="gf-faixa-risco" y="39" width="40" height="2"/></g>
-          <g class="gf gf-total"><path class="gf-total-risco" d="M-2 30l44-10v4L-2 34zM-2 60l44-10v3L-2 63z"/><rect class="gf-total-faixa" y="37" width="40" height="13"/><text x="20" y="45" text-anchor="middle">TOTAL</text><text class="gf-total-exp" x="20" y="48.8" text-anchor="middle">EXPRESS</text></g>
-          <g class="gf gf-oceano"><path d="M0 40q5-4 10 0t10 0t10 0t10 0v30H0z"/><path class="gf-oceano-2" d="M0 50q5-4 10 0t10 0t10 0t10 0v20H0z"/><path class="gf-peixe" d="M13 46q3-3 6 0q-3 3-6 0zM12 46l-2-2v4zM24 57q2.5-2.5 5 0q-2.5 2.5-5 0zM23 57l-1.6-1.6v3.2z"/><circle class="gf-bolha" cx="27" cy="36" r="1.2"/><circle class="gf-bolha" cx="16" cy="31" r=".9"/></g>
-          <g class="gf gf-neon"><path d="M7 30l8 6-8 6 8 6-8 6"/><path class="gf-neon-2" d="M33 28l-8 6 8 6-8 6 8 6"/></g>
-          <g class="gf gf-facetas"><path d="M7 30L20 20L33 30L20 44z"/><path class="gf-faceta-2" d="M7 30L20 44L7 58zM33 30L20 44L33 58z"/><path class="gf-faceta-3" d="M7 58L20 44L33 58L20 68z"/></g>
-          <g class="gf gf-melancia"><rect class="gf-casca" y="60" width="40" height="8"/><ellipse cx="14" cy="34" rx="1" ry="1.6"/><ellipse cx="25" cy="30" rx="1" ry="1.6"/><ellipse cx="20" cy="44" rx="1" ry="1.6"/><ellipse cx="12" cy="52" rx="1" ry="1.6"/><ellipse cx="27" cy="50" rx="1" ry="1.6"/></g>
-          <g class="gf gf-termica"><rect x="0" y="22" width="40" height="3"/><rect x="0" y="56" width="40" height="3"/></g>
+  static GARRAFA_ARTE = {
+    classica: { corpo: ['#e3f1fb', '#f7fbff'], traco: '#86b6d8', tampa: ['#8cc2ec', '#4f8fca'], agua: ['#c6e8fb', '#6db7ea'], deco: 'classica' },
+    esportiva: { corpo: ['#eef1f3', '#ffffff'], traco: '#d98a80', tampa: ['#f2867a', '#d4483e'], agua: ['#c6e8fb', '#6db7ea'], deco: 'esportiva', topo: 'bico' },
+    total: { corpo: ['#f3f4f6', '#ffffff'], traco: '#d9787c', tampa: ['#f0525a', '#c8151c'], agua: ['#c6e8fb', '#6db7ea'], deco: 'total' },
+    termica: { corpo: ['#c9d1d7', '#eef2f4'], traco: '#8695a0', tampa: ['#8a959d', '#5a646b'], agua: ['#cfe6f2', '#7fb6da'], deco: 'termica', topo: 'alca' },
+    folha: { corpo: ['#e6f5ea', '#f7fcf7'], traco: '#8cc497', tampa: ['#a9dcae', '#7dbb85'], agua: ['#c4f1e4', '#80cfbf'], deco: 'folha', topo: 'folha' },
+    floral: { corpo: ['#fde8ef', '#fff6f9'], traco: '#e8a6bc', tampa: ['#f7c6d6', '#e8a1b8'], agua: ['#d6f2f5', '#9fd8e4'], deco: 'floral', topo: 'flor' },
+    melancia: { corpo: ['#ffe2e6', '#fff3f4'], traco: '#e59aa6', tampa: ['#a8d88f', '#7fbf6b'], agua: ['#ffd3d9', '#f49aa9'], deco: 'melancia', topo: 'folha' },
+    arcoiris: { corpo: ['#dcf0fb', '#f1f9fe'], traco: '#92c6e2', tampa: ['#ffffff', '#d6eaf5'], agua: ['#e2f4ff', '#9cd0f0'], deco: 'arcoiris', topo: 'nuvem' },
+    oceano: { corpo: ['#d3eef8', '#eef9fd'], traco: '#5fa8c8', tampa: ['#5ab0d8', '#2f86b5'], agua: ['#8fd3ee', '#2a7fc0'], deco: 'oceano', topo: 'estrelamar' },
+    galaxia: { corpo: ['#3a2a6a', '#56409a'], traco: '#2a1d52', tampa: ['#9a80ee', '#5d3fbf'], agua: ['#b49cff', '#6a48d6'], deco: 'galaxia', topo: 'estrela', escuro: true },
+    neon: { corpo: ['#1d2232', '#2d3449'], traco: '#141826', tampa: ['#ff6fe0', '#c42aa8'], agua: ['#45d9ea', '#0e7f9e'], deco: 'neon', topo: 'neon', escuro: true },
+    dourada: { corpo: ['#fff0c2', '#fffaf0'], traco: '#d4a63a', tampa: ['#f8dd8a', '#d9a933'], agua: ['#cfeefa', '#7cc4e8'], deco: 'dourada', topo: 'coroa' },
+    diamante: { corpo: ['#e6f6ff', '#ffffff'], traco: '#8fd0ef', tampa: ['#d2f0fc', '#86cbe9'], agua: ['#d6f4ff', '#8adbf5'], deco: 'diamante', topo: 'gema' },
+  };
+  static _GARRAFA_CORPO = 'M76,70 L76,96 C76,112 34,120 34,160 L34,372 Q34,408 70,408 L130,408 Q166,408 166,372 L166,160 C166,120 124,112 124,96 L124,70 Z';
+  static _GARRAFA_ONDA = 'M0,0 Q25,-6 50,0 T100,0 T150,0 T200,0 T250,0 T300,0 T350,0 T400,0 L400,520 L0,520 Z';
+  /** Sorteio com semente (os enfeites saem sempre no mesmo lugar para a mesma garrafa). */
+  static _sorteio(semente) {
+    let s = 7;
+    for (const ch of String(semente)) s = (s * 31 + ch.charCodeAt(0)) >>> 0;
+    return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
+  }
+  /** O rostinho da garrafa. humor: feliz · ok · sede · triste. */
+  static caraGarrafa(humor = 'ok', gf = Helpy.visualAtual().garrafa) {
+    const escuro = Helpy.GARRAFA_ARTE[gf]?.escuro;
+    const c = escuro ? '#f6f1ff' : '#3d4f43';
+    const luz = escuro ? '#2a1d52' : '#fff';
+    const bochecha = `<ellipse cx="64" cy="262" rx="10" ry="5.5" fill="#f4a2a8" opacity="${escuro ? '.45' : '.55'}"/><ellipse cx="136" cy="262" rx="10" ry="5.5" fill="#f4a2a8" opacity="${escuro ? '.45' : '.55'}"/>`;
+    let olhos = `<g class="gfm-pisca"><ellipse cx="78" cy="246" rx="6" ry="7.5" fill="${c}"/><ellipse cx="122" cy="246" rx="6" ry="7.5" fill="${c}"/><circle cx="80.5" cy="243" r="2.3" fill="${luz}"/><circle cx="124.5" cy="243" r="2.3" fill="${luz}"/></g>`;
+    let boca;
+    if (humor === 'feliz') {
+      olhos = `<path d="M70 249q8-10 16 0M114 249q8-10 16 0" fill="none" stroke="${c}" stroke-width="4" stroke-linecap="round"/>`;
+      boca = `<path d="M89 258q11 15 22 0z" fill="${c}"/><path d="M95 264q5 4 10 0" fill="#f08a95"/>`;
+    } else if (humor === 'sede') boca = `<ellipse cx="100" cy="263" rx="4.5" ry="5" fill="${c}"/>`;
+    else if (humor === 'triste') {
+      olhos = `<path d="M70 244q8 6 16 2M114 246q8 4 16-2" fill="none" stroke="${c}" stroke-width="4" stroke-linecap="round"/>`;
+      boca = `<path d="M91 268q9-9 18 0" fill="none" stroke="${c}" stroke-width="3.6" stroke-linecap="round"/><path d="M146 222s-6 8-6 12a6 6 0 0 0 12 0c0-4-6-12-6-12z" fill="#9fd8e4" stroke="#6fb8c9" stroke-width="1.5"/>`;
+    } else boca = `<path d="M91 259q9 9 18 0" fill="none" stroke="${c}" stroke-width="3.6" stroke-linecap="round"/>`;
+    return escuro ? `<g stroke="#1d2232" stroke-width="2.5" paint-order="stroke">${olhos}${boca}</g>${bochecha}` : olhos + bochecha + boca;
+  }
+  /** Os enfeites de dentro de cada garrafa (por cima da água, recortados pelo corpo). */
+  static _decoGarrafa(gf) {
+    const R = Helpy._sorteio(gf);
+    const flor = (x, y, r, cor, miolo = '#f8dc84') => `<g transform="translate(${x} ${y})">${[0, 72, 144, 216, 288].map((a) => `<ellipse cy="${-r}" rx="${(r * 0.62).toFixed(1)}" ry="${r}" fill="${cor}" transform="rotate(${a})"/>`).join('')}<circle r="${(r * 0.5).toFixed(1)}" fill="${miolo}"/></g>`;
+    const nuvem = (x, y, k, o = 1) => `<g transform="translate(${x} ${y}) scale(${k})" fill="#fff" opacity="${o}"><circle cx="-14" cy="4" r="11"/><circle cx="2" cy="-4" r="15"/><circle cx="18" cy="4" r="11"/><rect x="-24" y="4" width="52" height="12" rx="6"/></g>`;
+    const brilho = (x, y, r, cor, d = 0) => `<path class="gfm-tw" style="animation-delay:${d}s" d="M${x} ${y - r}q${r * 0.15} ${r * 0.85} ${r} ${r}q${-r * 0.85} ${r * 0.15} ${-r} ${r}q${-r * 0.15} ${-r * 0.85} ${-r} ${-r}q${r * 0.85} ${-r * 0.15} ${r} ${-r}z" fill="${cor}"/>`;
+    let o = '';
+    switch (gf) {
+      case 'classica':
+        o += '<path d="M140 322s-11 13-11 20a11 11 0 0 0 22 0c0-7-11-20-11-20z" fill="#fff" opacity=".75"/><circle cx="62" cy="330" r="5" fill="#fff" opacity=".6"/><circle cx="150" cy="186" r="4" fill="#fff" opacity=".7"/>';
+        break;
+      case 'esportiva':
+        o += '<rect x="0" y="296" width="200" height="34" fill="#fff" opacity=".92"/><rect x="0" y="305" width="200" height="16" fill="#e05a4f"/><rect x="0" y="160" width="200" height="8" fill="#e05a4f" opacity=".55"/>';
+        break;
+      case 'total':
+        o += '<path d="M-10 170 210 120v14L-10 184zM-10 400 210 350v12L-10 412z" fill="#E11E25" opacity=".2"/>';
+        o += '<rect x="0" y="292" width="200" height="58" fill="#E11E25"/><rect x="0" y="292" width="200" height="5" fill="#fff" opacity=".35"/>';
+        o += '<text x="100" y="327" text-anchor="middle" fill="#fff" font-family="system-ui, sans-serif" font-weight="900" font-size="30" letter-spacing="1">TOTAL</text><text x="100" y="343" text-anchor="middle" fill="#ffe1e2" font-family="system-ui, sans-serif" font-weight="800" font-size="11" letter-spacing="5">EXPRESS</text>';
+        break;
+      case 'termica':
+        o += '<rect x="0" y="138" width="200" height="16" fill="#5a646b" opacity=".5"/><rect x="0" y="374" width="200" height="16" fill="#5a646b" opacity=".5"/>';
+        o += '<path d="M150 170V360M140 176V354" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".3"/>';
+        break;
+      case 'folha':
+        o += '<path d="M60 372q4-62 78-74q-6 64-78 74z" fill="#95c78e" stroke="#5b9358" stroke-width="3" stroke-linejoin="round"/><path d="M60 372l72-70" stroke="#5b9358" stroke-width="3" stroke-linecap="round"/>';
+        o += '<path d="M146 210q14-14 6-30q-14 10-6 30z" fill="#a9dcae" opacity=".8"/><path d="M54 186q-12-10-4-24q10 10 4 24z" fill="#a9dcae" opacity=".7"/>';
+        break;
+      case 'floral':
+        [[56, 156, 9], [146, 184, 8], [60, 334, 9], [140, 352, 11], [100, 380, 7], [152, 304, 6]].forEach(([x, y, r]) => { o += flor(x, y, r, '#f6b8cb'); });
+        for (let i = 0; i < 8; i++) o += `<ellipse class="gfm-tw" style="animation-delay:${(R() * 2.4).toFixed(2)}s" cx="${(44 + R() * 112).toFixed(1)}" cy="${(130 + R() * 270).toFixed(1)}" rx="3.5" ry="2" fill="#f4a9bf" transform="rotate(${(R() * 180).toFixed(0)})"/>`;
+        break;
+      case 'melancia':
+        o += '<path d="M0 368Q100 390 200 368V460H0Z" fill="#a8d88f"/><path d="M0 356Q100 378 200 356V370Q100 392 0 370Z" fill="#effae3"/>';
+        [[58, 150, -20], [96, 136, 10], [140, 158, 25], [50, 205, -10], [150, 210, 15], [64, 312, -25], [104, 326, 5], [142, 304, 30], [84, 344, 12], [126, 344, -15]]
+          .forEach(([x, y, r]) => { o += `<path d="M0-6Q5 0 0 7Q-5 0 0-6Z" transform="translate(${x} ${y}) rotate(${r})" fill="#5b4848"/>`; });
+        break;
+      case 'arcoiris':
+        ['#f4b6c2', '#f7d9a3', '#c7e6b0', '#b6dcef', '#d8c8ef'].forEach((c, i) => { const r = 56 - i * 7; o += `<path d="M${100 - r} 206A${r} ${r} 0 0 1 ${100 + r} 206" fill="none" stroke="${c}" stroke-width="7" stroke-linecap="round" opacity=".9"/>`; });
+        o += nuvem(64, 206, 0.9) + nuvem(138, 206, 0.8) + nuvem(66, 340, 0.9, 0.95) + nuvem(140, 372, 1, 0.95);
+        break;
+      case 'oceano':
+        o += '<path d="M48 410q-10-30 4-50t-2-46M66 410q10-26-2-46t6-40M150 410q-12-28 2-48t-4-40" fill="none" stroke="#3f9e6a" stroke-width="6" stroke-linecap="round" opacity=".8"/>';
+        o += '<g class="gfm-peixe"><path d="M104 330q14-12 28 0q-14 12-28 0z" fill="#ffb547"/><path d="M104 330l-10-8v16z" fill="#ffb547"/><circle cx="124" cy="328" r="2.2" fill="#3d4f43"/></g>';
+        o += '<g class="gfm-peixe dois"><path d="M70 372q11-9 22 0q-11 9-22 0z" fill="#ff8f6b"/><path d="M92 372l8-6v12z" fill="#ff8f6b"/><circle cx="76" cy="370" r="1.8" fill="#3d4f43"/></g>';
+        for (let i = 0; i < 5; i++) o += `<circle class="gfm-tw" style="animation-delay:${(R() * 2).toFixed(2)}s" cx="${(56 + R() * 90).toFixed(1)}" cy="${(160 + R() * 120).toFixed(1)}" r="${(3 + R() * 3).toFixed(1)}" fill="none" stroke="#fff" stroke-width="2" opacity=".8"/>`;
+        break;
+      case 'galaxia':
+        o += '<g transform="translate(140 176)"><ellipse rx="26" ry="7" fill="none" stroke="#f6d77e" stroke-width="3" transform="rotate(-18)" opacity=".85"/><circle r="13" fill="#f4a2c8"/><path d="M-13 0a13 13 0 0 0 26 0" fill="#d97aa8"/><path d="M-24 8a26 7 0 0 0 48-16" fill="none" stroke="#f6d77e" stroke-width="3" transform="rotate(-18)"/></g>';
+        for (let i = 0; i < 14; i++) o += `<circle class="gfm-tw" style="animation-delay:${(R() * 2.4).toFixed(2)}s" cx="${(42 + R() * 116).toFixed(1)}" cy="${(126 + R() * 270).toFixed(1)}" r="${(1.2 + R() * 2).toFixed(1)}" fill="#fff"/>`;
+        o += brilho(62, 170, 9, '#fff8c8', 0.4) + brilho(146, 330, 7, '#fff8c8', 1.2) + brilho(70, 360, 6, '#d8c8ff', 0.8);
+        break;
+      case 'neon':
+        o += '<g class="gfm-neon"><path d="M40 140l40 30-40 30 40 30-40 30 40 30-40 30 40 30" fill="none" stroke="#ff4fd8" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" opacity=".28"/><path d="M40 140l40 30-40 30 40 30-40 30 40 30-40 30 40 30" fill="none" stroke="#ff9cf0" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></g>';
+        o += '<g class="gfm-neon dois"><path d="M160 150l-40 30 40 30-40 30 40 30-40 30 40 30-40 30" fill="none" stroke="#3ff2ff" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" opacity=".28"/><path d="M160 150l-40 30 40 30-40 30 40 30-40 30 40 30-40 30" fill="none" stroke="#a6fbff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></g>';
+        break;
+      case 'dourada':
+        o += '<path d="M-20 300 220 190v26L-20 326zM-20 360 220 250v10L-20 370z" fill="#fff" opacity=".45"/>';
+        o += brilho(60, 170, 12, '#f2c14e', 0) + brilho(146, 200, 9, '#f8dd8a', 0.7) + brilho(64, 350, 10, '#f8dd8a', 1.3) + brilho(140, 370, 13, '#f2c14e', 0.4);
+        break;
+      case 'diamante':
+        o += '<path d="M34 170L100 128L166 170L100 236z" fill="#fff" opacity=".5" stroke="#9fd8f2" stroke-width="2"/><path d="M34 170L100 236L34 330zM166 170L100 236L166 330z" fill="#bfe9fb" opacity=".35" stroke="#9fd8f2" stroke-width="2"/><path d="M34 330L100 236L166 330L100 410z" fill="#8fd6f2" opacity=".25" stroke="#9fd8f2" stroke-width="2"/>';
+        o += brilho(58, 150, 11, '#fff', 0) + brilho(150, 260, 9, '#fff', 0.8) + brilho(70, 370, 8, '#fff', 1.4);
+        break;
+      default: break;
+    }
+    return `<g>${o}</g>`;
+  }
+  /** O enfeite de cima da tampa. */
+  static _topoGarrafa(topo, tampaId, traco) {
+    switch (topo) {
+      case 'bico': return `<rect x="86" y="2" width="28" height="24" rx="8" fill="url(#${tampaId})" stroke="${traco}" stroke-width="3.5"/><rect x="93" y="-8" width="14" height="12" rx="5" fill="#3d4f43"/>`;
+      case 'alca': return `<path d="M134 32q26 2 26 22t-26 20" fill="none" stroke="#5a646b" stroke-width="7" stroke-linecap="round"/>`;
+      case 'folha': return '<path d="M100 24Q100 8 106 0" fill="none" stroke="#5b9358" stroke-width="3.5" stroke-linecap="round"/><path d="M105 2Q118-12 130 0Q118 12 105 2Z" fill="#95c78e" stroke="#5b9358" stroke-width="2.5" stroke-linejoin="round"/><path d="M93 12Q84 0 74 6Q84 16 93 12Z" fill="#b6d9ae" stroke="#5b9358" stroke-width="2.5" stroke-linejoin="round"/>';
+      case 'flor': return `<path d="M100 24V8" stroke="#6aa664" stroke-width="3.5" stroke-linecap="round"/><g transform="translate(100 4)">${[0, 72, 144, 216, 288].map((a) => `<ellipse cy="-8" rx="5" ry="8" fill="#f7c6d6" transform="rotate(${a})"/>`).join('')}<circle r="4" fill="#f8dc84"/></g>`;
+      case 'nuvem': return '<g transform="translate(100 14) scale(.8)" fill="#fff" stroke="#b6dcef" stroke-width="2"><circle cx="-14" cy="4" r="11"/><circle cx="2" cy="-4" r="15"/><circle cx="18" cy="4" r="11"/><rect x="-24" y="4" width="52" height="12" rx="6"/></g>';
+      case 'estrelamar': return `<path d="${Helpy.estrela(112, 12, 14)}" fill="#ffa35c" stroke="#e07b3a" stroke-width="2.5" stroke-linejoin="round" transform="rotate(12 112 12)"/><circle cx="108" cy="10" r="1.6" fill="#fff" opacity=".8"/><circle cx="116" cy="14" r="1.6" fill="#fff" opacity=".8"/>`;
+      case 'estrela': return `<path class="gfm-tw" d="${Helpy.estrela(100, 6, 15)}" fill="#f6d77e" stroke="#d9a933" stroke-width="2.5" stroke-linejoin="round"/>`;
+      case 'neon': return '<rect x="64" y="22" width="72" height="48" rx="18" fill="none" stroke="#ff4fd8" stroke-width="8" opacity=".3"/>';
+      case 'coroa': return '<path d="M74 24l6-22 12 12 8-16 8 16 12-12 6 22z" fill="#f6d77e" stroke="#c99a33" stroke-width="3" stroke-linejoin="round"/><circle cx="100" cy="12" r="3" fill="#ef9fbd"/>';
+      case 'gema': return '<path d="M86 10l6-10h16l6 10-14 16z" fill="#bfe9fb" stroke="#5fb4dc" stroke-width="2.5" stroke-linejoin="round"/><path d="M86 10h28M92 0l8 26 8-26" fill="none" stroke="#5fb4dc" stroke-width="1.6"/><path class="gfm-tw" d="M122 -6q1 6 6 7q-5 1-6 7q-1-6-6-7q5-1 6-7z" fill="#fff"/>';
+      default: return '';
+    }
+  }
+  /**
+   * A garrafa (mesinha, tela do Desafio da Água, Vestiário), no estilo do Desafio da Água.
+   * O nível da água vem do --nivel (0 a 1) de quem estiver em volta. cls deixa os ids únicos.
+   * gf: a garrafa escolhida (padrão: a de quem está logado) · humor: o rostinho (feliz, ok, sede, triste).
+   */
+  static garrafaSvg(cls = '', gf = Helpy.visualAtual().garrafa, { humor = 'ok' } = {}) {
+    const s = Helpy.GARRAFA_ARTE[gf] || Helpy.GARRAFA_ARTE.classica;
+    const u = `gfm${cls}${(Helpy._nGarrafa = (Helpy._nGarrafa || 0) + 1)}`;
+    const R = Helpy._sorteio(u);
+    let bolhas = '';
+    for (let i = 0; i < 6; i++) bolhas += `<circle class="gfm-bolha" cx="${(55 + R() * 90).toFixed(1)}" cy="0" r="${(2 + R() * 3).toFixed(1)}" fill="#fff" fill-opacity=".7" style="animation-delay:${(-R() * 3.6).toFixed(2)}s;animation-duration:${(2.8 + R() * 1.8).toFixed(2)}s"/>`;
+    const marcas = [0.25, 0.5, 0.75].map((l) => `<path d="M150 ${416 - l * 296}h10" stroke="${s.escuro ? '#fff' : s.traco}" stroke-width="3" stroke-linecap="round" opacity=".55"/>`).join('');
+    const luz = s.escuro ? '.22' : '.55';
+    return `<svg class="garrafa-svg gfm ${cls}" viewBox="0 -24 200 464" data-gf="${gf}" data-cls="${cls}" aria-hidden="true">
+      <defs>
+        <clipPath id="${u}c"><path d="${Helpy._GARRAFA_CORPO}"/></clipPath>
+        <linearGradient id="${u}v" x1="0" x2="1"><stop offset="0" stop-color="${s.corpo[0]}"/><stop offset=".45" stop-color="${s.corpo[1]}"/><stop offset="1" stop-color="${s.corpo[0]}"/></linearGradient>
+        <linearGradient id="${u}a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${s.agua[0]}"/><stop offset="1" stop-color="${s.agua[1]}"/></linearGradient>
+        <linearGradient id="${u}t" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${s.tampa[0]}"/><stop offset="1" stop-color="${s.tampa[1]}"/></linearGradient>
+      </defs>
+      <ellipse class="gfm-sombra" cx="100" cy="418" rx="66" ry="9" fill="rgba(63,96,68,.2)"/>
+      <g clip-path="url(#${u}c)">
+        <rect x="0" y="0" width="200" height="440" fill="url(#${u}v)"/>
+        <g class="gfm-agua">
+          <g class="gfm-onda b"><path d="${Helpy._GARRAFA_ONDA}" fill="${s.agua[0]}" opacity=".6" transform="translate(0 -5)"/></g>
+          <g class="gfm-onda f"><path d="${Helpy._GARRAFA_ONDA}" fill="url(#${u}a)"/></g>
+          ${bolhas}
         </g>
-        <g class="gf gf-estrelas"><path d="${e(14, 30, 2.2)} ${e(26, 25, 1.6)} ${e(23, 45, 2.4)} ${e(12, 56, 1.5)} ${e(28, 58, 1.8)}"/></g>
-        <g class="gf gf-floral">${flor(14, 50)}${flor(26, 33)}${flor(25, 58)}</g>
-        <g class="gf gf-folha"><path d="M12 54q1-13 15-15q-1 13-15 15z"/><path class="gf-folha-veio" d="M12 54l14-14"/></g>
-        <g class="gf gf-brilhos"><path d="M26 26l1 3 3 1-3 1-1 3-1-3-3-1 3-1zM14 48l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/></g>
-        <path class="garrafa-brilho" d="M11 32v22"/>
-      </svg>`;
+        ${Helpy._decoGarrafa(gf)}
+        <rect x="46" y="140" width="13" height="210" rx="6.5" fill="#fff" opacity="${luz}"/>
+        <rect x="46" y="360" width="13" height="13" rx="6.5" fill="#fff" opacity="${luz}"/>
+        ${marcas}
+      </g>
+      <path d="${Helpy._GARRAFA_CORPO}" fill="none" stroke="${s.traco}" stroke-width="5" stroke-linejoin="round"/>
+      <g class="gfm-cara">${humor ? Helpy.caraGarrafa(humor, gf) : ''}</g>
+      <rect x="70" y="64" width="60" height="14" rx="7" fill="url(#${u}t)" stroke="${s.traco}" stroke-width="3.5"/>
+      ${s.topo === 'neon' ? Helpy._topoGarrafa('neon') : ''}
+      <rect x="64" y="22" width="72" height="48" rx="18" fill="url(#${u}t)" stroke="${s.traco}" stroke-width="4"/>
+      <rect x="74" y="30" width="34" height="8" rx="4" fill="#fff" opacity=".5"/>
+      ${s.topo && s.topo !== 'neon' ? Helpy._topoGarrafa(s.topo, `${u}t`, s.traco) : ''}
+    </svg>`;
   }
   static nomeBot() { return Helpy.perfil().nome; }
 

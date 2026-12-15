@@ -536,25 +536,9 @@ const DesafioAgua = {
       g?.classList.remove('glub'); void g?.offsetWidth; g?.classList.add('glub');
     }
 
-    /** O rostinho da garrafa grande (no desenho 40×70 da garrafa). */
-    function caraSvg(humor) {
-      const bochechas = '<ellipse class="ag-cara-rosa" cx="12.6" cy="34.2" rx="2.1" ry="1.15"/><ellipse class="ag-cara-rosa" cx="27.4" cy="34.2" rx="2.1" ry="1.15"/>';
-      let olhos = '<g class="ag-pisca"><ellipse class="ag-cara-tinta" cx="15.6" cy="31" rx="1.45" ry="1.85"/><ellipse class="ag-cara-tinta" cx="24.4" cy="31" rx="1.45" ry="1.85"/><circle class="ag-cara-luz" cx="16.2" cy="30.3" r=".55"/><circle class="ag-cara-luz" cx="25" cy="30.3" r=".55"/></g>';
-      let boca;
-      if (humor === 'feliz') {
-        olhos = '<path class="ag-cara-traco" d="M13.8 31.6q1.8-2.4 3.6 0M22.6 31.6q1.8-2.4 3.6 0"/>';
-        boca = '<path class="ag-cara-tinta" d="M17.7 33.8q2.3 3.4 4.6 0z"/>';
-      } else if (humor === 'ok') boca = '<path class="ag-cara-traco" d="M18.2 34q1.8 1.9 3.6 0"/>';
-      else if (humor === 'sede') boca = '<ellipse class="ag-cara-tinta" cx="20" cy="35" rx="1" ry="1.2"/>';
-      else {
-        olhos = '<path class="ag-cara-traco" d="M13.8 30.4q1.8 1.3 3.6.4M22.6 30.8q1.8.9 3.6-.4"/>';
-        boca = '<path class="ag-cara-traco" d="M18.2 36q1.8-1.8 3.6 0"/><path class="ag-cara-suor" d="M29 25s-1.3 1.7-1.3 2.6a1.3 1.3 0 0 0 2.6 0c0-.9-1.3-2.6-1.3-2.6z"/>';
-      }
-      return olhos + bochechas + boca;
-    }
     const humorGarrafa = (n) => (n <= 0 ? 'triste' : e.metaHoje ? 'feliz' : n < 0.35 ? 'sede' : 'ok');
     /** A garrafa grande do palco: a do Vestiário (ou a que você está provando) com o rostinho. */
-    const garrafaComCara = (cls, gf, humor) => garrafaSvg(cls, gf).replace('<path class="garrafa-brilho"', `<g class="ag-cara">${caraSvg(humor)}</g><path class="garrafa-brilho"`);
+    const garrafaComCara = (cls, gf, humor) => Helpy.garrafaSvg(cls, gf, { humor });
 
     // ---------- o RANKING (o placar de todo mundo, do crachá de cada um) ----------
     let ranking = [];
@@ -859,8 +843,8 @@ const DesafioAgua = {
       const g = k('garrafa');
       if (!g) return;
       g.style.setProperty('--nivel', n.toFixed(3));
-      const cara = g.querySelector('.ag-cara');
-      if (cara) cara.innerHTML = caraSvg(humorGarrafa(n));
+      const cara = g.querySelector('.gfm-cara');
+      if (cara) cara.innerHTML = Helpy.caraGarrafa(humorGarrafa(n), palcoGf || garrafaVisual());
       const naGarrafa = Math.round(n * eu.GOLES);
       k('regua').style.bottom = `${Math.round(n * 100)}%`;
       k('reguaTxt').textContent = `${Math.round(n * 100)}%`;
