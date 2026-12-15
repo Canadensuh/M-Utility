@@ -86,7 +86,7 @@ class Helpy {
       : { id: 'mitica', nome: 'MÍTICA', cor: '#ef9fbd' };
   }
   /** As MUTI Coins: o nome da moeda do Desafio da Água (compram as garrafas da loja). */
-  static MOEDA = 'MUTI Coins';
+  static MOEDA = 'MC';
   /** O M do M-Utility (traço), para a moeda. Caixa: 0 0 16 13. */
   static _M_LOGO = 'M1.85 10.1V4.3a3 3 0 0 1 6 0v3.55M7.85 4.3a3 3 0 0 1 6 0v5.4M3.7 7.85V4.3a1.15 1.15 0 0 1 2.3 0v4.65M9.75 8.95V4.3a1.15 1.15 0 0 1 2.3 0v3.55';
   /** A moedinha dourada com o M do M-Utility (igual no jogo, no Vestiário e nas falas). */
@@ -98,7 +98,7 @@ class Helpy {
       <circle cx="16" cy="17.2" r="14.2" fill="#9A6A0C"/>
       <circle cx="16" cy="15.6" r="14.2" fill="url(#${u}a)" stroke="#7A5208" stroke-width="1.2"/>
       <circle cx="16" cy="15.6" r="10.8" fill="url(#${u}b)" stroke="#B9850F" stroke-width="1.1"/>
-      <g transform="translate(6.6 9.9) scale(1.17)" fill="none" stroke-linecap="round"><path d="${Helpy._M_LOGO}" stroke="#FFF6C8" stroke-width="1.55" transform="translate(-.25 -.25)" opacity=".75"/><path d="${Helpy._M_LOGO}" stroke="#8A5A06" stroke-width="1.45"/>
+      <g transform="translate(6.6 8.0) scale(1.17)" fill="none" stroke-linecap="round"><path d="${Helpy._M_LOGO}" stroke="#FFF6C8" stroke-width="1.55" transform="translate(-.25 -.25)" opacity=".75"/><path d="${Helpy._M_LOGO}" stroke="#8A5A06" stroke-width="1.45"/>
         <g fill="#FFE68A" stroke="#8A5A06" stroke-width="1"><circle cx="1.9" cy="10.85" r=".78"/><circle cx="5.95" cy="9.7" r=".78"/><circle cx="9.75" cy="9.7" r=".78"/><circle cx="13.85" cy="10.45" r=".78"/></g></g>
       <path d="M7.5 9.5a10.5 10.5 0 0 1 6-4.8" fill="none" stroke="#FFFBE0" stroke-width="1.6" stroke-linecap="round" opacity=".85"/>
     </svg></span>`;
@@ -533,9 +533,17 @@ class Helpy {
    */
   static serio() {
     const u = window.Sessao?.usuario?.();
-    // MANU S.S: sem o Desafio da Água por enquanto
-    return !!u && (u.perfil === 'suporte' || !!window.Sessao?.soCross?.(u) || /^manoelass@/i.test(String(u.email || ''))
+    return !!u && (u.perfil === 'suporte' || !!window.Sessao?.soCross?.(u) || Helpy.aguaDesligada(u)
       || document.body?.classList.contains('tela-cross'));
+  }
+  /**
+   * O administrador desligou o Desafio da Água deste crachá (Crachás › painel do crachá).
+   * Sem escolha do administrador: a MANU S.S fica sem o jogo (pedido antigo); o resto, com.
+   */
+  static aguaDesligada(conta) {
+    const b = conta?.aguaAdmin?.bloqueado;
+    if (typeof b === 'boolean') return b;
+    return /^manoelass@/i.test(String(conta?.email || ''));
   }
   static skinAtual() {
     const valida = (id) => (Helpy.SKINS.some((s) => s.id === id) ? id : '');

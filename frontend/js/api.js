@@ -309,7 +309,7 @@ const Banco = (() => {
     return conta;
   }
   const publico = (c) => ({
-    id: c.id, nome: c.nome, email: c.email, perfil: c.perfil, ativo: c.ativo, foto: c.foto || '', criado_em: c.criado_em, helpy: c.helpy || null, agua: c.agua || null,
+    id: c.id, nome: c.nome, email: c.email, perfil: c.perfil, ativo: c.ativo, foto: c.foto || '', criado_em: c.criado_em, helpy: c.helpy || null, agua: c.agua || null, aguaAdmin: c.aguaAdmin || null,
     ...(c.perfil === 'suporte' ? { clientes: [...(c.clientes || [])] } : c.perfil !== 'admin' && Array.isArray(c.clientes) ? { clientes: [...c.clientes] } : {}),
     ...(Array.isArray(c.funcoes) && c.funcoes.length ? { funcoes: [...c.funcoes] } : {}),
     ...(c.perfil !== 'admin' && Array.isArray(c.paginas) ? { paginas: [...c.paginas] } : {}),
@@ -568,7 +568,7 @@ const Banco = (() => {
      * Desafio da Água: o placar da semana de cada pessoa (vai no crachá e sobe para o banco
      * online, assim o RANKING mostra todo mundo). Só números e ids curtos; sem auditoria (é a cada gole).
      */
-    salvarAgua(db, token, { semana = '', xp = 0, medalha = '', estrelas = 0, gastos = 0, garrafas = [], goles = 0, sequencia = 0 } = {}) {
+    salvarAgua(db, token, { semana = '', xp = 0, total = 0, medalha = '', estrelas = 0, gastos = 0, garrafas = [], goles = 0, sequencia = 0, feitos = [] } = {}) {
       const conta = contaDoToken(db, token);
       const num = (x, max) => Math.max(0, Math.min(max, Math.round(Number(x) || 0)));
       conta.agua = {
@@ -578,6 +578,9 @@ const Banco = (() => {
         // a loja: MUTI Coins gastas e as garrafas compradas (ids curtos)
         gastos: num(gastos, 999999),
         garrafas: (Array.isArray(garrafas) ? garrafas : []).map(String).filter((id) => /^[a-z0-9-]{1,20}$/.test(id)).slice(0, 40),
+        // o XP de sempre (o nível) e os ajustes do administrador que este jogo já aplicou
+        total: num(total, 9999999),
+        feitos: (Array.isArray(feitos) ? feitos : []).map(String).filter((id) => /^[a-z0-9]{6,40}$/.test(id)).slice(-40),
       };
       return { ...conta.agua };
     },
@@ -587,6 +590,39 @@ const Banco = (() => {
       return db.contas.filter((c) => c.ativo).map((c) => ({
         id: c.id, nome: c.nome, perfil: c.perfil, foto: c.foto || '', helpy: c.helpy?.nome || '', agua: c.agua || null,
       }));
+    },
+    /**
+     * Desafio da Água pelo ADMINISTRADOR (Crachás › painel do crachá):
+     * - bloqueado: true/false liga ou desliga o jogo dessa pessoa (null = volta ao padrão);
+     * - xp / mc: soma ou tira XP e MC · reset: 'xp' | 'moedas' | 'tudo'.
+     * Os ajustes ficam no crachá (aguaAdmin.ajustes) e o jogo da pessoa aplica cada um uma vez só
+     * (o id volta em agua.feitos). Tudo vai para a auditoria.
+     */
+    aguaAdmin(db, token, { id, bloqueado, xp = 0, mc = 0, reset = '' } = {}) {
+      const adm = contaDoToken(db, token); exigirAdmin(adm);
+      const conta = db.contas.find((c) => c.id === Number(id));
+      if (!conta) throw naoAchou('Conta não encontrada.');
+      const atual = conta.aguaAdmin && typeof conta.aguaAdmin === 'object' ? conta.aguaAdmin : {};
+      const ajustes = Array.isArray(atual.ajustes) ? atual.ajustes.slice(-29) : [];
+      const novo = { ...atual, ajustes };
+      const num = (x) => Math.max(-999999, Math.min(999999, Math.round(Number(x) || 0)));
+      if (bloqueado !== undefined) {
+        novo.bloqueado = bloqueado === null ? null : !!bloqueado;
+        registrar(db, adm, bloqueado === null ? 'Voltou o Desafio da Água ao padrão' : bloqueado ? 'Desligou o Desafio da Água' : 'Ligou o Desafio da Água', conta.nome);
+      }
+      const r = ['xp', 'moedas', 'tudo'].includes(reset) ? reset : '';
+      const dxp = num(xp); const dmc = num(mc);
+      if (r || dxp || dmc) {
+        const uid = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`;
+        ajustes.push({ id: uid, xp: dxp, mc: dmc, reset: r, em: agora(), por: adm.nome });
+        const partes = [
+          r === 'tudo' ? 'zerou o jogo inteiro' : r === 'xp' ? 'zerou o XP' : r === 'moedas' ? 'zerou as MC' : '',
+          dxp ? `${dxp > 0 ? '+' : ''}${dxp} XP` : '', dmc ? `${dmc > 0 ? '+' : ''}${dmc} MC` : '',
+        ].filter(Boolean);
+        registrar(db, adm, 'Ajustou o Desafio da Água', conta.nome, partes.join(' · '));
+      }
+      conta.aguaAdmin = novo;
+      return publico(conta);
     },
     trocarSenha(db, token, { atual, nova, hashAtual, hashNova }) {
       const conta = contaDoToken(db, token);
@@ -1197,6 +1233,8 @@ const API = {
   /** Desafio da Água: o placar da semana (vai para o ranking) e o ranking de todo mundo. */
   salvarAgua(placar) { return Banco.chamar('salvarAgua', placar); },
   rankingAgua() { return Banco.chamar('rankingAgua'); },
+  /** Administrador: liga/desliga o Desafio da Água de um crachá e ajusta XP / MC. */
+  aguaAdmin(id, dados) { return Banco.chamar('aguaAdmin', { id, ...dados }); },
   /** Com o banco online, a senha de verdade é a do Supabase: troca lá e aqui (aqui só o hash). */
   async trocarSenha(atual, nova) {
     const [hashAtual, hashNova] = await Promise.all([hashSenha(atual), hashSenha(nova)]);

@@ -2105,3 +2105,34 @@ body.saindo-conta { cursor: progress; }
   box-shadow: 0 0 0 var(--k-side), 0 1px 0 var(--k-edge), inset 0 2px 4px rgba(0, 0, 0, .14);
 }
 .ag-vitrine-acao .btn.btn-primary, .btn.btn-primary[data-gf-acao] { --k-top: #b4cd7c; --k-top-2: #8fa858; --k-side: #5f7536; --k-edge: #3d4c22; --k-text: #141a0d; }
+
+/* =====================================================================
+   Desafio da Água · BARRAS (XP, medalha, meta, medidor, ranking, inspeção)
+   O traçado é uma BORDA de verdade (fica por cima) e a faixa enche POR DENTRO dela,
+   com uma folguinha: antes era um box-shadow inset, que é pintado por baixo da faixa.
+   ===================================================================== */
+.ag-xpbarra, .ag-mbarra, .ag-ibarra, .ag-rbarra, .ag-metabarra, .ag-medidor-barra,
+.agua-tela .ag-xpbarra {
+  box-sizing: border-box; box-shadow: none; border: 2px solid var(--m200); padding: 2px; overflow: hidden; background: var(--m50);
+}
+.agua-tela .ag-xpbarra { border-color: #23291B; }
+.ag-xpbarra { height: 14px; border-radius: 9px; }
+.ag-mbarra { height: 14px; border-radius: 9px; }
+.ag-chip .ag-mbarra { height: 12px; }
+.ag-minfo .ag-mbarra { height: 16px; }
+.ag-ibarra { height: 14px; border-radius: 9px; background: var(--papel); }
+.ag-rbarra { height: 12px; border-radius: 7px; }
+.ag-xpbarra i, .ag-mbarra i, .ag-ibarra i, .ag-rbarra i { display: block; height: 100%; max-width: 100%; border-radius: 5px; }
+.ag-metabarra { height: 24px; border-radius: 12px; }
+.ag-metabarra i { inset: 2px auto 2px 2px; max-width: calc(100% - 4px); border-radius: 7px; }
+.ag-metabarra .seg { top: 2px; bottom: 2px; }
+.ag-medidor-barra { height: 28px; border-radius: 14px; }
+.ag-medidor-barra i { inset: 2px auto 2px 2px; max-width: calc(100% - 4px); border-radius: 9px; }
+.ag-medidor-barra .seg { top: 3px; bottom: 3px; }
+
+/* Desafio da Água · a LOGO quadrada (no lugar da gota + placa) */
+.ag-marca .ag-logo, .agua-tela .ag-marca .ag-logo { display: block; width: 86px; height: 86px; filter: drop-shadow(0 2px 0 rgba(0, 0, 0, .25)); transform: rotate(-2deg); transition: transform .2s; }
+.ag-marca:hover .ag-logo { transform: rotate(0) scale(1.04); }
+.ag-logo-txt { font-family: var(--font-display, system-ui); font-weight: 900; }
+@container (max-width: 1180px) { .ag-marca .ag-logo, .agua-tela .ag-marca .ag-logo { width: 74px; height: 74px; } }
+@container (max-width: 760px) { .ag-marca .ag-logo, .agua-tela .ag-marca .ag-logo { width: 54px; height: 54px; } }

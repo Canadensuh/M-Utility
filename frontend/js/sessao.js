@@ -160,6 +160,11 @@ const Sessao = {
         window.dispatchEvent(new CustomEvent('mutility:nuvem'));
         if (typeof window.atualizar === 'function') window.atualizar(); else if (typeof window.carregar === 'function') window.carregar();
       }
+      // o administrador mexeu no Desafio da Água deste crachá (ligou/desligou, deu ou tirou XP e MC)
+      if (ok && JSON.stringify(dados.aguaAdmin || null) !== JSON.stringify(this.usuario()?.aguaAdmin || null)) {
+        this.atualizarUsuario({ aguaAdmin: dados.aguaAdmin || null });
+        window.dispatchEvent(new CustomEvent('mutility:agua-admin'));
+      }
       // o administrador mudou as funções do crachá: volta para a tela inicial dele
       if (ok && (JSON.stringify(dados.funcoes || null) !== JSON.stringify(this.usuario()?.funcoes || null)
         || JSON.stringify(dados.paginas || null) !== JSON.stringify(this.usuario()?.paginas || null))) {

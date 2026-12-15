@@ -53,6 +53,31 @@ const AG_ICONES = {
 };
 /** A estrelinha dos pontos (SVG: nada de emoji dentro do jogo). */
 const agEst = () => Helpy.iconePontos('mini');
+/** A logo do jogo: um quadrado azul de água com "DESAFIO DA ÁGUA" escrito (ondas e bolhas). */
+const AG_LOGO = `<svg class="ag-logo" viewBox="0 0 100 100" role="img" aria-label="Desafio da Água">
+  <defs>
+    <linearGradient id="agLogoCeu" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#A9DEF7"/><stop offset=".55" stop-color="#5DB2E3"/><stop offset="1" stop-color="#2F7FC1"/></linearGradient>
+    <linearGradient id="agLogoOnda" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3E95D6"/><stop offset="1" stop-color="#1E5F9E"/></linearGradient>
+    <clipPath id="agLogoCorte"><rect x="3" y="3" width="94" height="94" rx="20"/></clipPath>
+  </defs>
+  <rect x="3" y="6" width="94" height="94" rx="20" fill="#23291B"/>
+  <g clip-path="url(#agLogoCorte)">
+    <rect x="0" y="0" width="100" height="100" fill="url(#agLogoCeu)"/>
+    <path d="M0 22 Q12 15 25 22 T50 22 T75 22 T100 22 V0 H0Z" fill="#fff" opacity=".18"/>
+    <path d="M0 66 Q12 58 25 66 T50 66 T75 66 T100 66 V100 H0Z" fill="#7CC8F2" opacity=".75"/>
+    <path d="M0 74 Q12 67 25 74 T50 74 T75 74 T100 74 V100 H0Z" fill="url(#agLogoOnda)"/>
+    <path d="M6 81 Q14 77 22 81 M60 84 Q68 80 76 84" fill="none" stroke="#A9DEF7" stroke-width="2" stroke-linecap="round" opacity=".7"/>
+    <g fill="#fff" opacity=".75"><circle cx="84" cy="54" r="3"/><circle cx="90" cy="45" r="1.8"/><circle cx="13" cy="56" r="2.2"/><circle cx="78" cy="88" r="2"/></g>
+    <path d="M14 11 Q30 6 44 9" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".55"/>
+  </g>
+  <rect x="3" y="3" width="94" height="94" rx="20" fill="none" stroke="#23291B" stroke-width="3"/>
+  <g class="ag-logo-txt" text-anchor="middle" fill="#fff" stroke="#23291B" stroke-linejoin="round" paint-order="stroke">
+    <text x="50" y="36" font-size="17" stroke-width="4.5" letter-spacing=".5">DESAFIO</text>
+    <text x="50" y="51" font-size="11" stroke-width="3.5" letter-spacing="2">DA</text>
+    <text x="50" y="76" font-size="25" stroke-width="5.5" letter-spacing=".5">ÁGUA</text>
+  </g>
+  <path d="M50 81.5 c-2.6 3.3 -3.9 5.4 -3.9 7 a3.9 3.9 0 0 0 7.8 0 c0 -1.6 -1.3 -3.7 -3.9 -7z" fill="#fff" stroke="#23291B" stroke-width="1.8"/>
+</svg>`;
 const agIco = (n) => `<svg class="agi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${AG_ICONES[n] || ''}</svg>`;
 
 /* Símbolo do meio de cada medalha (em 48×48), branco translúcido nos reflexos */
@@ -93,6 +118,7 @@ const DesafioAgua = {
   PASSO_ML: 25,                 // um "clique" da rodinha do mouse
   META_ML: 2000,                // a meta do dia (2 L)
   ML_POR_XP: 20,                // 1 XP a cada 20 ml
+  MC_NIVEL: 10,                 // MC a cada nível novo (o nível do jogador, pelo XP total)
   XP: { garrafa: 10, meta: 50 },
   XP_ML_DIA: 3000,              // água do dia que ainda dá XP (3 L)
   XP_GARRAFAS_DIA: 6,           // garrafas do dia que dão o bônus
@@ -238,16 +264,18 @@ const DesafioAgua = {
       // pontos = XP total · semana/pontosSemana = a temporada (o MÊS) e o XP dela (os nomes ficaram de quando era semanal)
       pontos: 0, semana: mesTxt(), pontosSemana: 0, dia: hojeTxt(),
       // estrelas = MUTI Coins já ganhas · gastos = as gastas na loja · garrafas = as compradas
-      estrelas: 0, gastos: 0, garrafas: [], nivelPago: 0, semanas: [], melhorSemana: 0,
+      estrelas: 0, gastos: 0, garrafas: [], nivelPago: 0, nivelJPago: 1, semanas: [], melhorSemana: 0,
       ml: 0, bebidoMl: 0, encheu: false, metaHoje: false, metaAntes: null,   // ml = água de hoje · bebidoMl = o que já saiu da garrafa
       garrafasDia: 0, garrafasTotal: 0, metasBatidas: 0, sequencia: 0, ultimaMeta: '',
       historico: {}, historicoMl: true, proximo: 0, pediuEncher: false, ultimoGole: 0,
       melhorSequencia: 0, fimDeSemana: false,
+      ajustesFeitos: [],   // ids dos ajustes do administrador (Crachás) que este jogo já aplicou
     });
     const ler = () => {
       let s = null;
       try { s = JSON.parse(localStorage.getItem(CHAVE) || 'null'); } catch { s = null; }
       const antigo = s && s.nivelPago === undefined;   // jogo de antes do remodelado
+      const semNivelJ = !!s && !(Number(s.nivelJPago) >= 1);   // de antes das MC por nível
       // de antes da loja de compra: fica com as garrafas que já tinha liberado (sem gastar nada)
       if (s && !Array.isArray(s.garrafas)) s.garrafas = window.Helpy?.garrafasCompradas?.() || [];
       // de quando a temporada era semanal: a semana deste mês vira o mês (sem pagar de novo as medalhas)
@@ -280,6 +308,8 @@ const DesafioAgua = {
         Object.assign(s, { semana: mesTxt(), pontosSemana: 0, nivelPago: 0 });
       }
       if (antigo) s.nivelPago = 0;   // quem já jogava ganha as MUTI Coins das medalhas deste mês
+      // de antes das MC por nível: o nível de agora já conta como pago (não paga retroativo)
+      if (semNivelJ) s.nivelJPago = eu.nivelJogador(Number(s.pontos) || 0);
       if (!Array.isArray(s.garrafas)) s.garrafas = [];
       s.gastos = Math.max(0, Number(s.gastos) || 0);
       return s;
@@ -307,7 +337,7 @@ const DesafioAgua = {
       if (!window.API?.salvarAgua || !window.Sessao?.usuario?.()) return;
       clearTimeout(timerPublicar);
       timerPublicar = setTimeout(async () => {
-        const placar = { semana: e.semana, xp: e.pontosSemana, medalha: medalha().id, estrelas: e.estrelas, gastos: e.gastos, garrafas: e.garrafas, goles: Math.round(e.ml / 250), sequencia: e.sequencia };   // goles = copos de 250 ml
+        const placar = { semana: e.semana, xp: e.pontosSemana, medalha: medalha().id, estrelas: e.estrelas, gastos: e.gastos, garrafas: e.garrafas, goles: Math.round(e.ml / 250), sequencia: e.sequencia, total: e.pontos, feitos: (e.ajustesFeitos || []).slice(-40) };   // goles = copos de 250 ml
         try {
           const r = await API.salvarAgua(placar);
           if (r?.ok) Sessao.atualizarUsuario?.({ agua: r.dados });
@@ -319,6 +349,18 @@ const DesafioAgua = {
       const nuvem = window.Sessao?.usuario?.()?.agua;
       if (!nuvem) return;
       let mudou = false;
+      if (!Array.isArray(e.ajustesFeitos)) e.ajustesFeitos = [];
+      // outro computador já aplicou um ajuste do administrador: aqui vale o do crachá (senão o "maior" desfazia o ajuste)
+      const novosFeitos = (Array.isArray(nuvem.feitos) ? nuvem.feitos : []).filter((id) => !e.ajustesFeitos.includes(id));
+      if (novosFeitos.length) {
+        e.ajustesFeitos.push(...novosFeitos);
+        e.estrelas = Number(nuvem.estrelas) || 0; e.gastos = Number(nuvem.gastos) || 0;
+        if (Array.isArray(nuvem.garrafas)) e.garrafas = nuvem.garrafas.filter((id) => window.Helpy?.garrafa?.(id));
+        if (nuvem.semana === e.semana) { e.pontosSemana = Number(nuvem.xp) || 0; e.nivelPago = eu.nivel(e.pontosSemana); }
+        if (nuvem.total !== undefined) { e.pontos = Number(nuvem.total) || 0; e.nivelJPago = eu.nivelJogador(e.pontos); }
+        gravar();
+        return;
+      }
       if ((Number(nuvem.estrelas) || 0) > e.estrelas) { e.estrelas = Number(nuvem.estrelas) || 0; mudou = true; }
       // compras feitas em outro computador: o gasto e as garrafas vêm junto
       if ((Number(nuvem.gastos) || 0) > e.gastos) { e.gastos = Number(nuvem.gastos) || 0; mudou = true; }
@@ -342,7 +384,24 @@ const DesafioAgua = {
         if (tela) flutuar(`${xp > 0 ? '+' : '−'}${Math.abs(xp)} XP`, xp < 0 ? 'volta' : motivo === 'água' ? '' : 'ouro');
         else if (xp > 0) window.Efeitos?.toast(`+${xp} XP · ${motivo}`, { icone: ico('gota'), tipo: 'sucesso', duracao: 2200 });
       }
+      conferirNivel();
       if (xp > 0) conferirMedalha(); else devolverMedalha();
+    }
+    /**
+     * Nível do jogador (XP total): cada nível novo dá MC_NIVEL MC. Devolveu água e caiu de nível:
+     * as MC daquele nível voltam (e pagam de novo quando subir outra vez).
+     */
+    function conferirNivel() {
+      const nv = eu.nivelJogador(e.pontos);
+      if (nv === e.nivelJPago) return;
+      const dif = nv - e.nivelJPago;
+      e.estrelas = Math.max(0, e.estrelas + dif * eu.MC_NIVEL);
+      e.nivelJPago = nv;
+      if (dif < 0) return;
+      const mc = dif * eu.MC_NIVEL;
+      if (tela) setTimeout(() => flutuar(`NÍVEL ${nv}! +${mc} MC`, 'ouro'), 500);
+      else window.Efeitos?.toast(`Nível ${nv}! +${mc} ${Helpy.MOEDA}`, { icone: ico('gota'), tipo: 'sucesso', duracao: 2600 });
+      Helpy.som?.('celebracao');
     }
     /** Devolveu água e caiu de medalha: os pontos dela voltam (ela paga de novo quando subir). */
     function devolverMedalha() {
@@ -368,6 +427,46 @@ const DesafioAgua = {
         helpy.dizer(`<p>SUBIU DE RANK! 🏅 Medalha <strong>${m.nome}</strong> do mês!</p><p>Ganhou <strong>${Helpy.iconePontos('mini')} ${ganhou} ${Helpy.MOEDA}</strong>${da.length ? ` e já dá pra comprar ${da.length > 1 ? 'as garrafas' : 'a garrafa'} <strong>${da.map((g) => escN(g.nome)).join(', ')}</strong> na Loja do desafio 🛍️🎉` : ''}.</p><p>${m.prox ? `Faltam <strong>${m.falta} XP</strong> pra ${m.prox.nome} 💪` : `É o topo, ${nome}! Você é ${m.nome} 🌊👑`}</p>`, { humor: 'comemorando', tipo: 'sucesso' });
         if (!tela) window.Efeitos?.confete(document.querySelector('.garrafa-agua') || document.body, 70);
       }, 450);
+    }
+
+    /**
+     * Os ajustes do ADMINISTRADOR (Crachás › painel do crachá): cada um vale uma vez só.
+     * reset 'xp' | 'moedas' | 'tudo' · xp e mc: soma ou tira (subir/cair de nível e de medalha segue as regras do jogo).
+     * Devolve true se mudou alguma coisa.
+     */
+    function aplicarAjustes() {
+      const lista = window.Sessao?.usuario?.()?.aguaAdmin?.ajustes;
+      if (!Array.isArray(lista)) return false;
+      if (!Array.isArray(e.ajustesFeitos)) e.ajustesFeitos = [];
+      const pend = lista.filter((a) => a && /^[a-z0-9]{6,40}$/.test(String(a.id)) && !e.ajustesFeitos.includes(a.id));
+      if (!pend.length) return false;
+      let dxp = 0; let dmc = 0; const resets = [];
+      pend.forEach((a) => {
+        e.ajustesFeitos.push(a.id);
+        if (a.reset === 'tudo') e = { ...novo(), pediuEncher: true, ajustesFeitos: e.ajustesFeitos };
+        else if (a.reset === 'moedas') { e.estrelas = 0; e.gastos = 0; }
+        else if (a.reset === 'xp') Object.assign(e, { pontos: 0, pontosSemana: 0, nivelPago: 0, nivelJPago: 1 });
+        if (a.reset) resets.push(a.reset);
+        const xp = Math.round(Number(a.xp) || 0); const mc = Math.round(Number(a.mc) || 0);
+        if (xp) {
+          e.pontos = Math.max(0, e.pontos + xp); e.pontosSemana = Math.max(0, e.pontosSemana + xp); dxp += xp;
+          conferirNivel();
+          if (xp > 0) conferirMedalha({ falar: false }); else devolverMedalha();
+        }
+        // tirar MC não mexe no que já foi gasto: o saldo só vai até zero
+        if (mc) { e.estrelas = mc > 0 ? e.estrelas + mc : Math.max(e.gastos, e.estrelas + mc); dmc += mc; }
+      });
+      e.ajustesFeitos = e.ajustesFeitos.slice(-60);
+      // a cópia do crachá nesta sessão também (senão o "maior" da nuvem desfazia o ajuste)
+      window.Sessao?.atualizarUsuario?.({ agua: { ...(window.Sessao.usuario()?.agua || {}),
+        semana: e.semana, xp: e.pontosSemana, total: e.pontos, medalha: medalha().id, estrelas: e.estrelas, gastos: e.gastos, garrafas: e.garrafas, feitos: e.ajustesFeitos } });
+      const sinal = (n, u) => `${n > 0 ? '+' : '−'}${num(Math.abs(n))} ${u}`;
+      const partes = [
+        resets.includes('tudo') ? 'o jogo foi zerado' : '', resets.includes('xp') ? 'o XP foi zerado' : '', resets.includes('moedas') ? `as ${Helpy.MOEDA} foram zeradas` : '',
+        dxp ? sinal(dxp, 'XP') : '', dmc ? sinal(dmc, Helpy.MOEDA) : '',
+      ].filter(Boolean);
+      setTimeout(() => helpy.dizer(`<p>Ei, ${nome}! O administrador mexeu no seu Desafio da Água 💧</p><p><strong>${partes.join(' · ')}</strong></p>`, { humor: dxp + dmc < 0 || resets.length ? 'piscando' : 'comemorando' }), 1200);
+      return true;
     }
 
     // ---------- a água (tudo em ml, no scroll do mouse) ----------
@@ -659,7 +758,7 @@ const DesafioAgua = {
       const oi = h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite';
       tela.innerHTML = `
         <nav class="ag-nav" aria-label="Telas do Desafio da Água">
-          <div class="ag-marca"><span class="ag-marca-ico">${agIco('gota')}</span><span class="ag-placa">Desafio<br>da Água</span></div>
+          <div class="ag-marca">${AG_LOGO}</div>
           ${ABAS.map((a) => `<button type="button" class="btn ag-navbtn" data-agua-aba="${a.id}" aria-label="${a.rotulo}">${agIco(a.ic)}<span>${a.rotulo}</span></button>`).join('')}
           <button type="button" class="btn ag-navbtn ag-nav-voltar key--red" data-agua-voltar title="Voltar para a mesa (Esc)">${agIco('esq')}<span>Voltar</span></button>
         </nav>
@@ -1120,7 +1219,20 @@ const DesafioAgua = {
       palco.addEventListener('pointerleave', () => { alvo.style.transform = ''; });
     }
     function inspecionarMedalha(i) {
-      i = Math.max(1, Math.min(eu.MEDALHAS.length - 1, i || 1));
+      i = Math.max(0, Math.min(eu.MEDALHAS.length - 1, Number(i) || 0));
+      if (i === 0) {
+        // ainda sem medalha no mês: mostra o "vazio" e quanto falta pra primeira (não a Copinho como se já tivesse)
+        const zero = eu.MEDALHAS[0]; const prim = eu.MEDALHAS[1];
+        if (e.pontosSemana >= prim.de) { inspecionarMedalha(medalha().numero); return; }
+        const card0 = abrirFolha(`<button type="button" class="btn key--icon ag-x" data-agua-fechar-folha aria-label="Fechar">${agIco('fechar')}</button>
+          <div class="ag-ipalco trancada" style="--c:${zero.c[1]}"><div class="ag-raios"></div><div class="ag-inclina medalha">${eu.medalhaSvg('nenhuma', 'apagada')}</div></div>
+          <div class="ag-iinfo" style="--c:${prim.c[1]}"><span class="ag-etq" style="color:${zero.c[2]}">RANK 0 / ${eu.MEDALHAS.length - 1} · SEM MEDALHA</span><h3>Nenhuma ainda</h3><p class="ag-lore">${zero.lore}</p>
+            <dl class="ag-specs"><div><dt>Próxima</dt><dd>${prim.nome}</dd></div><div><dt>Seu XP</dt><dd>${num(e.pontosSemana)} XP</dd></div>
+              <div><dt>Situação</dt><dd class="ruim">Faltam ${num(prim.de - e.pontosSemana)} XP</dd></div><div><dt>Prêmio da ${prim.nome}</dt><dd>${agEst()} ${prim.estrelas}</dd></div></dl>
+            <div class="ag-ibarra"><i style="width:${Math.min(100, (e.pontosSemana / prim.de) * 100).toFixed(1)}%"></i></div></div>`);
+        inclinar(card0.querySelector('.ag-ipalco'), 22);
+        return;
+      }
       const md = eu.MEDALHAS[i]; const ganhou = e.pontosSemana >= md.de;
       const card = abrirFolha(`<button type="button" class="btn key--icon ag-x" data-agua-fechar-folha aria-label="Fechar">${agIco('fechar')}</button>
         <div class="ag-ipalco ${ganhou ? '' : 'trancada'}" style="--c:${md.c[1]}"><div class="ag-raios"></div><div class="ag-inclina medalha">${eu.medalhaSvg(md.id)}</div>
@@ -1192,11 +1304,11 @@ const DesafioAgua = {
         fim();
         if (b.dataset.resposta !== 'sim') return;
         e = ler();
-        if (soMoedas) { e.estrelas = 0; e.gastos = 0; } else e = { ...novo(), pediuEncher: true };
+        if (soMoedas) { e.estrelas = 0; e.gastos = 0; } else e = { ...novo(), pediuEncher: true, ajustesFeitos: e.ajustesFeitos || [] };
         // o crachá também zera (senão os pontos voltariam do banco online)
         const antes = Sessao.usuario?.()?.agua || {};
         Sessao.atualizarUsuario?.({ agua: soMoedas ? { ...antes, estrelas: 0, gastos: 0 }
-          : { semana: e.semana, xp: 0, medalha: 'nenhuma', estrelas: 0, gastos: 0, garrafas: [], goles: 0, sequencia: 0 } });
+          : { semana: e.semana, xp: 0, total: 0, medalha: 'nenhuma', estrelas: 0, gastos: 0, garrafas: [], goles: 0, sequencia: 0, feitos: e.ajustesFeitos || [] } });
         salvar();
         Helpy.usarGarrafa?.(Helpy.visualAtual?.().garrafa);
         palcoGf = null; lojaSel = null; pintarTela();
@@ -1216,6 +1328,9 @@ const DesafioAgua = {
 
     // quem já jogava antes do remodelado ganha na hora os pontos ⭐ das medalhas desta semana
     if (e.nivelPago < medalha().numero) { conferirMedalha({ falar: false }); gravar(); }
+    // o administrador deu/tirou XP ou MC (ou zerou): aplica agora e quando o crachá atualizar
+    if (aplicarAjustes()) gravar();
+    window.addEventListener('mutility:agua-admin', () => { if (aplicarAjustes()) { salvar(); Helpy.usarGarrafa?.(Helpy.visualAtual?.().garrafa); } });
     montarGarrafa();
     publicar();
     return {

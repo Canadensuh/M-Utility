@@ -380,3 +380,119 @@
 .modal-clientes-cracha.com-todos .clientes-cracha-barra { opacity: .4; pointer-events: none; }
 /* Páginas que vê: o ícone da página no lugar da cor do cliente */
 #paginasLista .cliente-cracha .ic { width: 18px; height: 18px; }
+
+/* =========================================================
+   PAINEL DO CRACHÁ (tela inteira, abre na engrenagem): js/contas.js
+   Esquerda: o crachá grande e o Helpy dele · direita: dados, acesso,
+   Desafio da Água e auditoria (cartões de papel, como o resto do app).
+   ========================================================= */
+body.com-painel-cracha { overflow: hidden; }
+.painel-cracha {
+  position: fixed; inset: 0; z-index: 110; overflow: auto;
+  padding: 18px clamp(14px, 3vw, 40px) 40px;
+  background: var(--bg, #1B2115) radial-gradient(circle at 20% 0, rgba(143, 168, 88, .12), transparent 55%);
+  color: var(--text, #ECEFDC);
+  animation: pc-entra .28s cubic-bezier(.2, .9, .3, 1.1);
+}
+.painel-cracha[hidden] { display: none; }
+@keyframes pc-entra { from { opacity: 0; transform: translateY(18px) scale(.985); } }
+.pc-topo { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 18px; }
+.pc-topo h2 { display: flex; align-items: center; gap: .5rem; margin: 0; font-size: 1.35rem; }
+.pc-selo { padding: .2rem .7rem; border-radius: 99px; font-size: .75rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; border: 2px solid currentColor; }
+.pc-selo.ok { color: var(--success, #A6F08A); }
+.pc-selo.perigo { color: var(--danger, #F08C74); }
+
+.pc-grade { display: grid; grid-template-columns: minmax(260px, 330px) 1fr; gap: 22px; align-items: start; }
+.pc-lado { position: sticky; top: 0; display: grid; gap: 16px; }
+.pc-cracha { grid-template-columns: 1fr; padding: 0; }
+.pc-cracha .cracha { font-size: 1.12rem; animation: none; }
+.pc-cracha .cracha-item:hover .cracha { animation: balanca 1.2s ease-in-out; }
+
+.pc-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
+.pc-card {
+  min-width: 0; padding: 16px 18px; border-radius: 16px;
+  background: var(--papel, #F7F2E2); color: var(--tinta, #23291B);
+  border: 2px solid var(--tinta, #23291B); box-shadow: 0 5px 0 var(--tinta, #23291B);
+}
+.pc-card h3 { display: flex; align-items: center; gap: .45rem; margin: 0 0 12px; font-size: 1.02rem; }
+.pc-agua, .pc-auditoria { grid-column: 1 / -1; }
+.pc-nota { margin: 8px 0 0; font-size: .82rem; color: #625E4A; }
+.pc-vazio { font-size: .85rem; color: #7A7458; }
+.pc-acoes { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+
+.pc-dados { display: grid; gap: 6px; margin: 0; }
+.pc-dados div { display: grid; grid-template-columns: 70px 1fr; gap: 10px; align-items: baseline; padding: 6px 10px; border-radius: 10px; background: #FFFCF2; border: 1px solid #E0D6BC; }
+.pc-dados dt { font-size: .72rem; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: #7A7458; }
+.pc-dados dd { margin: 0; font-weight: 700; overflow-wrap: anywhere; }
+.pc-senha { letter-spacing: .2em; }
+
+.pc-linha { display: grid; grid-template-columns: 120px 1fr auto; gap: 10px; align-items: center; padding: 9px 0; border-top: 1px dashed #E0D6BC; }
+.pc-linha:first-of-type { border-top: 0; padding-top: 0; }
+.pc-linha-topo { align-items: start; }
+.pc-rot { font-size: .78rem; font-weight: 800; color: #4C4A38; }
+.pc-cargos { grid-column: 2 / -1; display: flex; flex-wrap: wrap; gap: 6px; }
+.pc-cargos .btn.ativo { cursor: default; }
+.pc-cargos .btn[disabled] { opacity: .5; }
+.pc-chips { display: flex; flex-wrap: wrap; gap: 5px; min-width: 0; }
+.pc-chip { display: inline-flex; align-items: center; gap: .3rem; padding: .18rem .55rem; border-radius: 99px; font-size: .76rem; font-weight: 700; background: #E6EDD3; border: 1px solid #C7D3A6; }
+.pc-modulos { grid-column: 2 / -1; display: grid; gap: 6px; }
+.pc-modulo small { display: block; margin-bottom: 3px; font-size: .68rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: #7A7458; }
+.pc-perigo { background: #FBEDE7; margin: 6px -10px 0; padding: 10px; border-radius: 10px; border-top: 0; }
+
+/* o Helpy dele */
+.pc-helpy { display: grid; grid-template-columns: 96px 1fr; gap: 12px; align-items: center; }
+.pc-helpy-palco { width: 96px; height: 96px; border-radius: 14px; background: linear-gradient(180deg, #EAF2DA, #D3E2B6); border: 2px solid var(--tinta, #23291B); display: grid; place-items: center; overflow: hidden; }
+.pc-helpy-palco .helpy-avatar { width: 86px; height: 86px; }
+.pc-helpy small { display: block; font-size: .7rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: #7A7458; }
+.pc-helpy b { display: block; font-size: 1.1rem; }
+.pc-helpy span { font-size: .82rem; color: #625E4A; }
+
+/* Desafio da Água */
+.pc-agua { background: linear-gradient(180deg, #EAF6FC, #F7F2E2 60%); }
+.pc-agua-estado { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; border-radius: 12px; border: 2px solid var(--tinta, #23291B); }
+.pc-agua-estado.on { background: #E3F2D6; }
+.pc-agua-estado.off { background: #F8DDD5; }
+.pc-agua-estado b { display: block; }
+.pc-agua-estado small { font-size: .75rem; color: #625E4A; }
+.pc-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
+.pc-stat { display: grid; justify-items: start; align-content: center; gap: 2px; padding: 10px 12px; border-radius: 12px; background: #FFFCF2; border: 2px solid #CFE3EE; }
+.pc-stat b { font-size: 1.35rem; line-height: 1.1; }
+.pc-stat small { font-size: .74rem; color: #625E4A; }
+.pc-stat.moeda { grid-template-columns: auto 1fr; column-gap: 8px; border-color: #E8C860; background: #FFF6D8; }
+.pc-stat.moeda .pontos-ico { grid-row: span 2; width: 34px; height: 34px; }
+.pc-stat.moeda .pontos-ico svg { width: 100%; height: 100%; }
+.pc-pendente { display: flex; align-items: center; gap: .4rem; margin: 10px 0 0; padding: 8px 10px; border-radius: 10px; font-size: .82rem; background: #FFF1C9; border: 1px dashed #C9A94A; }
+.pc-ajuste { display: flex; flex-wrap: wrap; align-items: end; gap: 10px 18px; margin-top: 14px; padding-top: 12px; border-top: 1px dashed #CFE3EE; }
+.pc-quantia { display: grid; gap: 4px; font-size: .74rem; font-weight: 800; color: #4C4A38; }
+.pc-quantia .input { width: 120px; }
+.pc-ajuste-grupo { display: flex; align-items: center; gap: 6px; }
+.pc-ajuste-grupo > span { min-width: 26px; font-weight: 800; font-size: .85rem; }
+
+/* auditoria */
+.pc-abas { margin-bottom: 10px; }
+.pc-aud { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; max-height: 360px; overflow: auto; }
+.pc-aud li { display: grid; grid-template-columns: 118px 1fr auto; gap: 10px; align-items: baseline; padding: 7px 10px; border-radius: 10px; background: #FFFCF2; border: 1px solid #E0D6BC; }
+.pc-aud li.pc-vazio { display: block; background: none; border: 0; }
+.pc-aud time { font-family: var(--font-mono, monospace); font-size: .74rem; color: #7A7458; }
+.pc-aud small { display: block; font-size: .76rem; color: #625E4A; }
+.pc-aud em { font-style: normal; font-size: .74rem; font-weight: 700; color: #4C6B3C; }
+
+@media (max-width: 1100px) {
+  .pc-grade { grid-template-columns: 1fr; }
+  .pc-lado { position: static; grid-template-columns: minmax(220px, 300px) 1fr; align-items: start; }
+  .pc-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 760px) {
+  .pc-cards, .pc-lado { grid-template-columns: 1fr; }
+  .pc-linha { grid-template-columns: 1fr; }
+  .pc-cargos, .pc-modulos { grid-column: auto; }
+  .pc-aud li { grid-template-columns: 1fr; }
+}
+.pc-cards { grid-template-columns: 1fr; }
+.pc-dados { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.pc-dados div { grid-template-columns: 64px 1fr; }
+.pc-linha { grid-template-columns: 150px 1fr auto; }
+.pc-quantia .input { background: #FFFCF2; color: var(--tinta, #23291B); border: 2px solid var(--tinta, #23291B); box-shadow: none; }
+@media (max-width: 760px) { .pc-dados { grid-template-columns: 1fr; } .pc-linha { grid-template-columns: 1fr; } }
+/* a tecla oliva (o .btn comum define as cores com mais força; aqui volta o verde) */
+.painel-cracha .btn.btn-primary { --k-top: #b4cd7c; --k-top-2: #8fa858; --k-side: #5f7536; --k-edge: #3d4c22; --k-text: #141a0d; }

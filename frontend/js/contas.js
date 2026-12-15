@@ -1,8 +1,8 @@
 /* =========================================================
    contas.js — Crachás (administrador)
    Abas Geral / Usuários / Administradores. Cada crachá tem a
-   cor do cargo e uma engrenagem com: editar, gerar senha nova,
-   trocar de cargo e suspender/reativar (segurar para confirmar).
+   cor do cargo e uma engrenagem que abre o PAINEL do crachá (tela inteira):
+   dados, acesso, cargo, suspender, o Desafio da Água e a auditoria dele.
    Emitir crachá: o crachá é "impresso" na prévia e voa para a lista.
    Tudo fica no Registro de Auditoria.
    ========================================================= */
@@ -20,7 +20,6 @@ const elLista = document.getElementById('listaContas');
 const elPrevia = document.getElementById('previaCracha');
 const elOffline = document.getElementById('avisoOffline');
 const elCredencial = document.getElementById('credencial');
-const elMenu = document.getElementById('menuCracha');
 const modalPoder = document.getElementById('modalPoder');
 const modalEmissor = document.getElementById('modalEmissor');
 const modalEditar = document.getElementById('modalEditar');
@@ -39,7 +38,6 @@ let contas = [];
 let filtro = 'geral';
 let soSuspensos = false;
 let idDestacado = null;
-let menuDe = null;
 let contaEmEdicao = null;
 let assinatura = '';
 
@@ -56,11 +54,11 @@ function mostrarAviso(texto) {
 }
 
 // ---------- Crachá ----------
-function crachaHtml(conta, { previa = false } = {}) {
+function crachaHtml(conta, { previa = false, grande = false } = {}) {
   const suspenso = conta.ativo === false;
   const eu = conta.id === usuario.id;
   // o próprio crachá também tem engrenagem (sem trocar de cargo nem suspender), com o selo "você" ao lado
-  const engrenagem = previa ? '' : `${eu ? '<span class="cracha-voce com-config"><i class="ic ic-coroa" aria-hidden="true"></i> você</span>' : ''}<button type="button" class="cracha-config" data-menu="${conta.id}" aria-haspopup="menu" aria-expanded="false"
+  const engrenagem = previa || grande ? '' : `${eu ? '<span class="cracha-voce com-config"><i class="ic ic-coroa" aria-hidden="true"></i> você</span>' : ''}<button type="button" class="cracha-config" data-menu="${conta.id}" aria-haspopup="dialog"
          aria-label="Configurações do crachá de ${esc(conta.nome)}" title="Configurações">
          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
        </button>`;
@@ -98,55 +96,243 @@ function renderizarPrevia() {
   }, { previa: true })}</ul>`;
 }
 
-// ---------- Menu da engrenagem ----------
-function abrirMenu(botao) {
-  const conta = contas.find((c) => c.id === Number(botao.dataset.menu));
+// ---------- Painel do crachá (tela inteira, abre na engrenagem) ----------
+// Tudo daquele crachá num lugar só: o crachá grande e o Helpy dele, dados, acesso,
+// o Desafio da Água (ligar/desligar, dar ou tirar XP e MC, zerar) e a auditoria do que ele fez.
+const elPainel = document.getElementById('painelCracha');
+let painelDe = null;
+let auditoriaPainel = null;   // null = carregando · [] = nada
+let auditoriaVisao = 'fez';   // 'fez' = o que ele fez · 'nele' = o que fizeram no crachá dele
+let quantiaAgua = 50;
+
+/** As medalhas do mês do Desafio da Água (as mesmas do js/agua.js): nome e o XP onde começa. */
+const MEDALHAS_AGUA = [['Sem medalha', 0], ['Copinho', 200], ['Caneca', 600], ['Garrafinha', 1200], ['Jarra', 2000], ['Galão', 2800], ['Cachoeira', 3600], ['Oceano', 4500]];
+const nivelAgua = (xp) => Math.floor(Math.sqrt(Math.max(0, xp) / 40)) + 1;
+const mesAgua = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-01`; };
+const numBr = (n) => Math.round(Number(n) || 0).toLocaleString('pt-BR');
+const quando = (iso) => { const d = new Date(iso); return Number.isNaN(d.getTime()) ? '' : d.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' }); };
+
+function abrirPainel(id) {
+  const conta = contas.find((c) => c.id === Number(id));
   if (!conta) return;
-  if (menuDe === conta.id && !elMenu.hidden) { fecharMenu(); return; }
-  fecharMenu();
-  menuDe = conta.id;
-  const suspenso = conta.ativo === false;
+  painelDe = conta.id;
+  auditoriaPainel = null;
+  auditoriaVisao = 'fez';
+  desenharPainel();
+  elPainel.hidden = false;
+  document.body.classList.add('com-painel-cracha');
+  elPainel.scrollTop = 0;
+  elPainel.querySelector('[data-pc="fechar"]')?.focus();
+  carregarAuditoriaPainel();
+}
+function fecharPainel() {
+  if (elPainel.hidden) return;
+  elPainel.hidden = true;
+  document.body.classList.remove('com-painel-cracha');
+  const id = painelDe;
+  painelDe = null;
+  elLista.querySelector(`[data-menu="${id}"]`)?.focus();
+}
+async function carregarAuditoriaPainel() {
+  const { ok, dados } = await API.auditoria();
+  auditoriaPainel = ok && Array.isArray(dados) ? dados : [];
+  if (painelDe !== null) desenharAuditoriaPainel();
+}
+
+/** O estado do Desafio da Água daquele crachá (o que o jogo dele mandou + os ajustes que ainda não chegaram). */
+function aguaDoCracha(conta) {
+  const a = conta.agua || {};
+  const adm = conta.aguaAdmin || {};
+  const feitos = new Set(Array.isArray(a.feitos) ? a.feitos : []);
+  const pendentes = (Array.isArray(adm.ajustes) ? adm.ajustes : []).filter((x) => x && !feitos.has(x.id));
+  const doMes = a.semana === mesAgua();
+  const xpMes = doMes ? Number(a.xp) || 0 : 0;
+  const total = a.total === undefined ? null : Number(a.total) || 0;
+  let m = 0; MEDALHAS_AGUA.forEach(([, de], i) => { if (xpMes >= de) m = i; });
+  const indisponivel = conta.perfil === 'suporte' || Sessao.soCross(conta);
+  return {
+    jogou: !!conta.agua, saldo: Math.max(0, (Number(a.estrelas) || 0) - (Number(a.gastos) || 0)), gastas: Number(a.gastos) || 0,
+    total, nivel: total === null ? null : nivelAgua(total), xpMes, medalha: MEDALHAS_AGUA[m][0], garrafas: Array.isArray(a.garrafas) ? a.garrafas.length : 0,
+    em: a.em || '', pendentes, indisponivel,
+    desligado: !indisponivel && Helpy.aguaDesligada(conta), escolha: typeof adm.bloqueado === 'boolean' ? adm.bloqueado : null,
+  };
+}
+
+function desenharPainel() {
+  const conta = contas.find((c) => c.id === painelDe);
+  if (!conta) { fecharPainel(); return; }
   const eu = conta.id === usuario.id;
-  const outros = ['usuario', 'suporte', 'admin'].filter((p) => p !== conta.perfil);
-  const item = (poder, icone, rotulo) =>
-    `<button type="button" role="menuitem" class="menu-item" data-poder="${poder}" data-id="${conta.id}">${ic(icone)} ${rotulo}</button>`;
-  elMenu.innerHTML = `
-    <span class="menu-titulo">${esc(conta.nome)}</span>
-    ${item('editar', 'caneta', 'Editar nome e e-mail')}
-    ${item('senha', 'dado', 'Gerar senha nova')}
-    ${conta.perfil !== 'admin' ? `${item('paginas', 'janela', 'Páginas que vê')}${item('clientes', 'predio', 'Clientes que vê')}` : ''}
-    ${conta.perfil !== 'suporte' ? item('ics', 'chave', 'Editar usuário e senha do ICS') : ''}
-    ${eu ? '' : `<span class="menu-separador" role="separator"></span>
-    ${outros.map((o) => item(`cargo-${o}`, ICONES_CARGO[o], `Tornar ${ROTULOS[o].toLowerCase()}`)).join('')}
-    <span class="menu-separador" role="separator"></span>
-    <button type="button" role="menuitem" class="menu-acesso ${suspenso ? 'reativar' : 'suspender'}" data-poder="${suspenso ? 'reativar' : 'suspender'}" data-id="${conta.id}">
-      ${suspenso ? ic('cadeado-aberto') : ic('bloqueio')}
-      <span><b>${suspenso ? 'Reativar acesso' : 'Suspender acesso'}</b>
-      <small>${suspenso ? 'A pessoa volta a entrar no M-Utility' : 'A pessoa não consegue mais entrar'}</small></span>
-    </button>`}`;
-  const r = botao.getBoundingClientRect();
-  elMenu.hidden = false;
-  const largura = elMenu.offsetWidth;
-  elMenu.style.left = `${Math.max(8, Math.min(innerWidth - largura - 8, r.right - largura))}px`;
-  const cabeEmbaixo = r.bottom + elMenu.offsetHeight + 8 < innerHeight;
-  elMenu.style.top = `${cabeEmbaixo ? r.bottom + 6 : r.top - elMenu.offsetHeight - 6}px`;
-  botao.setAttribute('aria-expanded', 'true');
-  elMenu.querySelector('.menu-item')?.focus();
+  const suspenso = conta.ativo === false;
+  const h = conta.helpy || {};
+  const skin = Helpy.SKINS.some((s) => s.id === h.visual?.skin) ? h.visual.skin : 'padrao';
+  const avatar = Helpy.avatar('pc-helpy-av', { genero: h.genero === 'f' ? 'f' : 'm', cor: h.cor || '', skin, modelo: Helpy.visualValido(h.visual || {}) });
+  const ag = aguaDoCracha(conta);
+  const pags = Sessao.paginas(conta);
+  const nomePag = (href) => Sessao.PAGINAS.find((p) => p.href === href)?.rotulo || href;
+  const chips = (lista, vazio) => (lista.length ? lista.map((t) => `<span class="pc-chip">${t}</span>`).join('') : `<span class="pc-vazio">${vazio}</span>`);
+  const btn = (acao, icone, rotulo, cls = '') => `<button type="button" class="btn btn-sm ${cls}" data-pc="${acao}">${ic(icone)} ${rotulo}</button>`;
+  const modulos = Navegacao.modulos(conta).map((g) => `<div class="pc-modulo"><small>${esc(g.titulo)}</small><div class="pc-chips">${g.itens.map((i) => `<span class="pc-chip">${ic(i.ic || 'janela')} ${esc(i.rotulo)}</span>`).join('')}</div></div>`).join('');
+  const clientesTxt = conta.perfil === 'admin' ? 'Todos (administrador)'
+    : Array.isArray(conta.clientes) ? `${conta.clientes.length} cliente${conta.clientes.length === 1 ? '' : 's'} marcado${conta.clientes.length === 1 ? '' : 's'}` : 'Todos os clientes';
+  const pend = ag.pendentes.map((x) => [x.reset === 'tudo' ? 'zerar tudo' : x.reset === 'xp' ? 'zerar XP' : x.reset === 'moedas' ? 'zerar MC' : '',
+    x.xp ? `${x.xp > 0 ? '+' : '−'}${numBr(Math.abs(x.xp))} XP` : '', x.mc ? `${x.mc > 0 ? '+' : '−'}${numBr(Math.abs(x.mc))} MC` : ''].filter(Boolean).join(' · ')).filter(Boolean);
+
+  elPainel.innerHTML = `
+    <div class="pc-topo">
+      <button type="button" class="btn" data-pc="fechar">${ic('x')} Voltar aos crachás</button>
+      <h2>${ic('cracha')} Crachá de ${esc(conta.nome)}</h2>
+      ${suspenso ? '<span class="pc-selo perigo">Suspenso</span>' : '<span class="pc-selo ok">Ativo</span>'}
+    </div>
+    <div class="pc-grade">
+      <aside class="pc-lado">
+        <ul class="crachas pc-cracha">${crachaHtml(conta, { grande: true })}</ul>
+        <section class="pc-card pc-helpy">
+          <div class="pc-helpy-palco">${avatar}</div>
+          <div><small>O Helpy BOT dele</small><b>${esc(h.nome || 'Helpy BOT')}</b>
+            <span>${h.genero === 'f' ? 'Menina' : 'Menino'} · ${esc(Helpy.SKINS.find((s) => s.id === skin)?.nome || 'Clássico')}${h.cor ? ` · cor ${esc(h.cor)}` : ''}</span></div>
+        </section>
+      </aside>
+
+      <div class="pc-cards">
+        <section class="pc-card">
+          <h3>${ic('usuario')} Dados do crachá</h3>
+          <dl class="pc-dados">
+            <div><dt>Nome</dt><dd>${esc(conta.nome)}</dd></div>
+            <div><dt>E-mail</dt><dd>${esc(conta.email)}</dd></div>
+            <div><dt>Senha</dt><dd class="pc-senha">••••••••••</dd></div>
+            <div><dt>ID</dt><dd>${String(conta.id).padStart(4, '0')}${conta.criado_em ? ` · desde ${new Date(conta.criado_em).toLocaleDateString('pt-BR')}` : ''}</dd></div>
+          </dl>
+          <div class="pc-acoes">${btn('editar', 'caneta', 'Trocar nome e e-mail')}${btn('senha', 'chave', 'Gerar senha nova')}</div>
+        </section>
+
+        <section class="pc-card">
+          <h3>${ic('cadeado')} Acesso</h3>
+          <div class="pc-linha"><span class="pc-rot">Cargo</span>
+            <div class="pc-cargos" role="group" aria-label="Cargo">
+              ${['usuario', 'suporte', 'admin'].map((p) => `<button type="button" class="btn btn-sm ${conta.perfil === p ? 'btn-primary ativo' : ''}" data-pc="${conta.perfil === p ? '' : `cargo-${p}`}" ${eu && conta.perfil !== p ? 'disabled' : ''} aria-pressed="${conta.perfil === p}">${ic(ICONES_CARGO[p])} ${ROTULOS[p]}</button>`).join('')}
+            </div></div>
+          ${conta.perfil !== 'admin' ? `
+          <div class="pc-linha"><span class="pc-rot">Páginas que vê</span><div class="pc-chips">${chips((pags || []).map((p) => esc(nomePag(p))), 'Nenhuma')}</div>${btn('paginas', 'janela', 'Alterar')}</div>
+          <div class="pc-linha"><span class="pc-rot">Clientes que vê</span><div class="pc-chips"><span class="pc-chip">${clientesTxt}</span></div>${btn('clientes', 'predio', 'Alterar')}</div>` : ''}
+          <div class="pc-linha pc-linha-topo"><span class="pc-rot">Módulos que vê</span><div class="pc-modulos">${modulos || '<span class="pc-vazio">Nenhum</span>'}</div></div>
+          ${conta.perfil !== 'suporte' ? `<div class="pc-linha"><span class="pc-rot">ICS</span><span class="pc-vazio">Usuário e senha do aplicativo de trabalho</span>${btn('ics', 'chave', 'Editar ICS')}</div>` : ''}
+          ${eu ? '<p class="pc-nota">É o seu crachá: não dá para trocar o seu cargo nem se suspender.</p>' : `
+          <div class="pc-linha pc-perigo"><span class="pc-rot">${suspenso ? 'Acesso suspenso' : 'Acesso liberado'}</span>
+            <span class="pc-vazio">${suspenso ? 'A pessoa não consegue entrar no M-Utility.' : 'A pessoa entra normalmente.'}</span>
+            ${suspenso ? btn('reativar', 'cadeado-aberto', 'Reativar acesso', 'btn-primary') : btn('suspender', 'bloqueio', 'Suspender acesso', 'key--red')}</div>`}
+        </section>
+
+        <section class="pc-card pc-agua">
+          <h3>${ic('gota')} Desafio da Água</h3>
+          ${ag.indisponivel ? '<p class="pc-nota">Este crachá não tem o jogo (suporte e Crossdocking ficam só com o lembrete de beber água).</p>' : `
+          <div class="pc-agua-estado ${ag.desligado ? 'off' : 'on'}">
+            <span><b>${ag.desligado ? 'Jogo desligado' : 'Jogo ligado'}</b><small>${ag.escolha === null ? 'padrão' : 'escolhido por um administrador'}</small></span>
+            ${ag.desligado ? btn('agua-ligar', 'play', 'Ligar o jogo', 'btn-primary') : btn('agua-desligar', 'pausa', 'Desligar o jogo', 'key--red')}
+          </div>
+          <div class="pc-stats">
+            <div class="pc-stat moeda">${Helpy.iconePontos('pc-moeda')}<b>${numBr(ag.saldo)}</b><small>${Helpy.MOEDA} · ${numBr(ag.gastas)} gastas</small></div>
+            <div class="pc-stat"><b>${ag.nivel === null ? '—' : `Nível ${ag.nivel}`}</b><small>${ag.total === null ? 'XP de sempre: ainda não chegou' : `${numBr(ag.total)} XP de sempre`}</small></div>
+            <div class="pc-stat"><b>${numBr(ag.xpMes)} XP</b><small>no mês · ${ag.medalha}</small></div>
+            <div class="pc-stat"><b>${ag.garrafas}</b><small>garrafas compradas</small></div>
+          </div>
+          <p class="pc-nota">${ag.jogou ? `Última vez que o jogo dele mandou o placar: ${quando(ag.em) || '—'}` : 'Ainda não jogou.'}</p>
+          ${pend.length ? `<p class="pc-pendente">${ic('relogio')} Esperando a pessoa abrir o M-Utility para aplicar: <b>${pend.join(' | ')}</b></p>` : ''}
+          <div class="pc-ajuste">
+            <label class="pc-quantia"><span>Quantidade</span><input class="input" type="number" min="1" max="99999" step="1" value="${quantiaAgua}" data-pc-quantia /></label>
+            <div class="pc-ajuste-grupo"><span>XP</span>${btn('agua-xp-menos', 'seta-baixo', 'Tirar')}${btn('agua-xp-mais', 'seta-cima', 'Dar', 'btn-primary')}</div>
+            <div class="pc-ajuste-grupo"><span>${Helpy.MOEDA}</span>${btn('agua-mc-menos', 'seta-baixo', 'Tirar')}${btn('agua-mc-mais', 'seta-cima', 'Dar', 'btn-primary')}</div>
+          </div>
+          <div class="pc-acoes">${btn('agua-zerar-xp', 'atualizar', 'Zerar XP', 'key--red')}${btn('agua-zerar-moedas', 'atualizar', `Zerar ${Helpy.MOEDA}`, 'key--red')}${btn('agua-zerar-tudo', 'atualizar', 'Zerar o jogo inteiro', 'key--red')}</div>`}
+        </section>
+
+        <section class="pc-card pc-auditoria">
+          <h3>${ic('documento')} Auditoria</h3>
+          <div class="abas pc-abas" role="tablist">
+            <button type="button" class="btn btn-sm ${auditoriaVisao === 'fez' ? 'btn-primary ativo' : ''}" data-pc="aud-fez" role="tab" aria-selected="${auditoriaVisao === 'fez'}">O que ${esc(conta.nome.split(' ')[0])} fez</button>
+            <button type="button" class="btn btn-sm ${auditoriaVisao === 'nele' ? 'btn-primary ativo' : ''}" data-pc="aud-nele" role="tab" aria-selected="${auditoriaVisao === 'nele'}">Mudanças no crachá</button>
+          </div>
+          <ol class="pc-aud" data-pc-aud></ol>
+        </section>
+      </div>
+    </div>`;
+  desenharAuditoriaPainel();
 }
-function fecharMenu() {
-  elMenu.hidden = true;
-  document.querySelectorAll('[data-menu][aria-expanded="true"]').forEach((b) => b.setAttribute('aria-expanded', 'false'));
-  menuDe = null;
+
+function desenharAuditoriaPainel() {
+  const el = elPainel.querySelector('[data-pc-aud]');
+  const conta = contas.find((c) => c.id === painelDe);
+  if (!el || !conta) return;
+  if (auditoriaPainel === null) { el.innerHTML = '<li class="pc-vazio">Carregando…</li>'; return; }
+  const lista = auditoriaPainel.filter((r) => (auditoriaVisao === 'fez' ? r.usuario_id === conta.id : r.alvo === conta.nome && r.usuario_id !== conta.id)).slice(0, 40);
+  el.innerHTML = lista.length ? lista.map((r) => `
+    <li><time>${quando(r.em)}</time><span><b>${esc(r.acao)}</b>${r.alvo ? ` · ${esc(r.alvo)}` : ''}${r.detalhe ? `<small>${esc(r.detalhe)}</small>` : ''}</span>
+      ${auditoriaVisao === 'nele' ? `<em>${esc(r.usuario)}</em>` : ''}</li>`).join('')
+    : `<li class="pc-vazio">${auditoriaVisao === 'fez' ? 'Nada registrado ainda.' : 'Ninguém mexeu neste crachá ainda.'}</li>`;
 }
+
+/** Manda um ajuste do Desafio da Água (e atualiza o painel e a auditoria). */
+async function ajustarAgua(conta, dados, aviso) {
+  const { ok, dados: resp } = await API.aguaAdmin(conta.id, dados);
+  if (!ok) { Efeitos.toast(esc(resp?.erro || 'Não foi possível ajustar.'), { tipo: 'alerta' }); return { erro: resp?.erro || 'Não foi possível ajustar.' }; }
+  Efeitos.toast(aviso, { icone: ic('gota'), tipo: 'sucesso' });
+  await carregar();
+  carregarAuditoriaPainel();
+  return {};
+}
+
+elPainel.addEventListener('input', (e) => {
+  if (e.target.matches('[data-pc-quantia]')) quantiaAgua = Math.max(1, Math.min(99999, Math.round(Number(e.target.value) || 0)));
+});
+elPainel.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-pc]');
+  const acao = b?.dataset.pc;
+  if (!acao || b.disabled) return;
+  const conta = contas.find((c) => c.id === painelDe);
+  if (acao === 'fechar' || !conta) { fecharPainel(); return; }
+  if (acao === 'aud-fez' || acao === 'aud-nele') {
+    auditoriaVisao = acao.slice(4);
+    elPainel.querySelectorAll('[data-pc^="aud-"]').forEach((x) => { const on = x === b; x.classList.toggle('ativo', on); x.classList.toggle('btn-primary', on); x.setAttribute('aria-selected', String(on)); });
+    desenharAuditoriaPainel();
+    return;
+  }
+  const nome = `<span class="modal-alvo">${esc(conta.nome)}</span>`;
+  if (acao === 'agua-ligar' || acao === 'agua-desligar') {
+    const desligar = acao === 'agua-desligar';
+    autorizar({
+      conta, icone: ic(desligar ? 'pausa' : 'play'), titulo: desligar ? 'Desligar o Desafio da Água' : 'Ligar o Desafio da Água',
+      texto: desligar ? `${nome} fica sem o jogo (o Helpy só lembra de beber água). O XP e as MC continuam guardados.` : `${nome} volta a ter o jogo da garrafinha.`,
+      rotulo: desligar ? 'desligar' : 'ligar', perigo: desligar,
+      acao: () => ajustarAgua(conta, { bloqueado: desligar }, `Desafio da Água ${desligar ? 'desligado' : 'ligado'} para <strong>${esc(conta.nome)}</strong>.`),
+    });
+    return;
+  }
+  const mexer = /^agua-(xp|mc)-(mais|menos)$/.exec(acao);
+  if (mexer) {
+    const n = quantiaAgua * (mexer[2] === 'mais' ? 1 : -1);
+    const un = mexer[1] === 'xp' ? 'XP' : Helpy.MOEDA;
+    ajustarAgua(conta, { [mexer[1]]: n }, `${n > 0 ? '+' : '−'}${numBr(Math.abs(n))} ${un} para <strong>${esc(conta.nome)}</strong> (aplica quando a pessoa abrir o M-Utility).`);
+    return;
+  }
+  const zerar = /^agua-zerar-(xp|moedas|tudo)$/.exec(acao);
+  if (zerar) {
+    const r = zerar[1];
+    const txt = { xp: 'o XP (o nível e a medalha do mês voltam ao começo; as MC ficam)', moedas: 'as MC (as garrafas compradas ficam)', tudo: 'o jogo inteiro: XP, medalhas, MC, garrafas compradas, metas e histórico' }[r];
+    autorizar({
+      conta, icone: ic('atualizar'), titulo: r === 'tudo' ? 'Zerar o Desafio da Água' : `Zerar ${r === 'xp' ? 'o XP' : `as ${Helpy.MOEDA}`}`,
+      texto: `Zera ${txt} de ${nome}. Não dá para desfazer.`, rotulo: 'zerar', perigo: true,
+      acao: () => ajustarAgua(conta, { reset: r }, `Pronto: ${r === 'tudo' ? 'o jogo' : r === 'xp' ? 'o XP' : 'as MC'} de <strong>${esc(conta.nome)}</strong> vai zerar.`),
+    });
+    return;
+  }
+  aplicarPoder(acao, conta.id);
+});
 document.addEventListener('click', (e) => {
   const botao = e.target.closest('[data-menu]');
-  if (botao) { e.stopPropagation(); abrirMenu(botao); return; }
-  const itemMenu = e.target.closest('#menuCracha [data-poder]');
-  if (itemMenu) { fecharMenu(); aplicarPoder(itemMenu.dataset.poder, itemMenu.dataset.id); return; }
-  if (!elMenu.hidden && !e.target.closest('#menuCracha')) fecharMenu();
+  if (botao) { e.stopPropagation(); abrirPainel(botao.dataset.menu); }
 });
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape') fecharMenu(); });
-addEventListener('resize', () => { if (!elMenu.hidden) fecharMenu(); });
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && !elPainel.hidden && !document.querySelector('dialog[open]')) fecharPainel();
+});
 
 // ---------- Lista ----------
 function renderizarEquipe() {
@@ -180,6 +366,7 @@ async function carregar() {
   assinatura = nova;
   setTimeout(() => { idDestacado = null; }, 1500);
   renderizarEquipe();
+  if (painelDe !== null) desenharPainel();
 }
 
 // ---------- Autorização: segurar para confirmar ----------

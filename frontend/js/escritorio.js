@@ -215,7 +215,7 @@ const Escritorio = {
         </div>
         <header class="hloja-topo">
           <h2 class="hloja-titulo"><span class="hloja-placa">${SVG_CABIDE} Vestiário</span></h2>
-          <span class="hloja-pontos" title="Suas MUTI Coins (Desafio da Água)">${Helpy.iconePontos()}<strong class="hloja-pontos-n">0</strong><small>MUTI Coins</small></span>
+          <span class="hloja-pontos" title="Suas MC · MUTI Coins (Desafio da Água)">${Helpy.iconePontos()}<strong class="hloja-pontos-n">0</strong><small>MC</small></span>
           <button type="button" class="btn key--red key--icon hloja-fechar" aria-label="Fechar o vestiário" title="Fechar (Esc)">${icone('x')}</button>
         </header>
         <div class="hloja-corpo">
@@ -377,7 +377,7 @@ const Escritorio = {
         const falta = g.preco - Helpy.moedas();
         // trancada: dá pra provar no palco, só não dá pra salvar
         trocar('garrafa', g.id);
-        falar(`A <strong>${escH(g.nome)}</strong> é da Loja do Desafio da Água 🛍️ Custa <strong>${Helpy.iconePontos('mini')} ${g.preco}</strong> MUTI Coins${falta > 0 ? '' : ' e você já pode comprar!'}`, { humor: 'piscando', som: '' });
+        falar(`A <strong>${escH(g.nome)}</strong> é da Loja do Desafio da Água 🛍️ Custa <strong>${Helpy.iconePontos('mini')} ${g.preco}</strong> MC${falta > 0 ? '' : ' e você já pode comprar!'}`, { humor: 'piscando', som: '' });
         return;
       }
       if (card) { trocar(card.dataset.lojaCampo, card.dataset.lojaValor); return; }
