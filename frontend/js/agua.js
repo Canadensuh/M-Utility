@@ -1,23 +1,23 @@
 /* =========================================================
    agua.js — Desafio da Água (o mini jogo do Helpy BOT)
    Um joguinho de verdade dentro do M-Utility, no estilo "cozy" (verde pastel):
-   - A GARRAFA tem 8 goles (cada gota = 1/8). Clicando numa gota, você bebe
-     até ela; clicou sem querer? Clica de novo e ela volta. Também dá para
-     ROLAR o scroll (ou arrastar) sobre a garrafa para ajustar o nível no olho.
-   - XP da semana: gole +10 · garrafa inteira +40 · meta do dia (8 goles) +50.
+   - A GARRAFA tem 500 ml e tudo é no SCROLL do mouse: rolou para baixo, bebeu
+     (25 ml por "clique" da rodinha) e ganhou XP; passou do ponto? Rola para cima, a água
+     volta e o XP também (é para calibrar certinho o quanto você bebeu).
+   - XP da semana: 1 XP a cada 20 ml · garrafa inteira +10 · meta do dia (2 L) +50.
      Toda segunda a semana zera (é uma TEMPORADA).
    - MEDALHAS da semana (o rank): Copinho → Caneca → Garrafinha → Jarra →
-     Galão → Cachoeira → Oceano. Cada medalha nova dá PONTOS ⭐.
-   - PONTOS ⭐ nunca zeram: juntando, você libera as GARRAFAS EXCLUSIVAS
+     Galão → Cachoeira → Oceano. Cada medalha nova dá PONTOS (estrela).
+   - PONTOS nunca zeram: juntando, você libera as GARRAFAS EXCLUSIVAS
      (Helpy.GARRAFAS com preço), na LOJA do jogo ou no Vestiário.
    - NÍVEL do jogador: vem do XP de sempre (Gotinha → Riacho → … → Oceano).
    - RANKING: o XP da semana vai no crachá (banco online) e a tela mostra
      quem está pontuando melhor no setor (pódio + lista).
-   - LIMITADOR: gole demais em pouco tempo (ou clicando sem parar) e o
-     Helpy desconfia que é roubo 🤨: pede calma e para de contar por 10 min.
-     Depois de 24 goles no dia, gole não dá mais XP (a água continua contando).
+   - Depois de 3 L no dia, a água não dá mais XP (mas continua contando).
+   - Quando você bebe, o Helpy bebe junto (a garrafinha vai na boca dele).
    - De manhã o Helpy pede para encher a garrafa e, ao longo do turno,
-     aparece com ela na mão: "Bora?" (BORA = um gole).
+     aparece com ela na mão: "Bora?" (BORA abre o jogo).
+   Sem emojis dentro do jogo: só símbolos e SVG.
    A tela: menu na esquerda (Garrafa · Painel · Semana · Medalhas · Ranking · Loja),
    topo com o nível e os pontos ⭐, e cada aba no meio.
    Uso (feito pelo Helpy.viver): const agua = DesafioAgua.ligar(helpy, { nome, chave });
@@ -48,8 +48,12 @@ const AG_ICONES = {
   dir: '<path d="M9.5 6l6 6-6 6"/>',
   coracao: '<path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.5 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z"/>',
   calendario: '<rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
+  baixo: '<path d="M12 4.5v15M6 13.5l6 6 6-6"/>',
+  cima: '<path d="M12 19.5v-15M6 10.5l6-6 6 6"/>',
   lixo: '<path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 12.5a1.5 1.5 0 0 0 1.5 1.5h6a1.5 1.5 0 0 0 1.5-1.5l1-12.5"/>',
 };
+/** A estrelinha dos pontos (SVG: nada de emoji dentro do jogo). */
+const agEst = () => `<span class="ag-est">${agIco('estrela')}</span>`;
 const agIco = (n) => `<svg class="agi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${AG_ICONES[n] || ''}</svg>`;
 
 /* Símbolo do meio de cada medalha (em 48×48), branco translúcido nos reflexos */
@@ -90,12 +94,13 @@ const AG_GARRAFA_TXT = {
 };
 
 const DesafioAgua = {
-  GOLES: 8,                     // goles numa garrafa (e a meta do dia)
-  META: 8,
-  XP: { gole: 10, garrafa: 40, meta: 50 },
-  XP_GOLES_DIA: 24,             // goles do dia que ainda dão XP (3 garrafas)
-  XP_GARRAFAS_DIA: 3,           // garrafas do dia que dão o bônus
-  LIMITE: { goles: 12, janela: 30, cliques: 5, janelaCliques: 2, castigo: 10 },   // goles em 30 min · cliques em 2 min · minutos de castigo
+  GARRAFA_ML: 500,              // a garrafa
+  PASSO_ML: 25,                 // um "clique" da rodinha do mouse
+  META_ML: 2000,                // a meta do dia (2 L)
+  ML_POR_XP: 20,                // 1 XP a cada 20 ml
+  XP: { garrafa: 10, meta: 50 },
+  XP_ML_DIA: 3000,              // água do dia que ainda dá XP (3 L)
+  XP_GARRAFAS_DIA: 6,           // garrafas do dia que dão o bônus
   /**
    * Medalhas da semana (o rank). de: o XP onde começa · estrelas: os pontos ⭐ que ela dá na
    * primeira vez da semana · forma, cores (c: claro → escuro) e fita (rib) do desenho.
@@ -189,7 +194,6 @@ const DesafioAgua = {
     const MIN = 60000;
     const CHAVE = `mutility-agua-${chave}`;
     const eu = this;
-    const L = eu.LIMITE;
     const txt = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     const hojeTxt = () => txt(new Date());
     /** A semana (temporada) começa na segunda-feira. */
@@ -201,10 +205,9 @@ const DesafioAgua = {
     const novo = () => ({
       pontos: 0, semana: segundaTxt(), pontosSemana: 0, dia: hojeTxt(),   // pontos = XP total · pontosSemana = XP da semana
       estrelas: 0, nivelPago: 0, semanas: [], melhorSemana: 0,
-      goles: 0, bebidas: 0, encheu: false, metaHoje: false, metaAntes: null,
+      ml: 0, bebidoMl: 0, encheu: false, metaHoje: false, metaAntes: null,   // ml = água de hoje · bebidoMl = o que já saiu da garrafa
       garrafasDia: 0, garrafasTotal: 0, metasBatidas: 0, sequencia: 0, ultimaMeta: '',
-      historico: {}, proximo: 0, pediuEncher: false, ultimoGole: 0,
-      recentes: [], cliques: [], bloqueadoAte: 0, flagras: 0,
+      historico: {}, historicoMl: true, proximo: 0, pediuEncher: false, ultimoGole: 0,
       melhorSequencia: 0, fimDeSemana: false,
     });
     const ler = () => {
@@ -212,16 +215,20 @@ const DesafioAgua = {
       try { s = JSON.parse(localStorage.getItem(CHAVE) || 'null'); } catch { s = null; }
       const antigo = s && s.nivelPago === undefined;   // jogo de antes do remodelado
       s = { ...novo(), ...(s || {}) };
-      if (typeof s.bebidas !== 'number') s.bebidas = 0;
-      if (!Array.isArray(s.recentes)) s.recentes = [];
-      if (!Array.isArray(s.cliques)) s.cliques = [];
       if (!Array.isArray(s.semanas)) s.semanas = [];
+      // jogo de antes do scroll (em goles de 1/8 de garrafa): vira ml
+      const emMl = (g) => Math.round(((Number(g) || 0) * eu.GARRAFA_ML) / 8 / eu.PASSO_ML) * eu.PASSO_ML;
+      if (typeof s.goles === 'number' && s.ml === undefined) { s.ml = emMl(s.goles); s.bebidoMl = emMl(s.bebidas); }
+      if (s.historico && s.historicoMl !== true) { Object.keys(s.historico).forEach((d) => { s.historico[d] = emMl(s.historico[d]); }); s.historicoMl = true; }
+      ['goles', 'bebidas', 'recentes', 'cliques', 'bloqueadoAte', 'flagras'].forEach((c) => delete s[c]);
+      s.ml = Math.max(0, Number(s.ml) || 0);
+      s.bebidoMl = Math.max(0, Math.min(eu.GARRAFA_ML, Number(s.bebidoMl) || 0));
       if (s.dia !== hojeTxt()) {
         // virou o dia: guarda o de ontem no histórico e zera a meta (a garrafa continua como estava)
-        if (s.goles) s.historico[s.dia] = s.goles;
+        if (s.ml) s.historico[s.dia] = s.ml;
         const dias = Object.keys(s.historico).sort();
         while (dias.length > 60) delete s.historico[dias.shift()];
-        Object.assign(s, { dia: hojeTxt(), goles: 0, garrafasDia: 0, metaHoje: false, metaAntes: null, proximo: 0, pediuEncher: false });
+        Object.assign(s, { dia: hojeTxt(), ml: 0, garrafasDia: 0, metaHoje: false, metaAntes: null, proximo: 0, pediuEncher: false });
       }
       if (s.semana !== segundaTxt()) {
         // segunda-feira: fecha a temporada (fica no histórico) e começa outra
@@ -257,7 +264,7 @@ const DesafioAgua = {
       if (!window.API?.salvarAgua || !window.Sessao?.usuario?.()) return;
       clearTimeout(timerPublicar);
       timerPublicar = setTimeout(async () => {
-        const placar = { semana: e.semana, xp: e.pontosSemana, medalha: medalha().id, estrelas: e.estrelas, goles: e.goles, sequencia: e.sequencia };
+        const placar = { semana: e.semana, xp: e.pontosSemana, medalha: medalha().id, estrelas: e.estrelas, goles: Math.round(e.ml / 250), sequencia: e.sequencia };   // goles = copos de 250 ml
         try {
           const r = await API.salvarAgua(placar);
           if (r?.ok) Sessao.atualizarUsuario?.({ agua: r.dados });
@@ -284,12 +291,19 @@ const DesafioAgua = {
       if (!xp) return;
       e.pontos = Math.max(0, e.pontos + xp);
       e.pontosSemana = Math.max(0, e.pontosSemana + xp);
-      if (xp > 0 && motivo) {
-        // com o jogo aberto o XP sobe da garrafa; fechado, vem no aviso
-        if (tela) flutuar(`+${xp} XP`, motivo === 'garrafa inteira' ? 'ouro' : '');
-        else window.Efeitos?.toast(`+${xp} XP · ${motivo}`, { icone: ico('gota'), tipo: 'sucesso', duracao: 2200 });
+      if (motivo) {
+        // com o jogo aberto o XP sobe da garrafa (e desce, se você devolveu água); fechado, vem no aviso
+        if (tela) flutuar(`${xp > 0 ? '+' : '−'}${Math.abs(xp)} XP`, xp < 0 ? 'volta' : motivo === 'água' ? '' : 'ouro');
+        else if (xp > 0) window.Efeitos?.toast(`+${xp} XP · ${motivo}`, { icone: ico('gota'), tipo: 'sucesso', duracao: 2200 });
       }
-      conferirMedalha();
+      if (xp > 0) conferirMedalha(); else devolverMedalha();
+    }
+    /** Devolveu água e caiu de medalha: os pontos dela voltam (ela paga de novo quando subir). */
+    function devolverMedalha() {
+      const m = medalha();
+      if (m.numero >= e.nivelPago) return;
+      for (let k = e.nivelPago; k > m.numero; k--) e.estrelas = Math.max(0, e.estrelas - eu.MEDALHAS[k].estrelas);
+      e.nivelPago = m.numero;
     }
     /** Medalha nova na semana (só a primeira vez de cada uma dá os pontos ⭐). */
     function conferirMedalha({ falar = true } = {}) {
@@ -302,87 +316,47 @@ const DesafioAgua = {
       e.estrelas += ganhou;
       const liberou = (window.Helpy?.GARRAFAS || []).filter((g) => g.preco && antes < g.preco && e.estrelas >= g.preco);
       if (!falar) return;
-      if (tela) setTimeout(() => celebrar({ chamada: 'NOVA MEDALHA', titulo: m.nome, arte: eu.medalhaSvg(m.id), cor: m.c[1], sub: `+⭐ ${ganhou} pontos para a loja` }), 350);
+      if (tela) setTimeout(() => celebrar({ chamada: 'NOVA MEDALHA', titulo: m.nome, arte: eu.medalhaSvg(m.id), cor: m.c[1], sub: `+${ganhou} pontos para a loja` }), 350);
       setTimeout(() => {
         helpy.dizer(`<p>SUBIU DE RANK! 🏅 Medalha <strong>${m.nome}</strong> da semana!</p><p>Ganhou <strong>⭐ ${ganhou} pontos</strong>${liberou.length ? ` e liberou ${liberou.length > 1 ? 'as garrafas' : 'a garrafa'} <strong>${liberou.map((g) => escN(g.nome)).join(', ')}</strong> na Loja do desafio 🛍️🎉` : ''}.</p><p>${m.prox ? `Faltam <strong>${m.falta} XP</strong> pra ${m.prox.nome} 💪` : `É o topo, ${nome}! Você é ${m.nome} 🌊👑`}</p>`, { humor: 'comemorando', tipo: 'sucesso' });
         if (!tela) window.Efeitos?.confete(document.querySelector('.garrafa-agua') || document.body, 70);
       }, 450);
     }
 
-    // ---------- o LIMITADOR (o Helpy desconfia de roubo) ----------
-    const bloqueado = () => e.bloqueadoAte > Date.now();
-    const faltaBloqueio = () => Math.max(1, Math.ceil((e.bloqueadoAte - Date.now()) / MIN));
-    /** Pode beber mais "delta" goles agora? Se for gole demais / clique demais, o Helpy desconfia. */
-    function podeBeber(delta) {
-      const agora = Date.now();
-      if (bloqueado()) { desconfiar(true); return false; }
-      e.recentes = e.recentes.filter((t) => agora - t < L.janela * MIN);
-      e.cliques = e.cliques.filter((t) => agora - t < L.janelaCliques * MIN);
-      if (e.recentes.length + delta > L.goles || e.cliques.length + 1 >= L.cliques) {
-        e.bloqueadoAte = agora + L.castigo * MIN;
-        e.flagras += 1;
-        e.cliques = [];
-        gravar(); pintarTela();
-        desconfiar(false);
-        return false;
-      }
-      e.cliques.push(agora);
-      for (let k = 0; k < delta; k++) e.recentes.push(agora);
-      return true;
-    }
-    function desconfiar(denovo) {
-      const av = helpy.raiz?.querySelector('.helpy-avatar:not(.skin-mini .helpy-avatar)');
-      av?.classList.remove('desconfia'); void av?.offsetWidth; av?.classList.add('desconfia');
-      if (denovo) {
-        helpy.dizer(Helpy.sortear([
-          `Ainda tô de olho, hein 👀 Daqui a <strong>${faltaBloqueio()} min</strong> eu volto a contar os goles.`,
-          `Nananinanão 🙅 Calma! Faltam <strong>${faltaBloqueio()} min</strong> pra eu confiar de novo 😤💧`,
-        ]), { humor: 'desconfiado' });
-        return;
-      }
-      helpy.dizer(`<p>Ei, ei, ei... calma lá! 🤨 Tanto gole assim em tão pouco tempo?</p><p>Tá parecendo que você tá <strong>roubando pontos</strong>, hein! 👀 Por <strong>${L.castigo} minutinhos</strong> eu não conto gole nenhum.</p>`, {
-        humor: 'desconfiado', tipo: 'alerta',
-        acoes: [
-          { rotulo: '😅 Vou com calma', fn: () => helpy.dizer('Isso! Um gole de cada vez 💧😌', { humor: 'feliz', atraso: 150 }) },
-          { rotulo: '🙈 Foi sem querer', fn: () => helpy.dizer('Hmm... vou fingir que acredito 🤨😂 Daqui a pouco eu volto a contar!', { humor: 'piscando', atraso: 150 }) },
-        ],
-      });
-    }
-
-    /** XP dos goles do dia (depois de XP_GOLES_DIA goles, gole não dá mais XP). */
-    const xpGoles = (n) => Math.min(n, eu.XP_GOLES_DIA) * eu.XP.gole;
+    // ---------- a água (tudo em ml, no scroll do mouse) ----------
+    /** XP da água do dia (depois de XP_ML_DIA a água conta, mas não dá mais XP). */
+    const xpAgua = (ml) => Math.floor(Math.min(ml, eu.XP_ML_DIA) / eu.ML_POR_XP);
+    /** 750 → "750 ml" · 1250 → "1,25 L". */
+    const litros = (ml) => (ml >= 1000 ? `${(ml / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 2 })} L` : `${Math.round(ml)} ml`);
 
     /**
-     * Muda quantas gotas da garrafa já foram bebidas (0 a 8). Vale para mais
-     * de um gole de uma vez e também para desfazer (as gotas voltam).
+     * Muda quanto já saiu da garrafa (0 a 500 ml). Desceu a água (bebeu): ganha XP.
+     * Subiu de volta (passou do ponto no scroll): a água e o XP voltam, certinho.
      */
-    function mudarBebidas(novas) {
+    function mudarBebido(novoMl) {
       e = ler();
-      novas = Math.max(0, Math.min(eu.GOLES, novas));
-      const delta = novas - e.bebidas;
+      novoMl = Math.max(0, Math.min(eu.GARRAFA_ML, Math.round(novoMl / eu.PASSO_ML) * eu.PASSO_ML));
+      const delta = novoMl - e.bebidoMl;
       if (!delta) return 0;
-      if (delta > 0 && !podeBeber(delta)) return 0;
       e.encheu = true;
-      const fechouAntes = e.bebidas === eu.GOLES;
-      const golesAntes = e.goles;
-      e.bebidas = novas;
-      e.goles = Math.max(0, e.goles + delta);
+      const fechouAntes = e.bebidoMl >= eu.GARRAFA_ML;
+      const xpAntes = xpAgua(e.ml);
+      e.bebidoMl = novoMl;
+      e.ml = Math.max(0, e.ml + delta);
       if (delta > 0) e.ultimoGole = Date.now();
-      const xp = xpGoles(e.goles) - xpGoles(golesAntes);
-      ganhar(xp, delta > 1 ? `${delta} goles de água` : 'um gole de água');
-      if (delta > 0 && !xp) window.Efeitos?.toast('Já são muitos goles hoje: a água conta, mas o XP de goles do dia já está no máximo 💧', { icone: ico('gota'), duracao: 3200 });
-      // garrafa inteira (as 8 gotas): as primeiras do dia dão bônus
-      if (!fechouAntes && novas === eu.GOLES) {
+      ganhar(xpAgua(e.ml) - xpAntes, 'água');
+      // garrafa inteira: as primeiras do dia dão bônus (e ele volta se você devolver a água)
+      if (!fechouAntes && novoMl >= eu.GARRAFA_ML) {
         e.garrafasDia += 1; e.garrafasTotal += 1;
         if (e.garrafasDia <= eu.XP_GARRAFAS_DIA) ganhar(eu.XP.garrafa, 'garrafa inteira');
       }
-      if (fechouAntes && novas < eu.GOLES) {
-        if (e.garrafasDia <= eu.XP_GARRAFAS_DIA) ganhar(-eu.XP.garrafa);
+      if (fechouAntes && novoMl < eu.GARRAFA_ML) {
+        if (e.garrafasDia <= eu.XP_GARRAFAS_DIA) ganhar(-eu.XP.garrafa, 'garrafa inteira');
         e.garrafasDia = Math.max(0, e.garrafasDia - 1); e.garrafasTotal = Math.max(0, e.garrafasTotal - 1);
       }
-      // meta do dia (8 goles)
-      if (!e.metaHoje && e.goles >= eu.META) {
-        e.metaAntes = { sequencia: e.sequencia, ultimaMeta: e.ultimaMeta };
+      // meta do dia (2 L)
+      if (!e.metaHoje && e.ml >= eu.META_ML) {
+        e.metaAntes = { sequencia: e.sequencia, ultimaMeta: e.ultimaMeta, melhorSequencia: e.melhorSequencia };
         e.metaHoje = true;
         e.metasBatidas += 1;
         const ontem = new Date(); ontem.setDate(ontem.getDate() - 1);
@@ -390,64 +364,62 @@ const DesafioAgua = {
         e.melhorSequencia = Math.max(e.melhorSequencia || 0, e.sequencia);
         e.ultimaMeta = e.dia;
         ganhar(eu.XP.meta, 'meta do dia');
-      } else if (e.metaHoje && e.goles < eu.META) {
+      } else if (e.metaHoje && e.ml < eu.META_ML) {
         e.metaHoje = false;
         e.metasBatidas = Math.max(0, e.metasBatidas - 1);
         if (e.metaAntes) Object.assign(e, e.metaAntes);
-        ganhar(-eu.XP.meta);
+        ganhar(-eu.XP.meta, 'meta do dia');
       }
       if (delta > 0) e.proximo = Date.now() + (45 + Math.random() * 25) * MIN;
       salvar();
-      animarGarrafa();
+      if (delta > 0) helpyBebe();
       return delta;
     }
 
-    /** Um gole (o BORA do Helpy): bebe a próxima gota. Garrafa vazia: enche antes. */
-    function gole({ falar = true } = {}) {
-      e = ler();
-      if (e.bebidas >= eu.GOLES) encher({ falar: false });
-      const metaAntes = e.metaHoje;
-      const bebeu = mudarBebidas(e.bebidas + 1);
-      if (falar && bebeu) comentar(metaAntes);
+    /** O Helpy bebe junto: a garrafinha dele vai na boca enquanto você bebe. */
+    let timerBebe = null;
+    function helpyBebe() {
+      const av = helpy.raiz?.querySelector('.helpy-avatar:not(.skin-mini .helpy-avatar)');
+      if (!av) return;
+      av.classList.add('bebendo');
+      clearTimeout(timerBebe);
+      timerBebe = setTimeout(() => av.classList.remove('bebendo'), 1800);
     }
 
-    /** O que o Helpy fala depois de beber. */
-    function comentar(metaAntes) {
+    /** O que o Helpy fala quando você para de rolar (bebeu "ml" nessa rodada). */
+    function comentar(metaAntes, ml) {
       e = ler();
       if (!metaAntes && e.metaHoje) {
-        helpy.dizer(`<p>META DO DIA BATIDA! 🏆💧 <strong>${eu.META}</strong> goles! <strong>+${eu.XP.meta} XP</strong></p><p>${e.sequencia > 1 ? `São <strong>${e.sequencia} dias seguidos</strong> 🔥 ` : ''}Seu corpo agradece, ${nome}! 🥳</p>`, { humor: 'comemorando', tipo: 'sucesso' });
+        helpy.dizer(`<p>META DO DIA BATIDA! 🏆💧 <strong>${litros(eu.META_ML)}</strong> de água! <strong>+${eu.XP.meta} XP</strong></p><p>${e.sequencia > 1 ? `São <strong>${e.sequencia} dias seguidos</strong> 🔥 ` : ''}Seu corpo agradece, ${nome}! 🥳</p>`, { humor: 'comemorando', tipo: 'sucesso' });
         setTimeout(() => window.Efeitos?.confete(document.querySelector('.helpy-avatar:not(.skin-mini .helpy-avatar)'), 60), 400);
-        if (tela) setTimeout(() => celebrar({ chamada: 'META DO DIA BATIDA', titulo: `+${eu.XP.meta} XP`, arte: garrafaComCara('cel', garrafaVisual(), 'feliz'), cor: '#95c78e', sub: `${e.sequencia > 1 ? `${e.sequencia} dias seguidos · ` : ''}${e.metasBatidas} ${e.metasBatidas === 1 ? 'meta' : 'metas'} no total` }), 250);
-      } else if (e.bebidas === eu.GOLES) {
+        if (tela) setTimeout(() => celebrar({ chamada: 'META DO DIA BATIDA', titulo: `+${eu.XP.meta} XP`, arte: garrafaComCara('cel', garrafaVisual(), 'feliz'), cor: '#95c78e', sub: `${litros(e.ml)} hoje${e.sequencia > 1 ? ` · ${e.sequencia} dias seguidos` : ''}` }), 250);
+      } else if (e.bebidoMl >= eu.GARRAFA_ML) {
         helpy.dizer(`<p>Glub glub! A garrafa acabou! 🥤${e.garrafasDia <= eu.XP_GARRAFAS_DIA ? ` <strong>+${eu.XP.garrafa} XP</strong>` : ''}</p><p>Enche de novo pra continuar o desafio? 💧</p>`, {
           humor: 'comemorando', tipo: 'sucesso',
           acoes: [{ rotulo: `${ico('gota')} Enchi a garrafa!`, destaque: true, fn: () => encher() }, { rotulo: 'Daqui a pouco', som: 'aflito', fn: () => helpy.dizer(Helpy.sortear(['Beleza! Enche quando der que eu te lembro 😉💧', 'Tranquilo, daqui a pouco eu volto com a garrafa 😄']), { humor: 'triste', atraso: 200, som: '' }) }],
         });
       } else if (e.metaHoje) {
-        // a meta de hoje já foi: nada de "faltam 0 goles", agora é só bônus
-        const extra = e.goles - eu.META;
         helpy.dizer(Helpy.sortear([
-          `Glub glub 🥤 A meta de hoje já tá batida e você continua! ${extra > 0 ? `São <strong>${extra}</strong> gole${extra > 1 ? 's' : ''} a mais 💪` : '💪'}`,
-          'Isso aí! 💧 Meta batida e ainda bebendo água, é exemplo pro setor 😎',
-          `Hidratação nível máximo 😎 Já são <strong>${e.goles}</strong> goles hoje!`,
+          `Glub glub 🥤 Mais <strong>${litros(ml)}</strong>! Meta batida e você continua, é exemplo pro setor 😎`,
+          `Hidratação nível máximo 😎 Já são <strong>${litros(e.ml)}</strong> hoje!`,
+          `Saúde! 💧 Bebi junto com você: <strong>${litros(ml)}</strong> 😄`,
         ]), { humor: 'comemorando' });
       } else {
-        const falta = eu.META - e.goles;
-        const quase = falta === 1 ? 'Só mais <strong>1 gole</strong> e a meta de hoje tá batida! 🏁' : `Faltam <strong>${falta}</strong> goles pra meta de hoje!`;
+        const falta = eu.META_ML - e.ml;
         helpy.dizer(Helpy.sortear([
-          `Isso aí! 💧 ${quase}`,
-          `Glub glub 🥤 Mandou bem! <strong>${e.goles}</strong> de ${eu.META} goles na meta de hoje.`,
-          `Hidratado é outro nível 😎 ${e.goles}/${eu.META}, ${falta <= 2 ? 'tá quase lá!' : 'bora que tá chegando!'}`,
+          `Glub glub 🥤 <strong>${litros(ml)}</strong> pra dentro! Faltam <strong>${litros(falta)}</strong> pra meta de hoje.`,
+          `Saúde! 💧 Bebi junto com você 😄 Hoje: <strong>${litros(e.ml)}</strong> de ${litros(eu.META_ML)}.`,
+          `Isso aí! 😎 ${falta <= 500 ? 'Tá quase na meta!' : 'Bora que tá chegando!'} <strong>${litros(e.ml)}</strong> de ${litros(eu.META_ML)}.`,
         ]), { humor: 'comemorando' });
       }
     }
 
-    /** Garrafa cheia de novo: as 8 gotas voltam. */
+    /** Garrafa cheia de novo (o que você já bebeu continua contando no dia). */
     function encher({ falar = true } = {}) {
       e = ler();
-      const primeiraVez = !e.encheu && !e.garrafasDia && !e.goles;
+      const primeiraVez = !e.encheu && !e.garrafasDia && !e.ml;
       e.encheu = true;
-      e.bebidas = 0;
+      e.bebidoMl = 0;
       if (!e.proximo || e.proximo < Date.now()) e.proximo = Date.now() + (25 + Math.random() * 15) * MIN;
       salvar();
       animarGarrafa();
@@ -460,10 +432,10 @@ const DesafioAgua = {
     function convidar() {
       e = ler();
       comGarrafa(true);
-      helpy.dizer(`<p>${Helpy.sortear(['Desafio da Água! 💧', 'Hora do desafio! 🥤', 'Psiu, desafio da água! 💧'])}</p><p>Bora dar uns goles, ${nome}? <small>(${e.metaHoje ? 'meta de hoje já batida ✅' : `${e.goles}/${eu.META} hoje`} · ${medalha().nome})</small></p>`, {
+      helpy.dizer(`<p>${Helpy.sortear(['Desafio da Água! 💧', 'Hora do desafio! 🥤', 'Psiu, desafio da água! 💧'])}</p><p>Bora beber uma água, ${nome}? Eu bebo junto! <small>(${e.metaHoje ? 'meta de hoje já batida ✅' : `${litros(e.ml)} de ${litros(eu.META_ML)} hoje`} · ${medalha().nome})</small></p>`, {
         humor: 'piscando', som: 'agua',
         acoes: [
-          { rotulo: `${ico('gota')} BORA!`, destaque: true, fn: () => { comGarrafa(false); gole(); } },
+          { rotulo: `${ico('gota')} BORA!`, destaque: true, fn: () => { comGarrafa(false); abrirTela(); helpy.dizer('Rola o scroll pra baixo na garrafa e bebe sua água, que eu bebo junto com você! 💧😄', { humor: 'feliz', atraso: 300 }); } },
           { rotulo: 'Agora não', som: 'aflito', fn: () => {
             comGarrafa(false);
             e = ler(); e.proximo = Date.now() + (15 + Math.random() * 10) * MIN; gravar();
@@ -479,7 +451,7 @@ const DesafioAgua = {
       e.pediuEncher = true;
       gravar();
       comGarrafa(true);
-      helpy.dizer(`<p>${Helpy.saudacao()}! Começou o <strong>Desafio da Água</strong> de hoje 💧</p><p>Enche sua garrafa que eu vou te chamando ao longo do dia. A meta é <strong>${eu.META} goles</strong>!</p>`, {
+      helpy.dizer(`<p>${Helpy.saudacao()}! Começou o <strong>Desafio da Água</strong> de hoje 💧</p><p>Enche sua garrafa que eu vou te chamando ao longo do dia. A meta é <strong>${litros(eu.META_ML)}</strong> por dia!</p>`, {
         humor: 'acenando', som: 'agua',
         acoes: [
           { rotulo: `${ico('gota')} Enchi a garrafa!`, destaque: true, fn: () => { comGarrafa(false); encher(); } },
@@ -499,7 +471,7 @@ const DesafioAgua = {
       if (!e.pediuEncher) { pedirEncher(); return; }
       if (!e.proximo) { e.proximo = Date.now() + 20 * MIN; gravar(); return; }
       if (Date.now() < e.proximo) return;
-      if (!e.encheu && e.goles === 0 && !e.garrafasDia) { pedirEncher(); return; }
+      if (!e.encheu && !e.ml && !e.garrafasDia) { pedirEncher(); return; }
       e.proximo = Date.now() + 20 * MIN;   // se ele não responder, volta em 20 min
       gravar();
       convidar();
@@ -508,8 +480,8 @@ const DesafioAgua = {
 
     // ---------- a garrafa (na mesinha e na tela do jogo) ----------
     const garrafaSvg = (cls = '', gf) => Helpy.garrafaSvg(cls, gf);   // a garrafa escolhida no Vestiário
-    /** Quanto tem na garrafa (0 a 1): cada gota bebida tira 1/8. */
-    const nivelGarrafa = () => (eu.GOLES - e.bebidas) / eu.GOLES;
+    /** Quanto tem na garrafa (0 a 1). */
+    const nivelGarrafa = () => (eu.GARRAFA_ML - e.bebidoMl) / eu.GARRAFA_ML;
     let botao = null;
     function montarGarrafa() {
       const mesa = document.querySelector('.escritorio');
@@ -528,7 +500,7 @@ const DesafioAgua = {
       const n = nivelGarrafa();
       botao.style.setProperty('--nivel', n.toFixed(3));
       botao.classList.toggle('vazia', !n);
-      botao.title = `Desafio da Água · ${Math.min(e.goles, eu.META)}/${eu.META} goles hoje · garrafa ${Math.round(n * 100)}% · ${medalha().nome}`;
+      botao.title = `Desafio da Água · ${litros(e.ml)} de ${litros(eu.META_ML)} hoje · ${litros(eu.GARRAFA_ML - e.bebidoMl)} na garrafa · ${medalha().nome}`;
     }
     function animarGarrafa() {
       botao?.classList.remove('glub'); void botao?.offsetWidth; botao?.classList.add('glub');
@@ -554,9 +526,9 @@ const DesafioAgua = {
       const semana = e.semana;
       const lista = ranking
         .filter((p) => p.id !== meuId && p.agua?.semana === semana && (Number(p.agua.xp) || 0) > 0)
-        .map((p) => ({ ...p, xp: Number(p.agua.xp) || 0, goles: Number(p.agua.goles) || 0, sequencia: Number(p.agua.sequencia) || 0, eu: false }));
+        .map((p) => ({ ...p, xp: Number(p.agua.xp) || 0, sequencia: Number(p.agua.sequencia) || 0, eu: false }));
       const euMesmo = window.Sessao?.usuario?.() || { id: meuId, nome: nome || 'Você', perfil: 'usuario' };
-      lista.push({ ...euMesmo, xp: e.pontosSemana, goles: e.goles, sequencia: e.sequencia, eu: true });
+      lista.push({ ...euMesmo, xp: e.pontosSemana, sequencia: e.sequencia, eu: true });
       lista.sort((a, b) => b.xp - a.xp || (a.eu ? -1 : 1));
       return lista.map((p, i) => ({ ...p, pos: i + 1, medalha: eu.MEDALHAS[eu.nivel(p.xp)] }));
     }
@@ -570,9 +542,8 @@ const DesafioAgua = {
     let aba = 'garrafa';
     let provando = null;            // garrafa da loja provada no palco (não salva)
     let palcoGf = null;             // a garrafa desenhada no palco agora
-    let nivelVisto = null;          // nível (0 a 1) mostrado enquanto rola o scroll / arrasta
-    let timerAjuste = null;
-    let avisouTrava = 0;
+    let rodada = null;              // o que você bebeu/devolveu desde que começou a rolar
+    let timerRodada = null;
     const ABAS = [
       { id: 'garrafa', ic: 'garrafa', rotulo: 'Garrafa' },
       { id: 'painel', ic: 'painel', rotulo: 'Painel' },
@@ -593,10 +564,8 @@ const DesafioAgua = {
 
     // folhas e nuvens do fundo
     const BG_FOLHA = '<svg viewBox="0 0 60 100"><path d="M30 98C30 60 8 40 8 20 8 8 18 2 30 2s22 6 22 18c0 20-22 40-22 78z" fill="#b6d9ae"/><path d="M30 96V14M30 40l-12-10M30 56l12-10M30 72l-12-10" stroke="#95c78e" stroke-width="3" stroke-linecap="round" fill="none"/></svg>';
-    const BG_NUVEM = '<svg viewBox="0 0 80 40"><g fill="#fff"><circle cx="22" cy="24" r="14"/><circle cx="42" cy="16" r="16"/><circle cx="60" cy="24" r="12"/><rect x="10" y="24" width="62" height="14" rx="7"/></g></svg>';
     const PLANTA1 = '<svg viewBox="0 0 46 60"><path d="M23 40C10 34 4 20 10 10c8 4 13 14 13 30z" fill="#95c78e"/><path d="M23 40c12-8 16-22 10-32-8 6-11 18-10 32z" fill="#b6d9ae"/><path d="M23 42C18 30 22 16 23 4c3 12 4 26 0 38z" fill="#76b06f"/></svg>';
     const PLANTA2 = '<svg viewBox="0 0 34 40"><circle cx="17" cy="20" r="14" fill="#95c78e"/><circle cx="11" cy="16" r="2.5" fill="#fff" opacity=".7"/><circle cx="22" cy="24" r="2" fill="#fff" opacity=".7"/><path d="M17 4c-2-4 2-6 4-4" stroke="#f4b6c2" stroke-width="4" stroke-linecap="round" fill="none"/></svg>';
-    const GOTA = '<svg viewBox="0 0 24 30" aria-hidden="true"><path d="M12 2.5S3.5 12.5 3.5 19a8.5 8.5 0 0 0 17 0C20.5 12.5 12 2.5 12 2.5z"/></svg>';
 
     function abrirTela() {
       e = ler();
@@ -617,7 +586,7 @@ const DesafioAgua = {
         vigiaTitulo = new MutationObserver(() => { if (tela && !titulo.innerHTML.includes('Desafio da Água')) { tituloAntes = titulo.innerHTML; titulo.innerHTML = TITULO(); } });
         vigiaTitulo.observe(titulo, { childList: true, characterData: true, subtree: true });
       }
-      aba = 'garrafa'; provando = null; palcoGf = null; nivelVisto = null;
+      aba = 'garrafa'; provando = null; palcoGf = null;
       montarEsqueleto();
       tela.addEventListener('click', aoClicar);
       tela.addEventListener('change', aoMudar);
@@ -630,7 +599,7 @@ const DesafioAgua = {
     }
     function fecharTela() {
       if (!tela) return;
-      if (timerAjuste) { clearTimeout(timerAjuste); confirmarAjuste(); }
+      if (timerRodada) { clearTimeout(timerRodada); fimRodada(); }
       vigiaTitulo?.disconnect();
       clearInterval(relogio);
       if (titulo) titulo.innerHTML = tituloAntes;
@@ -653,7 +622,7 @@ const DesafioAgua = {
       const h = new Date().getHours();
       const oi = h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite';
       tela.innerHTML = `
-        <div class="ag-bg" aria-hidden="true"><div class="f1">${BG_FOLHA}</div><div class="f2">${BG_FOLHA}</div><div class="f3">${BG_FOLHA}</div><div class="n1">${BG_NUVEM}</div><div class="n2">${BG_NUVEM}</div><div class="n3">${BG_NUVEM}</div></div>
+        <div class="ag-bg" aria-hidden="true"><div class="f1">${BG_FOLHA}</div><div class="f2">${BG_FOLHA}</div><div class="f3">${BG_FOLHA}</div></div>
         <nav class="ag-nav" aria-label="Telas do Desafio da Água">
           <div class="ag-marca"><span class="ag-marca-ico">${agIco('gota')}</span><span>Desafio<br>da Água</span></div>
           ${ABAS.map((a) => `<button type="button" data-agua-aba="${a.id}" aria-label="${a.rotulo}">${agIco(a.ic)}<span>${a.rotulo}</span></button>`).join('')}
@@ -665,7 +634,7 @@ const DesafioAgua = {
             <span class="ag-nv"><span data-k="nivel">1</span><small>NÍV</small></span>
             <span class="ag-quem"><span class="ag-quem-linha"><b data-k="tituloNv"></b><small data-k="xpTxt"></small></span><span class="ag-xpbarra"><i data-k="xpBarra"></i></span></span>
           </button>
-          <button type="button" class="ag-moedas" data-agua-aba="loja" title="Pontos ⭐: liberam as garrafas exclusivas"><span class="ag-moeda">${agIco('estrela')}</span><b data-k="pontos">0</b><small>pontos</small></button>
+          <button type="button" class="ag-moedas" data-agua-aba="loja" title="Pontos: liberam as garrafas exclusivas"><span class="ag-moeda">${agIco('estrela')}</span><b data-k="pontos">0</b><small>pontos</small></button>
         </header>
         <main class="ag-telas">
           <section class="ag-aba" data-tela="garrafa">
@@ -681,20 +650,26 @@ const DesafioAgua = {
                 <div class="ag-janela" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
                 <div class="ag-nivel"><b data-k="nivelTxt"></b><small>na garrafa</small></div>
                 <div class="ag-planta p1">${PLANTA1}</div><div class="ag-planta p2">${PLANTA2}</div>
-                <div class="ag-bwrap" data-k="bwrap" tabindex="0" role="slider" aria-label="Nível de água da garrafa (role o scroll ou use as setas)" aria-valuemin="0" aria-valuemax="${eu.GOLES}">
+                <div class="ag-bwrap" data-k="bwrap" tabindex="0" role="slider" aria-label="Água na garrafa, em ml (role o scroll ou use as setas)" aria-valuemin="0" aria-valuemax="${eu.GARRAFA_ML}">
                   <div class="ag-garrafa" data-k="garrafa"></div>
                   <div class="ag-regua"><i data-k="regua"><span data-k="reguaTxt"></span></i></div>
                 </div>
                 <div class="ag-prateleira"></div>
-                <div class="ag-dica-palco">${agIco('mouse')} <span>Role o scroll ou arraste a garrafa para ajustar o nível</span></div>
+                <div class="ag-dica-palco">${agIco('mouse')} <span>Role o scroll para baixo para beber · para cima, a água volta</span></div>
               </div>
               <div class="ag-col ag-col-dir">
                 <div class="ag-card ag-goles-card">
-                  <div class="ag-goles-topo"><span>Goles desta garrafa</span><b data-k="golesTxt"></b></div>
-                  <div class="ag-goles" data-k="goles"></div>
-                  <p class="ag-dica">Gole <b>+${eu.XP.gole} XP</b> · garrafa <b>+${eu.XP.garrafa}</b> · meta <b>+${eu.XP.meta}</b></p>
+                  <div class="ag-goles-topo"><span>Bebido desta garrafa</span><b data-k="golesTxt"></b></div>
+                  <div class="ag-medidor" data-k="goles"></div>
+                  <p class="ag-dica">1 XP a cada <b>${eu.ML_POR_XP} ml</b> · garrafa inteira <b>+${eu.XP.garrafa}</b> · meta <b>+${eu.XP.meta}</b></p>
                 </div>
-                <button type="button" class="ag-btn grande" data-agua-gole data-k="gole">${agIco('gota')} Dar um gole</button>
+                <div class="ag-card ag-comoscroll" data-k="gole">
+                  <span class="ag-rato" aria-hidden="true"><svg viewBox="0 0 40 60"><rect x="4" y="4" width="32" height="52" rx="16"/><path d="M20 4v18M4 22h32"/><rect class="ag-rodinha" x="17" y="10" width="6" height="10" rx="3"/></svg></span>
+                  <ul>
+                    <li>${agIco('baixo')}<span><b>Rolou para baixo:</b> você bebe e ganha XP (${eu.PASSO_ML} ml por clique)</span></li>
+                    <li>${agIco('cima')}<span><b>Rolou para cima:</b> a água volta e o XP também</span></li>
+                  </ul>
+                </div>
                 <button type="button" class="ag-btn suave" data-agua-encher data-k="encher">${agIco('encher')} Encher a garrafa</button>
                 <button type="button" class="ag-card ag-skinbox" data-agua-aba="loja" data-k="skinbox"></button>
               </div>
@@ -706,49 +681,54 @@ const DesafioAgua = {
       ligarAjuste(k('bwrap'));
     }
 
-    // ---------- o nível no olho: scroll, arrastar ou setas (vale quando você para de mexer) ----------
+    // ---------- o SCROLL do mouse: desceu a água = bebeu (ganha XP) · subiu = devolveu (o XP volta) ----------
     function ligarAjuste(wrap) {
-      wrap.addEventListener('wheel', (ev) => { ev.preventDefault(); ajustar(ev.deltaY > 0 ? -1 : 1); }, { passive: false });
+      const palco = wrap.closest('.ag-palco') || wrap;
+      let acumulado = 0;
+      palco.addEventListener('wheel', (ev) => {
+        ev.preventDefault();
+        // rodinha do mouse: 1 clique = 1 passo · touchpad: vai somando até dar um passo
+        const dy = ev.deltaMode === 1 ? ev.deltaY * 33 : ev.deltaMode === 2 ? ev.deltaY * 400 : ev.deltaY;
+        if (Math.abs(dy) >= 50) { acumulado = 0; ajustar(dy > 0 ? -1 : 1); return; }
+        acumulado += dy;
+        if (Math.abs(acumulado) >= 50) { ajustar(acumulado > 0 ? -1 : 1); acumulado = 0; }
+      }, { passive: false });
       let arrasto = null;
       wrap.addEventListener('pointerdown', (ev) => { arrasto = { y: ev.clientY }; wrap.setPointerCapture(ev.pointerId); wrap.classList.add('ajustando'); });
       wrap.addEventListener('pointermove', (ev) => {
         if (!arrasto) return;
-        const passo = (wrap.clientHeight * 0.6) / eu.GOLES;
+        const passo = (wrap.clientHeight * 0.64) / (eu.GARRAFA_ML / eu.PASSO_ML);
         const dy = arrasto.y - ev.clientY;
         if (Math.abs(dy) >= passo) { ajustar(dy > 0 ? 1 : -1); arrasto.y = ev.clientY; }
       });
-      const fim = () => { arrasto = null; if (!timerAjuste) wrap.classList.remove('ajustando'); };
+      const fim = () => { arrasto = null; if (!timerRodada) wrap.classList.remove('ajustando'); };
       wrap.addEventListener('pointerup', fim); wrap.addEventListener('pointercancel', fim);
       wrap.addEventListener('keydown', (ev) => {
         if (ev.key === 'ArrowUp' || ev.key === 'ArrowDown') { ev.preventDefault(); ajustar(ev.key === 'ArrowUp' ? 1 : -1); }
       });
     }
-    /** Sobe (+1) ou desce (-1) uma gota no nível mostrado; grava quando você para de mexer. */
+    /** Um passo de 25 ml: -1 = a água desce (bebeu) · +1 = a água sobe (devolveu). Vale na hora. */
     function ajustar(passo) {
-      if (bloqueado() && passo < 0) {
-        if (Date.now() - avisouTrava > 4000) { avisouTrava = Date.now(); desconfiar(true); }
+      e = ler();
+      const alvo = e.bebidoMl - passo * eu.PASSO_ML;
+      if (alvo > eu.GARRAFA_ML) {
+        // garrafa vazia: o botão de encher chama atenção
+        const b = k('encher'); b?.classList.remove('cutuca'); void b?.offsetWidth; b?.classList.add('cutuca');
         return;
       }
-      const atual = nivelVisto ?? nivelGarrafa();
-      const novo = Math.max(0, Math.min(1, Math.round((atual + passo / eu.GOLES) * eu.GOLES) / eu.GOLES));
-      if (novo === atual) return;
-      nivelVisto = novo;
+      if (alvo < 0) return;
+      if (!rodada) rodada = { ml: 0, metaAntes: e.metaHoje };
+      rodada.ml += mudarBebido(alvo);
       k('bwrap')?.classList.add('ajustando');
-      pintarNivel();
-      clearTimeout(timerAjuste);
-      timerAjuste = setTimeout(confirmarAjuste, 700);
+      clearTimeout(timerRodada);
+      timerRodada = setTimeout(fimRodada, 900);
     }
-    function confirmarAjuste() {
-      timerAjuste = null;
+    /** Parou de rolar: o Helpy comenta o que você bebeu nessa rodada. */
+    function fimRodada() {
+      timerRodada = null;
       k('bwrap')?.classList.remove('ajustando');
-      if (nivelVisto === null) return;
-      const alvo = eu.GOLES - Math.round(nivelVisto * eu.GOLES);
-      nivelVisto = null;
-      e = ler();
-      const metaAntes = e.metaHoje;
-      const delta = alvo === e.bebidas ? 0 : mudarBebidas(alvo);
-      if (delta > 0 && (e.bebidas === eu.GOLES || (!metaAntes && e.metaHoje))) comentar(metaAntes);
-      if (!delta) pintarTela();
+      const r = rodada; rodada = null;
+      if (r && r.ml > 0) comentar(r.metaAntes, r.ml);
     }
 
     function aoClicar(ev) {
@@ -760,7 +740,6 @@ const DesafioAgua = {
       const ir = alvo('[data-agua-aba]');
       if (ir) { irPara(ir.dataset.aguaAba); return; }
       if (alvo('[data-agua-encher]')) { encher(); return; }
-      if (alvo('[data-agua-gole]')) { gole(); return; }
       if (alvo('[data-agua-resetar]')) { resetar(); return; }
       if (alvo('[data-agua-sair-prova]')) { provando = null; pintarTela(); return; }
       const md = alvo('[data-agua-medalha]');
@@ -775,16 +754,6 @@ const DesafioAgua = {
         else if (acao === 'provar') provar(gf.dataset.aguaGf);
         else inspecionarGarrafa(gf.dataset.aguaGf);
         return;
-      }
-      const slot = alvo('[data-agua-slot]');
-      if (slot) {
-        e = ler();
-        const i = Number(slot.dataset.aguaSlot);
-        const metaAntes = e.metaHoje;
-        // gota cheia: bebe até ela (pode ser mais de um gole) · gota já bebida: ela (e as depois dela) voltam
-        const delta = mudarBebidas(i < e.bebidas ? i : i + 1);
-        if (delta) tela?.querySelectorAll('.ag-gole').forEach((b, j) => { if (delta > 0 ? (j >= e.bebidas - delta && j < e.bebidas) : j === i) b.classList.add(delta > 0 ? 'pop' : 'voltou'); });
-        if (delta > 0 && (e.bebidas === eu.GOLES || (!metaAntes && e.metaHoje))) comentar(metaAntes);
       }
     }
     function aoMudar(ev) {
@@ -839,64 +808,56 @@ const DesafioAgua = {
     }
     /** Só o nível da garrafa (rápido: usado enquanto rola o scroll). */
     function pintarNivel() {
-      const n = nivelVisto ?? nivelGarrafa();
+      const n = nivelGarrafa();
       const g = k('garrafa');
       if (!g) return;
       g.style.setProperty('--nivel', n.toFixed(3));
       const cara = g.querySelector('.gfm-cara');
       if (cara) cara.innerHTML = Helpy.caraGarrafa(humorGarrafa(n), palcoGf || garrafaVisual());
-      const naGarrafa = Math.round(n * eu.GOLES);
-      k('regua').style.bottom = `${Math.round(n * 100)}%`;
-      k('reguaTxt').textContent = `${Math.round(n * 100)}%`;
-      k('nivelTxt').textContent = `${naGarrafa}/${eu.GOLES} goles`;
+      const naGarrafa = eu.GARRAFA_ML - e.bebidoMl;
+      k('regua').style.bottom = `${(n * 100).toFixed(1)}%`;
+      k('reguaTxt').textContent = litros(naGarrafa);
+      k('nivelTxt').textContent = litros(naGarrafa);
       k('bwrap').setAttribute('aria-valuenow', naGarrafa);
     }
     function pintarAviso() {
       const av = k('aviso');
       if (!av) return;
-      if (bloqueado()) {
-        av.hidden = false; av.className = 'ag-aviso trava';
-        av.innerHTML = `<span>🤨</span><span>O Helpy desconfiou de roubo! Os goles voltam a contar em <b>${faltaBloqueio()} min</b>.</span>`;
-      } else if (provando) {
+      if (provando) {
         av.hidden = false; av.className = 'ag-aviso prova';
         av.innerHTML = `${agIco('olho')}<span>Provando: <b>${escN(Helpy.garrafa(provando)?.nome || '')}</b></span><button type="button" class="ag-btn mini suave" data-agua-sair-prova>Sair</button>`;
       } else av.hidden = true;
     }
 
     function pintarCasa() {
-      const n = nivelVisto ?? nivelGarrafa();
+      const n = nivelGarrafa();
       const gf = provando || garrafaVisual();
       if (palcoGf !== gf) { k('garrafa').innerHTML = garrafaComCara('ag', gf, humorGarrafa(n)); palcoGf = gf; }
       pintarNivel();
       pintarAviso();
-      const acabou = e.bebidas >= eu.GOLES;
-      const travado = bloqueado();
-      // os 8 goles da garrafa
-      k('goles').innerHTML = Array.from({ length: eu.GOLES }, (_, i) => {
-        const bebida = i < e.bebidas;
-        const prox = i === e.bebidas && !acabou && !travado;
-        return `<button type="button" class="ag-gole ${bebida ? 'feito' : ''} ${prox ? 'prox' : ''}" data-agua-slot="${i}"
-          aria-label="${bebida ? `Gole ${i + 1} já bebido: clique para desfazer` : `Beber até o gole ${i + 1}`}" aria-pressed="${bebida}">${GOTA}<span>${i + 1}</span></button>`;
-      }).join('');
-      k('goles').classList.toggle('travadas', travado);
-      k('golesTxt').textContent = `${e.bebidas} / ${eu.GOLES}`;
-      k('gole').disabled = acabou;
-      k('encher').disabled = !acabou;
+      const acabou = e.bebidoMl >= eu.GARRAFA_ML;
+      // quanto já saiu desta garrafa (a régua de copinhos de 100 ml)
+      const pctG = e.bebidoMl / eu.GARRAFA_ML;
+      k('goles').innerHTML = `<div class="ag-medidor-barra"><i style="width:${(pctG * 100).toFixed(1)}%"></i>${Array.from({ length: eu.GARRAFA_ML / 100 - 1 }, (_, i) => `<span class="seg" style="left:${(((i + 1) * 100 / eu.GARRAFA_ML) * 100).toFixed(1)}%"></span>`).join('')}</div>
+        <div class="ag-medidor-pe"><span>${agIco('gota')} ${litros(eu.GARRAFA_ML - e.bebidoMl)} na garrafa</span><span>${agIco('estrela')} ${num(xpAgua(e.ml))} XP de água hoje</span></div>`;
+      k('golesTxt').textContent = `${litros(e.bebidoMl)} / ${litros(eu.GARRAFA_ML)}`;
+      k('encher').disabled = !e.bebidoMl;
       k('encher').classList.toggle('balanca', acabou);
       // meta do dia
-      const goles = e.goles; const pct = Math.min(1, goles / eu.META);
-      const falta = eu.META - goles;
+      const pct = Math.min(1, e.ml / eu.META_ML);
+      const falta = eu.META_ML - e.ml;
+      const partes = eu.META_ML / eu.GARRAFA_ML;
       k('meta').innerHTML = `
         <div class="ag-meta-topo"><span>${agIco('alvo')} Meta do dia</span>${e.sequencia > 1 ? `<span class="ag-fogo">${agIco('fogo')} ${e.sequencia} dias</span>` : ''}</div>
-        <b class="ag-meta-grande">${goles}<small> / ${eu.META} goles</small></b>
-        <div class="ag-metabarra"><i class="${pct >= 1 ? 'feita' : ''}" style="width:calc(${(pct * 100).toFixed(1)}% - 6px)"></i>${Array.from({ length: eu.META - 1 }, (_, i) => `<span class="seg" style="left:${(((i + 1) / eu.META) * 100).toFixed(2)}%"></span>`).join('')}</div>
-        <div class="ag-meta-pe">${falta > 0 ? `Faltam <b>${falta} ${s(falta, 'gole', 'goles')}</b> para a meta de hoje` : `<b>Meta batida!</b> ${e.goles < eu.XP_GOLES_DIA ? 'Cada gole extra ainda rende XP.' : 'A água conta, mas o XP de goles de hoje já está no máximo.'}`}</div>`;
+        <b class="ag-meta-grande">${litros(e.ml)}<small> / ${litros(eu.META_ML)}</small></b>
+        <div class="ag-metabarra"><i class="${pct >= 1 ? 'feita' : ''}" style="width:calc(${(pct * 100).toFixed(1)}% - 6px)"></i>${Array.from({ length: partes - 1 }, (_, i) => `<span class="seg" style="left:${(((i + 1) / partes) * 100).toFixed(2)}%"></span>`).join('')}</div>
+        <div class="ag-meta-pe">${falta > 0 ? `Faltam <b>${litros(falta)}</b> para a meta de hoje` : `<b>Meta batida!</b> ${e.ml < eu.XP_ML_DIA ? 'A água extra ainda rende XP.' : 'A água conta, mas o XP de água de hoje já está no máximo.'}`}</div>`;
       // os mini números
       k('mini').innerHTML = [
-        { ic: 'gota', c: '#8fd6c8', v: e.goles, l: s(e.goles, 'gole hoje', 'goles hoje') },
+        { ic: 'gota', c: '#8fd6c8', v: litros(e.ml), l: 'bebidos hoje' },
         { ic: 'garrafa', c: '#9dd3e2', v: e.garrafasDia, l: s(e.garrafasDia, 'garrafa hoje', 'garrafas hoje') },
         { ic: 'fogo', c: '#f2b48a', v: e.sequencia, l: s(e.sequencia, 'dia seguido', 'dias seguidos') },
-      ].map((x) => `<div style="--c:${x.c}"><span>${agIco(x.ic)}</span><b>${num(x.v)}</b><small>${x.l}</small></div>`).join('');
+      ].map((x) => `<div style="--c:${x.c}"><span>${agIco(x.ic)}</span><b>${typeof x.v === 'number' ? num(x.v) : x.v}</b><small>${x.l}</small></div>`).join('');
       // medalha da semana
       const m = medalha();
       k('chip').innerHTML = `${eu.medalhaSvg(m.id, m.id === 'nenhuma' ? 'apagada' : '')}
@@ -916,14 +877,14 @@ const DesafioAgua = {
       return DIAS.map((rotulo, i) => {
         const d = new Date(segunda); d.setDate(d.getDate() + i);
         const t = txt(d);
-        return { rotulo, i, goles: t === e.dia ? e.goles : (e.historico[t] || 0), hoje: t === e.dia, futuro: t > e.dia, folga: i >= 5 && !e.fimDeSemana };
+        return { rotulo, i, ml: t === e.dia ? e.ml : (e.historico[t] || 0), hoje: t === e.dia, futuro: t > e.dia, folga: i >= 5 && !e.fimDeSemana };
       });
     }
     function htmlPainel() {
-      const metasSemana = diasDaSemana().filter((d) => d.goles >= eu.META).length;
+      const metasSemana = diasDaSemana().filter((d) => d.ml >= eu.META_ML).length;
       const nv = eu.nivelJogador(e.pontos);
       const itens = [
-        { ic: 'gota', c: '#8fd6c8', d: '#5fb7a2', v: e.goles, l: 'Goles hoje', x: `meta: ${eu.META} goles` },
+        { ic: 'gota', c: '#8fd6c8', d: '#5fb7a2', v: litros(e.ml), l: 'Água hoje', x: `meta: ${litros(eu.META_ML)} por dia` },
         { ic: 'garrafa', c: '#9dd3e2', d: '#6fb2c6', v: e.garrafasDia, l: 'Garrafas hoje', x: `bônus até ${eu.XP_GARRAFAS_DIA} por dia` },
         { ic: 'copo', c: '#bca0df', d: '#9478be', v: e.garrafasTotal, l: 'Garrafas no total', x: 'desde o começo' },
         { ic: 'alvo', c: '#95c78e', d: '#5b9358', v: e.metasBatidas, l: 'Metas batidas', x: `${metasSemana} nesta semana` },
@@ -931,36 +892,36 @@ const DesafioAgua = {
         { ic: 'estrela', c: '#eec064', d: '#c99a33', v: e.pontos, l: 'XP de sempre', x: `nível ${nv} · ${eu.tituloNivel(nv)}` },
       ];
       return `${cabecalho('painel', 'Painel de estatísticas', e.semanas.length ? `melhor semana: ${num(Math.max(e.melhorSemana, e.pontosSemana))} XP` : 'primeira temporada')}
-        <div class="ag-stats">${itens.map((it) => `<div class="ag-stat" style="--c:${it.c};--d:${it.d}"><div class="ag-stat-ico">${agIco(it.ic)}</div><b>${num(it.v)}</b><small>${it.l}</small><em>${it.x}</em></div>`).join('')}</div>
+        <div class="ag-stats">${itens.map((it) => `<div class="ag-stat" style="--c:${it.c};--d:${it.d}"><div class="ag-stat-ico">${agIco(it.ic)}</div><b>${typeof it.v === 'number' ? num(it.v) : it.v}</b><small>${it.l}</small><em>${it.x}</em></div>`).join('')}</div>
         <div class="ag-rodape"><button type="button" class="btn btn-sm key--red" data-agua-resetar>${ico('x')} Resetar meu jogo</button></div>`;
     }
 
     // ---------- SEMANA ----------
     function htmlSemana() {
       const dias = diasDaSemana();
-      const maximo = Math.max(eu.META * 1.3, ...dias.map((d) => d.goles));
+      const maximo = Math.max(eu.META_ML * 1.3, ...dias.map((d) => d.ml));
       const barras = dias.map((d) => {
-        const cls = [d.folga && 'folga', d.hoje && 'hoje', d.goles >= eu.META && 'bateu'].filter(Boolean).join(' ');
-        return `<div class="ag-dia ${cls}" title="${d.rotulo}: ${d.goles} goles"><div class="ag-dia-v">${d.goles ? `${d.goles} ${s(d.goles, 'gole', 'goles')}` : d.futuro ? '' : '0'}</div>
-          <div class="ag-dia-t">${d.folga && !d.goles ? '<span class="ag-folga">FOLGA</span>' : ''}<div class="ag-dia-b" style="height:calc(${((d.goles / maximo) * 100).toFixed(1)}% - ${d.goles ? 8 : 0}px)"></div></div>
-          <div class="ag-dia-l">${d.rotulo}${d.goles >= eu.META ? agIco('check') : ''}</div></div>`;
+        const cls = [d.folga && 'folga', d.hoje && 'hoje', d.ml >= eu.META_ML && 'bateu'].filter(Boolean).join(' ');
+        return `<div class="ag-dia ${cls}" title="${d.rotulo}: ${litros(d.ml)}"><div class="ag-dia-v">${d.ml ? litros(d.ml) : d.futuro ? '' : '0'}</div>
+          <div class="ag-dia-t">${d.folga && !d.ml ? '<span class="ag-folga">FOLGA</span>' : ''}<div class="ag-dia-b" style="height:calc(${((d.ml / maximo) * 100).toFixed(1)}% - ${d.ml ? 8 : 0}px)"></div></div>
+          <div class="ag-dia-l">${d.rotulo}${d.ml >= eu.META_ML ? agIco('check') : ''}</div></div>`;
       }).join('');
       const uteis = dias.filter((d) => !d.folga && !d.futuro);
-      const total = dias.reduce((a, d) => a + d.goles, 0);
-      const media = uteis.length ? uteis.reduce((a, d) => a + d.goles, 0) / uteis.length : 0;
-      const metas = dias.filter((d) => d.goles >= eu.META).length;
-      const melhor = dias.reduce((b, d) => (d.goles > b.goles ? d : b), dias[0]);
+      const total = dias.reduce((a, d) => a + d.ml, 0);
+      const media = uteis.length ? uteis.reduce((a, d) => a + d.ml, 0) / uteis.length : 0;
+      const metas = dias.filter((d) => d.ml >= eu.META_ML).length;
+      const melhor = dias.reduce((b, d) => (d.ml > b.ml ? d : b), dias[0]);
       const seg = new Date(`${e.semana}T00:00:00`);
       const temporadas = e.semanas.slice(0, 4);
       return `${cabecalho('grafico', 'Desempenho da semana', `Semana de ${String(seg.getDate()).padStart(2, '0')}/${String(seg.getMonth() + 1).padStart(2, '0')}`)}
         <div class="ag-divide">
-          <div class="ag-card ag-grafico"><div class="ag-semana">${barras}<div class="ag-linha-meta" style="bottom:calc(26px + (100% - 50px) * ${(eu.META / maximo).toFixed(3)})"><span>META ${eu.META} GOLES</span></div></div></div>
+          <div class="ag-card ag-grafico"><div class="ag-semana">${barras}<div class="ag-linha-meta" style="bottom:calc(26px + (100% - 50px) * ${(eu.META_ML / maximo).toFixed(3)})"><span>META ${litros(eu.META_ML).toUpperCase()}</span></div></div></div>
           <div class="ag-lado">
             <div class="ag-soma">
-              <div><small>Total da semana</small><b>${total} ${s(total, 'gole', 'goles')}</b></div>
-              <div><small>Média por dia útil</small><b>${media.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}</b></div>
+              <div><small>Total da semana</small><b>${litros(total)}</b></div>
+              <div><small>Média por dia útil</small><b>${litros(Math.round(media / 25) * 25)}</b></div>
               <div><small>Metas batidas</small><b>${metas} / ${e.fimDeSemana ? 7 : 5}</b></div>
-              <div><small>Melhor dia</small><b>${melhor.goles ? melhor.rotulo : '–'}</b></div>
+              <div><small>Melhor dia</small><b>${melhor.ml ? melhor.rotulo : '–'}</b></div>
             </div>
             <label class="ag-chave"><span>Contar sábado e domingo<small>Ative se você trabalha no fim de semana</small></span><input type="checkbox" data-agua-fds ${e.fimDeSemana ? 'checked' : ''}><span class="ag-chave-ui"></span></label>
             ${temporadas.length ? `<div class="ag-card ag-temporadas"><h4>${agIco('calendario')} Temporadas anteriores</h4><ul>${temporadas.map((t) => {
@@ -981,16 +942,16 @@ const DesafioAgua = {
             <div class="ag-minfo"><small>MEDALHA ATUAL</small><h3>${m.id === 'nenhuma' ? 'Nenhuma ainda' : m.nome}</h3>
               <div class="t">${m.numero ? `Rank ${m.numero} de ${eu.MEDALHAS.length - 1} · ${AG_FORMAS[m.forma]}` : 'Beba água para ganhar a primeira'}</div>
               <div class="ag-mbarra"><i style="width:${m.pct}%"></i></div>
-              <div class="ag-mfalta">${m.prox ? `Faltam <b>${num(m.falta)} XP</b> para ${m.prox.nome} <span class="ag-premio">+⭐ ${m.prox.estrelas}</span>` : '<b>Rank máximo!</b> Você é o Oceano da semana 🌊'}</div>
+              <div class="ag-mfalta">${m.prox ? `Faltam <b>${num(m.falta)} XP</b> para ${m.prox.nome} <span class="ag-premio">+${agEst()} ${m.prox.estrelas}</span>` : '<b>Rank máximo!</b> Você é o Oceano da semana'}</div>
             </div>
           </div>
           <div>
             <div class="ag-mgrade">${eu.MEDALHAS.slice(1).map((md, j) => {
               const i = j + 1; const ganhou = m.numero >= i;
               return `<button type="button" class="ag-mslot ${ganhou ? '' : 'trancada'} ${m.numero === i ? 'atual' : ''}" data-agua-medalha="${i}" style="--c:${md.c[1]}" title="Inspecionar ${md.nome}">
-                ${eu.medalhaSvg(md.id)}${ganhou ? '' : `<span class="ag-mcadeado">${agIco('cadeado')}</span>`}<span>${md.nome}</span><small>${num(md.de)} XP · ⭐ ${md.estrelas}</small></button>`;
+                ${eu.medalhaSvg(md.id)}${ganhou ? '' : `<span class="ag-mcadeado">${agIco('cadeado')}</span>`}<span>${md.nome}</span><small>${num(md.de)} XP · ${agEst()} ${md.estrelas}</small></button>`;
             }).join('')}</div>
-            <p class="ag-nota">As medalhas reiniciam toda segunda-feira. Cada medalha nova da semana dá pontos ⭐ para a loja. Clique em uma para inspecionar.</p>
+            <p class="ag-nota">As medalhas reiniciam toda segunda-feira. Cada medalha nova da semana dá pontos para a loja. Clique em uma para inspecionar.</p>
           </div>
         </div>`;
     }
@@ -1010,15 +971,15 @@ const DesafioAgua = {
       const lista = linhas.slice(0, 10);
       if (minha && minha.pos > 10) lista.push(minha);
       const nota = !rankingCarregado ? 'Carregando o placar do setor…'
-        : linhas.length < 2 ? 'Ninguém mais bebeu água essa semana… ainda! Bora sair na frente 💪'
-        : minha.pos === 1 ? 'Você está em <b>1º lugar</b>! 👑 Segura essa posição.'
+        : linhas.length < 2 ? 'Ninguém mais bebeu água essa semana… ainda! Bora sair na frente.'
+        : minha.pos === 1 ? 'Você está em <b>1º lugar</b>! Segura essa posição.'
         : `Você está em <b>${minha.pos}º lugar</b>. Faltam <b>${num(linhas[minha.pos - 2].xp - minha.xp + 1)} XP</b> para passar ${primeiro(linhas[minha.pos - 2].nome)}.`;
       return `${cabecalho('trofeu', 'Ranking da semana', `${linhas.length} na disputa`)}
         <div class="ag-divide ranking">
           <div class="ag-card ag-podio-card"><div class="ag-podio">${podio}</div><div class="ag-rpe">${nota}</div></div>
           <ol class="ag-rank">${lista.map((p) => `<li class="ag-linha ${p.eu ? 'eu' : ''} ${p.pos <= 3 ? `top${p.pos}` : ''}">
             <div class="ag-pos">${p.pos === 1 ? agIco('coroa') : p.pos}</div>${av(p)}
-            <div class="ag-rnome-box"><div class="ag-rnome">${escN(p.nome || 'Você')}${p.eu ? '<em>VOCÊ</em>' : ''}${p.sequencia > 1 ? ` <span class="ag-rfogo">🔥 ${p.sequencia}</span>` : ''}</div><div class="ag-rbarra"><i style="width:${((p.xp / topo) * 100).toFixed(1)}%"></i></div></div>
+            <div class="ag-rnome-box"><div class="ag-rnome">${escN(p.nome || 'Você')}${p.eu ? '<em>VOCÊ</em>' : ''}${p.sequencia > 1 ? ` <span class="ag-rfogo">${agIco('fogo')} ${p.sequencia}</span>` : ''}</div><div class="ag-rbarra"><i style="width:${((p.xp / topo) * 100).toFixed(1)}%"></i></div></div>
             <div class="ag-rmedalha" title="${p.medalha.nome}">${p.medalha.id === 'nenhuma' ? '' : eu.medalhaSvg(p.medalha.id)}</div>
             <div class="ag-rxp">${num(p.xp)}<small>XP</small></div></li>`).join('')}</ol>
         </div>`;
@@ -1030,13 +991,13 @@ const DesafioAgua = {
       const livre = Helpy.garrafaLiberada(g.id, e.estrelas);
       if (usando) return { rotulo: `${agIco('check')} Usando`, cls: 'suave', desligado: true };
       if (livre) return { rotulo: 'Usar', cls: '', acao: 'usar' };
-      return { rotulo: `${agIco('cadeado')} ⭐ ${g.preco}`, cls: 'suave', desligado: true };
+      return { rotulo: `${agIco('cadeado')} ${g.preco} pontos`, cls: 'suave', desligado: true };
     }
     const requisito = (g) => (!g.preco ? { t: 'Livre para todo mundo', ok: true }
       : e.estrelas >= g.preco ? { t: 'Liberada com os seus pontos', ok: true }
-      : { t: `Faltam ⭐ ${g.preco - e.estrelas} pontos`, ok: false });
+      : { t: `Faltam ${agEst()} ${g.preco - e.estrelas} pontos`, ok: false });
     function htmlLoja() {
-      return `${cabecalho('loja', 'Loja de garrafas', `⭐ ${num(e.estrelas)} pontos`)}
+      return `${cabecalho('loja', 'Loja de garrafas', `${agEst()} ${num(e.estrelas)} pontos`)}
         <div class="ag-loja">${Helpy.GARRAFAS.map((g) => {
           const r = AG_RARIDADE(g); const st = estadoGarrafa(g); const rq = requisito(g);
           const trancada = !Helpy.garrafaLiberada(g.id, e.estrelas);
@@ -1049,7 +1010,7 @@ const DesafioAgua = {
               <button type="button" class="ag-ibtn" data-agua-acao="ver" title="Inspecionar" aria-label="Inspecionar ${escN(g.nome)}">${agIco('lupa')}</button></div>
           </article>`;
         }).join('')}</div>
-        <p class="ag-nota">Os pontos ⭐ vêm das medalhas da semana e nunca zeram. A garrafa escolhida aparece na mesinha, na mão do Helpy e aqui no jogo.</p>`;
+        <p class="ag-nota">Os pontos vêm das medalhas da semana e nunca zeram. A garrafa escolhida aparece na mesinha, na mão do Helpy e aqui no jogo.</p>`;
     }
     function provar(id) {
       provando = id === garrafaVisual() ? null : id;
@@ -1072,7 +1033,7 @@ const DesafioAgua = {
       fecharFolha();
       pintarTela();
       const g = Helpy.garrafa(id);
-      window.Efeitos?.toast(`Garrafa <b>${escN(g?.nome || '')}</b> na mesinha 💧`, { icone: ico('check'), tipo: 'sucesso' });
+      window.Efeitos?.toast(`Garrafa <b>${escN(g?.nome || '')}</b> na mesinha`, { icone: ico('check'), tipo: 'sucesso' });
       helpy.dizer(`Garrafa nova: <strong>${escN(g?.nome || '')}</strong> 💧 Agora dá até mais vontade de beber água!`, { humor: 'comemorando' });
     }
 
@@ -1096,7 +1057,7 @@ const DesafioAgua = {
         <div class="ag-ipalco zoom" style="--c:${r.cor}"><div class="ag-raios"></div><div class="ag-inclina" style="--nivel:${nv}">${garrafaComCara('in', id, 'ok')}</div>
           ${trancada ? `<span class="ag-icadeado">${agIco('cadeado')} Trancada</span>` : ''}<div class="ag-idica">${agIco('mouse')} Mova para inclinar · scroll para encher</div></div>
         <div class="ag-iinfo" style="--c:${r.cor}" data-agua-gf="${id}"><span class="ag-etq">${r.nome}</span><h3>${escN(g.nome)}</h3><p class="ag-lore">${AG_GARRAFA_TXT[id] || ''}</p>
-          <dl class="ag-specs"><div><dt>Preço</dt><dd>${g.preco ? `⭐ ${g.preco}` : 'Livre'}</dd></div><div><dt>Seus pontos</dt><dd>⭐ ${num(e.estrelas)}</dd></div>
+          <dl class="ag-specs"><div><dt>Preço</dt><dd>${g.preco ? `${agEst()} ${g.preco}` : 'Livre'}</dd></div><div><dt>Seus pontos</dt><dd>${agEst()} ${num(e.estrelas)}</dd></div>
             <div><dt>Situação</dt><dd class="${rq.ok ? 'ok' : 'ruim'}">${rq.ok ? (garrafaVisual() === id ? 'Na sua mesinha' : 'Liberada') : rq.t}</dd></div><div><dt>Raridade</dt><dd>${r.nome.charAt(0)}${r.nome.slice(1).toLowerCase()}</dd></div></dl>
           <div class="ag-iacoes"><button type="button" class="ag-btn suave" data-agua-acao="provar">${agIco('olho')} Provar</button>
             <button type="button" class="ag-btn ${st.cls}" ${st.acao ? `data-agua-acao="${st.acao}"` : 'data-agua-acao="nada"'} ${st.desligado ? 'disabled' : ''}>${st.rotulo}</button></div></div>`);
@@ -1116,7 +1077,7 @@ const DesafioAgua = {
           ${ganhou ? '' : `<span class="ag-icadeado">${agIco('cadeado')} Ainda não conquistada</span>`}<div class="ag-idica">${agIco('mouse')} Mova o mouse para inclinar</div></div>
         <div class="ag-iinfo" style="--c:${md.c[1]}"><span class="ag-etq" style="color:${md.tinta || md.c[md.c.length - 1]}">RANK ${i} / ${eu.MEDALHAS.length - 1} · ${AG_FORMAS[md.forma].toUpperCase()}</span><h3>${md.nome}</h3><p class="ag-lore">${md.lore}</p>
           <dl class="ag-specs"><div><dt>Requisito</dt><dd>${num(md.de)} XP na semana</dd></div><div><dt>Seu XP</dt><dd>${num(e.pontosSemana)} XP</dd></div>
-            <div><dt>Situação</dt><dd class="${ganhou ? 'ok' : 'ruim'}">${ganhou ? 'Conquistada' : `Faltam ${num(md.de - e.pontosSemana)} XP`}</dd></div><div><dt>Prêmio</dt><dd>⭐ ${md.estrelas} pontos</dd></div></dl>
+            <div><dt>Situação</dt><dd class="${ganhou ? 'ok' : 'ruim'}">${ganhou ? 'Conquistada' : `Faltam ${num(md.de - e.pontosSemana)} XP`}</dd></div><div><dt>Prêmio</dt><dd>${agEst()} ${md.estrelas} pontos</dd></div></dl>
           <div class="ag-ibarra"><i style="width:${Math.min(100, (e.pontosSemana / md.de) * 100).toFixed(1)}%"></i></div>
           <div class="ag-iacoes"><button type="button" class="ag-btn suave" data-medalha-ir="-1" ${i === 1 ? 'disabled' : ''}>${agIco('esq')} Anterior</button><button type="button" class="ag-btn suave" data-medalha-ir="1" ${i === eu.MEDALHAS.length - 1 ? 'disabled' : ''}>Próxima ${agIco('dir')}</button></div></div>`);
       inclinar(card.querySelector('.ag-ipalco'), 22);
@@ -1163,7 +1124,7 @@ const DesafioAgua = {
         <div class="modal-conteudo">
           <span class="pergunta-ico">${ico('gota')}</span>
           <h2>Resetar o Desafio da Água?</h2>
-          <p>O XP, as medalhas, os <b>⭐ ${e.estrelas} pontos</b> (as garrafas exclusivas voltam a ficar trancadas), as garrafas, as metas e o histórico voltam a zero. Não dá para desfazer.</p>
+          <p>O XP, as medalhas, os <b>${e.estrelas} pontos</b> (as garrafas exclusivas voltam a ficar trancadas), as garrafas, as metas e o histórico voltam a zero. Não dá para desfazer.</p>
           <div class="modal-acoes">
             <button type="button" class="btn" data-resposta="nao">Cancelar</button>
             <button type="button" class="btn key--red" data-resposta="sim">Resetar meu jogo</button>
@@ -1186,8 +1147,8 @@ const DesafioAgua = {
         helpy.dizer('Zerei tudo! 🧹💧 Bora começar a temporada do zero? 😄', {
           humor: 'piscando', atraso: 200,
           acoes: [
-            { rotulo: '💪 Bora!', fn: () => helpy.dizer('Essa é a atitude! Primeiro gole valendo 💧🏁', { humor: 'comemorando', atraso: 150 }) },
-            { rotulo: '⏳ Mais tarde', fn: () => helpy.dizer('Beleza! Quando quiser é só voltar aqui 😉', { humor: 'feliz', atraso: 150 }) },
+            { rotulo: 'Bora!', fn: () => helpy.dizer('Essa é a atitude! Primeiro gole valendo 💧🏁', { humor: 'comemorando', atraso: 150 }) },
+            { rotulo: 'Mais tarde', fn: () => helpy.dizer('Beleza! Quando quiser é só voltar aqui 😉', { humor: 'feliz', atraso: 150 }) },
           ],
         });
       });
@@ -1200,9 +1161,9 @@ const DesafioAgua = {
     montarGarrafa();
     publicar();
     return {
-      vigiar, abrirPainel: abrirTela, abrirTela, fecharTela, gole, encher, mudarBebidas, estado: () => ler(),
+      vigiar, abrirPainel: abrirTela, abrirTela, fecharTela, encher, mudarBebido, estado: () => ler(),
       /** Para a Página inicial: como está o dia. */
-      resumo: () => { e = ler(); const m = medalha(); return { goles: e.goles, meta: eu.META, metaHoje: e.metaHoje, medalha: m.id === 'nenhuma' ? 'Sem medalha' : m.nome, xp: e.pontosSemana, pontos: e.estrelas }; },
+      resumo: () => { e = ler(); const m = medalha(); return { ml: e.ml, agua: litros(e.ml), meta: litros(eu.META_ML), metaHoje: e.metaHoje, medalha: m.id === 'nenhuma' ? 'Sem medalha' : m.nome, xp: e.pontosSemana, pontos: e.estrelas }; },
     };
   },
 };
