@@ -1429,7 +1429,7 @@ body.com-carregando { overflow: hidden; }
 :is(.escritorio, .hloja-cena).sala-rei { background: repeating-linear-gradient(90deg, rgba(242, 194, 48, .14) 0 2px, transparent 2px 30px), linear-gradient(180deg, #7A1520, #4E0D14); }
 :is(.escritorio, .hloja-cena).sala-chef { background: repeating-linear-gradient(0deg, rgba(0, 0, 0, .08) 0 1px, transparent 1px 22px), repeating-linear-gradient(90deg, rgba(0, 0, 0, .08) 0 1px, transparent 1px 22px), linear-gradient(180deg, #F4F1EA, #E2DDD0); }
 :is(.escritorio, .hloja-cena).sala-cientista { background: repeating-linear-gradient(0deg, rgba(63, 131, 209, .14) 0 1px, transparent 1px 18px), repeating-linear-gradient(90deg, rgba(63, 131, 209, .14) 0 1px, transparent 1px 18px), linear-gradient(180deg, #E6F0F5, #CFDDE6); }
-:is(.escritorio, .hloja-cena).sala-halloween { background: radial-gradient(circle at 80% 22%, #F6E7A8 0 16px, transparent 17px), linear-gradient(180deg, #3A1F3F, #1E1022); }
+:is(.escritorio, .hloja-cena).sala-halloween { background: radial-gradient(circle at 50% 17%, #F6E7A8 0 16px, transparent 17px), linear-gradient(180deg, #3A1F3F, #1E1022); }
 
 /* =========================================================
    VESTIÁRIO · GARRAFAS (cores no [data-gf]; enfeites no SVG)

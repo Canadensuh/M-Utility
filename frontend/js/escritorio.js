@@ -711,8 +711,8 @@ const Escritorio = {
           <line x1="160" y1="6" x2="175" y2="18" stroke="#1D1E1A" stroke-width="1.4"/><line x1="190" y1="18" x2="205" y2="6" stroke="#1D1E1A" stroke-width="1.4"/>
           <circle cx="182.5" cy="5" r="2.4" fill="#C4452C" stroke="#23291B"/>
           <path d="M160 6l22.5-1 22.5 1" fill="none" stroke="#1D1E1A" stroke-width="1.4"/>
-          <rect x="148" y="17" width="69" height="56" rx="6" fill="#FFF8EE" stroke="#23291B" stroke-width="2.4"/>
-          <rect x="152" y="21" width="61" height="48" rx="4" fill="#F1E6C8"/>
+          <rect x="148" y="17" width="69" height="56" rx="6" fill="#3A4530" stroke="#23291B" stroke-width="2.4"/>
+          <rect x="152" y="21" width="61" height="48" rx="4" fill="#1E2716"/>
           <image href="assets/logo.png" x="155" y="23" width="55" height="44" preserveAspectRatio="xMidYMid meet"/>
         </g>
         <g class="enf enf-pirata">
@@ -816,11 +816,11 @@ const Escritorio = {
         </g>
         <g class="enf enf-policial">
           <!-- fitas amarelas da polícia na diagonal, nos dois cantos da parede -->
-          ${[['translate(58 78) rotate(-34)'], ['translate(292 116) rotate(34)']].map(([t]) => `
+          ${[['translate(64 56) rotate(-30)'], ['translate(270 128) rotate(30)']].map(([t]) => `
           <g transform="${t}">
-            <rect x="-82" y="-7" width="164" height="14" fill="#F7D21E" stroke="#1D1E1A" stroke-width="1.2"/>
-            <path d="M-82 -4.5h164M-82 4.5h164" stroke="#1D1E1A" stroke-width=".8" opacity=".5"/>
-            <text x="0" y="2.6" text-anchor="middle" font-family="Arial, sans-serif" font-size="7" font-weight="900" letter-spacing=".6" fill="#1D1E1A">POLÍCIA • NÃO ULTRAPASSE • POLÍCIA</text>
+            <rect x="-60" y="-7" width="120" height="14" fill="#F7D21E" stroke="#1D1E1A" stroke-width="1.2"/>
+            <path d="M-60 -4.5h120M-60 4.5h120" stroke="#1D1E1A" stroke-width=".8" opacity=".5"/>
+            <text x="0" y="2.6" text-anchor="middle" font-family="Arial, sans-serif" font-size="6.4" font-weight="900" letter-spacing=".4" fill="#1D1E1A">POLÍCIA • NÃO ULTRAPASSE</text>
           </g>`).join('')}
         </g>
         <g class="enf enf-natal">
