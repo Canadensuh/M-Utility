@@ -497,7 +497,8 @@ class Helpy {
    */
   static serio() {
     const u = window.Sessao?.usuario?.();
-    return !!u && (u.perfil === 'suporte' || !!window.Sessao?.soCross?.(u)
+    // MANU S.S: sem o Desafio da Água por enquanto
+    return !!u && (u.perfil === 'suporte' || !!window.Sessao?.soCross?.(u) || /^manoelass@/i.test(String(u.email || ''))
       || document.body?.classList.contains('tela-cross'));
   }
   static skinAtual() {
