@@ -934,7 +934,7 @@
    encolhe um pouco nas telas mais baixas. O Sair fica sempre no pé.
    ========================================================= */
 .trilho ul {
-  flex: 1 1 auto; min-height: 0;
+  flex: 0 1 auto; min-height: 0; align-content: start;   /* poucas abas: todas juntas lá em cima (sem buracos); o Sair vem logo depois */
   overflow-y: auto; overflow-x: hidden;
   scrollbar-width: none; overscroll-behavior: contain;
   padding: 2px 2px 8px; margin: 0 -2px;
@@ -943,7 +943,7 @@
 .trilho ul.tem-abaixo { -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 34px), transparent); mask-image: linear-gradient(180deg, #000 calc(100% - 34px), transparent); }
 .trilho ul.tem-acima { -webkit-mask-image: linear-gradient(180deg, transparent, #000 34px); mask-image: linear-gradient(180deg, transparent, #000 34px); }
 .trilho ul.tem-acima.tem-abaixo { -webkit-mask-image: linear-gradient(180deg, transparent, #000 34px, #000 calc(100% - 34px), transparent); mask-image: linear-gradient(180deg, transparent, #000 34px, #000 calc(100% - 34px), transparent); }
-.trilho-sair { flex: none; }
+.trilho-sair { flex: none; margin-top: .35rem; }
 @media (max-height: 860px) and (min-width: 761px) {
   .trilho { padding-block: .5rem; gap: .25rem; }
   .trilho ul { gap: .3rem; }

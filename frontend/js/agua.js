@@ -14,7 +14,6 @@
    - RANKING: o XP da semana vai no crachá (banco online) e a tela mostra
      quem está pontuando melhor no setor (pódio + lista).
    - Depois de 3 L no dia, a água não dá mais XP (mas continua contando).
-   - Quando você bebe, o Helpy bebe junto (a garrafinha vai na boca dele).
    - De manhã o Helpy pede para encher a garrafa e, ao longo do turno,
      aparece com ela na mão: "Bora?" (BORA abre o jogo).
    Sem emojis dentro do jogo: só símbolos e SVG.
@@ -372,18 +371,7 @@ const DesafioAgua = {
       }
       if (delta > 0) e.proximo = Date.now() + (45 + Math.random() * 25) * MIN;
       salvar();
-      if (delta > 0) helpyBebe();
       return delta;
-    }
-
-    /** O Helpy bebe junto: a garrafinha dele vai na boca enquanto você bebe. */
-    let timerBebe = null;
-    function helpyBebe() {
-      const av = helpy.raiz?.querySelector('.helpy-avatar:not(.skin-mini .helpy-avatar)');
-      if (!av) return;
-      av.classList.add('bebendo');
-      clearTimeout(timerBebe);
-      timerBebe = setTimeout(() => av.classList.remove('bebendo'), 1800);
     }
 
     /** O que o Helpy fala quando você para de rolar (bebeu "ml" nessa rodada). */
@@ -402,13 +390,13 @@ const DesafioAgua = {
         helpy.dizer(Helpy.sortear([
           `Glub glub 🥤 Mais <strong>${litros(ml)}</strong>! Meta batida e você continua, é exemplo pro setor 😎`,
           `Hidratação nível máximo 😎 Já são <strong>${litros(e.ml)}</strong> hoje!`,
-          `Saúde! 💧 Bebi junto com você: <strong>${litros(ml)}</strong> 😄`,
+          `Saúde! 💧 Mais <strong>${litros(ml)}</strong> pra conta 😄`,
         ]), { humor: 'comemorando' });
       } else {
         const falta = eu.META_ML - e.ml;
         helpy.dizer(Helpy.sortear([
           `Glub glub 🥤 <strong>${litros(ml)}</strong> pra dentro! Faltam <strong>${litros(falta)}</strong> pra meta de hoje.`,
-          `Saúde! 💧 Bebi junto com você 😄 Hoje: <strong>${litros(e.ml)}</strong> de ${litros(eu.META_ML)}.`,
+          `Saúde! 💧 Hoje: <strong>${litros(e.ml)}</strong> de ${litros(eu.META_ML)}.`,
           `Isso aí! 😎 ${falta <= 500 ? 'Tá quase na meta!' : 'Bora que tá chegando!'} <strong>${litros(e.ml)}</strong> de ${litros(eu.META_ML)}.`,
         ]), { humor: 'comemorando' });
       }
@@ -432,10 +420,10 @@ const DesafioAgua = {
     function convidar() {
       e = ler();
       comGarrafa(true);
-      helpy.dizer(`<p>${Helpy.sortear(['Desafio da Água! 💧', 'Hora do desafio! 🥤', 'Psiu, desafio da água! 💧'])}</p><p>Bora beber uma água, ${nome}? Eu bebo junto! <small>(${e.metaHoje ? 'meta de hoje já batida ✅' : `${litros(e.ml)} de ${litros(eu.META_ML)} hoje`} · ${medalha().nome})</small></p>`, {
+      helpy.dizer(`<p>${Helpy.sortear(['Desafio da Água! 💧', 'Hora do desafio! 🥤', 'Psiu, desafio da água! 💧'])}</p><p>Bora beber uma água, ${nome}? <small>(${e.metaHoje ? 'meta de hoje já batida ✅' : `${litros(e.ml)} de ${litros(eu.META_ML)} hoje`} · ${medalha().nome})</small></p>`, {
         humor: 'piscando', som: 'agua',
         acoes: [
-          { rotulo: `${ico('gota')} BORA!`, destaque: true, fn: () => { comGarrafa(false); abrirTela(); helpy.dizer('Rola o scroll pra baixo na garrafa e bebe sua água, que eu bebo junto com você! 💧😄', { humor: 'feliz', atraso: 300 }); } },
+          { rotulo: `${ico('gota')} BORA!`, destaque: true, fn: () => { comGarrafa(false); abrirTela(); helpy.dizer('Rola o scroll pra baixo na garrafa e bebe sua água! 💧😄', { humor: 'feliz', atraso: 300 }); } },
           { rotulo: 'Agora não', som: 'aflito', fn: () => {
             comGarrafa(false);
             e = ler(); e.proximo = Date.now() + (15 + Math.random() * 10) * MIN; gravar();

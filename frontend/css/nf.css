@@ -90,3 +90,11 @@
 .nf-etq-regiao-outros { display: grid; gap: .5rem; align-content: start; flex: 1; min-width: 170px; }
 .nf-etq-regiao-outros .nf-etq-tam { grid-template-columns: 1fr; }
 .nf-etq-regiao-outros .nf-etq-tam small { grid-column: 1; }
+
+/* Busca da mesa: "Pesquisar por" (Tudo, NF, Destinatário, Título do arquivo…) + o campo */
+.acao-lado:has(> .nf-busca) { flex: 1 1 auto; min-width: 0; flex-wrap: nowrap; }
+.nf-busca { display: flex; align-items: center; gap: .45rem; flex: 1 1 auto; max-width: 600px; min-width: 0; }
+.nf-busca .nf-busca-por { flex: none; width: 11.5rem; padding-left: .7rem; font-size: .9rem; padding-right: 2rem; font-weight: 700; cursor: pointer; }
+.nf-busca .busca-mesa { flex: 1 1 auto; min-width: 110px; }
+.acao-lado .nf-busca .busca-mesa { width: auto; }
+@media (max-width: 760px) { .nf-busca { flex: 1 1 100%; } .nf-busca .nf-busca-por { max-width: 9rem; } }

@@ -289,13 +289,6 @@ body.com-carregando { overflow: hidden; }
 .hg-tampa { fill: #2F6FB3; stroke: #23291B; stroke-width: 1.5; }
 .helpy-avatar.com-garrafa .helpy-garrafa-mao { opacity: 1; transform: none; animation: hg-balanca 1.4s ease-in-out .3s infinite; }
 .helpy-avatar.com-garrafa .helpy-braco-dir { animation: helpy-aceno .7s ease-in-out 2; }
-/* bebendo junto com você (Desafio da Água): a garrafinha vai na boca e ele dá goles */
-.helpy-avatar.bebendo .helpy-garrafa-mao { opacity: 1; transform: translate(-28px, -9px) rotate(-105deg); animation: hg-gole .42s ease-in-out .35s infinite alternate; }
-.helpy-avatar.bebendo .hg-agua { animation: hg-esvazia 1.6s ease-in forwards; transform-box: fill-box; transform-origin: 50% 100%; }
-.helpy-avatar.bebendo .helpy-boca { d: path("M56 63a4 4 0 1 0 8 0a4 4 0 1 0 -8 0"); }
-.helpy-avatar.bebendo .helpy-olho { transform: scaleY(.25); transform-box: fill-box; transform-origin: center; animation: none; }
-@keyframes hg-gole { to { transform: translate(-27px, -11px) rotate(-118deg); } }
-@keyframes hg-esvazia { to { transform: scaleY(.45); } }
 @keyframes hg-balanca { 50% { transform: rotate(-8deg) translateY(-2px); } }
 
 /* A garrafa na mesinha (no lugar do café) */

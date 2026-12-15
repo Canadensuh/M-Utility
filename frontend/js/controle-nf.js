@@ -443,10 +443,31 @@ function telaVer(n) {
 }
 
 /* ---------- Barra da mesa (botões em cima) ---------- */
-const elBusca = document.createElement('label');
-elBusca.className = 'busca-campo busca-mesa';
-elBusca.innerHTML = `${ic('olho')}<input class="input" id="buscaNf" type="search" autocomplete="off" placeholder="NF, destinatário, cidade, rastreio, pedido, arquivo…" aria-label="Buscar nota fiscal" />`;
+/** Pesquisar por: o campo escolhido (a escolha fica guardada neste computador). */
+const BUSCA_POR = [
+  { id: 'tudo', rotulo: 'Tudo', dica: 'NF, destinatário, cidade, rastreio, pedido, arquivo…' },
+  { id: 'nf', rotulo: 'NF', dica: 'Número da NF (ex.: 6947)' },
+  { id: 'nome', rotulo: 'Destinatário', dica: 'Nome do destinatário' },
+  { id: 'arquivo', rotulo: 'Título do PDF', dica: 'Nome do arquivo PDF' },
+  { id: 'cidade', rotulo: 'Cidade / CEP', dica: 'Cidade, UF ou CEP' },
+  { id: 'rastreio', rotulo: 'Rastreio', dica: 'Código de rastreio (ex.: AE 301 912 452 BR)' },
+  { id: 'pedido', rotulo: 'Pedido', dica: 'Nº do pedido ou da loja virtual' },
+];
+const CHAVE_BUSCA_POR = 'mutility-nf-busca-por';
+let buscaPor = (() => { try { const v = localStorage.getItem(CHAVE_BUSCA_POR); return BUSCA_POR.some((b) => b.id === v) ? v : 'nf'; } catch { return 'nf'; } })();
+const elBusca = document.createElement('div');
+elBusca.className = 'nf-busca';
+elBusca.innerHTML = `<select class="input nf-busca-por" aria-label="Pesquisar por" title="Pesquisar por">${BUSCA_POR.map((b) => `<option value="${b.id}">${b.rotulo}</option>`).join('')}</select>
+  <label class="busca-campo busca-mesa">${ic('olho')}<input class="input" id="buscaNf" type="search" autocomplete="off" aria-label="Buscar nota fiscal" /></label>`;
 const elInputBusca = elBusca.querySelector('input');
+const elBuscaPor = elBusca.querySelector('select');
+const dicaBusca = () => { const b = BUSCA_POR.find((x) => x.id === buscaPor); elBuscaPor.value = buscaPor; elInputBusca.placeholder = b.dica; elInputBusca.inputMode = buscaPor === 'nf' ? 'numeric' : 'text'; };
+dicaBusca();
+elBuscaPor.addEventListener('change', () => {
+  buscaPor = elBuscaPor.value;
+  try { localStorage.setItem(CHAVE_BUSCA_POR, buscaPor); } catch { /* sem storage */ }
+  dicaBusca(); desenharMesa(); elInputBusca.focus();
+});
 elInputBusca.addEventListener('input', () => desenharMesa());
 elInputBusca.addEventListener('keydown', (e) => { if (e.key === 'Escape') { elInputBusca.value = ''; desenharMesa(); } });
 
@@ -496,16 +517,37 @@ function desenharBarra() {
 }
 
 /* ---------- Mesa ---------- */
+/** A NF bate com o número digitado? Sem os zeros da frente e pelo começo: 6947 acha a 006947 (e não a 006541). */
+const semZeros = (s) => digitos(s).replace(/^0+(?=\d)/, '');
+const nfBate = (n, numero) => !!numero && !!digitos(n.nf) && semZeros(n.nf).startsWith(semZeros(numero));
+const juntos = (s) => Busca.normalizar(s).replace(/\s+/g, '');
 function filtradas() {
-  const termos = Busca.normalizar(elInputBusca.value).split(' ').filter(Boolean);
+  const bruto = elInputBusca.value.trim();
+  const termos = Busca.normalizar(bruto).split(' ').filter(Boolean);
   if (!termos.length) return notas;
-  return notas.filter((n) => {
-    const c = n.conteudo || {};
-    const texto = Busca.normalizar([n.nome, n.caminho, n.nf && `nf ${n.nf}`, n.serie, n.chaveAcesso, n.cnpj, n.cliente?.nome,
-      c.destinatario?.nome, c.destinatario?.endereco, lugarDe(c.destinatario), c.rastreio, c.pedido, c.servico, c.remetente?.nome].filter(Boolean).join(' '));
-    const numeros = digitos([n.nome, n.nf, n.chaveAcesso, n.cnpj, c.pedido, c.lojaVirtual, c.rastreio, c.destinatario?.cep].join(' '));
-    return termos.every((t) => texto.includes(t) || (/^\d+$/.test(t) && numeros.includes(t)));
-  });
+  const contem = (campos) => { const txt = Busca.normalizar(campos.filter(Boolean).join(' ')); return termos.every((t) => txt.includes(t)); };
+  // cada número é procurado DENTRO de um campo só (antes os números de todos os campos eram colados num
+  // texto só, e a NF 6947 achava o pedido da loja virtual 19108016947283 de outra nota)
+  const numeroEm = (campos, t) => campos.some((x) => digitos(x).includes(t));
+  const filtro = {
+    nf: (n) => nfBate(n, digitos(bruto)),
+    nome: (n) => contem([n.conteudo?.destinatario?.nome]),
+    arquivo: (n) => contem([n.nome]),
+    cidade: (n) => { const d = n.conteudo?.destinatario || {}; return contem([lugarDe(d), d.cidade, d.uf, d.cep]) || (/\d/.test(bruto) && digitos(d.cep).includes(digitos(bruto))); },
+    rastreio: (n) => !!n.conteudo?.rastreio && juntos(n.conteudo.rastreio).includes(juntos(bruto)),
+    pedido: (n) => !!digitos(bruto) && numeroEm([n.conteudo?.pedido, n.conteudo?.lojaVirtual], digitos(bruto)),
+    tudo: (n) => {
+      const c = n.conteudo || {};
+      const texto = Busca.normalizar([n.nome, n.caminho, n.nf && `nf ${n.nf}`, n.serie, n.chaveAcesso, n.cnpj, n.cliente?.nome,
+        c.destinatario?.nome, c.destinatario?.endereco, lugarDe(c.destinatario), c.rastreio, c.pedido, c.servico, c.remetente?.nome].filter(Boolean).join(' '));
+      const campos = [n.nf, n.chaveAcesso, n.cnpj, c.pedido, c.lojaVirtual, c.rastreio, c.destinatario?.cep];
+      return termos.every((t) => texto.includes(t) || (/^\d+$/.test(t) && (nfBate(n, t) || numeroEm(campos, t))));
+    },
+  }[buscaPor] || (() => true);
+  const lista = notas.filter(filtro);
+  // em "Tudo", quem tem a própria NF com esse número vem primeiro
+  if (buscaPor === 'tudo' && /^\d+$/.test(bruto)) return [...lista.filter((n) => nfBate(n, bruto)), ...lista.filter((n) => !nfBate(n, bruto))];
+  return lista;
 }
 
 function desenharMesa() {
@@ -518,7 +560,12 @@ function desenharMesa() {
     return;
   }
   const lista = filtradas();
-  if (!lista.length) { elPalco.innerHTML = '<ul class="lista-tickets desktop-tickets vazia"><li class="vazio">Nenhuma nota com essa busca.</li></ul>'; return; }
+  if (!lista.length) {
+    const por = BUSCA_POR.find((b) => b.id === buscaPor);
+    const onde = buscaPor === 'tudo' ? '' : ` em <b>${por.rotulo}</b>. Dá para trocar em "Pesquisar por", ao lado da busca`;
+    elPalco.innerHTML = `<ul class="lista-tickets desktop-tickets vazia"><li class="vazio">Nenhuma nota com essa busca${onde}.</li></ul>`;
+    return;
+  }
   elPalco.innerHTML = visao === 'tabela'
     ? tabela(lista)
     : `<ul class="lista-tickets desktop-tickets" id="listaNf">${lista.slice(0, 400).map(ticket).join('')}</ul>`;
