@@ -50,9 +50,10 @@ const AG_ICONES = {
   baixo: '<path d="M12 4.5v15M6 13.5l6 6 6-6"/>',
   cima: '<path d="M12 19.5v-15M6 10.5l6-6 6 6"/>',
   lixo: '<path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 12.5a1.5 1.5 0 0 0 1.5 1.5h6a1.5 1.5 0 0 0 1.5-1.5l1-12.5"/>',
+  cabide: '<path d="M12 7.5a2 2 0 1 1 2-2c0 1.2-2 1.6-2 3v1.2M12 9.7 3.6 15.4A1.6 1.6 0 0 0 4.5 18.3h15a1.6 1.6 0 0 0 .9-2.9z"/>',
 };
 /** A estrelinha dos pontos (SVG: nada de emoji dentro do jogo). */
-const agEst = () => `<span class="ag-est">${agIco('estrela')}</span>`;
+const agEst = () => Helpy.iconePontos('mini');
 const agIco = (n) => `<svg class="agi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${AG_ICONES[n] || ''}</svg>`;
 
 /* Símbolo do meio de cada medalha (em 48×48), branco translúcido nos reflexos */
@@ -69,12 +70,8 @@ const AG_SIMBOLOS = {
 };
 const AG_FORMAS = { circulo: 'Círculo', escudo: 'Escudo', hexagono: 'Hexágono', losango: 'Losango', octogono: 'Octógono', estrela8: 'Estrela', sol: 'Sol' };
 
-/** Raridade das garrafas da loja (pelo preço em ⭐). */
-const AG_RARIDADE = (g) => (!g.preco ? { id: 'comum', nome: 'COMUM', cor: '#a9b8ad' }
-  : g.preco <= 40 ? { id: 'rara', nome: 'RARA', cor: '#7cc4d8' }
-  : g.preco <= 110 ? { id: 'epica', nome: 'ÉPICA', cor: '#bca0df' }
-  : g.preco <= 240 ? { id: 'lendaria', nome: 'LENDÁRIA', cor: '#eec064' }
-  : { id: 'mitica', nome: 'MÍTICA', cor: '#ef9fbd' });
+/** Raridade das garrafas (a mesma do Vestiário). */
+const AG_RARIDADE = (g) => Helpy.raridadeGarrafa(g);
 /** Um texto de cada garrafa (a loja e a inspeção). */
 const AG_GARRAFA_TXT = {
   classica: 'A companheira de sempre. Simples, fiel e sempre cheia.',
@@ -612,9 +609,9 @@ const DesafioAgua = {
       tela.innerHTML = `
         <div class="ag-bg" aria-hidden="true"><div class="f1">${BG_FOLHA}</div><div class="f2">${BG_FOLHA}</div><div class="f3">${BG_FOLHA}</div></div>
         <nav class="ag-nav" aria-label="Telas do Desafio da Água">
-          <div class="ag-marca"><span class="ag-marca-ico">${agIco('gota')}</span><span>Desafio<br>da Água</span></div>
-          ${ABAS.map((a) => `<button type="button" data-agua-aba="${a.id}" aria-label="${a.rotulo}">${agIco(a.ic)}<span>${a.rotulo}</span></button>`).join('')}
-          <button type="button" class="ag-nav-voltar" data-agua-voltar title="Voltar para a mesa (Esc)">${agIco('esq')}<span>Voltar</span></button>
+          <div class="ag-marca"><span class="ag-marca-ico">${agIco('gota')}</span><span class="ag-placa">Desafio<br>da Água</span></div>
+          ${ABAS.map((a) => `<button type="button" class="btn ag-navbtn" data-agua-aba="${a.id}" aria-label="${a.rotulo}">${agIco(a.ic)}<span>${a.rotulo}</span></button>`).join('')}
+          <button type="button" class="btn ag-navbtn ag-nav-voltar key--red" data-agua-voltar title="Voltar para a mesa (Esc)">${agIco('esq')}<span>Voltar</span></button>
         </nav>
         <header class="ag-topo">
           <div class="ag-oi"><b>${oi}, ${escN(nome || 'você')}!</b><small>Hoje é ${DIAS_NOME[new Date().getDay()]} · a temporada acaba em <span data-agua-fim>${fimDaSemana()}</span></small></div>
@@ -622,7 +619,7 @@ const DesafioAgua = {
             <span class="ag-nv"><span data-k="nivel">1</span><small>NÍV</small></span>
             <span class="ag-quem"><span class="ag-quem-linha"><b data-k="tituloNv"></b><small data-k="xpTxt"></small></span><span class="ag-xpbarra"><i data-k="xpBarra"></i></span></span>
           </button>
-          <button type="button" class="ag-moedas" data-agua-aba="loja" title="Pontos: liberam as garrafas exclusivas"><span class="ag-moeda">${agIco('estrela')}</span><b data-k="pontos">0</b><small>pontos</small></button>
+          <button type="button" class="ag-moedas" data-agua-aba="loja" title="Pontos: liberam as garrafas exclusivas">${Helpy.iconePontos('ag-moeda')}<b data-k="pontos">0</b><small>pontos</small></button>
         </header>
         <main class="ag-telas">
           <section class="ag-aba" data-tela="garrafa">
@@ -658,8 +655,8 @@ const DesafioAgua = {
                     <li>${agIco('cima')}<span><b>Rolou para cima:</b> a água volta e o XP também</span></li>
                   </ul>
                 </div>
-                <button type="button" class="ag-btn suave" data-agua-encher data-k="encher">${agIco('encher')} Encher a garrafa</button>
-                <button type="button" class="ag-card ag-skinbox" data-agua-aba="loja" data-k="skinbox"></button>
+                <button type="button" class="btn" data-agua-encher data-k="encher">${agIco('encher')} Encher a garrafa</button>
+                <button type="button" class="ag-card ag-skinbox" data-agua-vestiario data-k="skinbox"></button>
               </div>
             </div>
           </section>
@@ -729,6 +726,7 @@ const DesafioAgua = {
       if (ir) { irPara(ir.dataset.aguaAba); return; }
       if (alvo('[data-agua-encher]')) { encher(); return; }
       if (alvo('[data-agua-resetar]')) { resetar(); return; }
+      if (alvo('[data-agua-vestiario]')) { irAoVestiario(); return; }
       if (alvo('[data-agua-sair-prova]')) { provando = null; pintarTela(); return; }
       const md = alvo('[data-agua-medalha]');
       if (md) { inspecionarMedalha(Number(md.dataset.aguaMedalha)); return; }
@@ -738,7 +736,7 @@ const DesafioAgua = {
         if (!acaoEl && alvo('.ag-folha')) return;   // clicou no texto da inspeção
         const acao = acaoEl?.dataset.aguaAcao || 'ver';
         if (acao === 'nada') return;
-        if (acao === 'usar') usarGarrafaLoja(gf.dataset.aguaGf);
+        if (acao === 'vestiario') irAoVestiario(gf.dataset.aguaGf);
         else if (acao === 'provar') provar(gf.dataset.aguaGf);
         else inspecionarGarrafa(gf.dataset.aguaGf);
         return;
@@ -813,7 +811,7 @@ const DesafioAgua = {
       if (!av) return;
       if (provando) {
         av.hidden = false; av.className = 'ag-aviso prova';
-        av.innerHTML = `${agIco('olho')}<span>Provando: <b>${escN(Helpy.garrafa(provando)?.nome || '')}</b></span><button type="button" class="ag-btn mini suave" data-agua-sair-prova>Sair</button>`;
+        av.innerHTML = `${agIco('olho')}<span>Provando: <b>${escN(Helpy.garrafa(provando)?.nome || '')}</b></span><button type="button" class="btn btn-sm" data-agua-sair-prova>Sair</button>`;
       } else av.hidden = true;
     }
 
@@ -854,7 +852,7 @@ const DesafioAgua = {
         <em>${m.prox ? `faltam ${num(m.falta)} XP para ${m.prox.nome}` : 'rank máximo da semana!'}</em></span>${agIco('dir')}`;
       // sua garrafa
       const gAtual = Helpy.garrafa(garrafaVisual());
-      k('skinbox').innerHTML = `<span class="ag-skinbox-arte" style="--nivel:.6">${garrafaSvg('sb', garrafaVisual())}</span><span><small>Sua garrafa</small><b>${escN(gAtual?.nome || 'Clássica')}</b><em>Trocar na loja</em></span>${agIco('dir')}`;
+      k('skinbox').innerHTML = `<span class="ag-skinbox-arte" style="--nivel:.6">${garrafaSvg('sb', garrafaVisual())}</span><span><small>Sua garrafa</small><b>${escN(gAtual?.nome || 'Clássica')}</b><em>Trocar no Vestiário</em></span>${agIco('dir')}`;
     }
 
     const cabecalho = (icone, texto, pilula) => `<div class="ag-cab"><h2>${agIco(icone)}${texto}</h2>${pilula ? `<span class="ag-pilula">${pilula}</span>` : ''}</div>`;
@@ -977,28 +975,30 @@ const DesafioAgua = {
     function estadoGarrafa(g) {
       const usando = garrafaVisual() === g.id;
       const livre = Helpy.garrafaLiberada(g.id, e.estrelas);
-      if (usando) return { rotulo: `${agIco('check')} Usando`, cls: 'suave', desligado: true };
-      if (livre) return { rotulo: 'Usar', cls: '', acao: 'usar' };
-      return { rotulo: `${agIco('cadeado')} ${g.preco} pontos`, cls: 'suave', desligado: true };
+      if (usando) return { rotulo: `${agIco('check')} Equipada`, cls: 'ativo', desligado: true };
+      if (livre) return { rotulo: `${agIco('cabide')} Equipar no Vestiário`, cls: 'btn-primary', acao: 'vestiario' };
+      return { rotulo: `${agIco('cadeado')} Trancada`, cls: '', desligado: true };
     }
     const requisito = (g) => (!g.preco ? { t: 'Livre para todo mundo', ok: true }
       : e.estrelas >= g.preco ? { t: 'Liberada com os seus pontos', ok: true }
       : { t: `Faltam ${agEst()} ${g.preco - e.estrelas} pontos`, ok: false });
     function htmlLoja() {
       return `${cabecalho('loja', 'Loja de garrafas', `${agEst()} ${num(e.estrelas)} pontos`)}
-        <div class="ag-loja">${Helpy.GARRAFAS.map((g) => {
-          const r = AG_RARIDADE(g); const st = estadoGarrafa(g); const rq = requisito(g);
-          const trancada = !Helpy.garrafaLiberada(g.id, e.estrelas);
-          return `<article class="ag-skin ag-r-${r.id} ${garrafaVisual() === g.id ? 'usando' : ''} ${trancada ? 'trancada' : ''}" data-agua-gf="${g.id}">
-            <div class="ag-skin-topo"><span class="ag-rar">${r.nome}</span>${garrafaVisual() === g.id ? `<span class="ag-sua">${agIco('coracao')} SUA</span>` : g.novo ? '<span class="ag-sua novo">NOVA</span>' : ''}</div>
-            <div class="ag-skin-arte" style="--nivel:.7" data-agua-acao="ver" title="Inspecionar">${garrafaSvg(`lj${g.id}`, g.id)}${trancada ? `<span class="ag-skin-cadeado">${agIco('cadeado')}</span>` : ''}</div>
-            <h4>${escN(g.nome)}</h4><div class="ag-skin-req ${rq.ok ? 'ok' : ''}">${rq.t}</div>
-            <div class="ag-skin-acoes"><button type="button" class="ag-btn mini ${st.cls}" ${st.acao ? `data-agua-acao="${st.acao}"` : 'data-agua-acao="nada"'} ${st.desligado ? 'disabled' : ''}>${st.rotulo}</button>
-              <button type="button" class="ag-ibtn" data-agua-acao="provar" title="Provar na sua garrafa" aria-label="Provar ${escN(g.nome)}">${agIco('olho')}</button>
-              <button type="button" class="ag-ibtn" data-agua-acao="ver" title="Inspecionar" aria-label="Inspecionar ${escN(g.nome)}">${agIco('lupa')}</button></div>
-          </article>`;
+        <div class="ag-loja gloja-grade">${Helpy.GARRAFAS.map((g) => {
+          const st = estadoGarrafa(g); const usando = garrafaVisual() === g.id;
+          const principal = usando ? `<button type="button" class="btn btn-sm ativo" data-agua-acao="nada" disabled>${agIco('check')} Equipada</button>`
+            : Helpy.garrafaLiberada(g.id, e.estrelas) ? `<button type="button" class="btn btn-sm btn-primary" data-agua-acao="vestiario" title="Equipar no Vestiário">${agIco('cabide')} Equipar</button>`
+            : `<button type="button" class="btn btn-sm" data-agua-acao="nada" disabled>${agIco('cadeado')} Trancada</button>`;
+          return Helpy.cartaoGarrafa(g, {
+            pontos: e.estrelas, usando, cls: 'lj',
+            attrs: `data-agua-gf="${g.id}"`,
+            arteAttrs: 'data-agua-acao="ver" title="Inspecionar"',
+            acoes: `${principal}
+              <button type="button" class="btn key--icon" data-agua-acao="provar" title="Provar na sua garrafa" aria-label="Provar ${escN(g.nome)}">${agIco('olho')}</button>
+              <button type="button" class="btn key--icon" data-agua-acao="ver" title="Inspecionar" aria-label="Inspecionar ${escN(g.nome)}">${agIco('lupa')}</button>`,
+          });
         }).join('')}</div>
-        <p class="ag-nota">Os pontos vêm das medalhas da semana e nunca zeram. A garrafa escolhida aparece na mesinha, na mão do Helpy e aqui no jogo.</p>`;
+        <p class="ag-nota">Os pontos vêm das medalhas da semana e nunca zeram. Para trocar de garrafa, equipe no <b>Vestiário</b>: ela aparece na mesinha, na mão do Helpy e aqui no jogo.</p>`;
     }
     function provar(id) {
       provando = id === garrafaVisual() ? null : id;
@@ -1006,23 +1006,16 @@ const DesafioAgua = {
       irPara('garrafa');
       if (provando) window.Efeitos?.toast(`Provando a garrafa <b>${escN(Helpy.garrafa(id)?.nome || '')}</b>`, { icone: ico('olho'), duracao: 2200 });
     }
-    /** Troca a garrafa (salva no crachá, como o "Salvar visual" do Vestiário). */
-    async function usarGarrafaLoja(id) {
-      if (!Helpy.garrafaLiberada(id, e.estrelas) || garrafaVisual() === id) return;
-      const visual = { skin: Helpy.skinAtual?.(), ...Helpy.visualAtual(), garrafa: id };
-      const p = Helpy.perfil();
-      try {
-        const r = await API.salvarHelpy(p.nome === 'Helpy BOT' ? '' : p.nome, p.genero, p.cor, visual);
-        if (r?.ok) Sessao.atualizarUsuario?.({ helpy: r.dados });
-      } catch { /* sem internet: fica neste computador */ }
-      Helpy.guardarVisualLocal(visual);
-      Helpy.usarGarrafa(id);
-      provando = null; palcoGf = null;
+    /** Trocar de garrafa é no Vestiário: fecha o jogo e abre o Vestiário na aba das garrafas. */
+    function irAoVestiario(id = '') {
+      if (typeof window.Escritorio?.abrirVestiario !== 'function') {
+        window.Efeitos?.toast('Para trocar de garrafa, abra o <b>Vestiário</b> na sua mesa', { icone: ico('olho'), duracao: 2600 });
+        return;
+      }
+      provando = null;
       fecharFolha();
-      pintarTela();
-      const g = Helpy.garrafa(id);
-      window.Efeitos?.toast(`Garrafa <b>${escN(g?.nome || '')}</b> na mesinha`, { icone: ico('check'), tipo: 'sucesso' });
-      helpy.dizer(`Garrafa nova: <strong>${escN(g?.nome || '')}</strong> 💧 Agora dá até mais vontade de beber água!`, { humor: 'comemorando' });
+      fecharTela();
+      window.Escritorio.abrirVestiario({ aba: 'garrafa', garrafa: id });
     }
 
     // ---------- a FOLHA (inspecionar medalha ou garrafa) ----------
@@ -1041,14 +1034,14 @@ const DesafioAgua = {
       const r = AG_RARIDADE(g); const st = estadoGarrafa(g); const rq = requisito(g);
       const trancada = !Helpy.garrafaLiberada(id, e.estrelas);
       let nv = 0.75;
-      const card = abrirFolha(`<button type="button" class="ag-ibtn ag-x" data-agua-fechar-folha aria-label="Fechar">${agIco('fechar')}</button>
+      const card = abrirFolha(`<button type="button" class="btn key--icon ag-x" data-agua-fechar-folha aria-label="Fechar">${agIco('fechar')}</button>
         <div class="ag-ipalco zoom" style="--c:${r.cor}"><div class="ag-raios"></div><div class="ag-inclina" style="--nivel:${nv}">${garrafaComCara('in', id, 'ok')}</div>
           ${trancada ? `<span class="ag-icadeado">${agIco('cadeado')} Trancada</span>` : ''}<div class="ag-idica">${agIco('mouse')} Mova para inclinar · scroll para encher</div></div>
         <div class="ag-iinfo" style="--c:${r.cor}" data-agua-gf="${id}"><span class="ag-etq">${r.nome}</span><h3>${escN(g.nome)}</h3><p class="ag-lore">${AG_GARRAFA_TXT[id] || ''}</p>
           <dl class="ag-specs"><div><dt>Preço</dt><dd>${g.preco ? `${agEst()} ${g.preco}` : 'Livre'}</dd></div><div><dt>Seus pontos</dt><dd>${agEst()} ${num(e.estrelas)}</dd></div>
             <div><dt>Situação</dt><dd class="${rq.ok ? 'ok' : 'ruim'}">${rq.ok ? (garrafaVisual() === id ? 'Na sua mesinha' : 'Liberada') : rq.t}</dd></div><div><dt>Raridade</dt><dd>${r.nome.charAt(0)}${r.nome.slice(1).toLowerCase()}</dd></div></dl>
-          <div class="ag-iacoes"><button type="button" class="ag-btn suave" data-agua-acao="provar">${agIco('olho')} Provar</button>
-            <button type="button" class="ag-btn ${st.cls}" ${st.acao ? `data-agua-acao="${st.acao}"` : 'data-agua-acao="nada"'} ${st.desligado ? 'disabled' : ''}>${st.rotulo}</button></div></div>`);
+          <div class="ag-iacoes"><button type="button" class="btn" data-agua-acao="provar">${agIco('olho')} Provar</button>
+            <button type="button" class="btn ${st.cls}" ${st.acao ? `data-agua-acao="${st.acao}"` : 'data-agua-acao="nada"'} ${st.desligado ? 'disabled' : ''}>${st.rotulo}</button></div></div>`);
       const palco = card.querySelector('.ag-ipalco');
       inclinar(palco);
       palco.addEventListener('wheel', (ev) => {
@@ -1060,14 +1053,14 @@ const DesafioAgua = {
     function inspecionarMedalha(i) {
       i = Math.max(1, Math.min(eu.MEDALHAS.length - 1, i || 1));
       const md = eu.MEDALHAS[i]; const ganhou = e.pontosSemana >= md.de;
-      const card = abrirFolha(`<button type="button" class="ag-ibtn ag-x" data-agua-fechar-folha aria-label="Fechar">${agIco('fechar')}</button>
+      const card = abrirFolha(`<button type="button" class="btn key--icon ag-x" data-agua-fechar-folha aria-label="Fechar">${agIco('fechar')}</button>
         <div class="ag-ipalco ${ganhou ? '' : 'trancada'}" style="--c:${md.c[1]}"><div class="ag-raios"></div><div class="ag-inclina medalha">${eu.medalhaSvg(md.id)}</div>
           ${ganhou ? '' : `<span class="ag-icadeado">${agIco('cadeado')} Ainda não conquistada</span>`}<div class="ag-idica">${agIco('mouse')} Mova o mouse para inclinar</div></div>
         <div class="ag-iinfo" style="--c:${md.c[1]}"><span class="ag-etq" style="color:${md.tinta || md.c[md.c.length - 1]}">RANK ${i} / ${eu.MEDALHAS.length - 1} · ${AG_FORMAS[md.forma].toUpperCase()}</span><h3>${md.nome}</h3><p class="ag-lore">${md.lore}</p>
           <dl class="ag-specs"><div><dt>Requisito</dt><dd>${num(md.de)} XP na semana</dd></div><div><dt>Seu XP</dt><dd>${num(e.pontosSemana)} XP</dd></div>
             <div><dt>Situação</dt><dd class="${ganhou ? 'ok' : 'ruim'}">${ganhou ? 'Conquistada' : `Faltam ${num(md.de - e.pontosSemana)} XP`}</dd></div><div><dt>Prêmio</dt><dd>${agEst()} ${md.estrelas} pontos</dd></div></dl>
           <div class="ag-ibarra"><i style="width:${Math.min(100, (e.pontosSemana / md.de) * 100).toFixed(1)}%"></i></div>
-          <div class="ag-iacoes"><button type="button" class="ag-btn suave" data-medalha-ir="-1" ${i === 1 ? 'disabled' : ''}>${agIco('esq')} Anterior</button><button type="button" class="ag-btn suave" data-medalha-ir="1" ${i === eu.MEDALHAS.length - 1 ? 'disabled' : ''}>Próxima ${agIco('dir')}</button></div></div>`);
+          <div class="ag-iacoes"><button type="button" class="btn" data-medalha-ir="-1" ${i === 1 ? 'disabled' : ''}>${agIco('esq')} Anterior</button><button type="button" class="btn" data-medalha-ir="1" ${i === eu.MEDALHAS.length - 1 ? 'disabled' : ''}>Próxima ${agIco('dir')}</button></div></div>`);
       inclinar(card.querySelector('.ag-ipalco'), 22);
       card.querySelectorAll('[data-medalha-ir]').forEach((b) => { b.onclick = (ev) => { ev.stopPropagation(); inspecionarMedalha(i + Number(b.dataset.medalhaIr)); }; });
     }

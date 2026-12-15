@@ -189,13 +189,14 @@ const Escritorio = {
   const APELIDOS = ['Bip', 'Faísca', 'Pixel', 'Chip', 'Bolota', 'Turbo', 'Luna', 'Nina', 'Zezinho', 'Biscoito', 'Pipoca', 'Robozinho', 'Cometa', 'Tico', 'Juju', 'Parafuso'];
   const escH = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
-  function abrirVestiario() {
+  /** Abre o Vestiário (opções: a aba e uma garrafa já na prévia, como quando vem do Desafio da Água). */
+  function abrirVestiario({ aba: abaInicial = 'modelo', garrafa = '' } = {}) {
     if (!window.Helpy?.SKINS || document.querySelector('.hloja')) return;
     calar();
     const p = Helpy.perfil();
     const salvo = { skin: Helpy.skinAtual(), genero: p.genero, cor: p.cor, nome: p.nome === 'Helpy BOT' ? '' : p.nome, ...Helpy.visualAtual(), cenario: Helpy.cenarioEscolhido() };
     const escolha = { ...salvo };
-    let aba = 'modelo';
+    let aba = abaInicial;
     let salvou = false;
 
     // a loja cobre a mesa (o centro da tela); a lateral com o Helpy continua à vista
@@ -214,7 +215,7 @@ const Escritorio = {
         </div>
         <header class="hloja-topo">
           <h2 class="hloja-titulo"><span class="hloja-placa">${SVG_CABIDE} Vestiário</span></h2>
-          <span class="hloja-pontos" title="Seus pontos do Desafio da Água"><b aria-hidden="true">⭐</b><strong class="hloja-pontos-n">0</strong><small>pontos</small></span>
+          <span class="hloja-pontos" title="Seus pontos do Desafio da Água">${Helpy.iconePontos()}<strong class="hloja-pontos-n">0</strong><small>pontos</small></span>
           <button type="button" class="btn key--red key--icon hloja-fechar" aria-label="Fechar o vestiário" title="Fechar (Esc)">${icone('x')}</button>
         </header>
         <div class="hloja-corpo">
@@ -268,18 +269,24 @@ const Escritorio = {
         return secao('Cores', Helpy.CORES.map((c) => cartao('cor', c.id, `${mini({ cor: c.id })}<span class="hloja-amostra" style="background:linear-gradient(135deg, ${c.c1}, ${c.c2})"></span>`, c.nome)).join(''));
       }
       if (aba === 'garrafa') {
-        // as exclusivas ficam com cadeado até juntar os pontos (⭐) do Desafio da Água
+        // a lojinha das garrafas: o mesmo cartão da Loja do Desafio da Água (as exclusivas pedem os pontos)
         const pts = Helpy.estrelas();
         const card = (g) => {
           const livre = Helpy.garrafaLiberada(g.id, pts);
-          const html = cartao('garrafa', g.id, `<span class="hloja-garrafa-thumb" style="--nivel:.7">${Helpy.garrafaSvg('v', g.id)}</span>`, g.nome, { novo: g.novo && livre, classe: livre ? '' : 'hloja-trancada' });
-          return livre ? html : html.replace('</button>', `<span class="hloja-cadeado" aria-hidden="true">${ic('cadeado')}</span><span class="hloja-preco">⭐ ${g.preco}</span></button>`).replace('aria-pressed=', `aria-label="${escH(g.nome)}: bloqueada, precisa de ${g.preco} pontos" aria-pressed=`);
+          const escolhida = escolha.garrafa === g.id;
+          const acao = escolhida ? `<span class="btn btn-sm ativo">${icone('check')} ${livre ? 'Selecionada' : 'Provando'}</span>`
+            : livre ? '<span class="btn btn-sm btn-primary">Equipar</span>'
+            : `<span class="btn btn-sm">${ic('cadeado')} Provar</span>`;
+          return Helpy.cartaoGarrafa(g, {
+            pontos: pts, usando: salvo.garrafa === g.id, escolhida, acoes: acao, cls: 'v',
+            attrs: `data-loja-campo="garrafa" data-loja-valor="${g.id}" role="button" tabindex="0" aria-pressed="${escolhida}" aria-label="${escH(g.nome)}${livre ? '' : `: bloqueada, precisa de ${g.preco} pontos`}"`,
+          });
         };
         const livres = Helpy.GARRAFAS.filter((g) => !g.preco);
         const exclusivas = Helpy.GARRAFAS.filter((g) => g.preco);
         const liberadas = exclusivas.filter((g) => pts >= g.preco).length;
-        return secao('Garrafas da mesinha', livres.map(card).join(''), 'hloja-grade-garrafas')
-          + secao(`Exclusivas <small>${liberadas}/${exclusivas.length} liberadas</small>`, exclusivas.map(card).join(''), 'hloja-grade-garrafas');
+        return secao('Garrafas da mesinha', livres.map(card).join(''), 'gloja-grade')
+          + secao(`Exclusivas <small>${liberadas}/${exclusivas.length} liberadas · os pontos vêm das medalhas do Desafio da Água</small>`, exclusivas.map(card).join(''), 'gloja-grade');
       }
       if (aba === 'cenario') {
         // o cenário da salinha do Helpy (separado da skin; só a Total Express traz o dela junto)
@@ -376,7 +383,7 @@ const Escritorio = {
         const falta = g.preco - Helpy.estrelas();
         // trancada: dá pra provar no palco, só não dá pra salvar
         trocar('garrafa', g.id);
-        falar(`A <strong>${escH(g.nome)}</strong> é exclusiva 🔒 Faltam <strong>⭐ ${falta}</strong> pontos pra ela ficar sua!`, { humor: 'piscando', som: '' });
+        falar(`A <strong>${escH(g.nome)}</strong> é exclusiva 🔒 Faltam <strong>${Helpy.iconePontos('mini')} ${falta}</strong> pontos pra ela ficar sua!`, { humor: 'piscando', som: '' });
         return;
       }
       if (card) { trocar(card.dataset.lojaCampo, card.dataset.lojaValor); return; }
@@ -392,10 +399,26 @@ const Escritorio = {
       if (alvo('.hloja-salvar')) salvarLoja();
     });
 
+    // os cartões das garrafas não são <button> (têm um botão dentro): Enter/Espaço também escolhem
+    el.addEventListener('keydown', (e) => {
+      const c = e.target.closest?.('[data-loja-campo][role="button"]');
+      if (c && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); c.click(); }
+    });
+    if (garrafa && Helpy.garrafa(garrafa) && garrafa !== escolha.garrafa) { escolha.garrafa = garrafa; previa(escolha); }
     desenharPalco();
     desenharVitrine();
     requestAnimationFrame(() => el.classList.add('aberta'));
-    falar('Bem-vindo ao <strong>Vestiário</strong>! 👕✨ Escolhe à vontade: eu vou provando tudo aqui na hora 😄', { humor: 'comemorando', atraso: 150, som: '' });
+    const gVeio = garrafa && aba === 'garrafa' ? Helpy.garrafa(garrafa) : null;
+    if (gVeio) {
+      // veio do Desafio da Água: mostra o cartão da garrafa escolhida
+      requestAnimationFrame(() => {
+        const c = elItens.querySelector('.gloja-card.escolhida');
+        if (c) elItens.scrollTop = Math.max(0, elItens.scrollTop + c.getBoundingClientRect().top - elItens.getBoundingClientRect().top - 40);
+      });
+      falar(`Bora trocar de garrafa! 💧 A <strong>${escH(gVeio.nome)}</strong> já está na minha mão: clica em <strong>Salvar visual</strong> pra ela ir pra mesinha 😄`, { humor: 'comemorando', atraso: 150, som: '' });
+    } else {
+      falar('Bem-vindo ao <strong>Vestiário</strong>! 👕✨ Escolhe à vontade: eu vou provando tudo aqui na hora 😄', { humor: 'comemorando', atraso: 150, som: '' });
+    }
 
     async function salvarLoja() {
       const botao = el.querySelector('.hloja-salvar');
@@ -446,6 +469,7 @@ const Escritorio = {
   mesa?.querySelector('#botaoReorganizar')?.addEventListener('click', (e) => { e.stopPropagation(); reorganizar(); });
   mesa?.querySelector('#botaoFiltro')?.addEventListener('click', (e) => { e.stopPropagation(); filtrar(); });
   mesa?.querySelector('#botaoCabide')?.addEventListener('click', (e) => { e.stopPropagation(); abrirVestiario(); });
+  Escritorio.abrirVestiario = abrirVestiario;   // o Desafio da Água troca a garrafa por aqui
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') soltarFoco(); });
 
   // ---------- Opção secreta: dois cliques no Helpy = usuário e senha do ICS (com PIN) ----------

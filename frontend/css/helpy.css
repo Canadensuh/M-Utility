@@ -421,8 +421,6 @@ body.com-carregando { overflow: hidden; }
 .ag-xpbarra i { display: block; height: 100%; width: 0; border-radius: 9px; background: linear-gradient(90deg, var(--m400), #b9e3a6); transition: width .5s; }
 .ag-moedas { display: flex; align-items: center; gap: 8px; height: 64px; padding: 0 18px 0 10px !important; border-radius: 22px; background: var(--papel) !important; box-shadow: 0 4px 0 var(--m200); font-family: var(--ag-cab); font-weight: 600; font-size: 22px; color: var(--fundo) !important; }
 .ag-moedas small { font-family: var(--ag-corpo); font-weight: 800; font-size: 12px; color: var(--apagado); }
-.ag-moeda { width: 40px; height: 40px; padding: 9px; border-radius: 14px; color: #fff; background: linear-gradient(160deg, #fbe7a6, #ecbf55); box-shadow: 0 3px 0 #c99a33; }
-.ag-moeda .agi { width: 100%; height: 100%; fill: currentColor; }
 .ag-moedas.pula { animation: ag-pula .45s; }
 @keyframes ag-pula { 40% { transform: scale(1.08); } }
 
@@ -548,7 +546,7 @@ body.com-carregando { overflow: hidden; }
 .ag-rato { width: 46px; flex: none; }
 .ag-rato svg { display: block; width: 100%; height: auto; fill: none; stroke: var(--m500); stroke-width: 3; stroke-linecap: round; }
 .ag-rato .ag-rodinha { fill: var(--m400); stroke: none; animation: ag-rodinha 1.6s ease-in-out infinite; }
- ag-rodinha { 0%, 100% { transform: translateY(-2px); } 50% { transform: translateY(5px); } }
+@keyframes ag-rodinha { 0%, 100% { transform: translateY(-2px); } 50% { transform: translateY(5px); } }
 .ag-comoscroll ul { display: grid; gap: 8px; list-style: none; }
 .ag-comoscroll li { display: flex; align-items: flex-start; gap: 8px; font-size: 13px; line-height: 1.3; color: var(--tinta); }
 .ag-comoscroll li .agi { width: 22px; height: 22px; padding: 3px; border-radius: 8px; color: #fff; background: #6fc3b0; }
@@ -556,9 +554,7 @@ body.com-carregando { overflow: hidden; }
 .ag-comoscroll b { color: var(--fundo); }
 @keyframes ag-respira { 50% { transform: scale(1.05); } }
 .agua-tela .ag-btn.cutuca { animation: ag-cutuca-btn .5s ease; }
- ag-cutuca-btn { 25% { transform: translateX(-5px); } 50% { transform: translateX(5px); } 75% { transform: translateX(-3px); } }
-.ag-est { display: inline-grid; place-items: center; width: 1.05em; height: 1.05em; vertical-align: -.15em; color: #e0a93a; }
-.agua-tela .ag-est .agi { width: 100%; height: 100%; fill: currentColor; }
+@keyframes ag-cutuca-btn { 25% { transform: translateX(-5px); } 50% { transform: translateX(5px); } 75% { transform: translateX(-3px); } }
 .ag-flutua.volta { color: #c9714f; }
 .ag-dica { margin-top: 10px !important; font-size: 12px; color: var(--apagado); text-align: center; }
 .ag-dica b { color: var(--m600); }
@@ -695,27 +691,7 @@ body.com-carregando { overflow: hidden; }
 .ag-rxp small { display: block; font-family: var(--ag-corpo); font-size: 9.5px; font-weight: 800; color: var(--apagado); }
 
 /* ---------- aba LOJA ---------- */
-.ag-loja { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px; }
-.ag-skin { --r: #a9b8ad; position: relative; display: flex; flex-direction: column; gap: 8px; padding: 14px; border-radius: 22px; background: var(--papel); box-shadow: 0 4px 0 var(--m200); }
-.ag-skin.usando { box-shadow: 0 4px 0 var(--m200), inset 0 0 0 3px var(--r); }
-.ag-r-rara { --r: #7cc4d8; } .ag-r-epica { --r: #bca0df; } .ag-r-lendaria { --r: #eec064; } .ag-r-mitica { --r: #ef9fbd; }
-.ag-skin-topo { display: flex; justify-content: space-between; align-items: center; }
-.ag-rar { font-weight: 800; font-size: 11px; letter-spacing: .06em; padding: 2px 8px; border-radius: 8px; color: #fff; background: var(--r); }
-.ag-sua { display: flex; align-items: center; gap: 2px; font-weight: 800; font-size: 10px; color: var(--m600); }
-.ag-sua.novo { color: #d98566; }
-.ag-sua .agi { width: 12px; height: 12px; fill: currentColor; }
-.ag-skin-arte { position: relative; height: 150px; display: grid; place-items: center; border-radius: 18px; cursor: zoom-in; padding: 12px 0 8px;
-  background: radial-gradient(circle at 50% 60%, color-mix(in srgb, var(--r) 30%, transparent), transparent 70%), var(--m50); }
-.ag-skin-arte .garrafa-svg { height: 124px; width: auto; }
-.ag-skin.trancada .ag-skin-arte .garrafa-svg { filter: grayscale(.7) opacity(.55); }
-.ag-skin-cadeado { position: absolute; width: 34px; height: 34px; padding: 8px; border-radius: 50%; color: var(--apagado); background: var(--papel); box-shadow: 0 2px 0 var(--m200); }
-.ag-skin-cadeado .agi { width: 100%; height: 100%; }
-.ag-skin h4 { font-family: var(--ag-cab); font-weight: 600; font-size: 19px; color: var(--fundo); line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.ag-skin-req { font-size: 12px; font-weight: 700; color: var(--apagado); min-height: 15px; }
-.ag-skin-req.ok { color: var(--m600); }
-.ag-skin-acoes { display: grid; grid-template-columns: minmax(0, 1fr) 40px 40px; gap: 6px; }
-.ag-skin-acoes .ag-btn { padding: 0 6px; font-size: 14.5px; min-height: 40px; }
-.ag-skin-acoes .ag-btn .agi { width: 14px; height: 14px; }
+/* os cartões da loja são os .gloja-card (iguais aos do Vestiário: veja "Lojinha de garrafas" no fim) */
 
 /* ---------- a FOLHA (inspecionar medalha ou garrafa) ---------- */
 .ag-folha { position: absolute; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center; padding: 30px; }
@@ -1821,3 +1797,193 @@ body.saindo-conta { cursor: progress; }
 .enf-vapor path:nth-child(2) { animation-delay: .8s; } .enf-vapor path:nth-child(3) { animation-delay: 1.6s; }
 @keyframes enf-vapor { 0% { opacity: 0; transform: translateY(6px); } 40% { opacity: .9; } 100% { opacity: 0; transform: translateY(-8px); } }
 @media (prefers-reduced-motion: reduce) { .enf-vapor path { animation: none; } }
+
+/* =========================================================
+   PONTOS (ícone) + LOJINHA DE GARRAFAS (.gloja-*)
+   O mesmo cartão no Desafio da Água e no Vestiário (Helpy.cartaoGarrafa).
+   ========================================================= */
+.pontos-ico {
+  display: inline-grid; place-items: center; flex: none;
+  width: 28px; height: 28px; padding: 5px; border-radius: 8px;
+  border: 2px solid #23291B; color: #FFFDF6;
+  background: linear-gradient(180deg, #F7DC72, #E2B53A);
+  box-shadow: 0 2px 0 #23291B; vertical-align: middle;
+}
+.pontos-ico svg { display: block; width: 100%; height: 100%; fill: currentColor; stroke: #8A6A10; stroke-width: 1.2; stroke-linejoin: round; }
+.pontos-ico.mini { width: 1.25em; height: 1.25em; padding: .14em; border-width: 1.5px; border-radius: .32em; box-shadow: 0 1.5px 0 #23291B; vertical-align: -.25em; }
+.pontos-ico.mini svg { stroke-width: 0; }
+.hloja-pontos { align-items: center; padding: .2rem .75rem .2rem .25rem; }
+.hloja-pontos .pontos-ico { width: 26px; height: 26px; box-shadow: none; }
+
+.gloja-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: .9rem .8rem; }
+.gloja-card {
+  --r: #a9b8ad;
+  position: relative; min-width: 0;
+  display: flex; flex-direction: column; gap: .4rem;
+  padding: .6rem .6rem .5rem;
+  border: 2px solid #23291B; border-radius: 14px;
+  background: #FFFDF6; color: #23291B;
+  box-shadow: 0 4px 0 #23291B;
+  transition: transform .15s, box-shadow .15s;
+}
+.gloja-card[role="button"] { cursor: pointer; }
+.gloja-card[role="button"]:hover { transform: translateY(-2px); box-shadow: 0 6px 0 #23291B; }
+.gloja-card:focus-visible { outline: 3px solid #8FA858; outline-offset: 2px; }
+.gloja-card.usando { box-shadow: 0 4px 0 #23291B, inset 0 0 0 3px var(--r); }
+.gloja-card.escolhida { outline: 3px solid #F2D24A; outline-offset: 2px; }
+.gloja-topo { display: flex; align-items: center; justify-content: space-between; gap: .3rem; min-height: 20px; }
+.gloja-rar {
+  padding: .1rem .45rem; border: 1.5px solid #23291B; border-radius: 6px;
+  background: var(--r); color: #23291B;
+  font: 800 .62rem/1.3 var(--font-mono, monospace); letter-spacing: .1em;
+}
+.gloja-sua { padding: .1rem .4rem; border-radius: 6px; background: #23291B; color: #F2D24A; font: 800 .6rem/1.3 var(--font-mono, monospace); letter-spacing: .08em; }
+.gloja-sua.novo { background: #E8735C; color: #FFF3EE; }
+.gloja-arte {
+  position: relative; height: 140px; display: grid; place-items: center;
+  border: 2px solid rgba(35, 41, 27, .18); border-radius: 10px;
+  background:
+    radial-gradient(circle at 50% 62%, color-mix(in srgb, var(--r) 45%, transparent), transparent 62%),
+    radial-gradient(circle, rgba(35, 41, 27, .07) 1px, transparent 1.6px) 0 0 / 12px 12px,
+    #F6EFDA;
+}
+.gloja-arte[data-agua-acao], .gloja-card[role="button"] .gloja-arte { cursor: pointer; }
+.gloja-arte .garrafa-svg { height: 118px; width: auto; transition: transform .2s; }
+.gloja-card:hover .gloja-arte .garrafa-svg { transform: translateY(-3px) rotate(-3deg); }
+.gloja-card.trancada .gloja-arte .garrafa-svg { filter: saturate(.55) brightness(.9); }
+.gloja-cadeado {
+  position: absolute; top: 6px; right: 6px; display: grid; place-items: center;
+  width: 26px; height: 26px; padding: 5px; border-radius: 50%;
+  background: #23291B; color: #F2D46A; box-shadow: 0 2px 0 rgba(0, 0, 0, .35);
+}
+.gloja-cadeado svg { width: 100%; height: 100%; }
+.gloja-card h4 { margin: 0; font: 800 1rem/1.15 var(--font-display, system-ui); color: #23291B; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gloja-req { display: flex; align-items: center; justify-content: space-between; gap: .3rem; min-height: 1.4rem; font-size: .72rem; font-weight: 700; color: #8A7E5E; }
+.gloja-req.ok { color: #4F6A2A; }
+.gloja-req b { color: #23291B; }
+.gloja-preco { display: inline-flex; align-items: center; gap: .2rem; flex: none; padding: 0 .4rem 0 .15rem; border-radius: 99px; background: #F7E7A8; color: #3A2A05; font-weight: 900; font-size: .75rem; }
+.gloja-acoes { display: flex; align-items: center; gap: .35rem; margin-top: auto; }
+.gloja-acoes .btn { margin-bottom: 4px; }
+.gloja-acoes .btn:first-child { flex: 1; min-width: 0; justify-content: center; white-space: nowrap; overflow: hidden; }
+.gloja-acoes .btn.key--icon { width: 36px; min-width: 36px; height: 36px; display: grid; place-items: center; }
+.gloja-acoes .btn svg { width: 15px; height: 15px; flex: none; }
+.gloja-acoes .btn.btn-primary:not(:disabled) { --k-top: #b4cd7c; --k-top-2: #8fa858; --k-side: #5f7536; --k-edge: #3d4c22; --k-text: #141a0d; }
+.gloja-acoes .btn.ativo {
+  --k-top: #b4cd7c; --k-top-2: #8fa858; --k-side: #5f7536; --k-edge: #3d4c22; --k-text: #141a0d;
+  transform: translateY(var(--key-depth));
+  box-shadow: 0 0 0 var(--k-side), 0 1px 0 var(--k-edge), inset 0 2px 4px rgba(0, 0, 0, .14);
+  opacity: 1;
+}
+.gloja-acoes .btn:disabled:not(.ativo) { opacity: .6; cursor: not-allowed; }
+@media (prefers-reduced-motion: reduce) { .gloja-card, .gloja-arte .garrafa-svg { transition: none; } }
+
+/* =========================================================
+   Desafio da Água no estilo do VESTIÁRIO
+   moldura verde-escura pontilhada, placa amarela, teclas do M-Utility
+   e o painel creme com bordas escuras.
+   ========================================================= */
+.agua-tela {
+  --creme: #FBF5E6; --papel: #FFFDF6;
+  --m50: #F4EFDD; --m100: #EAE3CB; --m200: #23291B; --m300: #C9BC92; --m400: #8FA858; --m500: #6F8A3C; --m600: #4F6A2A;
+  --fundo: #23291B; --tinta: #3A3424; --apagado: #7A6E50; --linha: #E2D8BC;
+  --ag-cab: var(--font-display, 'Fredoka', system-ui, sans-serif);
+  inset: .25rem;
+  border: 3px solid #23291B; border-radius: 22px;
+  background:
+    radial-gradient(circle, rgba(255, 255, 255, .05) 1px, transparent 1.6px) 0 0 / 18px 18px,
+    linear-gradient(180deg, #2E3A22, #1C2414);
+  box-shadow: 0 8px 0 rgba(0, 0, 0, .35), inset 0 0 0 3px rgba(255, 255, 255, .05);
+}
+.agua-tela-solta { inset: 70px 20px 20px; }
+.agua-tela .ag-bg { display: none; }
+/* menu: teclas na moldura escura */
+.agua-tela .ag-nav { gap: 4px; padding: 14px 10px; background: transparent; box-shadow: none; }
+.agua-tela .ag-marca { margin-bottom: 8px; color: #FFF8EE; }
+.agua-tela .ag-marca-ico { border: 2px solid #23291B; color: #23291B; background: linear-gradient(180deg, #9FD8F0, #5BB0DE); box-shadow: 0 3px 0 #23291B; }
+.ag-placa {
+  display: block; padding: .28rem .45rem;
+  border: 2px solid #23291B; border-radius: 9px;
+  background: linear-gradient(180deg, #F2D24A, #D9A92A); color: #23291B;
+  font: 800 .66rem/1.15 var(--font-display, system-ui); letter-spacing: .1em; text-transform: uppercase;
+  box-shadow: 0 3px 0 #23291B; transform: rotate(-2deg);
+}
+.agua-tela .ag-nav > .ag-navbtn.btn {
+  display: grid; justify-items: center; gap: 3px; width: 100%; min-height: 0; height: auto;
+  padding: 8px 2px 7px; margin-bottom: 6px; border-radius: 10px;
+  font-size: 11.5px; letter-spacing: .02em; line-height: 1.1;
+}
+.agua-tela .ag-nav > .ag-navbtn.btn .agi { width: 24px; height: 24px; }
+.agua-tela .ag-nav > .ag-navbtn.btn.on {
+  --k-top: #b4cd7c; --k-top-2: #8fa858; --k-side: #5f7536; --k-edge: #3d4c22; --k-text: #141a0d;
+  transform: translateY(var(--key-depth));
+  box-shadow: 0 0 0 var(--k-side), 0 1px 0 var(--k-edge), inset 0 2px 4px rgba(0, 0, 0, .14);
+}
+.agua-tela .ag-nav > .ag-navbtn.btn.on .agi { transform: none; }
+.agua-tela .ag-nav > [data-agua-aba="loja"]:not(.on) { color: var(--k-text); }
+.agua-tela .ag-nav > .ag-nav-voltar.btn { margin-top: auto; }
+/* topo na moldura */
+.agua-tela .ag-oi b { color: #FFF8EE; font-weight: 800; }
+.agua-tela .ag-oi small { color: #CFC6A8; }
+.agua-tela :is(.ag-jogador, .ag-moedas) { border: 2px solid #23291B; box-shadow: 0 4px 0 rgba(0, 0, 0, .45); }
+.agua-tela .ag-moedas { height: 58px; background: linear-gradient(180deg, #F7DC72, #E2B53A) !important; color: #3A2A05; }
+.agua-tela .ag-moedas small { color: #6A4E10; }
+.agua-tela .ag-moedas .pontos-ico { width: 36px; height: 36px; padding: 6px; }
+.agua-tela .ag-nv { box-shadow: inset 0 0 0 3px var(--m400); color: var(--fundo); }
+.agua-tela .ag-xpbarra { box-shadow: inset 0 0 0 2px #23291B; }
+.agua-tela .ag-xpbarra i { background: linear-gradient(90deg, #8FA858, #B4CD7C); }
+/* o painel creme (a "vitrine" do Vestiário) */
+.agua-tela .ag-telas {
+  margin: 0 14px 14px 0; overflow: hidden;
+  border: 2px solid #23291B; border-radius: 18px;
+  background: radial-gradient(circle, rgba(35, 41, 27, .07) 1px, transparent 1.6px) 0 0 / 16px 16px, #FBF5E6;
+}
+.agua-tela .ag-aba { padding: 16px 18px 20px; }
+.agua-tela .ag-cab h2 { font-weight: 800; color: #23291B; }
+.agua-tela .ag-cab h2 .agi { border: 2px solid #23291B; box-shadow: 0 3px 0 #23291B; }
+.agua-tela .ag-pilula { border: 2px solid #23291B; box-shadow: 0 2px 0 #23291B; color: #23291B; display: inline-flex; align-items: center; gap: 5px; }
+.agua-tela .ag-nota { color: #5A4E30; }
+/* cartões: borda e degrau escuros, como os do Vestiário */
+.agua-tela :is(.ag-card, .ag-chip, .ag-mini div, .ag-soma div, .ag-chave, .ag-mslot, .ag-linha, .ag-stat) {
+  border: 2px solid #23291B; box-shadow: 0 4px 0 #23291B;
+}
+.agua-tela .ag-skinbox:hover, .agua-tela .ag-chip:hover { transform: translateY(-2px); }
+.agua-tela .ag-skinbox em { color: #4F6A2A; }
+.agua-tela .ag-skinbox-arte { border: 2px solid rgba(35, 41, 27, .18); background: #F6EFDA; }
+.agua-tela [data-agua-encher].btn { width: 100%; min-height: 48px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; font-size: 15px; }
+.agua-tela [data-agua-encher].btn.cutuca { animation: ag-cutuca-btn .5s ease; }
+/* palco escuro com holofote (o do Vestiário) */
+.agua-tela .ag-palco {
+  border: 2px solid #23291B; border-radius: 18px;
+  background:
+    radial-gradient(ellipse at 50% 88%, rgba(255, 236, 170, .22), transparent 55%),
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, .025) 0 16px, transparent 16px 32px),
+    linear-gradient(180deg, #151B0E, #2A3420);
+  box-shadow: 0 4px 0 #23291B;
+}
+.agua-tela .ag-palco::before {
+  content: ''; position: absolute; top: 0; left: 50%; width: 80%; height: 92%; transform: translateX(-50%); pointer-events: none;
+  clip-path: polygon(40% 0, 60% 0, 100% 100%, 0 100%);
+  background: linear-gradient(180deg, rgba(255, 240, 190, .26), rgba(255, 240, 190, .03));
+  animation: hloja-holofote 4s ease-in-out infinite;
+}
+.agua-tela :is(.ag-sol, .ag-janela) { display: none; }
+.agua-tela .ag-nivel { color: #FFF8EE; }
+.agua-tela .ag-nivel small, .agua-tela .ag-dica-palco { color: #CFC6A8; }
+.agua-tela .ag-dica-palco .agi { color: #F2D24A; }
+.agua-tela .ag-regua { box-shadow: inset 0 0 0 2px #23291B; }
+.agua-tela .ag-regua span { border: 2px solid #23291B; box-shadow: none; }
+/* folha (inspecionar) */
+.agua-tela .ag-folha-fundo { background: rgba(20, 26, 14, .6); }
+.agua-tela .ag-folha-card { border: 3px solid #23291B; box-shadow: 0 8px 0 rgba(0, 0, 0, .4); }
+.agua-tela .ag-iacoes .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.agua-tela .ag-iacoes .btn.ativo { opacity: 1; }
+.agua-tela .ag-x.btn { position: absolute; display: grid; place-items: center; }
+.agua-tela .ag-aviso .btn { margin-bottom: 4px; }
+@container (max-width: 1180px) { .agua-tela .ag-nav > .ag-navbtn.btn { font-size: 10.5px; } .ag-placa { font-size: .58rem; } }
+@container (max-width: 760px) { .agua-tela .ag-nav > .ag-navbtn.btn span, .ag-placa { display: none; } }
+@media (prefers-reduced-motion: reduce) { .agua-tela .ag-palco::before { animation: none; } }
+/* no Vestiário a vitrine é mais estreita: cartões um pouco menores (3 por linha) */
+.hloja .gloja-grade { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: .8rem .65rem; }
+.hloja .gloja-arte { height: 118px; }
+.hloja .gloja-arte .garrafa-svg { height: 100px; }
+.hloja .gloja-card h4 { font-size: .92rem; }

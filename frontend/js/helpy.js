@@ -64,18 +64,53 @@ class Helpy {
     { id: 'classica', nome: 'Clássica' },
     { id: 'esportiva', nome: 'Esportiva' },
     { id: 'total', nome: 'Total Express', novo: true },
-    // EXCLUSIVAS: liberadas com os PONTOS (⭐) do Desafio da Água (cada medalha nova da semana dá pontos)
-    { id: 'termica', nome: 'Térmica', preco: 20 },
-    { id: 'folha', nome: 'Natureza', preco: 40 },
-    { id: 'floral', nome: 'Floral', preco: 60 },
-    { id: 'melancia', nome: 'Melancia', preco: 80 },
-    { id: 'arcoiris', nome: 'Arco-íris', preco: 110 },
-    { id: 'oceano', nome: 'Oceano', preco: 150, novo: true },
-    { id: 'galaxia', nome: 'Galáxia', preco: 190 },
-    { id: 'neon', nome: 'Neon', preco: 240, novo: true },
-    { id: 'dourada', nome: 'Dourada', preco: 300 },
-    { id: 'diamante', nome: 'Diamante', preco: 400, novo: true },
+    // EXCLUSIVAS: liberadas com os PONTOS do Desafio da Água (cada medalha nova da semana dá pontos;
+    // uma semana perfeita, até o Oceano, dá 210). 15/12/2026: preços mais altos, pra dar mais trabalho.
+    { id: 'termica', nome: 'Térmica', preco: 60 },
+    { id: 'folha', nome: 'Natureza', preco: 120 },
+    { id: 'floral', nome: 'Floral', preco: 200 },
+    { id: 'melancia', nome: 'Melancia', preco: 280 },
+    { id: 'arcoiris', nome: 'Arco-íris', preco: 380 },
+    { id: 'oceano', nome: 'Oceano', preco: 500, novo: true },
+    { id: 'galaxia', nome: 'Galáxia', preco: 650 },
+    { id: 'neon', nome: 'Neon', preco: 800, novo: true },
+    { id: 'dourada', nome: 'Dourada', preco: 1000 },
+    { id: 'diamante', nome: 'Diamante', preco: 1300, novo: true },
   ];
+  /** Raridade da garrafa (pelo preço em pontos): a mesma no Desafio da Água e no Vestiário. */
+  static raridadeGarrafa(g) {
+    return !g?.preco ? { id: 'comum', nome: 'COMUM', cor: '#a9b8ad' }
+      : g.preco <= 120 ? { id: 'rara', nome: 'RARA', cor: '#7cc4d8' }
+      : g.preco <= 380 ? { id: 'epica', nome: 'ÉPICA', cor: '#bca0df' }
+      : g.preco <= 800 ? { id: 'lendaria', nome: 'LENDÁRIA', cor: '#eec064' }
+      : { id: 'mitica', nome: 'MÍTICA', cor: '#ef9fbd' };
+  }
+  /** O ícone dos PONTOS (estrela num quadradinho dourado): igual no jogo, no Vestiário e nas falas. */
+  static iconePontos(cls = '') {
+    return `<span class="pontos-ico ${cls}" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.8z"/></svg></span>`;
+  }
+  /**
+   * O cartão de uma garrafa na lojinha (o mesmo no Desafio da Água e no Vestiário):
+   * raridade, a garrafa, o nome, o que falta para liberar e os botões (acoes).
+   * attrs: atributos do cartão (data-*); cls: sufixo dos ids do SVG.
+   */
+  static cartaoGarrafa(g, { pontos = Helpy.estrelas(), usando = false, escolhida = false, acoes = '', attrs = '', arteAttrs = '', cls = 'gl' } = {}) {
+    const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+    const r = Helpy.raridadeGarrafa(g);
+    const livre = Helpy.garrafaLiberada(g.id, pontos);
+    const cadeado = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10.5" width="14" height="10" rx="3"/><path d="M8.5 10.5V7.5a3.5 3.5 0 0 1 7 0v3"/></svg>';
+    const req = !g.preco ? '<span>Livre para todo mundo</span>'
+      : livre ? '<span>Liberada com os seus pontos</span>'
+      : `<span>Faltam ${Helpy.iconePontos('mini')} <b>${g.preco - pontos}</b> pontos</span>`;
+    const selo = usando ? '<span class="gloja-sua">EQUIPADA</span>' : g.novo ? '<span class="gloja-sua novo">NOVA</span>' : '';
+    return `<article class="gloja-card gloja-r-${r.id} ${usando ? 'usando' : ''} ${escolhida ? 'escolhida' : ''} ${livre ? '' : 'trancada'}" style="--r:${r.cor}" ${attrs}>
+      <div class="gloja-topo"><span class="gloja-rar">${r.nome}</span>${selo}</div>
+      <div class="gloja-arte" style="--nivel:.7" ${arteAttrs}>${Helpy.garrafaSvg(`${cls}${g.id}`, g.id)}${livre ? '' : `<span class="gloja-cadeado">${cadeado}</span>`}</div>
+      <h4>${esc(g.nome)}</h4>
+      <div class="gloja-req ${livre ? 'ok' : ''}">${req}${g.preco ? `<span class="gloja-preco">${Helpy.iconePontos('mini')} ${g.preco}</span>` : ''}</div>
+      <div class="gloja-acoes">${acoes}</div>
+    </article>`;
+  }
   /**
    * Pontos (⭐) do Desafio da Água de quem está logado: o maior entre os deste computador
    * e os do crachá (banco online). Nunca diminuem: são o total já ganho.
