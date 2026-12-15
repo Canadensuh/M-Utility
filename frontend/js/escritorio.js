@@ -280,7 +280,7 @@ const Escritorio = {
         // só as garrafas que a pessoa TEM (as exclusivas são compradas na Loja do Desafio da Água), no mesmo cartão da loja
         const card = (g) => {
           const escolhida = escolha.garrafa === g.id;
-          const acao = escolhida ? '<span class="btn btn-sm ativo">Equipado</span>' : '<span class="btn btn-sm btn-primary">Equipar</span>';
+          const acao = escolhida ? '' : '<span class="btn btn-sm btn-primary">Equipar</span>';
           return Helpy.cartaoGarrafa(g, {
             usando: escolhida, acoes: acao, cls: 'v',
             attrs: `data-loja-campo="garrafa" data-loja-valor="${g.id}" role="button" tabindex="0" aria-pressed="${escolhida}" aria-label="${escH(g.nome)}"`,

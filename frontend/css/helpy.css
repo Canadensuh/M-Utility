@@ -31,7 +31,7 @@
 .hg-laco path { fill: var(--hp-laco, #E39A2E); stroke: #23291B; stroke-width: 1.6; stroke-linejoin: round; }
 .hg-laco circle { fill: var(--hp-laco-2, #B5761A); stroke: #23291B; stroke-width: 1.6; }
 /* com chapéu, gorro ou boné o laço sobe um pouquinho e fica preso em cima dele */
-.helpy-avatar.skin-total .hg-laco, .helpy-avatar:is(.m-ch-natal, .m-ch-junino, .m-ch-pirata, .m-ch-chef, .m-ch-mago, .m-ch-rei, .m-ch-halloween, .m-ch-policial, .m-ch-cartola, .m-ch-bone, .m-ch-cowboy, .m-ch-obra, .m-ch-festa, .m-ch-touca, .m-ch-boina, .m-ch-formatura, .m-ch-viking, .m-ch-coelho, .m-ch-marinheiro) .hg-laco { transform: translate(-2px, -4px); }
+.helpy-avatar.skin-total .hg-laco, .helpy-avatar:is(.m-ch-natal, .m-ch-junino, .m-ch-pirata, .m-ch-chef, .m-ch-mago, .m-ch-rei, .m-ch-policial, .m-ch-cartola, .m-ch-bone, .m-ch-cowboy, .m-ch-obra, .m-ch-festa, .m-ch-touca, .m-ch-boina, .m-ch-formatura, .m-ch-viking, .m-ch-coelho, .m-ch-marinheiro) .hg-laco { transform: translate(-2px, -4px); }
 .helpy-avatar.genero-f .helpy-bochecha { fill: #F08CB0; opacity: .8; }
 
 /* Humores */
@@ -351,7 +351,7 @@ body.com-carregando { overflow: hidden; }
   --k-top: #7CC8F2; --k-top-2: #3C93D6; --k-side: #22609A; --k-edge: #143E66; --k-text: #F2FAFF;
   text-shadow: 0 1px 0 rgba(0, 0, 0, .3);
 }
-.tampo.com-agua { position: relative; }
+.tampo.com-agua { position: relative; min-height: min(780px, calc(100dvh - 140px)); }   /* empilhado (meia tela): o jogo ocupa a altura da janela, sem sobrar vazio */
 .agua-tela {
   --creme: #fbf7ec; --papel: #fffdf6;
   --m50: #f2f8ef; --m100: #e4f1df; --m200: #d0e7c9; --m300: #b6d9ae; --m400: #95c78e; --m500: #76b06f; --m600: #5b9358;
@@ -518,6 +518,8 @@ body.com-carregando { overflow: hidden; }
 .ag-regua i::before { content: ''; position: absolute; left: 0; right: 0; top: -6px; height: 12px; border-radius: 7px; background: var(--m500); box-shadow: 0 2px 0 var(--m600); }
 .ag-regua span { position: absolute; left: 30px; top: -13px; font-family: var(--ag-cab); font-weight: 600; font-size: 15px; padding: 1px 8px; border-radius: 10px; color: var(--fundo); background: var(--papel); box-shadow: 0 2px 0 var(--m300); white-space: nowrap; }
 .ag-bwrap.ajustando .ag-regua span { color: #fff; background: var(--m500); }
+/* tela estreita: o rótulo da régua vai para cima do marcador (do lado ele era cortado) */
+@container (max-width: 900px) { .ag-regua span { left: 50%; top: -40px; transform: translateX(-50%); font-size: 13px; padding: 0 6px; } }
 .ag-prateleira { position: absolute; left: 10%; right: 10%; bottom: 36px; height: 24px; border-radius: 12px; background: linear-gradient(180deg, #e6caa3, #cfa77c); box-shadow: 0 6px 0 #b88d62, 0 14px 24px -8px rgba(120, 80, 40, .35); z-index: 1; }
 .ag-prateleira::before, .ag-prateleira::after { content: ''; position: absolute; bottom: 24px; border-radius: 8px 8px 14px 14px; }
 .ag-prateleira::before { left: 26px; width: 52px; height: 56px; background: #e9b99b; box-shadow: inset 0 -8px 0 #d89f7f; }
@@ -1307,7 +1309,7 @@ body.com-carregando { overflow: hidden; }
 @keyframes mo-flor { 50% { transform: rotate(20deg); } }
 @keyframes mo-mola { 50% { transform: scaleY(.8); } }
 /* com chapéu, qualquer antena fica escondida embaixo dele */
-.helpy-avatar:is(.skin-total, .m-ch-natal, .m-ch-junino, .m-ch-pirata, .m-ch-chef, .m-ch-mago, .m-ch-rei, .m-ch-halloween, .m-ch-policial, .m-ch-cartola, .m-ch-bone, .m-ch-cowboy, .m-ch-obra, .m-ch-festa, .m-ch-touca, .m-ch-boina, .m-ch-formatura, .m-ch-viking, .m-ch-coelho, .m-ch-marinheiro, .m-ch-flores) .mo-ant { display: none; }
+.helpy-avatar:is(.skin-total, .m-ch-natal, .m-ch-junino, .m-ch-pirata, .m-ch-chef, .m-ch-mago, .m-ch-rei, .m-ch-policial, .m-ch-cartola, .m-ch-bone, .m-ch-cowboy, .m-ch-obra, .m-ch-festa, .m-ch-touca, .m-ch-boina, .m-ch-formatura, .m-ch-viking, .m-ch-coelho, .m-ch-marinheiro, .m-ch-flores) .mo-ant { display: none; }
 
 /* orelhas */
 .mo-fone-arco { fill: none; stroke: #23291B; stroke-width: 5; stroke-linecap: round; }
@@ -1494,7 +1496,7 @@ body.com-carregando { overflow: hidden; }
 /* =========================================================
    VESTIÁRIO · a loja (abre por cima da mesa, como num jogo)
    ========================================================= */
-.com-vestiario { position: relative; }
+.com-vestiario, .mesa > .com-vestiario { position: relative; min-height: min(760px, calc(100dvh - 96px)); }
 .com-vestiario > :not(.hloja) { visibility: hidden; }   /* a mesa fica escondida embaixo da loja (nem o Tab chega nela) */
 .hloja {
   position: absolute; inset: 0; z-index: 40;
@@ -1623,7 +1625,7 @@ body.com-carregando { overflow: hidden; }
   background: radial-gradient(circle, rgba(35, 41, 27, .07) 1px, transparent 1.6px) 0 0 / 16px 16px, #FBF5E6;
   color: #23291B;
 }
-.hloja-abas { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: .45rem; }
+.hloja-abas { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .35rem; }
 .hloja-aba.btn { display: inline-flex; align-items: center; justify-content: center; gap: .3rem; min-width: 0; min-height: 40px; padding: .35rem .3rem; font-size: .72rem; letter-spacing: .03em; text-transform: uppercase; }
 .hloja-aba svg, .hloja-aba .ic { width: 16px; height: 16px; flex: none; }
 .hloja-aba span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -1706,8 +1708,12 @@ body.com-carregando { overflow: hidden; }
 
 /* abas apertadas: só o nome (sem o ícone) */
 @container hloja (max-width: 900px) { .hloja-aba svg, .hloja-aba .ic { display: none; } }
+@container hloja (max-width: 1050px) {
+  .hloja-corpo { grid-template-columns: minmax(170px, .7fr) minmax(0, 1.8fr); }
+  .hloja-aba.btn { font-size: .68rem; letter-spacing: .01em; padding: .35rem .2rem; }
+}
 /* mesa estreita: o palco vai para cima e fica baixinho */
-@container hloja (max-width: 680px) {
+@container hloja (max-width: 860px) {
   .hloja-corpo { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
   .hloja-palco { flex-direction: row; justify-content: center; gap: 1rem; padding: .6rem; }
   .hloja-boneco .helpy-avatar { width: 110px; height: 110px; }
@@ -1715,7 +1721,10 @@ body.com-carregando { overflow: hidden; }
   .hloja-cracha { margin-top: 0; min-width: 0; }
   .hloja-topo { padding: 0 8rem 0 7rem; } .hloja-pontos small { display: none; }
   .hloja-titulo small { display: none; }
-  .hloja-aba span { display: none; }
+}
+@container hloja (max-width: 600px) {
+  .hloja-aba.btn { font-size: .6rem; letter-spacing: 0; padding: .3rem .15rem; }
+  .hloja-topo { padding: 0 7.5rem 0 6.5rem; }
 }
 @media (prefers-reduced-motion: reduce) {
   .hloja, .hloja-holofote, .hloja-brilhos i, .hloja-novo, .mo-helice, .mo-mola, .sk-astro-led, .sk-ninja-pontas, .sk-morcego, .gf-estrelas path, .gf-brilhos path, .gf-neon path, .gf-oceano .gf-bolha { animation: none !important; transition: none !important; }
@@ -1792,7 +1801,7 @@ body.saindo-conta { cursor: progress; }
 .hloja-dica { margin: .2rem .2rem 1rem; font-size: .86rem; color: #4A5238; }
 
 /* com chapéu: orelhinhas de gato e cúpula somem embaixo dele */
-.helpy-avatar:is(.skin-total, .m-ch-natal, .m-ch-junino, .m-ch-pirata, .m-ch-chef, .m-ch-mago, .m-ch-rei, .m-ch-halloween, .m-ch-policial, .m-ch-cartola, .m-ch-bone, .m-ch-cowboy, .m-ch-obra, .m-ch-festa, .m-ch-touca, .m-ch-boina, .m-ch-formatura, .m-ch-viking, .m-ch-coelho, .m-ch-marinheiro, .m-ch-astro) :is(.mo-cab-gato, .mo-cab-cupula) { display: none; }
+.helpy-avatar:is(.skin-total, .m-ch-natal, .m-ch-junino, .m-ch-pirata, .m-ch-chef, .m-ch-mago, .m-ch-rei, .m-ch-policial, .m-ch-cartola, .m-ch-bone, .m-ch-cowboy, .m-ch-obra, .m-ch-festa, .m-ch-touca, .m-ch-boina, .m-ch-formatura, .m-ch-viking, .m-ch-coelho, .m-ch-marinheiro, .m-ch-astro) :is(.mo-cab-gato, .mo-cab-cupula) { display: none; }
 @media (prefers-reduced-motion: reduce) {
   .mo-flor, .mo-luz-orel, .mo-asa, .mo-engrenagem, .mo-radar-ponto { animation: none !important; }
 }
@@ -2139,7 +2148,7 @@ body.saindo-conta { cursor: progress; }
    com o boné dela (com ela, o chapéu escolhido fica guardado, mas não aparece).
    ===================================================================== */
 .helpy-avatar .ch { display: none; }
-.helpy-avatar.m-ch-natal .ch-natal, .helpy-avatar.m-ch-junino .ch-junino, .helpy-avatar.m-ch-verao .ch-verao, .helpy-avatar.m-ch-pirata .ch-pirata, .helpy-avatar.m-ch-chef .ch-chef, .helpy-avatar.m-ch-astro .ch-astro, .helpy-avatar.m-ch-mago .ch-mago, .helpy-avatar.m-ch-ninja .ch-ninja, .helpy-avatar.m-ch-rei .ch-rei, .helpy-avatar.m-ch-cientista .ch-cientista, .helpy-avatar.m-ch-halloween .ch-halloween, .helpy-avatar.m-ch-policial .ch-policial, .helpy-avatar.m-ch-cartola .ch-cartola, .helpy-avatar.m-ch-bone .ch-bone, .helpy-avatar.m-ch-cowboy .ch-cowboy, .helpy-avatar.m-ch-obra .ch-obra, .helpy-avatar.m-ch-festa .ch-festa, .helpy-avatar.m-ch-touca .ch-touca, .helpy-avatar.m-ch-boina .ch-boina, .helpy-avatar.m-ch-formatura .ch-formatura, .helpy-avatar.m-ch-viking .ch-viking, .helpy-avatar.m-ch-coelho .ch-coelho, .helpy-avatar.m-ch-marinheiro .ch-marinheiro, .helpy-avatar.m-ch-flores .ch-flores { display: inline; }
+.helpy-avatar.m-ch-natal .ch-natal, .helpy-avatar.m-ch-junino .ch-junino, .helpy-avatar.m-ch-verao .ch-verao, .helpy-avatar.m-ch-pirata .ch-pirata, .helpy-avatar.m-ch-chef .ch-chef, .helpy-avatar.m-ch-astro .ch-astro, .helpy-avatar.m-ch-mago .ch-mago, .helpy-avatar.m-ch-ninja .ch-ninja, .helpy-avatar.m-ch-rei .ch-rei, .helpy-avatar.m-ch-cientista .ch-cientista, .helpy-avatar.m-ch-policial .ch-policial, .helpy-avatar.m-ch-cartola .ch-cartola, .helpy-avatar.m-ch-bone .ch-bone, .helpy-avatar.m-ch-cowboy .ch-cowboy, .helpy-avatar.m-ch-obra .ch-obra, .helpy-avatar.m-ch-festa .ch-festa, .helpy-avatar.m-ch-touca .ch-touca, .helpy-avatar.m-ch-boina .ch-boina, .helpy-avatar.m-ch-formatura .ch-formatura, .helpy-avatar.m-ch-viking .ch-viking, .helpy-avatar.m-ch-coelho .ch-coelho, .helpy-avatar.m-ch-marinheiro .ch-marinheiro, .helpy-avatar.m-ch-flores .ch-flores { display: inline; }
 .helpy-avatar.skin-total .ch { display: none; }
 .ch :is(path, rect, ellipse, circle)[class^="chx-"] { stroke: #23291B; stroke-width: 2; stroke-linejoin: round; }
 .chx-preto { fill: #2A2D31; }

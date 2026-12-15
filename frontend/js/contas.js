@@ -170,89 +170,122 @@ function desenharPainel() {
   const pags = Sessao.paginas(conta);
   const nomePag = (href) => Sessao.PAGINAS.find((p) => p.href === href)?.rotulo || href;
   const chips = (lista, vazio) => (lista.length ? lista.map((t) => `<span class="pc-chip">${t}</span>`).join('') : `<span class="pc-vazio">${vazio}</span>`);
-  const btn = (acao, icone, rotulo, cls = '') => `<button type="button" class="btn btn-sm ${cls}" data-pc="${acao}">${ic(icone)} ${rotulo}</button>`;
   const modulos = Navegacao.modulos(conta).map((g) => `<div class="pc-modulo"><small>${esc(g.titulo)}</small><div class="pc-chips">${g.itens.map((i) => `<span class="pc-chip">${ic(i.ic || 'janela')} ${esc(i.rotulo)}</span>`).join('')}</div></div>`).join('');
   const clientesTxt = conta.perfil === 'admin' ? 'Todos (administrador)'
     : Array.isArray(conta.clientes) ? `${conta.clientes.length} cliente${conta.clientes.length === 1 ? '' : 's'} marcado${conta.clientes.length === 1 ? '' : 's'}` : 'Todos os clientes';
   const pend = ag.pendentes.map((x) => [x.reset === 'tudo' ? 'zerar tudo' : x.reset === 'xp' ? 'zerar XP' : x.reset === 'moedas' ? 'zerar MC' : '',
     x.xp ? `${x.xp > 0 ? '+' : '−'}${numBr(Math.abs(x.xp))} XP` : '', x.mc ? `${x.mc > 0 ? '+' : '−'}${numBr(Math.abs(x.mc))} MC` : ''].filter(Boolean).join(' · ')).filter(Boolean);
 
+  const acao = (a, icone, rotulo, cls = '', extra = '') => `<button type="button" class="btn btn-sm pc-acao ${cls}" data-pc="${a}" ${extra}>${ic(icone)} <span>${rotulo}</span></button>`;
+  const linha = (rot, desc, conteudo, botao = '', cls = '') => `
+          <div class="pc-linha ${cls}">
+            <div class="pc-rot"><b>${rot}</b>${desc ? `<small>${desc}</small>` : ''}</div>
+            <div class="pc-val">${conteudo}</div>
+            <div class="pc-col-acao">${botao}</div>
+          </div>`;
+  const cab = (icone, titulo, desc, direita = '') => `
+          <header class="pc-card-cab">
+            <span class="pc-card-ico">${ic(icone)}</span>
+            <div><h3>${titulo}</h3>${desc ? `<p>${desc}</p>` : ''}</div>
+            ${direita ? `<div class="pc-card-dir">${direita}</div>` : ''}
+          </header>`;
+  const kpi = (icone, rot, valor, cls = '') => `<div class="pc-kpi ${cls}"><span class="pc-kpi-ico">${icone}</span><div><small>${rot}</small><b>${valor}</b></div></div>`;
+  const nPags = conta.perfil === 'admin' ? 'Todas' : String((pags || []).length);
+  const nCli = conta.perfil === 'admin' || !Array.isArray(conta.clientes) ? 'Todos' : String(conta.clientes.length);
+  const aguaKpi = ag.indisponivel ? 'Sem o jogo' : ag.desligado ? 'Desligado' : ag.nivel === null ? 'Ligado' : `Nível ${ag.nivel}`;
+
   elPainel.innerHTML = `
-    <div class="pc-topo">
-      <button type="button" class="btn" data-pc="fechar">${ic('x')} Voltar aos crachás</button>
-      <h2>${ic('cracha')} Crachá de ${esc(conta.nome)}</h2>
-      ${suspenso ? '<span class="pc-selo perigo">Suspenso</span>' : '<span class="pc-selo ok">Ativo</span>'}
+    <header class="pc-barra">
+      <button type="button" class="btn" data-pc="fechar">${ic('x')} Voltar</button>
+      <div class="pc-titulo">
+        <small>Painel de controle · Crachás</small>
+        <h2>${esc(conta.nome)}</h2>
+      </div>
+      <span class="pc-selo ${suspenso ? 'perigo' : 'ok'}">${suspenso ? 'Suspenso' : 'Ativo'}</span>
+      <span class="pc-barra-id">ID ${String(conta.id).padStart(4, '0')}</span>
+    </header>
+
+    <div class="pc-resumo">
+      ${kpi(ic(ICONES_CARGO[conta.perfil]), 'Cargo', ROTULOS[conta.perfil])}
+      ${kpi(ic(suspenso ? 'bloqueio' : 'cadeado-aberto'), 'Acesso', suspenso ? 'Suspenso' : 'Liberado', suspenso ? 'perigo' : 'ok')}
+      ${kpi(ic('janela'), 'Páginas', nPags)}
+      ${kpi(ic('predio'), 'Clientes', nCli)}
+      ${kpi(ic('gota'), 'Desafio da Água', aguaKpi, ag.desligado ? 'perigo' : '')}
+      ${kpi(Helpy.iconePontos('pc-moeda'), `Saldo ${Helpy.MOEDA}`, ag.indisponivel ? '—' : numBr(ag.saldo), 'moeda')}
     </div>
+
     <div class="pc-grade">
       <aside class="pc-lado">
-        <ul class="crachas pc-cracha">${crachaHtml(conta, { grande: true })}</ul>
+        <div class="pc-vitrine">
+          <ul class="crachas pc-cracha">${crachaHtml(conta, { grande: true })}</ul>
+        </div>
         <section class="pc-card pc-helpy">
           <div class="pc-helpy-palco">${avatar}</div>
-          <div><small>O Helpy BOT dele</small><b>${esc(h.nome || 'Helpy BOT')}</b>
+          <div><small>Helpy BOT</small><b>${esc(h.nome || 'Helpy BOT')}</b>
             <span>${h.genero === 'f' ? 'Menina' : 'Menino'} · ${esc(Helpy.SKINS.find((s) => s.id === skin)?.nome || 'Clássico')}${h.cor ? ` · cor ${esc(h.cor)}` : ''}</span></div>
         </section>
       </aside>
 
       <div class="pc-cards">
         <section class="pc-card">
-          <h3>${ic('usuario')} Dados do crachá</h3>
+          ${cab('usuario', 'Identificação', 'Os dados que aparecem no crachá e no login.',
+            `${acao('editar', 'caneta', 'Editar dados')}${acao('senha', 'chave', 'Nova senha')}`)}
           <dl class="pc-dados">
             <div><dt>Nome</dt><dd>${esc(conta.nome)}</dd></div>
             <div><dt>E-mail</dt><dd>${esc(conta.email)}</dd></div>
             <div><dt>Senha</dt><dd class="pc-senha">••••••••••</dd></div>
-            <div><dt>ID</dt><dd>${String(conta.id).padStart(4, '0')}${conta.criado_em ? ` · desde ${new Date(conta.criado_em).toLocaleDateString('pt-BR')}` : ''}</dd></div>
+            <div><dt>Criado em</dt><dd>${conta.criado_em ? new Date(conta.criado_em).toLocaleDateString('pt-BR') : '—'}</dd></div>
           </dl>
-          <div class="pc-acoes">${btn('editar', 'caneta', 'Trocar nome e e-mail')}${btn('senha', 'chave', 'Gerar senha nova')}</div>
         </section>
 
         <section class="pc-card">
-          <h3>${ic('cadeado')} Acesso</h3>
-          <div class="pc-linha"><span class="pc-rot">Cargo</span>
-            <div class="pc-cargos" role="group" aria-label="Cargo">
-              ${['usuario', 'suporte', 'admin'].map((p) => `<button type="button" class="btn btn-sm ${conta.perfil === p ? 'btn-primary ativo' : ''}" data-pc="${conta.perfil === p ? '' : `cargo-${p}`}" ${eu && conta.perfil !== p ? 'disabled' : ''} aria-pressed="${conta.perfil === p}">${ic(ICONES_CARGO[p])} ${ROTULOS[p]}</button>`).join('')}
-            </div></div>
+          ${cab('cadeado', 'Permissões', 'O cargo e tudo o que esta pessoa enxerga no M-Utility.')}
+          ${linha('Cargo', eu ? 'Você não pode trocar o seu próprio cargo.' : 'Define o nível de acesso.',
+            `<div class="pc-cargos" role="group" aria-label="Cargo">${['usuario', 'suporte', 'admin'].map((p) => `<button type="button" class="btn btn-sm ${conta.perfil === p ? 'btn-primary ativo' : ''}" data-pc="${conta.perfil === p ? '' : `cargo-${p}`}" ${eu && conta.perfil !== p ? 'disabled' : ''} aria-pressed="${conta.perfil === p}">${ic(ICONES_CARGO[p])} ${ROTULOS[p]}</button>`).join('')}</div>`)}
           ${conta.perfil !== 'admin' ? `
-          <div class="pc-linha"><span class="pc-rot">Páginas que vê</span><div class="pc-chips">${chips((pags || []).map((p) => esc(nomePag(p))), 'Nenhuma')}</div>${btn('paginas', 'janela', 'Alterar')}</div>
-          <div class="pc-linha"><span class="pc-rot">Clientes que vê</span><div class="pc-chips"><span class="pc-chip">${clientesTxt}</span></div>${btn('clientes', 'predio', 'Alterar')}</div>` : ''}
-          <div class="pc-linha pc-linha-topo"><span class="pc-rot">Módulos que vê</span><div class="pc-modulos">${modulos || '<span class="pc-vazio">Nenhum</span>'}</div></div>
-          ${conta.perfil !== 'suporte' ? `<div class="pc-linha"><span class="pc-rot">ICS</span><span class="pc-vazio">Usuário e senha do aplicativo de trabalho</span>${btn('ics', 'chave', 'Editar ICS')}</div>` : ''}
-          ${eu ? '<p class="pc-nota">É o seu crachá: não dá para trocar o seu cargo nem se suspender.</p>' : `
-          <div class="pc-linha pc-perigo"><span class="pc-rot">${suspenso ? 'Acesso suspenso' : 'Acesso liberado'}</span>
-            <span class="pc-vazio">${suspenso ? 'A pessoa não consegue entrar no M-Utility.' : 'A pessoa entra normalmente.'}</span>
-            ${suspenso ? btn('reativar', 'cadeado-aberto', 'Reativar acesso', 'btn-primary') : btn('suspender', 'bloqueio', 'Suspender acesso', 'key--red')}</div>`}
+          ${linha('Páginas', 'Telas liberadas no menu.', `<div class="pc-chips">${chips((pags || []).map((p) => esc(nomePag(p))), 'Nenhuma')}</div>`, acao('paginas', 'janela', 'Alterar'))}
+          ${linha('Clientes', 'Tickets que aparecem para ela.', `<div class="pc-chips"><span class="pc-chip">${clientesTxt}</span></div>`, acao('clientes', 'predio', 'Alterar'))}` : ''}
+          ${linha('Módulos', 'Calculado a partir das páginas.', `<div class="pc-modulos">${modulos || '<span class="pc-vazio">Nenhum</span>'}</div>`, '', 'pc-linha-topo')}
+          ${conta.perfil !== 'suporte' ? linha('ICS', 'Usuário e senha do aplicativo de trabalho.', '<span class="pc-vazio">Usuário e senha ficam ocultos aqui</span>', acao('ics', 'chave', 'Editar ICS')) : ''}
         </section>
 
         <section class="pc-card pc-agua">
-          <h3>${ic('gota')} Desafio da Água</h3>
-          ${ag.indisponivel ? '<p class="pc-nota">Este crachá não tem o jogo (suporte e Crossdocking ficam só com o lembrete de beber água).</p>' : `
-          <div class="pc-agua-estado ${ag.desligado ? 'off' : 'on'}">
-            <span><b>${ag.desligado ? 'Jogo desligado' : 'Jogo ligado'}</b><small>${ag.escolha === null ? 'padrão' : 'escolhido por um administrador'}</small></span>
-            ${ag.desligado ? btn('agua-ligar', 'play', 'Ligar o jogo', 'btn-primary') : btn('agua-desligar', 'pausa', 'Desligar o jogo', 'key--red')}
-          </div>
+          ${cab('gota', 'Desafio da Água', ag.indisponivel ? 'Indisponível para este crachá.' : ag.jogou ? `Último placar recebido: ${quando(ag.em) || '—'}` : 'Ainda não jogou.',
+            ag.indisponivel ? '' : `<span class="pc-estado ${ag.desligado ? 'off' : 'on'}"><i></i>${ag.desligado ? 'Desligado' : 'Ligado'}<small>${ag.escolha === null ? 'padrão' : 'pelo admin'}</small></span>
+            ${ag.desligado ? acao('agua-ligar', 'play', 'Ligar', 'btn-primary') : acao('agua-desligar', 'pausa', 'Desligar', 'key--red')}`)}
+          ${ag.indisponivel ? '<p class="pc-nota">Suporte e Crossdocking ficam só com o lembrete de beber água.</p>' : `
           <div class="pc-stats">
-            <div class="pc-stat moeda">${Helpy.iconePontos('pc-moeda')}<b>${numBr(ag.saldo)}</b><small>${Helpy.MOEDA} · ${numBr(ag.gastas)} gastas</small></div>
-            <div class="pc-stat"><b>${ag.nivel === null ? '—' : `Nível ${ag.nivel}`}</b><small>${ag.total === null ? 'XP de sempre: ainda não chegou' : `${numBr(ag.total)} XP de sempre`}</small></div>
-            <div class="pc-stat"><b>${numBr(ag.xpMes)} XP</b><small>no mês · ${ag.medalha}</small></div>
-            <div class="pc-stat"><b>${ag.garrafas}</b><small>garrafas compradas</small></div>
+            <div class="pc-stat moeda">${Helpy.iconePontos('pc-moeda')}<div><small>Saldo</small><b>${numBr(ag.saldo)} ${Helpy.MOEDA}</b><span>${numBr(ag.gastas)} gastas</span></div></div>
+            <div class="pc-stat">${ic('estrela')}<div><small>Nível</small><b>${ag.nivel === null ? '—' : ag.nivel}</b><span>${ag.total === null ? 'XP ainda não chegou' : `${numBr(ag.total)} XP no total`}</span></div></div>
+            <div class="pc-stat">${ic('medalha')}<div><small>Mês</small><b>${numBr(ag.xpMes)} XP</b><span>${ag.medalha}</span></div></div>
+            <div class="pc-stat">${ic('trofeu')}<div><small>Garrafas</small><b>${ag.garrafas}</b><span>compradas</span></div></div>
           </div>
-          <p class="pc-nota">${ag.jogou ? `Última vez que o jogo dele mandou o placar: ${quando(ag.em) || '—'}` : 'Ainda não jogou.'}</p>
-          ${pend.length ? `<p class="pc-pendente">${ic('relogio')} Esperando a pessoa abrir o M-Utility para aplicar: <b>${pend.join(' | ')}</b></p>` : ''}
+          ${pend.length ? `<p class="pc-pendente">${ic('relogio')} Aguardando a pessoa abrir o M-Utility: <b>${pend.join(' | ')}</b></p>` : ''}
+          <div class="pc-sub">Ajuste manual</div>
           <div class="pc-ajuste">
             <label class="pc-quantia"><span>Quantidade</span><input class="input" type="number" min="1" max="99999" step="1" value="${quantiaAgua}" data-pc-quantia /></label>
-            <div class="pc-ajuste-grupo"><span>XP</span>${btn('agua-xp-menos', 'seta-baixo', 'Tirar')}${btn('agua-xp-mais', 'seta-cima', 'Dar', 'btn-primary')}</div>
-            <div class="pc-ajuste-grupo"><span>${Helpy.MOEDA}</span>${btn('agua-mc-menos', 'seta-baixo', 'Tirar')}${btn('agua-mc-mais', 'seta-cima', 'Dar', 'btn-primary')}</div>
+            <div class="pc-ajuste-grupo"><span>XP</span>${acao('agua-xp-menos', 'seta-baixo', 'Tirar')}${acao('agua-xp-mais', 'seta-cima', 'Dar', 'btn-primary')}</div>
+            <div class="pc-ajuste-grupo"><span>${Helpy.MOEDA}</span>${acao('agua-mc-menos', 'seta-baixo', 'Tirar')}${acao('agua-mc-mais', 'seta-cima', 'Dar', 'btn-primary')}</div>
           </div>
-          <div class="pc-acoes">${btn('agua-zerar-xp', 'atualizar', 'Zerar XP', 'key--red')}${btn('agua-zerar-moedas', 'atualizar', `Zerar ${Helpy.MOEDA}`, 'key--red')}${btn('agua-zerar-tudo', 'atualizar', 'Zerar o jogo inteiro', 'key--red')}</div>`}
+          <div class="pc-sub">Zerar</div>
+          <div class="pc-zerar">${acao('agua-zerar-xp', 'atualizar', 'Zerar XP', 'key--red')}${acao('agua-zerar-moedas', 'atualizar', `Zerar ${Helpy.MOEDA}`, 'key--red')}${acao('agua-zerar-tudo', 'atualizar', 'Zerar o jogo', 'key--red')}</div>`}
         </section>
 
         <section class="pc-card pc-auditoria">
-          <h3>${ic('documento')} Auditoria</h3>
-          <div class="abas pc-abas" role="tablist">
-            <button type="button" class="btn btn-sm ${auditoriaVisao === 'fez' ? 'btn-primary ativo' : ''}" data-pc="aud-fez" role="tab" aria-selected="${auditoriaVisao === 'fez'}">O que ${esc(conta.nome.split(' ')[0])} fez</button>
-            <button type="button" class="btn btn-sm ${auditoriaVisao === 'nele' ? 'btn-primary ativo' : ''}" data-pc="aud-nele" role="tab" aria-selected="${auditoriaVisao === 'nele'}">Mudanças no crachá</button>
-          </div>
+          ${cab('documento', 'Auditoria', 'Os últimos 40 registros.',
+            `<div class="pc-abas" role="tablist">
+              <button type="button" class="btn btn-sm ${auditoriaVisao === 'fez' ? 'btn-primary ativo' : ''}" data-pc="aud-fez" role="tab" aria-selected="${auditoriaVisao === 'fez'}">O que ${esc(conta.nome.split(' ')[0])} fez</button>
+              <button type="button" class="btn btn-sm ${auditoriaVisao === 'nele' ? 'btn-primary ativo' : ''}" data-pc="aud-nele" role="tab" aria-selected="${auditoriaVisao === 'nele'}">Mudanças no crachá</button>
+            </div>`)}
           <ol class="pc-aud" data-pc-aud></ol>
         </section>
+
+        ${eu ? '' : `
+        <section class="pc-card pc-zona">
+          ${cab('alerta', 'Zona de perigo', 'Ações que mudam o acesso desta pessoa.')}
+          ${linha(suspenso ? 'Acesso suspenso' : 'Acesso liberado', suspenso ? 'A pessoa não consegue entrar no M-Utility.' : 'A pessoa entra normalmente.', '',
+            suspenso ? acao('reativar', 'cadeado-aberto', 'Reativar', 'btn-primary') : acao('suspender', 'bloqueio', 'Suspender', 'key--red'))}
+        </section>`}
       </div>
     </div>`;
   desenharAuditoriaPainel();

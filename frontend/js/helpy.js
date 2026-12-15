@@ -57,7 +57,7 @@ class Helpy {
       { id: 'natal', nome: 'Gorro de Noel' }, { id: 'junino', nome: 'Chapéu de palha' }, { id: 'verao', nome: 'Óculos de sol' },
       { id: 'pirata', nome: 'Bandana pirata' }, { id: 'chef', nome: 'Chapéu de chef' }, { id: 'astro', nome: 'Capacete espacial' },
       { id: 'mago', nome: 'Chapéu de mago' }, { id: 'ninja', nome: 'Faixa ninja' }, { id: 'rei', nome: 'Coroa' },
-      { id: 'cientista', nome: 'Óculos de laboratório' }, { id: 'halloween', nome: 'Chapéu de bruxa' }, { id: 'policial', nome: 'Quepe' },
+      { id: 'cientista', nome: 'Óculos de laboratório' }, { id: 'policial', nome: 'Quepe' },
       { id: 'cartola', nome: 'Cartola', novo: true }, { id: 'bone', nome: 'Boné', novo: true }, { id: 'cowboy', nome: 'Cowboy', novo: true },
       { id: 'obra', nome: 'Capacete de obra', novo: true }, { id: 'festa', nome: 'Chapéu de festa', novo: true }, { id: 'touca', nome: 'Touca de lã', novo: true },
       { id: 'boina', nome: 'Boina', novo: true }, { id: 'formatura', nome: 'Formatura', novo: true }, { id: 'viking', nome: 'Viking', novo: true },
@@ -123,7 +123,8 @@ class Helpy {
   static cartaoGarrafa(g, { usando = false, escolhida = false, acoes = '', attrs = '', cls = 'gl' } = {}) {
     const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
     const r = Helpy.raridadeGarrafa(g);
-    const selo = usando ? '<span class="gloja-sua">EQUIPADA</span>' : g.novo ? '<span class="gloja-sua novo">NOVA</span>' : '';
+    // equipada: a bolinha verde com o check no canto (igual aos outros cartões do Vestiário)
+    const selo = usando ? '<span class="hloja-equipado" title="Equipada" aria-label="Equipada"><i class="ic ic-check" aria-hidden="true"></i></span>' : g.novo ? '<span class="gloja-sua novo">NOVA</span>' : '';
     return `<article class="gloja-card gloja-r-${r.id} ${usando ? 'usando' : ''} ${escolhida ? 'escolhida' : ''}" style="--r:${r.cor}" ${attrs}>
       <div class="gloja-topo"><span class="gloja-rar">${r.nome}</span>${selo}</div>
       <div class="gloja-arte" style="--nivel:.7">${Helpy.garrafaSvg(`${cls}${g.id}`, g.id)}</div>
@@ -194,6 +195,8 @@ class Helpy {
     Helpy.PARTES.forEach((p) => { if (Helpy.MODELOS[p].itens.some((i) => i.id === v?.[p])) ok[p] = v[p]; });
     // de antes da aba Chapéus (o chapéu vinha na skin): quem nunca escolheu continua com o chapéu da skin dele
     if (v?.chapeu === undefined && Helpy.MODELOS.chapeu.itens.some((i) => i.id === v?.skin)) ok.chapeu = v.skin;
+    // o chapéu de bruxa saiu (era quase igual ao de mago): quem usava fica com o de mago
+    if (v?.chapeu === 'halloween' || (v?.chapeu === undefined && v?.skin === 'halloween')) ok.chapeu = 'mago';
     if (Helpy.garrafaLiberada(v?.garrafa)) ok.garrafa = v.garrafa;   // bloqueada (ainda sem os pontos): a clássica
     if (Helpy.cenario(v?.cenario)) ok.cenario = v.cenario;
     return ok;
@@ -791,10 +794,10 @@ class Helpy {
               <ellipse class="sk-astro-capacete" cx="60" cy="48" rx="48" ry="45"/>
               <path class="sk-astro-brilho" d="M22 42q5-22 28-30M26 54q-1-4-.6-8"/>
             </g>
-            <g class="ch ch-mago">
+            <g class="ch ch-mago" transform="translate(0 -2.5)">
               <path class="sk-mago-chapeu" d="M31 30Q49 22 57 5q2-5 7-3Q66 18 90 30z"/>
               <path class="sk-mago-faixa" d="M39 25q22-5 45 0v4q-23-5-45 0z"/>
-              <ellipse class="sk-mago-aba" cx="60" cy="30" rx="44" ry="5.5"/>
+              <ellipse class="sk-mago-aba" cx="60" cy="30" rx="44" ry="7"/>
               <path class="sk-mago-estrela" d="${e(62, 14, 4)} ${e(50, 19, 2.2)}"/>
             </g>
             <g class="ch ch-ninja">
@@ -813,12 +816,6 @@ class Helpy {
               <circle class="sk-oculos-lab" cx="47" cy="29.5" r="7"/><circle class="sk-oculos-lab" cx="73" cy="29.5" r="7"/>
               <circle class="sk-oculos-lente" cx="47" cy="29.5" r="4.4"/><circle class="sk-oculos-lente" cx="73" cy="29.5" r="4.4"/>
             </g>
-            <g class="ch ch-halloween">
-              <path class="sk-bruxa-chapeu" d="M32 30Q47 24 54 4q3-6 9-1Q63 18 89 30z"/>
-              <path class="sk-bruxa-faixa" d="M39 24.5q21-5 44 0v4.5q-22-5-44 0z"/>
-              <ellipse class="sk-bruxa-aba" cx="60" cy="30.5" rx="45" ry="5.5"/>
-              <path class="sk-morcego" d="M88 11c2-3 5-3 6.5 0c1-1.2 2.6-1.2 3.6 0c1.5-3 4.5-3 6.5 0c-2 0-3.8 1-4.8 3c-.9-1-2.1-1-3 0c-.9-1-2.1-1-3 0c-1-2-2.8-3-5.8-3z"/>
-            </g>
             <g class="ch ch-policial">
               <path class="sk-pol-quepe" d="M27 30q2-23 33-24q31 1 33 24z"/>
               <rect class="sk-pol-faixa" x="27" y="24.5" width="66" height="6.5" rx="2"/>
@@ -827,14 +824,14 @@ class Helpy {
             </g>
             <g class="ch ch-cartola"><rect class="chx-preto" x="40" y="1" width="40" height="28" rx="3"/><rect class="chx-fita-vermelha" x="40" y="19.5" width="40" height="6"/><ellipse class="chx-preto" cx="60" cy="30" rx="31" ry="5"/><path class="chx-brilho" d="M45 5v12"/></g>
             <g class="ch ch-bone"><path class="chx-bone" d="M27 31q1-23 33-23t33 23z"/><path class="chx-bone-costura" d="M60 8.5v22.5M44 11q-3 9-3 20M76 11q3 9 3 20"/><circle class="chx-bone-botao" cx="60" cy="8.5" r="2.6"/><path class="chx-bone-aba" d="M66 31q22-5 40 3q-14 6-40 1z"/></g>
-            <g class="ch ch-cowboy"><path class="chx-couro" d="M38 27q-3-19 9-21q7 5 13 0q6 5 13 0q12 2 9 21z"/><rect class="chx-couro-fita" x="38.5" y="20.5" width="43" height="5" rx="1"/><path class="chx-couro" d="M12 24q8 10 48 10t48-10q-3 10-15 12q-14 3-33 3t-33-3q-12-2-15-12z"/><path class="chx-estrela" d="M60 13l1.5 3h3.2l-2.6 2 1 3.2-3.1-2-3.1 2 1-3.2-2.6-2h3.2z"/></g>
+            <g class="ch ch-cowboy"><path class="chx-couro" d="M38 34q-3-21 9-23q7 5 13 0q6 5 13 0q12 2 9 23z"/><rect class="chx-couro-fita" x="38.2" y="25" width="43.6" height="5" rx="1"/><path class="chx-couro" d="M10 23q8 8 50 8t50-8q-2 13-16 15.5q-14 2.5-34 2.5t-34-2.5q-14-2.5-16-15.5z"/><path class="chx-estrela" d="M60 16l1.5 3h3.2l-2.6 2 1 3.2-3.1-2-3.1 2 1-3.2-2.6-2h3.2z"/></g>
             <g class="ch ch-obra"><path class="chx-obra" d="M26 32q0-27 34-27t34 27z"/><path class="chx-obra-risco" d="M60 5v27M47 8q-4 10-4 24M73 8q4 10 4 24"/><rect class="chx-obra" x="19" y="28.5" width="82" height="6.5" rx="3.2"/></g>
             <g class="ch ch-festa"><path class="chx-festa" d="M60 1l18 30H42z"/><path class="chx-festa-listra" d="M51.5 17h17M47 24.5h26M56 9.5h8"/><g class="chx-festa-bola"><circle cx="55" cy="21" r="1.5"/><circle cx="66" cy="14" r="1.4"/><circle cx="63" cy="27.5" r="1.5"/></g><circle class="chx-pompom-amarelo" cx="60" cy="1.5" r="4.2"/></g>
             <g class="ch ch-touca"><path class="chx-touca" d="M26 33q0-30 34-30t34 30z"/><path class="chx-touca-trama" d="M38 10v18M49 5.5v22.5M60 4v24M71 5.5v22.5M82 10v18"/><rect class="chx-touca-barra" x="23" y="26" width="74" height="10" rx="5"/><circle class="chx-pompom-branco" cx="60" cy="3" r="6"/></g>
-            <g class="ch ch-boina"><ellipse class="chx-boina" cx="56" cy="24" rx="36" ry="10.5" transform="rotate(-7 56 24)"/><path class="chx-boina-aba" d="M27 31q33 6 64-2"/><circle class="chx-boina" cx="54" cy="13" r="2.6"/></g>
+            <g class="ch ch-boina"><ellipse class="chx-boina" cx="56" cy="24" rx="36" ry="10.5" transform="rotate(-7)"/><path class="chx-boina-aba" d="M27 31q33 6 64-2"/><circle class="chx-boina" cx="54" cy="13" r="2.6"/></g>
             <g class="ch ch-formatura"><path class="chx-preto" d="M39 21h42v10q-21 5-42 0z"/><path class="chx-preto" d="M60 5l40 11-40 11-40-11z"/><path class="chx-borla-fio" d="M60 16l26 6.5v11"/><path class="chx-borla" d="M83.5 33h5l1.2 7h-7.4z"/><circle class="chx-borla" cx="60" cy="16" r="2.2"/></g>
             <g class="ch ch-viking"><path class="chx-chifre" d="M33 22q-17-1-20-19q9 9 21 9z"/><path class="chx-chifre" d="M87 22q17-1 20-19q-9 9-21 9z"/><path class="chx-viking" d="M29 32q0-26 31-26t31 26z"/><path class="chx-viking-risco" d="M60 6v26"/><rect class="chx-viking-faixa" x="27" y="26.5" width="66" height="6.5" rx="2"/><g class="chx-rebite"><circle cx="36" cy="29.7" r="1.4"/><circle cx="48" cy="29.7" r="1.4"/><circle cx="72" cy="29.7" r="1.4"/><circle cx="84" cy="29.7" r="1.4"/></g></g>
-            <g class="ch ch-coelho"><ellipse class="chx-orelha" cx="45" cy="5" rx="7.5" ry="17" transform="rotate(-14 45 5)"/><ellipse class="chx-orelha-dentro" cx="45" cy="6" rx="3.6" ry="12" transform="rotate(-14 45 6)"/><ellipse class="chx-orelha" cx="75" cy="5" rx="7.5" ry="17" transform="rotate(14 75 5)"/><ellipse class="chx-orelha-dentro" cx="75" cy="6" rx="3.6" ry="12" transform="rotate(14 75 6)"/><path class="chx-tiara" d="M27 31q33-21 66 0"/></g>
+            <g class="ch ch-coelho"><ellipse class="chx-orelha" cx="46" cy="13" rx="7.5" ry="15" transform="rotate(-14)"/><ellipse class="chx-orelha-dentro" cx="46" cy="14" rx="3.6" ry="10" transform="rotate(-14)"/><ellipse class="chx-orelha" cx="74" cy="13" rx="7.5" ry="15" transform="rotate(14)"/><ellipse class="chx-orelha-dentro" cx="74" cy="14" rx="3.6" ry="10" transform="rotate(14)"/><path class="chx-tiara" d="M27 31q33-21 66 0"/></g>
             <g class="ch ch-marinheiro"><path class="chx-marinheiro" d="M31 29q1-17 29-17t29 17z"/><rect class="chx-marinheiro" x="25" y="25" width="70" height="8" rx="4"/><path class="chx-marinheiro-fita" d="M33 23.5q27-5 54 0"/><path class="chx-ancora" d="M60 15v8M57 17h6M56 21q4 3 8 0"/></g>
             <g class="ch ch-flores"><path class="chx-folha" d="M28 30q-6-6-1-11q6 4 1 11zM92 30q6-6 1-11q-6 4-1 11zM39 22q-3-7 3-10q3 6-3 10zM81 22q3-7-3-10q-3 6 3 10z"/><path class="chx-tiara-verde" d="M24 31q36-20 72 0"/><g class="chx-flor chx-flor-rosa"><circle cx="32" cy="26" r="4"/><circle cx="88" cy="26" r="4"/></g><g class="chx-flor chx-flor-amarela"><circle cx="46" cy="19.5" r="4.3"/><circle cx="74" cy="19.5" r="4.3"/></g><g class="chx-flor chx-flor-lilas"><circle cx="60" cy="17" r="5"/></g><g class="chx-miolo"><circle cx="32" cy="26" r="1.5"/><circle cx="88" cy="26" r="1.5"/><circle cx="46" cy="19.5" r="1.6"/><circle cx="74" cy="19.5" r="1.6"/><circle cx="60" cy="17" r="1.8"/></g></g>
             <!-- laço da menina: por cima de qualquer roupa (gorro, boné, chapéu), na cor do Helpy -->
