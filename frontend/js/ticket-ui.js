@@ -559,6 +559,13 @@ document.addEventListener('click', async (e) => {
   const botao = e.target.closest('[data-copiar]');
   if (!botao) return;
   e.stopPropagation();
+  // na tabela: a linha do último Copiar fica marcada (a pessoa não se perde ao voltar do aplicativo do trabalho)
+  const linha = botao.closest('tr');
+  if (linha) {
+    linha.closest('table')?.querySelectorAll('tr.ultimo-copiado').forEach((tr) => tr.classList.remove('ultimo-copiado'));
+    linha.classList.add('ultimo-copiado');
+    TicketUI.ultimoCopiado = linha.dataset.numero || linha.dataset.verNf || linha.dataset.ver || null;
+  }
   try {
     await navigator.clipboard.writeText(botao.dataset.copiar);
     botao.innerHTML = `${ic('check')} Copiado`;

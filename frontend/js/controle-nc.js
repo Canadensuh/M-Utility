@@ -1275,7 +1275,7 @@ function tabelaMesa(lista) {
       <table class="tabela-papel tabela-mesa">
         <thead><tr><th scope="col" class="col-caixa"><label class="email-caixa caixa-tabela" title="Marcar todos"><input type="checkbox" data-marcar-todos-mesa ${lista.length && lista.every((v) => selecionados.has(v.numero)) ? 'checked' : ''} aria-label="Marcar todos" /></label></th>${Planilha.COLUNAS.map((c) => `<th scope="col">${c.titulo}</th>`).join('')}${TicketUI.thCopiar}</tr></thead>
         <tbody>${lista.map((v) => `
-          <tr data-ver="${v.numero}" data-numero="${v.numero}" class="${selecionados.has(v.numero) ? 'marcado' : ''} ${Catalogo.prazo(v) === 'vencido' ? 'linha-vencida' : ''} ${v.anterior ? 'linha-antiga' : ''}" tabindex="0">
+          <tr data-ver="${v.numero}" data-numero="${v.numero}" class="${selecionados.has(v.numero) ? 'marcado' : ''} ${String(TicketUI.ultimoCopiado) === String(v.numero) ? 'ultimo-copiado' : ''} ${Catalogo.prazo(v) === 'vencido' ? 'linha-vencida' : ''} ${v.anterior ? 'linha-antiga' : ''}" tabindex="0">
             <td class="col-caixa"><label class="email-caixa caixa-tabela" title="Marcar"><input type="checkbox" data-marcar="${v.numero}" ${selecionados.has(v.numero) ? 'checked' : ''} aria-label="Marcar ${esc(v.codigo)}" /></label></td>
             ${Planilha.COLUNAS.map((c) => {
               const valor = esc(c.valor(v));
@@ -1440,7 +1440,7 @@ Arrastar.ligar(elPalco, {
   ignorar: 'input, label, a, .tkp-caixa, button:not(.tkp-abrir)',
   aoMover({ el, alvo }) {
     // ticket solto em cima de um pacote: o pacote "abre a boca" (soltando, pergunta se coloca nele)
-    const pacote = !el.dataset.numero.startsWith('p:') && alvo?.closest('#listaSetor .tkp-pacote-item');
+    const pacote = el.dataset.numero.startsWith('p:') ? null : alvo?.closest('#listaSetor .tkp-pacote-item') || null;
     document.querySelectorAll('#listaSetor .pacote-alvo').forEach((x) => { if (x !== pacote) x.classList.remove('pacote-alvo'); });
     if (pacote && !!SUPORTE) return;
     pacote?.classList.add('pacote-alvo');

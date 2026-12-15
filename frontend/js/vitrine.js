@@ -25,7 +25,9 @@ const Vitrine = {
 
   skinDaPagina: null,
   temHelpy: () => typeof window.Helpy !== 'undefined',
-  comSkin(html, id) { return html.replace(/ skin-[a-z]+" style=/, ` skin-${id}" style=`); },
+  // na vitrine cada skin desfila com o chapéu dela (no app o chapéu é escolhido à parte, na aba Chapéus)
+  chapeuDa(id) { return Helpy.MODELOS?.chapeu?.itens.some((i) => i.id === id) ? id : 'nenhum'; },
+  comSkin(html, id) { return html.replace(/ m-ch-[a-z]+/, ` m-ch-${this.chapeuDa(id)}`).replace(/ skin-[a-z]+" style=/, ` skin-${id}" style=`); },
 
   /** Palavra do dia (a mesma do app). */
   palavraDoDia() {
@@ -65,6 +67,8 @@ const Vitrine = {
       if (av.closest('.roupa')) return;
       av.classList.remove(...ids.map((x) => `skin-${x}`));
       av.classList.add(`skin-${id}`);
+      [...av.classList].filter((c) => c.startsWith('m-ch-')).forEach((c) => av.classList.remove(c));
+      av.classList.add(`m-ch-${this.chapeuDa(id)}`);
       if (animar && av.closest('.escritorio') && document.documentElement.classList.contains('anima')) {
         av.classList.remove('trocando'); void av.offsetWidth; av.classList.add('trocando');
         setTimeout(() => av.classList.remove('trocando'), 750);

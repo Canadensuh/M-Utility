@@ -178,9 +178,11 @@ const Escritorio = {
   const SVG_MODELO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="7" width="16" height="12" rx="4"/><path d="M12 7V4"/><circle cx="12" cy="3" r="1"/><circle cx="9" cy="13" r="1.2" fill="currentColor"/><circle cx="15" cy="13" r="1.2" fill="currentColor"/><path d="M2 12v2M22 12v2"/></svg>';
   const SVG_GARRAFA = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2h4v3l2 3v12a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2V8l2-3z"/><path d="M8 13h8"/></svg>';
   const SVG_CENARIO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 15l5-5 4 4 3-3 6 6"/><circle cx="16" cy="8.5" r="1.6"/></svg>';
+  const SVG_CHAPEU = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 15V8a5 4 0 0 1 10 0v7"/><path d="M2 16c3 2.5 17 2.5 20 0"/><path d="M7 12.5h10"/></svg>';
   const ABAS_LOJA = [
     { id: 'modelo', titulo: 'Modelo', ico: SVG_MODELO },
     { id: 'skins', titulo: 'Skins', ico: SVG_CABIDE },
+    { id: 'chapeus', titulo: 'Chapéus', ico: SVG_CHAPEU },
     { id: 'cores', titulo: 'Cores', ico: SVG_COR },
     { id: 'garrafa', titulo: 'Garrafa', ico: SVG_GARRAFA },
     { id: 'cenario', titulo: 'Cenário', ico: SVG_CENARIO },
@@ -259,8 +261,14 @@ const Escritorio = {
 
     const vitrine = () => {
       if (aba === 'modelo') {
-        return Helpy.PARTES.map((parte) => secao(Helpy.MODELOS[parte].titulo,
-          Helpy.MODELOS[parte].itens.map((i) => cartao(parte, i.id, mini({ [parte]: i.id, skin: 'padrao' }), i.nome, { novo: i.novo, classe: `hloja-rosto hloja-rosto-${parte}` })).join(''))).join('');
+        return Helpy.PARTES.filter((parte) => parte !== 'chapeu').map((parte) => secao(Helpy.MODELOS[parte].titulo,
+          Helpy.MODELOS[parte].itens.map((i) => cartao(parte, i.id, mini({ [parte]: i.id, skin: 'padrao', chapeu: 'nenhum' }), i.nome, { novo: i.novo, classe: `hloja-rosto hloja-rosto-${parte}` })).join(''))).join('');
+      }
+      if (aba === 'chapeus') {
+        // os chapéus combinam com qualquer skin (a Total Express já vem com o boné dela)
+        const aviso = escolha.skin === 'total' ? '<p class="hloja-aviso">🚚 Com a skin <strong>Total Express</strong> o Helpy usa o boné da Total: o chapéu escolhido aparece nas outras skins.</p>' : '';
+        const itens = Helpy.MODELOS.chapeu.itens;
+        return aviso + secao(`Chapéus <small>${itens.length - 1} chapéus</small>`, itens.map((i) => cartao('chapeu', i.id, mini({ chapeu: i.id, skin: escolha.skin === 'total' ? 'padrao' : escolha.skin }), i.nome, { novo: i.novo, classe: 'hloja-rosto hloja-rosto-chapeu' })).join(''));
       }
       if (aba === 'skins') {
         return secao(`Skins <small>${Helpy.SKINS.length} visuais</small>`, Helpy.SKINS.map((s) => cartao('skin', s.id, mini({ skin: s.id }), s.nome, { novo: s.novo })).join(''));
@@ -443,7 +451,8 @@ const Escritorio = {
       const partes = [];
       const trocouSkin = escolha.skin !== salvo.skin;
       if (trocouSkin) partes.push(Helpy.SKINS.find((s) => s.id === escolha.skin)?.reacao || 'Roupa nova! 😎');
-      if (Helpy.PARTES.some((k) => escolha[k] !== salvo[k])) partes.push('Corpinho novo! 🤖✨ Tô me sentindo outro robô!');
+      if (Helpy.PARTES.some((k) => k !== 'chapeu' && escolha[k] !== salvo[k])) partes.push('Corpinho novo! 🤖✨ Tô me sentindo outro robô!');
+      if (escolha.chapeu !== salvo.chapeu) partes.push(escolha.chapeu === 'nenhum' ? 'Tirei o chapéu 🙇 Cabeça ao vento!' : `Chapéu novo: <strong>${escH(Helpy.MODELOS.chapeu.itens.find((i) => i.id === escolha.chapeu)?.nome || '')}</strong> 🎩 Que tal? Combinou?`);
       if (escolha.cenario !== salvo.cenario && escolha.skin !== 'total') partes.push(`Cenário novo: <strong>${escH(Helpy.cenario(escolha.cenario)?.nome || '')}</strong> 🖼️ Ficou lindo aqui!`);
       if (trancada) partes.push(`A <strong>${escH(trancada.nome)}</strong> ainda tá trancada 🔒 Deixei a garrafa de antes.`);
       if (escolha.garrafa !== salvo.garrafa) partes.push(`Garrafa nova na mesinha: <strong>${escH(Helpy.GARRAFAS.find((g) => g.id === escolha.garrafa)?.nome || '')}</strong> 💧 Agora dá até mais vontade de beber água!`);

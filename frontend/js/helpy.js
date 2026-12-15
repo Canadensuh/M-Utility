@@ -50,10 +50,23 @@ class Helpy {
       { id: 'radar', nome: 'Radar', novo: true }, { id: 'luzes', nome: 'Pisca-pisca', novo: true }, { id: 'asas', nome: 'Asinhas', novo: true },
       { id: 'engrenagem', nome: 'Engrenagens', novo: true }, { id: 'nenhuma', nome: 'Sem orelhas' },
     ] },
+    // CHAPÉUS (aba própria no Vestiário): os das skins antigas + 12 novos. As skins não têm mais nada na cabeça
+    // (só a Total Express, que vem com o boné). Ids das skins = os mesmos ids (natal, junino…)
+    chapeu: { titulo: 'Chapéus', itens: [
+      { id: 'nenhum', nome: 'Sem chapéu' },
+      { id: 'natal', nome: 'Gorro de Noel' }, { id: 'junino', nome: 'Chapéu de palha' }, { id: 'verao', nome: 'Óculos de sol' },
+      { id: 'pirata', nome: 'Bandana pirata' }, { id: 'chef', nome: 'Chapéu de chef' }, { id: 'astro', nome: 'Capacete espacial' },
+      { id: 'mago', nome: 'Chapéu de mago' }, { id: 'ninja', nome: 'Faixa ninja' }, { id: 'rei', nome: 'Coroa' },
+      { id: 'cientista', nome: 'Óculos de laboratório' }, { id: 'halloween', nome: 'Chapéu de bruxa' }, { id: 'policial', nome: 'Quepe' },
+      { id: 'cartola', nome: 'Cartola', novo: true }, { id: 'bone', nome: 'Boné', novo: true }, { id: 'cowboy', nome: 'Cowboy', novo: true },
+      { id: 'obra', nome: 'Capacete de obra', novo: true }, { id: 'festa', nome: 'Chapéu de festa', novo: true }, { id: 'touca', nome: 'Touca de lã', novo: true },
+      { id: 'boina', nome: 'Boina', novo: true }, { id: 'formatura', nome: 'Formatura', novo: true }, { id: 'viking', nome: 'Viking', novo: true },
+      { id: 'coelho', nome: 'Orelhas de coelho', novo: true }, { id: 'marinheiro', nome: 'Marinheiro', novo: true }, { id: 'flores', nome: 'Coroa de flores', novo: true },
+    ] },
   };
-  static PARTES = ['cabeca', 'olhos', 'antena', 'boca', 'orelhas'];
+  static PARTES = ['cabeca', 'olhos', 'antena', 'boca', 'orelhas', 'chapeu'];
   /** Prefixo da classe de cada parte (m-cab-…, m-olho-…). */
-  static PREFIXO_PARTE = { cabeca: 'cab', olhos: 'olho', antena: 'ant', boca: 'boca', orelhas: 'orel' };
+  static PREFIXO_PARTE = { cabeca: 'cab', olhos: 'olho', antena: 'ant', boca: 'boca', orelhas: 'orel', chapeu: 'ch' };
 
   /**
    * GARRAFAS da mesinha (Vestiário · aba Garrafa). As cores ficam no CSS ([data-gf="…"]);
@@ -179,6 +192,8 @@ class Helpy {
   static visualValido(v = {}) {
     const ok = Helpy.visualPadrao();
     Helpy.PARTES.forEach((p) => { if (Helpy.MODELOS[p].itens.some((i) => i.id === v?.[p])) ok[p] = v[p]; });
+    // de antes da aba Chapéus (o chapéu vinha na skin): quem nunca escolheu continua com o chapéu da skin dele
+    if (v?.chapeu === undefined && Helpy.MODELOS.chapeu.itens.some((i) => i.id === v?.skin)) ok.chapeu = v.skin;
     if (Helpy.garrafaLiberada(v?.garrafa)) ok.garrafa = v.garrafa;   // bloqueada (ainda sem os pontos): a clássica
     if (Helpy.cenario(v?.cenario)) ok.cenario = v.cenario;
     return ok;
@@ -191,7 +206,7 @@ class Helpy {
     let local = {};
     try { local = JSON.parse(localStorage.getItem(Helpy.chaveVisual()) || '{}') || {}; } catch { /* sem storage */ }
     const doCracha = Helpy.perfil().visual || {};
-    return Helpy.visualValido({ ...local, ...Object.fromEntries(Object.entries(doCracha).filter(([, x]) => x)) });
+    return Helpy.visualValido({ skin: Helpy.skinAtual(), ...local, ...Object.fromEntries(Object.entries(doCracha).filter(([, x]) => x)) });
   }
   static guardarVisualLocal(v) {
     try { localStorage.setItem(Helpy.chaveVisual(), JSON.stringify(Helpy.visualValido(v))); } catch { /* sem storage */ }
@@ -206,7 +221,7 @@ class Helpy {
     const m = Helpy.visualValido(v);
     document.querySelectorAll('.helpy-avatar').forEach((av) => {
       if (av.closest('[data-genero-fixo], .skin-mini, .config-skin')) return;
-      [...av.classList].filter((c) => /^m-(cab|olho|ant|boca|orel)-/.test(c)).forEach((c) => av.classList.remove(c));
+      [...av.classList].filter((c) => /^m-(cab|olho|ant|boca|orel|ch)-/.test(c)).forEach((c) => av.classList.remove(c));
       av.classList.add(...Helpy.classesModelo(m).split(' '));
     });
   }
@@ -498,9 +513,9 @@ class Helpy {
    */
   static SKINS = [
     { id: 'padrao', nome: 'Clássico', reacao: 'De volta ao clássico 😎 Nada como o bom e velho Helpy!' },
-    { id: 'natal', nome: 'Natal', reacao: 'Ho ho ho! 🎅 Gorro no lugar, já tô no clima de Natal!' },
+    { id: 'natal', nome: 'Natal', reacao: 'Ho ho ho! 🎅 Casaco do Papai Noel no corpo, já tô no clima de Natal!' },
     { id: 'terno', nome: 'Terno', reacao: 'Chique, né? 🤵 De terno e gravatinha pra reunião importante 😎' },
-    { id: 'verao', nome: 'Verão', reacao: 'Óculos escuros no visor e bora pra praia! 🏖️☀️' },
+    { id: 'verao', nome: 'Verão', reacao: 'Roupa de praia e bora pro sol! 🏖️☀️' },
     { id: 'junino', nome: 'São João', reacao: 'Arraiá! 🌽🤠 Bora dançar quadrilha no setor?' },
     { id: 'copa', nome: 'Copa', reacao: 'É hexa! ⚽💚💛 Vestido pra torcer!' },
     { id: 'total', nome: 'Total Express', reacao: 'Uniforme da Total Express no corpo! 🚚📦 Bora entregar tudo no prazo!' },
@@ -514,8 +529,6 @@ class Helpy {
     { id: 'halloween', nome: 'Halloween', novo: true, reacao: 'Buuu! 🎃 Doces ou tickets? Eu fico com os dois!' },
     { id: 'policial', nome: 'Policial', novo: true, reacao: 'Wiu wiu! 🚓 Parado aí, ticket atrasado! Tá preso na minha mesa 👮' },
   ];
-  /** Skins com chapéu (a antena some embaixo e o laço da menina sobe para cima dele). */
-  static SKINS_CHAPEU = ['natal', 'junino', 'total', 'pirata', 'chef', 'mago', 'rei', 'halloween', 'policial'];
   static CHAVE_SKIN = 'mutility-helpy-skin';
   /** A skin é de cada pessoa (chave com o ID do crachá): no mesmo computador, cada um tem a sua. */
   static chaveSkin() {
@@ -686,7 +699,6 @@ class Helpy {
               <circle class="sk-total-botao" cx="60" cy="8.5" r="2.6"/>
               <ellipse class="sk-total-aba" cx="60" cy="32" rx="38" ry="4.6"/>
             </g>
-            <g class="sk sk-verao"><rect class="sk-lente" x="36.5" y="43" width="21" height="15" rx="6.5"/><rect class="sk-lente" x="62.5" y="43" width="21" height="15" rx="6.5"/><path class="sk-armacao" d="M57.5 49h5M36.5 47l-6-2M83.5 47l6-2"/><path class="sk-reflexo" d="M41 47l6 0M67 47l6 0"/></g>
             <!-- Verão: menino sem camisa (só a bermuda florida) · menina de biquíni -->
             <g class="sk sk-verao">
               <g class="hg-masc"><path class="sk-bermuda" d="M30 101h60v7H30z"/><g class="sk-bermuda-flor"><circle cx="38" cy="105" r="1.7"/><circle cx="51" cy="104.4" r="1.4"/><circle cx="70" cy="105" r="1.7"/><circle cx="83" cy="104.4" r="1.4"/></g><path class="sk-bermuda-cordao" d="M58 101.5l-1.6 4.2M62 101.5l1.6 4.2"/></g>
@@ -711,82 +723,120 @@ class Helpy {
               <path class="sk-remendo" d="M70 99.5h7.5v6H70z"/>
               <path class="sk-lenco" d="M47.5 88h25l-12.5 10.5z"/><g class="sk-lenco-bola"><circle cx="54" cy="90.4" r=".9"/><circle cx="66" cy="90.4" r=".9"/><circle cx="60" cy="94.4" r=".9"/></g>
             </g>
-            <g class="sk sk-natal"><path class="sk-gorro" d="M24 33q2-24 34-26q26-1 40 14q5 6 7 15l-9-4q-34-12-72 1z"/><rect class="sk-gorro-aba" x="19" y="26" width="82" height="11" rx="5.5"/><circle class="sk-pompom" cx="106" cy="38" r="6.5"/></g>
-            <g class="sk sk-junino"><path class="sk-palha" d="M37 29q0-23 23-23t23 23z"/><rect class="sk-fita" x="37.5" y="21" width="45" height="5"/><ellipse class="sk-palha-aba" cx="60" cy="30" rx="47" ry="7.5"/><path class="sk-remendo" d="M45 11h7v7h-7z"/><path class="sk-palha-fio" d="M28 33l-6 6M92 33l6 6"/></g>
             <!-- Pirata: bandana de bolinhas, tapa-olho e camisa listrada -->
             <g class="sk sk-pirata">
               <path class="sk-pirata-camisa" d="${tronco}"/><path class="sk-pirata-listra" d="M31 95.5h58M30 102h60"/>
-              <path class="sk-bandana" d="M21 40q1-22 39-23q38 1 39 23q-39-9-78 0z"/>
-              <path class="sk-bandana" d="M96 33l11-5-1.5 10.5zM97 37l9.5 8-9.5 2.5z"/>
-              <g class="sk-bandana-bola"><circle cx="44" cy="25" r="2"/><circle cx="60" cy="22" r="2"/><circle cx="76" cy="25" r="2"/><circle cx="88" cy="31.5" r="1.8"/><circle cx="32" cy="31.5" r="1.8"/><circle cx="52" cy="31" r="1.6"/><circle cx="68" cy="31" r="1.6"/></g>
-              <path class="sk-tapa-fio" d="M27 38.5L65 46.5M79 47.5L99 42"/>
-              <ellipse class="sk-tapa" cx="72" cy="51" rx="8.2" ry="8.6"/>
             </g>
             <!-- Chef: chapéu bufante e dólmã de botões -->
             <g class="sk sk-chef">
               <path class="sk-chef-dolma" d="${tronco}"/><path class="sk-chef-lenco" d="M50 88h20l-10 9z"/>
               <g class="sk-chef-botao"><circle cx="53" cy="100" r="1.6"/><circle cx="67" cy="100" r="1.6"/><circle cx="53" cy="105.4" r="1.6"/><circle cx="67" cy="105.4" r="1.6"/></g>
-              <path class="sk-chef-chapeu" d="M34 29q-11 0-11-9q0-9 10-8q2-8 11-7q5-5 16-4q11-1 16 4q9-1 11 7q10-1 10 8q0 9-11 9z"/>
-              <rect class="sk-chef-faixa" x="33" y="23" width="54" height="10" rx="3"/>
             </g>
             <!-- Astronauta: capacete de vidro, gola e traje com painel -->
             <g class="sk sk-astro">
               <path class="sk-astro-traje" d="${tronco}"/><rect class="sk-astro-painel" x="51" y="94" width="18" height="9" rx="2"/>
               <circle class="sk-astro-led" cx="55.5" cy="98.5" r="1.6"/><circle class="sk-astro-led sk-astro-led-2" cx="60" cy="98.5" r="1.6"/><circle class="sk-astro-led sk-astro-led-3" cx="64.5" cy="98.5" r="1.6"/>
               <rect class="sk-astro-gola" x="32" y="84" width="56" height="8" rx="4"/>
-              <ellipse class="sk-astro-capacete" cx="60" cy="48" rx="48" ry="45"/>
-              <path class="sk-astro-brilho" d="M22 42q5-22 28-30M26 54q-1-4-.6-8"/>
             </g>
             <!-- Mago: chapéu pontudo com estrelas e manto -->
             <g class="sk sk-mago">
               <path class="sk-mago-manto" d="${tronco}"/><path class="sk-mago-estrela" d="${e(43, 100, 3)} ${e(76, 97, 2.4)} ${e(62, 105, 1.8)}"/>
-              <path class="sk-mago-chapeu" d="M31 30Q49 22 57 5q2-5 7-3Q66 18 90 30z"/>
-              <path class="sk-mago-faixa" d="M39 25q22-5 45 0v4q-23-5-45 0z"/>
-              <ellipse class="sk-mago-aba" cx="60" cy="30" rx="44" ry="5.5"/>
-              <path class="sk-mago-estrela" d="${e(62, 14, 4)} ${e(50, 19, 2.2)}"/>
             </g>
             <!-- Ninja: faixa na testa, máscara e kimono escuro -->
             <g class="sk sk-ninja">
               <path class="sk-ninja-gi" d="${tronco}"/><path class="sk-ninja-gola" d="M48 88l12 12 12-12"/><rect class="sk-ninja-cinto" x="30" y="101" width="60" height="4"/>
-              <path class="sk-ninja-mascara" d="M31.5 58h57v2q0 10-11 10h-35q-11 0-11-10z"/>
-              <path class="sk-ninja-pontas" d="M20 30q-9 1-13 9M20 32q-7 6-7 14"/>
-              <rect class="sk-ninja-faixa" x="19" y="27" width="82" height="7" rx="3"/>
-              <rect class="sk-ninja-placa" x="50" y="25.5" width="20" height="10" rx="2"/><path class="sk-ninja-risco" d="M54 30.5h12"/>
             </g>
             <!-- Realeza: coroa com joias e capa de arminho -->
             <g class="sk sk-rei">
               <path class="sk-rei-capa" d="${tronco}"/><path class="sk-rei-arminho" d="M35 89h50q-3 8-25 8t-25-8z"/>
               <g class="sk-rei-ponto"><circle cx="45" cy="92" r="1.1"/><circle cx="55" cy="94.5" r="1.1"/><circle cx="65" cy="94.5" r="1.1"/><circle cx="75" cy="92" r="1.1"/></g>
-              <path class="sk-rei-coroa" d="M35 29l-3-19 12 8 16-13 16 13 12-8-3 19z"/>
-              <rect class="sk-rei-coroa-base" x="34" y="25" width="52" height="6" rx="2"/>
-              <circle class="sk-rei-joia" cx="60" cy="17" r="2.8"/><circle class="sk-rei-joia sk-rei-joia-2" cx="45" cy="22" r="2"/><circle class="sk-rei-joia sk-rei-joia-2" cx="75" cy="22" r="2"/>
             </g>
             <!-- Cientista: óculos de laboratório na testa e jaleco -->
             <g class="sk sk-cientista">
               <path class="sk-jaleco" d="${tronco}"/><path class="sk-jaleco-lapela" d="M51 88l9 12 9-12M60 100v8"/>
               <rect class="sk-jaleco-bolso" x="69" y="98" width="11" height="7" rx="1.5"/><path class="sk-caneta" d="M72.5 99v-4.5"/><path class="sk-caneta sk-caneta-2" d="M76.5 99v-4"/>
-              <rect class="sk-oculos-tira" x="20" y="27" width="80" height="5" rx="2.5"/>
-              <circle class="sk-oculos-lab" cx="47" cy="29.5" r="7"/><circle class="sk-oculos-lab" cx="73" cy="29.5" r="7"/>
-              <circle class="sk-oculos-lente" cx="47" cy="29.5" r="4.4"/><circle class="sk-oculos-lente" cx="73" cy="29.5" r="4.4"/>
             </g>
             <!-- Halloween: chapéu de bruxa, morceguinho e roupa de abóbora -->
             <g class="sk sk-halloween">
               <path class="sk-abobora" d="${tronco}"/><path class="sk-abobora-cara" d="M45 97l4-4.5 4 4.5zM67 97l4-4.5 4 4.5zM49 101.5q11 5 22 0l-2.6 3.2-2.8-2-2.8 2.6-2.8-2.6-2.8 2.6-2.8-2.6-2.8 2z"/>
-              <path class="sk-bruxa-chapeu" d="M32 30Q47 24 54 4q3-6 9-1Q63 18 89 30z"/>
-              <path class="sk-bruxa-faixa" d="M39 24.5q21-5 44 0v4.5q-22-5-44 0z"/>
-              <ellipse class="sk-bruxa-aba" cx="60" cy="30.5" rx="45" ry="5.5"/>
-              <path class="sk-morcego" d="M88 11c2-3 5-3 6.5 0c1-1.2 2.6-1.2 3.6 0c1.5-3 4.5-3 6.5 0c-2 0-3.8 1-4.8 3c-.9-1-2.1-1-3 0c-.9-1-2.1-1-3 0c-1-2-2.8-3-5.8-3z"/>
             </g>
             <!-- Policial: quepe com distintivo, farda azul com estrela dourada, bolso e cinto -->
             <g class="sk sk-policial">
               <path class="sk-pol-farda" d="${tronco}"/><path class="sk-pol-gola" d="M50 88l10 8 10-8"/>
               <rect class="sk-pol-bolso" x="39" y="95" width="12" height="7" rx="1.5"/><path class="sk-pol-distintivo" d="${e(71, 98, 4.6)}"/>
               <rect class="sk-pol-cinto" x="30" y="103" width="60" height="3.6"/><rect class="sk-pol-fivela" x="57" y="102.4" width="6" height="4.8" rx="1"/>
+            </g>
+            <!-- CHAPÉUS (Vestiário · aba Chapéus): só aparece o escolhido (m-ch-…). As skins não têm mais nada na cabeça -->
+            <g class="ch ch-verao">
+              <rect class="sk-lente" x="36.5" y="43" width="21" height="15" rx="6.5"/><rect class="sk-lente" x="62.5" y="43" width="21" height="15" rx="6.5"/><path class="sk-armacao" d="M57.5 49h5M36.5 47l-6-2M83.5 47l6-2"/><path class="sk-reflexo" d="M41 47l6 0M67 47l6 0"/>
+            </g>
+            <g class="ch ch-natal">
+              <path class="sk-gorro" d="M24 33q2-24 34-26q26-1 40 14q5 6 7 15l-9-4q-34-12-72 1z"/><rect class="sk-gorro-aba" x="19" y="26" width="82" height="11" rx="5.5"/><circle class="sk-pompom" cx="106" cy="38" r="6.5"/>
+            </g>
+            <g class="ch ch-junino">
+              <path class="sk-palha" d="M37 29q0-23 23-23t23 23z"/><rect class="sk-fita" x="37.5" y="21" width="45" height="5"/><ellipse class="sk-palha-aba" cx="60" cy="30" rx="47" ry="7.5"/><path class="sk-remendo" d="M45 11h7v7h-7z"/><path class="sk-palha-fio" d="M28 33l-6 6M92 33l6 6"/>
+            </g>
+            <g class="ch ch-pirata">
+              <path class="sk-bandana" d="M21 40q1-22 39-23q38 1 39 23q-39-9-78 0z"/>
+              <path class="sk-bandana" d="M96 33l11-5-1.5 10.5zM97 37l9.5 8-9.5 2.5z"/>
+              <g class="sk-bandana-bola"><circle cx="44" cy="25" r="2"/><circle cx="60" cy="22" r="2"/><circle cx="76" cy="25" r="2"/><circle cx="88" cy="31.5" r="1.8"/><circle cx="32" cy="31.5" r="1.8"/><circle cx="52" cy="31" r="1.6"/><circle cx="68" cy="31" r="1.6"/></g>
+              <path class="sk-tapa-fio" d="M27 38.5L65 46.5M79 47.5L99 42"/>
+              <ellipse class="sk-tapa" cx="72" cy="51" rx="8.2" ry="8.6"/>
+            </g>
+            <g class="ch ch-chef">
+              <path class="sk-chef-chapeu" d="M34 29q-11 0-11-9q0-9 10-8q2-8 11-7q5-5 16-4q11-1 16 4q9-1 11 7q10-1 10 8q0 9-11 9z"/>
+              <rect class="sk-chef-faixa" x="33" y="23" width="54" height="10" rx="3"/>
+            </g>
+            <g class="ch ch-astro">
+              <ellipse class="sk-astro-capacete" cx="60" cy="48" rx="48" ry="45"/>
+              <path class="sk-astro-brilho" d="M22 42q5-22 28-30M26 54q-1-4-.6-8"/>
+            </g>
+            <g class="ch ch-mago">
+              <path class="sk-mago-chapeu" d="M31 30Q49 22 57 5q2-5 7-3Q66 18 90 30z"/>
+              <path class="sk-mago-faixa" d="M39 25q22-5 45 0v4q-23-5-45 0z"/>
+              <ellipse class="sk-mago-aba" cx="60" cy="30" rx="44" ry="5.5"/>
+              <path class="sk-mago-estrela" d="${e(62, 14, 4)} ${e(50, 19, 2.2)}"/>
+            </g>
+            <g class="ch ch-ninja">
+              <path class="sk-ninja-mascara" d="M31.5 58h57v2q0 10-11 10h-35q-11 0-11-10z"/>
+              <path class="sk-ninja-pontas" d="M20 30q-9 1-13 9M20 32q-7 6-7 14"/>
+              <rect class="sk-ninja-faixa" x="19" y="27" width="82" height="7" rx="3"/>
+              <rect class="sk-ninja-placa" x="50" y="25.5" width="20" height="10" rx="2"/><path class="sk-ninja-risco" d="M54 30.5h12"/>
+            </g>
+            <g class="ch ch-rei">
+              <path class="sk-rei-coroa" d="M35 29l-3-19 12 8 16-13 16 13 12-8-3 19z"/>
+              <rect class="sk-rei-coroa-base" x="34" y="25" width="52" height="6" rx="2"/>
+              <circle class="sk-rei-joia" cx="60" cy="17" r="2.8"/><circle class="sk-rei-joia sk-rei-joia-2" cx="45" cy="22" r="2"/><circle class="sk-rei-joia sk-rei-joia-2" cx="75" cy="22" r="2"/>
+            </g>
+            <g class="ch ch-cientista">
+              <rect class="sk-oculos-tira" x="20" y="27" width="80" height="5" rx="2.5"/>
+              <circle class="sk-oculos-lab" cx="47" cy="29.5" r="7"/><circle class="sk-oculos-lab" cx="73" cy="29.5" r="7"/>
+              <circle class="sk-oculos-lente" cx="47" cy="29.5" r="4.4"/><circle class="sk-oculos-lente" cx="73" cy="29.5" r="4.4"/>
+            </g>
+            <g class="ch ch-halloween">
+              <path class="sk-bruxa-chapeu" d="M32 30Q47 24 54 4q3-6 9-1Q63 18 89 30z"/>
+              <path class="sk-bruxa-faixa" d="M39 24.5q21-5 44 0v4.5q-22-5-44 0z"/>
+              <ellipse class="sk-bruxa-aba" cx="60" cy="30.5" rx="45" ry="5.5"/>
+              <path class="sk-morcego" d="M88 11c2-3 5-3 6.5 0c1-1.2 2.6-1.2 3.6 0c1.5-3 4.5-3 6.5 0c-2 0-3.8 1-4.8 3c-.9-1-2.1-1-3 0c-.9-1-2.1-1-3 0c-1-2-2.8-3-5.8-3z"/>
+            </g>
+            <g class="ch ch-policial">
               <path class="sk-pol-quepe" d="M27 30q2-23 33-24q31 1 33 24z"/>
               <rect class="sk-pol-faixa" x="27" y="24.5" width="66" height="6.5" rx="2"/>
               <path class="sk-pol-aba" d="M25 30.5h70q-5 8-35 8t-35-8z"/>
               <path class="sk-pol-escudo" d="M60 10.5l7.5 3v5.5q0 5.5-7.5 8.5q-7.5-3-7.5-8.5v-5.5z"/><path class="sk-pol-escudo-estrela" d="${e(60, 18.5, 3)}"/>
             </g>
+            <g class="ch ch-cartola"><rect class="chx-preto" x="40" y="1" width="40" height="28" rx="3"/><rect class="chx-fita-vermelha" x="40" y="19.5" width="40" height="6"/><ellipse class="chx-preto" cx="60" cy="30" rx="31" ry="5"/><path class="chx-brilho" d="M45 5v12"/></g>
+            <g class="ch ch-bone"><path class="chx-bone" d="M27 31q1-23 33-23t33 23z"/><path class="chx-bone-costura" d="M60 8.5v22.5M44 11q-3 9-3 20M76 11q3 9 3 20"/><circle class="chx-bone-botao" cx="60" cy="8.5" r="2.6"/><path class="chx-bone-aba" d="M66 31q22-5 40 3q-14 6-40 1z"/></g>
+            <g class="ch ch-cowboy"><path class="chx-couro" d="M38 27q-3-19 9-21q7 5 13 0q6 5 13 0q12 2 9 21z"/><rect class="chx-couro-fita" x="38.5" y="20.5" width="43" height="5" rx="1"/><path class="chx-couro" d="M12 24q8 10 48 10t48-10q-3 10-15 12q-14 3-33 3t-33-3q-12-2-15-12z"/><path class="chx-estrela" d="M60 13l1.5 3h3.2l-2.6 2 1 3.2-3.1-2-3.1 2 1-3.2-2.6-2h3.2z"/></g>
+            <g class="ch ch-obra"><path class="chx-obra" d="M26 32q0-27 34-27t34 27z"/><path class="chx-obra-risco" d="M60 5v27M47 8q-4 10-4 24M73 8q4 10 4 24"/><rect class="chx-obra" x="19" y="28.5" width="82" height="6.5" rx="3.2"/></g>
+            <g class="ch ch-festa"><path class="chx-festa" d="M60 1l18 30H42z"/><path class="chx-festa-listra" d="M51.5 17h17M47 24.5h26M56 9.5h8"/><g class="chx-festa-bola"><circle cx="55" cy="21" r="1.5"/><circle cx="66" cy="14" r="1.4"/><circle cx="63" cy="27.5" r="1.5"/></g><circle class="chx-pompom-amarelo" cx="60" cy="1.5" r="4.2"/></g>
+            <g class="ch ch-touca"><path class="chx-touca" d="M26 33q0-30 34-30t34 30z"/><path class="chx-touca-trama" d="M38 10v18M49 5.5v22.5M60 4v24M71 5.5v22.5M82 10v18"/><rect class="chx-touca-barra" x="23" y="26" width="74" height="10" rx="5"/><circle class="chx-pompom-branco" cx="60" cy="3" r="6"/></g>
+            <g class="ch ch-boina"><ellipse class="chx-boina" cx="56" cy="24" rx="36" ry="10.5" transform="rotate(-7 56 24)"/><path class="chx-boina-aba" d="M27 31q33 6 64-2"/><circle class="chx-boina" cx="54" cy="13" r="2.6"/></g>
+            <g class="ch ch-formatura"><path class="chx-preto" d="M39 21h42v10q-21 5-42 0z"/><path class="chx-preto" d="M60 5l40 11-40 11-40-11z"/><path class="chx-borla-fio" d="M60 16l26 6.5v11"/><path class="chx-borla" d="M83.5 33h5l1.2 7h-7.4z"/><circle class="chx-borla" cx="60" cy="16" r="2.2"/></g>
+            <g class="ch ch-viking"><path class="chx-chifre" d="M33 22q-17-1-20-19q9 9 21 9z"/><path class="chx-chifre" d="M87 22q17-1 20-19q-9 9-21 9z"/><path class="chx-viking" d="M29 32q0-26 31-26t31 26z"/><path class="chx-viking-risco" d="M60 6v26"/><rect class="chx-viking-faixa" x="27" y="26.5" width="66" height="6.5" rx="2"/><g class="chx-rebite"><circle cx="36" cy="29.7" r="1.4"/><circle cx="48" cy="29.7" r="1.4"/><circle cx="72" cy="29.7" r="1.4"/><circle cx="84" cy="29.7" r="1.4"/></g></g>
+            <g class="ch ch-coelho"><ellipse class="chx-orelha" cx="45" cy="5" rx="7.5" ry="17" transform="rotate(-14 45 5)"/><ellipse class="chx-orelha-dentro" cx="45" cy="6" rx="3.6" ry="12" transform="rotate(-14 45 6)"/><ellipse class="chx-orelha" cx="75" cy="5" rx="7.5" ry="17" transform="rotate(14 75 5)"/><ellipse class="chx-orelha-dentro" cx="75" cy="6" rx="3.6" ry="12" transform="rotate(14 75 6)"/><path class="chx-tiara" d="M27 31q33-21 66 0"/></g>
+            <g class="ch ch-marinheiro"><path class="chx-marinheiro" d="M31 29q1-17 29-17t29 17z"/><rect class="chx-marinheiro" x="25" y="25" width="70" height="8" rx="4"/><path class="chx-marinheiro-fita" d="M33 23.5q27-5 54 0"/><path class="chx-ancora" d="M60 15v8M57 17h6M56 21q4 3 8 0"/></g>
+            <g class="ch ch-flores"><path class="chx-folha" d="M28 30q-6-6-1-11q6 4 1 11zM92 30q6-6 1-11q-6 4-1 11zM39 22q-3-7 3-10q3 6-3 10zM81 22q3-7-3-10q-3 6 3 10z"/><path class="chx-tiara-verde" d="M24 31q36-20 72 0"/><g class="chx-flor chx-flor-rosa"><circle cx="32" cy="26" r="4"/><circle cx="88" cy="26" r="4"/></g><g class="chx-flor chx-flor-amarela"><circle cx="46" cy="19.5" r="4.3"/><circle cx="74" cy="19.5" r="4.3"/></g><g class="chx-flor chx-flor-lilas"><circle cx="60" cy="17" r="5"/></g><g class="chx-miolo"><circle cx="32" cy="26" r="1.5"/><circle cx="88" cy="26" r="1.5"/><circle cx="46" cy="19.5" r="1.6"/><circle cx="74" cy="19.5" r="1.6"/><circle cx="60" cy="17" r="1.8"/></g></g>
             <!-- laço da menina: por cima de qualquer roupa (gorro, boné, chapéu), na cor do Helpy -->
             <g class="hg-fem hg-laco"><path d="M88 27l-10-7.5v14zM88 27l10-7.5v14z"/><circle cx="88" cy="27" r="3.4"/></g>
             <g class="helpy-garrafa-mao"><rect class="hg-vidro" x="98" y="61" width="12" height="21" rx="3.5"/><rect class="hg-agua" x="99.5" y="68" width="9" height="12.5" rx="2.5"/><rect class="hg-tampa" x="100.5" y="56" width="7" height="6" rx="1.6"/></g>

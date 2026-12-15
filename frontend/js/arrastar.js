@@ -40,12 +40,17 @@ const Arrastar = {
 
     const comecar = (e) => {
       const r = s.el.getBoundingClientRect();
+      // a mesa encolhe os tickets com zoom (tela menor): a cópia vai para o <body>, fora do zoom,
+      // então ela leva a mesma escala (senão cresce para o tamanho original enquanto arrasta)
+      let z = 1;
+      for (let a = s.el; a && a.nodeType === 1; a = a.parentElement) z *= parseFloat(getComputedStyle(a).zoom) || 1;
+      const w = r.width / z; const h = r.height / z;
       const fantasma = s.el.cloneNode(true);
       fantasma.classList.add('arrasto-fantasma');
       fantasma.removeAttribute('id');
-      fantasma.style.cssText = `position:fixed; left:${r.left}px; top:${r.top}px; width:${r.width}px; height:${r.height}px; margin:0; z-index:900; pointer-events:none;`;
+      fantasma.style.cssText = `position:fixed; left:${r.left + (r.width - w) / 2}px; top:${r.top + (r.height - h) / 2}px; width:${w}px; height:${h}px; margin:0; z-index:900; pointer-events:none;`;
       document.body.appendChild(fantasma);
-      Object.assign(s, { ativo: true, fantasma, r, dx: e.clientX - r.left, dy: e.clientY - r.top, ultimoX: e.clientX, giro: 0 });
+      Object.assign(s, { ativo: true, fantasma, r, z, dx: e.clientX - r.left, dy: e.clientY - r.top, ultimoX: e.clientX, giro: 0 });
       s.el.classList.add('arrasto-origem');
       document.body.classList.add('arrastando-ticket');
       this.ativo = true;
@@ -53,7 +58,7 @@ const Arrastar = {
 
     const posicionar = (x, y) => {
       s.fantasma.style.transform =
-        `translate(${x - s.dx - s.r.left}px, ${y - s.dy - s.r.top}px) rotate(${s.giro.toFixed(2)}deg) scale(1.06)`;
+        `translate(${x - s.dx - s.r.left}px, ${y - s.dy - s.r.top}px) rotate(${s.giro.toFixed(2)}deg) scale(${(1.06 * s.z).toFixed(3)})`;
     };
 
     window.addEventListener('pointermove', (e) => {
@@ -93,7 +98,7 @@ const Arrastar = {
       const duracao = matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : 260;
       const anim = atual.fantasma.animate([
         { transform: atual.fantasma.style.transform },
-        { transform: `translate(${final.left - atual.r.left}px, ${final.top - atual.r.top}px) rotate(0deg) scale(1)` },
+        { transform: `translate(${final.left - atual.r.left}px, ${final.top - atual.r.top}px) rotate(0deg) scale(${atual.z})` },
       ], { duration: duracao, easing: 'cubic-bezier(.2,.9,.3,1.2)', fill: 'forwards' });
       // Nem sempre o "finished" chega (aba em segundo plano, por exemplo): o tempo garante que a cópia some
       await Promise.race([anim.finished.catch(() => {}), new Promise((r) => setTimeout(r, duracao + 80))]);

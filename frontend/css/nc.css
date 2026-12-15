@@ -1823,6 +1823,8 @@ td .pacote-mes-velho, .tk .pacote-mes-velho { position: static; display: inline-
 .pacote-palco-ticket { list-style: none; margin: 0 auto; padding: 0; width: calc(var(--tkp-w) * 1.45); height: calc(var(--tkp-h) * 1.45); }
 .pacote-palco-ticket .tkp-item { transform: scale(1.45); transform-origin: top left; }
 .pacote-palco .etq-zebra { display: none; }
+/* o ticket do pacote já tem o contorno e a sombra dele (.tkp-sombra): sem o do palco, senão parecem dois tickets */
+.pacote-palco { filter: none; }
 
 /* Registro em sequência: tela de bipagem com a mesa escura (como o Scan do Localizador de AWB) */
 body.seq-escuro .tampo {
@@ -2526,3 +2528,10 @@ body.seq-escuro .seq-galpao .seq-item small .tag { background: #F4EBC8; font-wei
 .val-tabela tr.marcada td { background: rgba(196, 69, 44, .1); }
 .val-registrar { display: inline-flex; align-items: center; gap: .35rem; font-weight: 800; cursor: pointer; white-space: nowrap; }
 .val-registrar input { width: 18px; height: 18px; accent-color: var(--oliva-escura, #4A5A2A); }
+
+/* Tabela: a linha do ÚLTIMO "Copiar" fica marcada (amarelinho de marca-texto), para a pessoa
+   não se perder quando volta do aplicativo do trabalho e ir descendo uma linha de cada vez */
+.tabela-papel tbody tr.ultimo-copiado td { background: #F7E7A6; }
+.tabela-papel tbody tr.ultimo-copiado td:first-child { box-shadow: inset 5px 0 0 #C9A94A; }
+.tabela-papel tbody tr.ultimo-copiado:hover td { background: #F2DE8E; }
+.tabela-papel tbody tr.ultimo-copiado.marcado td { background: color-mix(in srgb, #F7E7A6 60%, var(--primary-soft)); }
