@@ -85,47 +85,83 @@ class Helpy {
       : g.preco <= 800 ? { id: 'lendaria', nome: 'LENDÁRIA', cor: '#eec064' }
       : { id: 'mitica', nome: 'MÍTICA', cor: '#ef9fbd' };
   }
-  /** O ícone dos PONTOS (estrela num quadradinho dourado): igual no jogo, no Vestiário e nas falas. */
+  /** As MUTI Coins: o nome da moeda do Desafio da Água (compram as garrafas da loja). */
+  static MOEDA = 'MUTI Coins';
+  /** O M do M-Utility (traço), para a moeda. Caixa: 0 0 16 13. */
+  static _M_LOGO = 'M1.85 10.1V4.3a3 3 0 0 1 6 0v3.55M7.85 4.3a3 3 0 0 1 6 0v5.4M3.7 7.85V4.3a1.15 1.15 0 0 1 2.3 0v4.65M9.75 8.95V4.3a1.15 1.15 0 0 1 2.3 0v3.55';
+  /** A moedinha dourada com o M do M-Utility (igual no jogo, no Vestiário e nas falas). */
   static iconePontos(cls = '') {
-    return `<span class="pontos-ico ${cls}" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.8z"/></svg></span>`;
+    const u = `mc${(Helpy._nMoeda = (Helpy._nMoeda || 0) + 1)}`;
+    return `<span class="pontos-ico ${cls}" aria-hidden="true"><svg viewBox="0 0 32 32">
+      <defs><linearGradient id="${u}a" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFF1A8"/><stop offset=".45" stop-color="#F4C842"/><stop offset="1" stop-color="#C98E14"/></linearGradient>
+      <linearGradient id="${u}b" x1="1" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#FFE68A"/><stop offset="1" stop-color="#E0A92A"/></linearGradient></defs>
+      <circle cx="16" cy="17.2" r="14.2" fill="#9A6A0C"/>
+      <circle cx="16" cy="15.6" r="14.2" fill="url(#${u}a)" stroke="#7A5208" stroke-width="1.2"/>
+      <circle cx="16" cy="15.6" r="10.8" fill="url(#${u}b)" stroke="#B9850F" stroke-width="1.1"/>
+      <g transform="translate(6.6 9.9) scale(1.17)" fill="none" stroke-linecap="round"><path d="${Helpy._M_LOGO}" stroke="#FFF6C8" stroke-width="1.55" transform="translate(-.25 -.25)" opacity=".75"/><path d="${Helpy._M_LOGO}" stroke="#8A5A06" stroke-width="1.45"/>
+        <g fill="#FFE68A" stroke="#8A5A06" stroke-width="1"><circle cx="1.9" cy="10.85" r=".78"/><circle cx="5.95" cy="9.7" r=".78"/><circle cx="9.75" cy="9.7" r=".78"/><circle cx="13.85" cy="10.45" r=".78"/></g></g>
+      <path d="M7.5 9.5a10.5 10.5 0 0 1 6-4.8" fill="none" stroke="#FFFBE0" stroke-width="1.6" stroke-linecap="round" opacity=".85"/>
+    </svg></span>`;
   }
   /**
-   * O cartão de uma garrafa na lojinha (o mesmo no Desafio da Água e no Vestiário):
-   * raridade, a garrafa, o nome, o que falta para liberar e os botões (acoes).
-   * attrs: atributos do cartão (data-*); cls: sufixo dos ids do SVG.
+   * O cartão de uma garrafa (o mesmo na Loja do Desafio da Água e no Vestiário):
+   * raridade, a garrafa como ela é, o nome e o botão (acoes). attrs: atributos do cartão.
    */
-  static cartaoGarrafa(g, { pontos = Helpy.estrelas(), usando = false, escolhida = false, acoes = '', attrs = '', arteAttrs = '', cls = 'gl' } = {}) {
+  static cartaoGarrafa(g, { usando = false, escolhida = false, acoes = '', attrs = '', cls = 'gl' } = {}) {
     const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
     const r = Helpy.raridadeGarrafa(g);
-    const livre = Helpy.garrafaLiberada(g.id, pontos);
-    const cadeado = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10.5" width="14" height="10" rx="3"/><path d="M8.5 10.5V7.5a3.5 3.5 0 0 1 7 0v3"/></svg>';
-    const req = !g.preco ? '<span>Livre para todo mundo</span>'
-      : livre ? '<span>Liberada com os seus pontos</span>'
-      : `<span>Faltam ${Helpy.iconePontos('mini')} <b>${g.preco - pontos}</b> pontos</span>`;
     const selo = usando ? '<span class="gloja-sua">EQUIPADA</span>' : g.novo ? '<span class="gloja-sua novo">NOVA</span>' : '';
-    return `<article class="gloja-card gloja-r-${r.id} ${usando ? 'usando' : ''} ${escolhida ? 'escolhida' : ''} ${livre ? '' : 'trancada'}" style="--r:${r.cor}" ${attrs}>
+    return `<article class="gloja-card gloja-r-${r.id} ${usando ? 'usando' : ''} ${escolhida ? 'escolhida' : ''}" style="--r:${r.cor}" ${attrs}>
       <div class="gloja-topo"><span class="gloja-rar">${r.nome}</span>${selo}</div>
-      <div class="gloja-arte" style="--nivel:.7" ${arteAttrs}>${Helpy.garrafaSvg(`${cls}${g.id}`, g.id)}${livre ? '' : `<span class="gloja-cadeado">${cadeado}</span>`}</div>
+      <div class="gloja-arte" style="--nivel:.7">${Helpy.garrafaSvg(`${cls}${g.id}`, g.id)}</div>
       <h4>${esc(g.nome)}</h4>
-      <div class="gloja-req ${livre ? 'ok' : ''}">${req}${g.preco ? `<span class="gloja-preco">${Helpy.iconePontos('mini')} ${g.preco}</span>` : ''}</div>
       <div class="gloja-acoes">${acoes}</div>
     </article>`;
+  }
+  /** O botão do cartão: Equipado · Equipar · o preço (para comprar). */
+  static botaoGarrafa(g, { usando = false, tem = Helpy.garrafaLiberada(g.id) } = {}) {
+    if (usando) return '<button type="button" class="btn btn-sm ativo" data-gf-acao="nada" disabled>Equipado</button>';
+    if (tem) return '<button type="button" class="btn btn-sm btn-primary" data-gf-acao="equipar">Equipar</button>';
+    return `<button type="button" class="btn btn-sm gloja-comprar ${Helpy.moedas() < g.preco ? 'caro' : ''}" data-gf-acao="comprar" title="Comprar por ${g.preco} ${Helpy.MOEDA}">${Helpy.iconePontos('mini')} ${g.preco.toLocaleString('pt-BR')}</button>`;
   }
   /**
    * Pontos (⭐) do Desafio da Água de quem está logado: o maior entre os deste computador
    * e os do crachá (banco online). Nunca diminuem: são o total já ganho.
    */
-  static estrelas() {
+  /** O jogo da água guardado neste computador (de quem está logado). */
+  static _aguaLocal() {
     const id = window.Sessao?.usuario?.()?.id;
-    let local = 0;
-    try { local = Number(JSON.parse(localStorage.getItem(`mutility-agua-${id || 'anon'}`) || 'null')?.estrelas) || 0; } catch { /* sem storage */ }
-    return Math.max(local, Number(window.Sessao?.usuario?.()?.agua?.estrelas) || 0);
+    try { return JSON.parse(localStorage.getItem(`mutility-agua-${id || 'anon'}`) || 'null') || {}; } catch { return {}; }
+  }
+  static estrelas() {
+    return Math.max(Number(Helpy._aguaLocal().estrelas) || 0, Number(window.Sessao?.usuario?.()?.agua?.estrelas) || 0);
+  }
+  /** MUTI Coins já gastas na loja (o maior entre este computador e o crachá). */
+  static gastos() {
+    return Math.max(Number(Helpy._aguaLocal().gastos) || 0, Number(window.Sessao?.usuario?.()?.agua?.gastos) || 0);
+  }
+  /** O saldo de MUTI Coins: o que ganhou nas medalhas menos o que gastou na loja. */
+  static moedas() { return Math.max(0, Helpy.estrelas() - Helpy.gastos()); }
+  /**
+   * As garrafas exclusivas que a pessoa já COMPROU (deste computador + do crachá).
+   * Quem jogava antes da loja de compra fica com as que já tinha liberado.
+   */
+  static garrafasCompradas() {
+    const local = Helpy._aguaLocal();
+    const nuvem = window.Sessao?.usuario?.()?.agua?.garrafas;
+    const ids = new Set(Array.isArray(local.garrafas) ? local.garrafas : []);
+    if (!Array.isArray(local.garrafas) && !Array.isArray(nuvem)) {
+      const pts = Helpy.estrelas();
+      Helpy.GARRAFAS.forEach((g) => { if (g.preco && pts >= g.preco) ids.add(g.id); });
+    }
+    if (Array.isArray(nuvem)) nuvem.forEach((id) => ids.add(id));
+    return [...ids].filter((id) => Helpy.garrafa(id));
   }
   static garrafa(id) { return Helpy.GARRAFAS.find((g) => g.id === id) || null; }
-  /** A garrafa já está liberada? (as sem preço são de todo mundo) */
-  static garrafaLiberada(id, estrelas = Helpy.estrelas()) {
+  /** A pessoa tem essa garrafa? (as sem preço são de todo mundo; as outras, só comprando) */
+  static garrafaLiberada(id) {
     const g = Helpy.garrafa(id);
-    return !!g && (!g.preco || estrelas >= g.preco);
+    return !!g && (!g.preco || Helpy.garrafasCompradas().includes(id));
   }
 
   static CHAVE_VISUAL = 'mutility-helpy-visual';
@@ -643,6 +679,30 @@ class Helpy {
               <ellipse class="sk-total-aba" cx="60" cy="32" rx="38" ry="4.6"/>
             </g>
             <g class="sk sk-verao"><rect class="sk-lente" x="36.5" y="43" width="21" height="15" rx="6.5"/><rect class="sk-lente" x="62.5" y="43" width="21" height="15" rx="6.5"/><path class="sk-armacao" d="M57.5 49h5M36.5 47l-6-2M83.5 47l6-2"/><path class="sk-reflexo" d="M41 47l6 0M67 47l6 0"/></g>
+            <!-- Verão: menino sem camisa (só a bermuda florida) · menina de biquíni -->
+            <g class="sk sk-verao">
+              <g class="hg-masc"><path class="sk-bermuda" d="M30 101h60v7H30z"/><g class="sk-bermuda-flor"><circle cx="38" cy="105" r="1.7"/><circle cx="51" cy="104.4" r="1.4"/><circle cx="70" cy="105" r="1.7"/><circle cx="83" cy="104.4" r="1.4"/></g><path class="sk-bermuda-cordao" d="M58 101.5l-1.6 4.2M62 101.5l1.6 4.2"/></g>
+              <g class="hg-fem">
+                <path class="sk-biquini-alca" d="M45 92L42.5 88.4M75 92l2.5-3.6M55.6 93.6q4.4-1.8 8.8 0M44.6 96.2L31 97M75.4 96.2L89 97"/>
+                <path class="sk-biquini" d="M44.4 91.6q6.4-3.4 12 1.6q-1.8 6.2-6.4 6.6q-5.2-1.4-5.6-8.2z"/><path class="sk-biquini" d="M75.6 91.6q-6.4-3.4-12 1.6q1.8 6.2 6.4 6.6q5.2-1.4 5.6-8.2z"/>
+                <g class="sk-biquini-bola"><circle cx="49" cy="94" r=".9"/><circle cx="52" cy="96.6" r=".8"/><circle cx="71" cy="94" r=".9"/><circle cx="68" cy="96.6" r=".8"/></g>
+                <path class="sk-biquini" d="M32 103h56v5H32z"/><path class="sk-biquini-laco" d="M33 103.6l-3.4-2v4zM33 103.6l-3 3.6 3.6.6z"/>
+              </g>
+            </g>
+            <!-- Natal: casaco de Papai Noel (gola e faixa de pelinho, cinto com fivela dourada) -->
+            <g class="sk sk-natal">
+              <path class="sk-natal-casaco" d="${tronco}"/><path class="sk-natal-pelo" d="M57.5 89h5v19h-5z"/>
+              <rect class="sk-natal-cinto" x="30" y="100" width="60" height="4.6"/><rect class="sk-natal-fivela" x="55.4" y="99.2" width="9.2" height="6.2" rx="1.2"/>
+              <path class="sk-natal-gola" d="M44.5 88.6q15.5 7 31 0"/>
+              <g class="hg-fem sk-natal-azevinho"><path class="sk-azevinho-folha" d="M40 93.5q3-3.5 6.5-1q-3 3.5-6.5 1zM46.5 92.5q3.5-2.6 6.2.6q-3.6 2.6-6.2-.6z"/><circle class="sk-azevinho-bola" cx="46.4" cy="94.6" r="1.6"/><circle class="sk-azevinho-bola" cx="48.6" cy="95.8" r="1.3"/></g>
+            </g>
+            <!-- São João: camisa xadrez (vestidinho rosa na menina), remendo e lenço no pescoço -->
+            <g class="sk sk-junino">
+              <path class="sk-xadrez" d="${tronco}"/>
+              <path class="sk-xadrez-linha" d="M33 93h54M30.5 98h59M30 103h60M38 88.6v19.4M46 88v20M54 88v20M66 88v20M74 88v20M82 88.6v19.4"/>
+              <path class="sk-remendo" d="M70 99.5h7.5v6H70z"/>
+              <path class="sk-lenco" d="M47.5 88h25l-12.5 10.5z"/><g class="sk-lenco-bola"><circle cx="54" cy="90.4" r=".9"/><circle cx="66" cy="90.4" r=".9"/><circle cx="60" cy="94.4" r=".9"/></g>
+            </g>
             <g class="sk sk-natal"><path class="sk-gorro" d="M24 33q2-24 34-26q26-1 40 14q5 6 7 15l-9-4q-34-12-72 1z"/><rect class="sk-gorro-aba" x="19" y="26" width="82" height="11" rx="5.5"/><circle class="sk-pompom" cx="106" cy="38" r="6.5"/></g>
             <g class="sk sk-junino"><path class="sk-palha" d="M37 29q0-23 23-23t23 23z"/><rect class="sk-fita" x="37.5" y="21" width="45" height="5"/><ellipse class="sk-palha-aba" cx="60" cy="30" rx="47" ry="7.5"/><path class="sk-remendo" d="M45 11h7v7h-7z"/><path class="sk-palha-fio" d="M28 33l-6 6M92 33l6 6"/></g>
             <!-- Pirata: bandana de bolinhas, tapa-olho e camisa listrada -->

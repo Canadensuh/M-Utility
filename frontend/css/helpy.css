@@ -26,6 +26,7 @@
 /* Gênero: a versão feminina tem cílios e um laço na cor do Helpy, sempre por cima das roupas */
 .hg-fem { display: none; }
 .helpy-avatar.genero-f .hg-fem { display: inline; }
+.helpy-avatar.genero-f .hg-masc { display: none; }
 .hg-cilios { fill: none; stroke: #A6F08A; stroke-width: 1.7; stroke-linecap: round; filter: drop-shadow(0 0 2px rgba(166, 240, 138, .8)); }
 .hg-laco path { fill: var(--hp-laco, #E39A2E); stroke: #23291B; stroke-width: 1.6; stroke-linejoin: round; }
 .hg-laco circle { fill: var(--hp-laco-2, #B5761A); stroke: #23291B; stroke-width: 1.6; }
@@ -710,7 +711,7 @@ body.com-carregando { overflow: hidden; }
 @keyframes ag-gira { to { transform: rotate(360deg); } }
 .ag-inclina { position: relative; height: 320px; aspect-ratio: 200 / 464; transition: transform .12s ease-out; }
 .ag-inclina .garrafa-svg { width: 100%; height: 100%; display: block; animation: ag-flutua-leve 3.4s ease-in-out infinite; }
-.ag-inclina.medalha { height: 310px; aspect-ratio: 120 / 145; }
+.ag-inclina.medalha { height: 310px; aspect-ratio: 120 / 152; }
 .ag-inclina.medalha svg { width: 100%; height: 100%; animation: ag-flutua-leve 3.4s ease-in-out infinite; }
 .ag-ipalco.trancada .ag-inclina:not(.medalha) { filter: grayscale(.85) opacity(.6); }
 .ag-icadeado { position: absolute; top: 10px; left: 10px; display: flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 10px; font-weight: 800; font-size: 11px; color: var(--apagado); background: var(--papel); box-shadow: 0 2px 0 var(--m200); }
@@ -842,6 +843,28 @@ body.com-carregando { overflow: hidden; }
 .sk-botao-terno { fill: #8A8B84; }
 .helpy-avatar.skin-terno .helpy-botao { display: none; }
 .helpy-avatar.skin-terno .helpy-braco { stroke: #1D1E1A; }
+/* roupinhas de Natal, Verão e São João */
+.helpy-avatar:is(.skin-natal, .skin-junino) .helpy-botao, .helpy-avatar.genero-f.skin-verao .helpy-botao { display: none; }
+.sk-natal-casaco { fill: #D23A2C; stroke: #23291B; stroke-width: 2; }
+.sk-natal-pelo { fill: #FFFDF6; }
+.sk-natal-cinto { fill: #23291B; }
+.sk-natal-fivela { fill: #23291B; stroke: #F2C230; stroke-width: 1.8; }
+.sk-natal-gola { fill: none; stroke: #FFFDF6; stroke-width: 4.6; stroke-linecap: round; }
+.helpy-avatar.skin-natal .helpy-braco { stroke: #B52B20; }
+.sk-azevinho-folha { fill: #2E8B3E; }
+.sk-azevinho-bola { fill: #E5392B; stroke: #23291B; stroke-width: .6; }
+.sk-bermuda { fill: #2E8FD0; stroke: #23291B; stroke-width: 1.6; }
+.sk-bermuda-flor circle { fill: #F2C230; stroke: #FFFDF6; stroke-width: .9; }
+.sk-bermuda-cordao { fill: none; stroke: #FFFDF6; stroke-width: 1.1; stroke-linecap: round; }
+.sk-biquini { fill: #F07AA8; stroke: #23291B; stroke-width: 1.5; stroke-linejoin: round; }
+.sk-biquini-alca { fill: none; stroke: #C2457A; stroke-width: 1.4; stroke-linecap: round; }
+.sk-biquini-bola circle { fill: #FFFDF6; }
+.sk-biquini-laco { fill: #C2457A; }
+.sk-xadrez { fill: #C0392B; stroke: #23291B; stroke-width: 2; }
+.helpy-avatar.genero-f .sk-xadrez { fill: #E26C9C; }
+.sk-xadrez-linha { fill: none; stroke: rgba(255, 253, 246, .42); stroke-width: 2.2; }
+.sk-lenco { fill: #F2C230; stroke: #23291B; stroke-width: 1.4; stroke-linejoin: round; }
+.sk-lenco-bola circle { fill: #C0392B; }
 /* Verão: óculos escuros */
 .sk-lente { fill: #10140C; stroke: #23291B; stroke-width: 2; }
 .sk-armacao { fill: none; stroke: #23291B; stroke-width: 2.6; stroke-linecap: round; }
@@ -1802,18 +1825,11 @@ body.saindo-conta { cursor: progress; }
    PONTOS (ícone) + LOJINHA DE GARRAFAS (.gloja-*)
    O mesmo cartão no Desafio da Água e no Vestiário (Helpy.cartaoGarrafa).
    ========================================================= */
-.pontos-ico {
-  display: inline-grid; place-items: center; flex: none;
-  width: 28px; height: 28px; padding: 5px; border-radius: 8px;
-  border: 2px solid #23291B; color: #FFFDF6;
-  background: linear-gradient(180deg, #F7DC72, #E2B53A);
-  box-shadow: 0 2px 0 #23291B; vertical-align: middle;
-}
-.pontos-ico svg { display: block; width: 100%; height: 100%; fill: currentColor; stroke: #8A6A10; stroke-width: 1.2; stroke-linejoin: round; }
-.pontos-ico.mini { width: 1.25em; height: 1.25em; padding: .14em; border-width: 1.5px; border-radius: .32em; box-shadow: 0 1.5px 0 #23291B; vertical-align: -.25em; }
-.pontos-ico.mini svg { stroke-width: 0; }
+.pontos-ico { display: inline-block; flex: none; width: 28px; height: 28px; vertical-align: middle; }
+.pontos-ico svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.pontos-ico.mini { width: 1.3em; height: 1.3em; vertical-align: -.3em; }
 .hloja-pontos { align-items: center; padding: .2rem .75rem .2rem .25rem; }
-.hloja-pontos .pontos-ico { width: 26px; height: 26px; box-shadow: none; }
+.hloja-pontos .pontos-ico { width: 26px; height: 26px; }
 
 .gloja-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: .9rem .8rem; }
 .gloja-card {
@@ -1850,18 +1866,7 @@ body.saindo-conta { cursor: progress; }
 .gloja-arte[data-agua-acao], .gloja-card[role="button"] .gloja-arte { cursor: pointer; }
 .gloja-arte .garrafa-svg { height: 118px; width: auto; transition: transform .2s; }
 .gloja-card:hover .gloja-arte .garrafa-svg { transform: translateY(-3px) rotate(-3deg); }
-.gloja-card.trancada .gloja-arte .garrafa-svg { filter: saturate(.55) brightness(.9); }
-.gloja-cadeado {
-  position: absolute; top: 6px; right: 6px; display: grid; place-items: center;
-  width: 26px; height: 26px; padding: 5px; border-radius: 50%;
-  background: #23291B; color: #F2D46A; box-shadow: 0 2px 0 rgba(0, 0, 0, .35);
-}
-.gloja-cadeado svg { width: 100%; height: 100%; }
 .gloja-card h4 { margin: 0; font: 800 1rem/1.15 var(--font-display, system-ui); color: #23291B; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.gloja-req { display: flex; align-items: center; justify-content: space-between; gap: .3rem; min-height: 1.4rem; font-size: .72rem; font-weight: 700; color: #8A7E5E; }
-.gloja-req.ok { color: #4F6A2A; }
-.gloja-req b { color: #23291B; }
-.gloja-preco { display: inline-flex; align-items: center; gap: .2rem; flex: none; padding: 0 .4rem 0 .15rem; border-radius: 99px; background: #F7E7A8; color: #3A2A05; font-weight: 900; font-size: .75rem; }
 .gloja-acoes { display: flex; align-items: center; gap: .35rem; margin-top: auto; }
 .gloja-acoes .btn { margin-bottom: 4px; }
 .gloja-acoes .btn:first-child { flex: 1; min-width: 0; justify-content: center; white-space: nowrap; overflow: hidden; }
@@ -1927,7 +1932,7 @@ body.saindo-conta { cursor: progress; }
 .agua-tela :is(.ag-jogador, .ag-moedas) { border: 2px solid #23291B; box-shadow: 0 4px 0 rgba(0, 0, 0, .45); }
 .agua-tela .ag-moedas { height: 58px; background: linear-gradient(180deg, #F7DC72, #E2B53A) !important; color: #3A2A05; }
 .agua-tela .ag-moedas small { color: #6A4E10; }
-.agua-tela .ag-moedas .pontos-ico { width: 36px; height: 36px; padding: 6px; }
+.agua-tela .ag-moedas .pontos-ico { width: 40px; height: 40px; }
 .agua-tela .ag-nv { box-shadow: inset 0 0 0 3px var(--m400); color: var(--fundo); }
 .agua-tela .ag-xpbarra { box-shadow: inset 0 0 0 2px #23291B; }
 .agua-tela .ag-xpbarra i { background: linear-gradient(90deg, #8FA858, #B4CD7C); }
@@ -1987,3 +1992,116 @@ body.saindo-conta { cursor: progress; }
 .hloja .gloja-arte { height: 118px; }
 .hloja .gloja-arte .garrafa-svg { height: 100px; }
 .hloja .gloja-card h4 { font-size: .92rem; }
+
+/* =========================================================
+   Desafio da Água · topo com MUTI Coins e o PERFIL (foto + nível),
+   a garrafa FLUTUANDO no meio e a LOJA com vitrine
+   ========================================================= */
+.agua-tela .ag-topo { gap: 12px; padding-top: 14px; padding-bottom: 10px; }
+.agua-tela .ag-moedas { height: auto; min-height: 58px; padding: 6px 16px 6px 8px !important; gap: 10px; border-radius: 18px; }
+.agua-tela .ag-moedas > span { display: grid; line-height: 1; text-align: left; }
+.agua-tela .ag-moedas b { font: 800 22px/1 var(--font-display, system-ui); color: #3A2A05; }
+.agua-tela .ag-moedas small { font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; margin-top: 3px; }
+.ag-perfil-box { position: relative; }
+.ag-perfil { display: grid !important; justify-items: center; gap: 4px; padding: 2px 6px !important; border-radius: 14px; }
+.ag-perfil:hover .ag-foto { transform: scale(1.05); }
+.ag-foto {
+  --p: 0%;
+  position: relative; display: grid; place-items: center; width: 60px; height: 60px; border-radius: 50%;
+  background: conic-gradient(#B4CD7C var(--p), rgba(255, 255, 255, .14) 0);
+  border: 2px solid #23291B; box-shadow: 0 3px 0 rgba(0, 0, 0, .45); transition: transform .15s;
+}
+.ag-foto .avatar, .ag-foto .ag-foto-av { width: 48px; height: 48px; border-radius: 50%; border: 2px solid #23291B; font-size: 22px; overflow: hidden; display: grid; place-items: center; }
+.ag-foto .avatar .av-foto { width: 100%; height: 100%; object-fit: cover; }
+.ag-perfil-txt { display: grid; justify-items: center; line-height: 1.05; white-space: nowrap; }
+.ag-perfil-txt b { font: 800 13px/1.1 var(--font-display, system-ui); color: #FFF8EE; }
+.ag-perfil-txt small { font-size: 10.5px; font-weight: 700; color: #CFC6A8; }
+.ag-perfil-menu {
+  position: absolute; top: calc(100% + 8px); right: 0; z-index: 30; width: 270px;
+  display: grid; gap: 9px; padding: 14px;
+  border: 2px solid #23291B; border-radius: 16px; background: #FFFDF6; color: #23291B;
+  box-shadow: 0 5px 0 #23291B, 0 18px 30px rgba(0, 0, 0, .35);
+  animation: ag-aparece .15s ease-out;
+}
+.ag-pm-topo { display: flex; align-items: center; gap: 10px; }
+.ag-pm-topo .avatar { width: 44px; height: 44px; border-radius: 50%; border: 2px solid #23291B; flex: none; overflow: hidden; display: grid; place-items: center; font-size: 20px; }
+.ag-pm-topo .avatar .av-foto { width: 100%; height: 100%; object-fit: cover; }
+.ag-pm-topo span { display: grid; min-width: 0; }
+.ag-pm-topo b { font: 800 15px/1.15 var(--font-display, system-ui); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ag-pm-topo small { font-size: 12px; font-weight: 700; color: #6A5E40; }
+.ag-pm-xp { display: flex; justify-content: space-between; font-size: 11.5px; font-weight: 800; color: #6A5E40; }
+.ag-perfil-menu .ag-xpbarra { margin-top: -4px; }
+.ag-pm-linha { display: flex; align-items: center; justify-content: space-between; padding: 6px 10px; border-radius: 10px; background: #F4EFDD; font-size: 13px; font-weight: 700; }
+.ag-pm-linha span { display: inline-flex; align-items: center; gap: 6px; }
+.ag-pm-linha .agi { width: 16px; height: 16px; color: #C99A33; }
+.ag-pm-linha b { font: 800 15px/1 var(--font-display, system-ui); }
+.ag-pm-acoes { display: grid; gap: 4px; margin-top: 4px; }
+.ag-pm-acoes .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; width: 100%; }
+
+/* a garrafa flutuando no meio (sem palco, vaso nem mesinha) */
+.agua-tela .ag-palco { background: radial-gradient(ellipse at 50% 55%, rgba(143, 168, 88, .22), transparent 62%); border: 0; box-shadow: none; border-radius: 0; padding-bottom: 30px; align-items: center; }
+.agua-tela .ag-palco::before { display: none; }
+.ag-flutuante { width: 100%; height: 100%; animation: ag-flutua-garrafa 3.6s ease-in-out infinite; }
+@keyframes ag-flutua-garrafa { 50% { transform: translateY(-12px) rotate(1.5deg); } }
+.ag-bwrap.ajustando .ag-flutuante { animation-play-state: paused; }
+.ag-sombra { position: absolute; left: 12%; right: 12%; bottom: -26px; height: 16px; border-radius: 50%; background: radial-gradient(closest-side, rgba(35, 41, 27, .32), transparent); animation: ag-sombra 3.6s ease-in-out infinite; }
+@keyframes ag-sombra { 50% { transform: scaleX(.78); opacity: .6; } }
+.agua-tela .ag-trocar.btn { width: 100%; min-height: 64px; display: flex; align-items: center; gap: 10px; padding: 6px 14px 6px 8px; font-size: 15px; text-align: left; }
+.agua-tela .ag-trocar > span:nth-child(2) { flex: 1; }
+.ag-trocar-arte { width: 34px; height: 54px; flex: none; display: grid; place-items: center; }
+.ag-trocar-arte .garrafa-svg { height: 50px; width: auto; }
+.agua-tela .ag-trocar .agi { width: 20px; height: 20px; }
+
+/* LOJA: a vitrine (a garrafa escolhida, grande) + os cartões maiores */
+.ag-loja { display: grid; grid-template-columns: minmax(240px, 300px) minmax(0, 1fr); gap: 18px; align-items: start; }
+.ag-vitrine {
+  --r: #a9b8ad;
+  position: sticky; top: 0; display: grid; justify-items: center; gap: 8px; padding: 14px 14px 10px; text-align: center;
+  border: 2px solid #23291B; border-radius: 18px; background: #FFFDF6; box-shadow: 0 4px 0 #23291B;
+}
+.ag-vitrine-palco {
+  position: relative; width: 100%; height: 300px; display: grid; place-items: center; overflow: hidden; perspective: 700px;
+  border: 2px solid rgba(35, 41, 27, .18); border-radius: 14px;
+  background: radial-gradient(circle at 50% 55%, color-mix(in srgb, var(--r) 55%, #fff), color-mix(in srgb, var(--r) 18%, #F6EFDA) 70%);
+}
+.ag-vitrine-palco .ag-raios { opacity: .55; }
+.ag-vitrine-palco .ag-inclina { height: 250px; }
+.ag-vitrine-chao { position: absolute; bottom: 14px; left: 30%; right: 30%; height: 12px; border-radius: 50%; background: radial-gradient(closest-side, rgba(35, 41, 27, .3), transparent); }
+.ag-vitrine h3 { margin: 0; font: 800 24px/1.1 var(--font-display, system-ui); color: #23291B; }
+.ag-vitrine .ag-lore { margin: 0 !important; font-size: 13px; }
+.ag-vitrine-acao { width: 100%; display: grid; }
+.ag-vitrine-acao .btn { width: 100%; min-height: 46px; font-size: 16px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.ag-loja-grade.gloja-grade { grid-template-columns: repeat(auto-fill, minmax(196px, 1fr)); gap: 16px 14px; }
+.ag-loja-grade .gloja-arte { height: 180px; }
+.ag-loja-grade .gloja-arte .garrafa-svg { height: 156px; }
+.ag-loja-grade .gloja-card h4 { font-size: 1.1rem; }
+.gloja-card .gloja-acoes .btn { min-height: 38px; }
+.gloja-comprar.btn { --k-top: #FBE58C; --k-top-2: #E9B93A; --k-side: #A87A14; --k-edge: #6E4E08; --k-text: #3A2A05; gap: 5px; font-weight: 900; }
+.gloja-comprar.btn.caro { filter: saturate(.7); }
+.gloja-comprar .pontos-ico.mini { width: 1.35em; height: 1.35em; }
+.ag-compra-arte { width: 64px !important; height: 92px !important; background: none !important; box-shadow: none !important; display: grid; place-items: center; }
+.ag-compra-arte .garrafa-svg { height: 88px; width: auto; }
+.ag-comprar-sim { display: inline-flex; align-items: center; gap: 6px; }
+.agua-tela .ag-pisca-estrela.e2 { animation-delay: .8s; }
+.agua-tela .ag-pisca-estrela.e3 { animation-delay: 1.6s; }
+@container (max-width: 1180px) {
+  .ag-loja { grid-template-columns: 230px minmax(0, 1fr); gap: 14px; }
+  .ag-vitrine-palco { height: 250px; }
+  .ag-vitrine-palco .ag-inclina { height: 210px; }
+  .ag-vitrine h3 { font-size: 20px; }
+  .ag-loja-grade.gloja-grade { grid-template-columns: repeat(auto-fill, minmax(176px, 1fr)); }
+  .ag-loja-grade .gloja-arte { height: 160px; }
+  .ag-loja-grade .gloja-arte .garrafa-svg { height: 138px; }
+  .ag-casa { grid-template-areas: "palco meta" "palco goles" "palco encher" "palco skin" "chip chip" "mini mini"; grid-template-rows: auto auto auto 1fr auto auto; }
+  .ag-casa .ag-trocar { grid-area: skin; align-self: start; }
+  .ag-foto { width: 52px; height: 52px; } .ag-foto .avatar, .ag-foto .ag-foto-av { width: 42px; height: 42px; }
+}
+@media (prefers-reduced-motion: reduce) { .ag-flutuante, .ag-sombra { animation: none; } }
+@container (max-width: 760px) { .ag-loja { grid-template-columns: minmax(0, 1fr); } .ag-vitrine { position: relative; } }
+/* Equipado: tecla verde afundada (no cartão e na vitrine) */
+.btn.ativo[data-gf-acao], .ag-vitrine-acao .btn.ativo {
+  --k-top: #b4cd7c; --k-top-2: #8fa858; --k-side: #5f7536; --k-edge: #3d4c22; --k-text: #141a0d;
+  transform: translateY(var(--key-depth)); opacity: 1; cursor: default;
+  box-shadow: 0 0 0 var(--k-side), 0 1px 0 var(--k-edge), inset 0 2px 4px rgba(0, 0, 0, .14);
+}
+.ag-vitrine-acao .btn.btn-primary, .btn.btn-primary[data-gf-acao] { --k-top: #b4cd7c; --k-top-2: #8fa858; --k-side: #5f7536; --k-edge: #3d4c22; --k-text: #141a0d; }

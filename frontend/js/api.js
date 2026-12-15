@@ -568,13 +568,16 @@ const Banco = (() => {
      * Desafio da Água: o placar da semana de cada pessoa (vai no crachá e sobe para o banco
      * online, assim o RANKING mostra todo mundo). Só números e ids curtos; sem auditoria (é a cada gole).
      */
-    salvarAgua(db, token, { semana = '', xp = 0, medalha = '', estrelas = 0, goles = 0, sequencia = 0 } = {}) {
+    salvarAgua(db, token, { semana = '', xp = 0, medalha = '', estrelas = 0, gastos = 0, garrafas = [], goles = 0, sequencia = 0 } = {}) {
       const conta = contaDoToken(db, token);
       const num = (x, max) => Math.max(0, Math.min(max, Math.round(Number(x) || 0)));
       conta.agua = {
         semana: /^\d{4}-\d{2}-\d{2}$/.test(String(semana)) ? String(semana) : '',
-        xp: num(xp, 99999), medalha: /^[a-z]{1,16}$/.test(String(medalha)) ? String(medalha) : '',
+        xp: num(xp, 999999), medalha: /^[a-z]{1,16}$/.test(String(medalha)) ? String(medalha) : '',
         estrelas: num(estrelas, 999999), goles: num(goles, 999), sequencia: num(sequencia, 9999), em: agora(),
+        // a loja: MUTI Coins gastas e as garrafas compradas (ids curtos)
+        gastos: num(gastos, 999999),
+        garrafas: (Array.isArray(garrafas) ? garrafas : []).map(String).filter((id) => /^[a-z0-9-]{1,20}$/.test(id)).slice(0, 40),
       };
       return { ...conta.agua };
     },

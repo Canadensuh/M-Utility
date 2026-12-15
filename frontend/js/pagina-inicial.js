@@ -40,7 +40,7 @@ function cartaoAgua(i) {
     <button type="button" class="pi-card pi-card-agua" data-abrir-agua style="--cor:#2F7FC0; --i:${i}">
       <span class="pi-ico"><i class="ic ic-gota" aria-hidden="true"></i></span>
       <span class="pi-txt"><strong>Desafio da Água</strong>
-        <small>${r.metaHoje ? 'Meta de hoje batida ✅' : `${r.agua} de ${r.meta} hoje`} · ${esc(r.medalha)} · ${r.pontos} pts</small></span>
+        <small>${r.metaHoje ? 'Meta de hoje batida ✅' : `${r.agua} de ${r.meta} hoje`} · ${esc(r.medalha)} · ${r.pontos} MUTI Coins</small></span>
       <span class="pi-seta" aria-hidden="true">→</span>
     </button>`;
 }

@@ -215,7 +215,7 @@ const Escritorio = {
         </div>
         <header class="hloja-topo">
           <h2 class="hloja-titulo"><span class="hloja-placa">${SVG_CABIDE} Vestiário</span></h2>
-          <span class="hloja-pontos" title="Seus pontos do Desafio da Água">${Helpy.iconePontos()}<strong class="hloja-pontos-n">0</strong><small>pontos</small></span>
+          <span class="hloja-pontos" title="Suas MUTI Coins (Desafio da Água)">${Helpy.iconePontos()}<strong class="hloja-pontos-n">0</strong><small>MUTI Coins</small></span>
           <button type="button" class="btn key--red key--icon hloja-fechar" aria-label="Fechar o vestiário" title="Fechar (Esc)">${icone('x')}</button>
         </header>
         <div class="hloja-corpo">
@@ -269,24 +269,18 @@ const Escritorio = {
         return secao('Cores', Helpy.CORES.map((c) => cartao('cor', c.id, `${mini({ cor: c.id })}<span class="hloja-amostra" style="background:linear-gradient(135deg, ${c.c1}, ${c.c2})"></span>`, c.nome)).join(''));
       }
       if (aba === 'garrafa') {
-        // a lojinha das garrafas: o mesmo cartão da Loja do Desafio da Água (as exclusivas pedem os pontos)
-        const pts = Helpy.estrelas();
+        // só as garrafas que a pessoa TEM (as exclusivas são compradas na Loja do Desafio da Água), no mesmo cartão da loja
         const card = (g) => {
-          const livre = Helpy.garrafaLiberada(g.id, pts);
           const escolhida = escolha.garrafa === g.id;
-          const acao = escolhida ? `<span class="btn btn-sm ativo">${icone('check')} ${livre ? 'Selecionada' : 'Provando'}</span>`
-            : livre ? '<span class="btn btn-sm btn-primary">Equipar</span>'
-            : `<span class="btn btn-sm">${ic('cadeado')} Provar</span>`;
+          const acao = escolhida ? '<span class="btn btn-sm ativo">Equipado</span>' : '<span class="btn btn-sm btn-primary">Equipar</span>';
           return Helpy.cartaoGarrafa(g, {
-            pontos: pts, usando: salvo.garrafa === g.id, escolhida, acoes: acao, cls: 'v',
-            attrs: `data-loja-campo="garrafa" data-loja-valor="${g.id}" role="button" tabindex="0" aria-pressed="${escolhida}" aria-label="${escH(g.nome)}${livre ? '' : `: bloqueada, precisa de ${g.preco} pontos`}"`,
+            usando: escolhida, acoes: acao, cls: 'v',
+            attrs: `data-loja-campo="garrafa" data-loja-valor="${g.id}" role="button" tabindex="0" aria-pressed="${escolhida}" aria-label="${escH(g.nome)}"`,
           });
         };
-        const livres = Helpy.GARRAFAS.filter((g) => !g.preco);
-        const exclusivas = Helpy.GARRAFAS.filter((g) => g.preco);
-        const liberadas = exclusivas.filter((g) => pts >= g.preco).length;
-        return secao('Garrafas da mesinha', livres.map(card).join(''), 'gloja-grade')
-          + secao(`Exclusivas <small>${liberadas}/${exclusivas.length} liberadas · os pontos vêm das medalhas do Desafio da Água</small>`, exclusivas.map(card).join(''), 'gloja-grade');
+        const minhas = Helpy.GARRAFAS.filter((g) => Helpy.garrafaLiberada(g.id));
+        const faltam = Helpy.GARRAFAS.length - minhas.length;
+        return secao(`Suas garrafas <small>${minhas.length}/${Helpy.GARRAFAS.length}${faltam ? ' · compre mais na Loja do Desafio da Água' : ''}</small>`, minhas.map(card).join(''), 'gloja-grade');
       }
       if (aba === 'cenario') {
         // o cenário da salinha do Helpy (separado da skin; só a Total Express traz o dela junto)
@@ -316,7 +310,7 @@ const Escritorio = {
         b.classList.toggle('ativo', sim); b.setAttribute('aria-checked', String(sim));
       });
       const n = mudancas();
-      el.querySelector('.hloja-pontos-n').textContent = Helpy.estrelas();
+      el.querySelector('.hloja-pontos-n').textContent = Helpy.moedas().toLocaleString('pt-BR');
       el.querySelector('.hloja-salvar').disabled = !n;
       el.querySelector('.hloja-desfazer').disabled = !n;
       if (girar) {
@@ -380,10 +374,10 @@ const Escritorio = {
       const card = alvo('[data-loja-campo]');
       if (card && card.dataset.lojaCampo === 'garrafa' && !Helpy.garrafaLiberada(card.dataset.lojaValor)) {
         const g = Helpy.garrafa(card.dataset.lojaValor);
-        const falta = g.preco - Helpy.estrelas();
+        const falta = g.preco - Helpy.moedas();
         // trancada: dá pra provar no palco, só não dá pra salvar
         trocar('garrafa', g.id);
-        falar(`A <strong>${escH(g.nome)}</strong> é exclusiva 🔒 Faltam <strong>${Helpy.iconePontos('mini')} ${falta}</strong> pontos pra ela ficar sua!`, { humor: 'piscando', som: '' });
+        falar(`A <strong>${escH(g.nome)}</strong> é da Loja do Desafio da Água 🛍️ Custa <strong>${Helpy.iconePontos('mini')} ${g.preco}</strong> MUTI Coins${falta > 0 ? '' : ' e você já pode comprar!'}`, { humor: 'piscando', som: '' });
         return;
       }
       if (card) { trocar(card.dataset.lojaCampo, card.dataset.lojaValor); return; }
