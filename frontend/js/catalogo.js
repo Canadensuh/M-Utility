@@ -162,6 +162,17 @@ const Catalogo = {
     const ids = this.tipo(tipoId)?.locais?.(statusId) || [];
     return ids.map((id) => this.local(id)).filter(Boolean);
   },
+  /**
+   * Locais na EDIÇÃO: enquanto o volume continua no setor, ele pode ficar em qualquer lugar do setor.
+   * Trocar o status não tira a caixa do lugar (ex.: Aguardando entrega → Ticket aberto, no Pallet de fora):
+   * quem muda o local é a pessoa. Nos status de saída (Tratado, Devolução, GRIS) vale a regra do destino.
+   */
+  locaisDaEdicao(tipoId, statusId) {
+    const permitidos = this.locaisPermitidos(tipoId, statusId);
+    if (this.statusDe(statusId)?.saida) return permitidos;
+    const noSetor = ['pallet-fora', 'prateleira', 'pallet-dentro'].map((id) => this.local(id));
+    return [...permitidos, ...noSetor.filter((l) => !permitidos.includes(l))];
+  },
   /** O status de saída exige AWB? (Tratado e Devolução sim; GRIS não.) */
   exigeAwb(statusId, tipoId) { return !!this.statusDe(statusId)?.awb && !this.tipo(tipoId)?.semAwb; },
 

@@ -1623,7 +1623,7 @@ function telaVer() {
     return `<div class="nc-ver">${TicketUI.grandeDe(v)}${extras}</div>`;
   }
   const statusAtual = v.status;
-  const locais = Catalogo.locaisPermitidos(v.tipo, statusAtual);
+  const locais = Catalogo.locaisDaEdicao(v.tipo, statusAtual);
   const caixa = v.chave || v.pedido || '';
   return `
     <div class="nc-ver">
@@ -1709,8 +1709,9 @@ function ligarEditar() {
     const pede = Catalogo.exigeAwb(statusEscolhido, tipoEscolhido());
     document.getElementById('ajudaAwb').textContent = pede ? 'obrigatória' : 'opcional';
     elAwb.closest('.nc-awb-campo').classList.toggle('obrigatorio', pede);
-    const locais = Catalogo.locaisPermitidos(tipoEscolhido(), statusEscolhido);
-    const atual = elLocal.value;
+    const locais = Catalogo.locaisDaEdicao(tipoEscolhido(), statusEscolhido);
+    // o local escolhido continua; se não vale mais, volta o que o volume já tinha (se valer)
+    const atual = locais.some((l) => l.id === elLocal.value) ? elLocal.value : v.local;
     elLocal.innerHTML = locais.map((l) => `<option value="${l.id}" ${l.id === atual ? 'selected' : ''}>${l.titulo}</option>`).join('');
     if (avisar && pede && !elAwb.value.trim()) {
       elAwb.focus();

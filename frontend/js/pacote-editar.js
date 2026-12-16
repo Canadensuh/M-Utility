@@ -23,7 +23,7 @@ const PacoteEditar = {
   },
 
   opcoesLocal(tipo, status, atual, manter) {
-    const locais = tipo && status ? Catalogo.locaisPermitidos(tipo, status) : Catalogo.locais || [];
+    const locais = tipo && status ? Catalogo.locaisDaEdicao(tipo, status) : Catalogo.locais || [];
     return `${manter ? `<option value="" ${atual ? '' : 'selected'}>Manter o local de cada ticket</option>` : ''}
       ${locais.map((l) => `<option value="${l.id}" ${l.id === atual ? 'selected' : ''}>${l.titulo}</option>`).join('')}`;
   },
@@ -87,11 +87,14 @@ const PacoteEditar = {
     const atualizarDependentes = ({ avisar = false } = {}) => {
       const tipoBase = elTipo.value || membros[0].tipo;
       const st = statusEscolhido || membros[0].status;
-      const local = elLocal.value;
-      const umLocal = !!this.comum(membros, 'local');
-      // trocou tipo ou status: os locais seguem a regra; "Manter" só enquanto nada mudou
+      const original = this.comum(membros, 'local');
+      const umLocal = !!original;
+      // o local escolhido continua; se não vale mais, volta o que o pacote já tinha (se valer)
+      const local = Catalogo.locaisDaEdicao(tipoBase, st).some((l) => l.id === elLocal.value) ? elLocal.value : original;
+      // "Manter o local de cada ticket" só some quando o status novo é de saída (o destino é outro)
+      const saida = !!Catalogo.statusDe(st)?.saida;
       const mudou = !!(elTipo.value && elTipo.value !== this.comum(membros, 'tipo')) || !!(statusEscolhido && statusEscolhido !== this.comum(membros, 'status'));
-      elLocal.innerHTML = this.opcoesLocal(tipoBase, st, local, !umLocal && !mudou);
+      elLocal.innerHTML = this.opcoesLocal(tipoBase, st, local, !umLocal && !(mudou && saida));
       if (local && [...elLocal.options].some((o) => o.value === local)) elLocal.value = local;
       const faltam = semAwb();
       if (avisar && faltam.length) {
@@ -141,7 +144,7 @@ const PacoteEditar = {
       for (const m of membros) {
         const c = { ...campos };
         // o local escolhido não vale para este ticket (tipo diferente): o sistema escolhe o certo
-        if (c.local && !Catalogo.locaisPermitidos(c.tipo || m.tipo, c.status || m.status).some((l) => l.id === c.local)) delete c.local;
+        if (c.local && !Catalogo.locaisDaEdicao(c.tipo || m.tipo, c.status || m.status).some((l) => l.id === c.local)) delete c.local;
         const { ok, dados } = await API.atualizarVolume(m.numero, c);
         if (ok) atualizados.push(dados); else falhas.push(`${m.codigo}: ${dados.erro}`);
       }

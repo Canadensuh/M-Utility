@@ -461,10 +461,10 @@ const Banco = (() => {
       throw invalido(`${Catalogo.tipo(v.tipo).titulo} só entra como: ${Catalogo.statusDaEntrada(v.tipo).map((s) => s.titulo).join(' ou ')}.`);
     }
     if (!Catalogo.statusDaEdicao(v.tipo).some((s) => s.id === v.status)) throw invalido(`O status ${Catalogo.statusDe(v.status).titulo} não vale para ${Catalogo.tipo(v.tipo).titulo}.`);
-    const locais = Catalogo.locaisPermitidos(v.tipo, v.status).map((l) => l.id);
+    const locais = Catalogo[entrada ? 'locaisPermitidos' : 'locaisDaEdicao'](v.tipo, v.status).map((l) => l.id);
     if (!locais.includes(v.local)) {
       if (entrada) throw invalido(`Esse volume só pode ir para: ${Catalogo.locaisPermitidos(v.tipo, v.status).map((l) => l.titulo).join(', ')}.`);
-      if (locais.length) v.local = locais[0];        // a troca de status muda o destino (ex.: Duplicidade → Devolução)
+      if (locais.length) v.local = locais[0];        // só quando o local não vale mais (ex.: saiu como Devolução)
     }
     if (!v.chave && !v.pedido) throw invalido('Bipe a DANFE ou digite o número do pedido.');
     if (v.cliente_id && !db.clientes.some((c) => c.id === v.cliente_id)) throw invalido('Cliente não encontrado.');

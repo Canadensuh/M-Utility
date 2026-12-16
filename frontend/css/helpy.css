@@ -55,6 +55,7 @@
   overflow-y: auto;
 }
 .helpy-msg {
+  --key-sombra: transparent;   /* a sombra dos botões não escurece o balão: a pontinha fica da mesma cor */
   position: relative;
   padding: .8rem .95rem;
   border-radius: 14px 14px 14px 4px;
