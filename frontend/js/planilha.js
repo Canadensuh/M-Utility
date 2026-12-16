@@ -63,15 +63,23 @@ window.Planilha = Planilha;
  * Copia as linhas para colar na planilha online (a partir da coluna B).
  * Vai em HTML (a DANFE marcada como texto, para não virar 3,5E+43) e em texto separado por TAB.
  */
-Planilha.copiar = async function copiar(volumes, { cabecalho = false, email = false, colunas = this.COLUNAS } = {}) {
+Planilha.copiar = async function copiar(volumes, { cabecalho = false, email = false, colunas = this.COLUNAS, mensagem = null } = {}) {
   const linhas = [...(cabecalho ? [colunas.map((c) => c.titulo)] : []), ...volumes.map((v) => colunas.map((c) => c.valor(v)))];
   const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   // email: tabela com bordas e cabeçalho, para colar no corpo do e-mail (Outlook / Gmail)
-  const cel = email ? 'border:1px solid #9A9A9A;padding:4px 8px;font-family:Calibri,Arial,sans-serif;font-size:11pt;' : '';
-  const html = `<table${email ? ' style="border-collapse:collapse"' : ''}>${linhas.map((l, i) => `<tr>${l.map((c) => (email && cabecalho && i === 0
+  const cel = email ? 'border:1px solid #9A9A9A;padding:4px 8px;font-family:Calibri,Arial,sans-serif;font-size:11pt;color:#000000;' : '';
+  const tabela = `<table${email ? ' style="border-collapse:collapse"' : ''}>${linhas.map((l, i) => `<tr>${l.map((c) => (email && cabecalho && i === 0
     ? `<th style="${cel}background:#E8E2CF;text-align:left">${esc(c)}</th>`
     : `<td style="${cel}mso-number-format:'@'">${esc(c)}</td>`)).join('')}</tr>`).join('')}</table>`;
-  const tsv = linhas.map((l) => l.map((c) => String(c ?? '').replace(/[\t\r\n]+/g, ' ')).join('\t')).join('\r\n');
+  let tsv = linhas.map((l) => l.map((c) => String(c ?? '').replace(/[\t\r\n]+/g, ' ')).join('\t')).join('\r\n');
+  // mensagem: { antes: [linhas], depois: [linhas] } = o texto do e-mail em volta da tabela.
+  // A cor vai escrita (preto): no modo escuro o Outlook mostra branco, igual ao texto digitado.
+  let html = tabela;
+  if (mensagem) {
+    const linha = (t) => `<div style="margin:0;font-family:Calibri,Arial,sans-serif;font-size:11pt;color:#000000">${t ? esc(t) : '<br>'}</div>`;
+    html = `${[...mensagem.antes, ''].map(linha).join('')}${tabela}${['', ...mensagem.depois].map(linha).join('')}`;
+    tsv = [...mensagem.antes, '', tsv, '', ...mensagem.depois].join('\r\n');
+  }
   if (window.ClipboardItem && navigator.clipboard?.write) {
     await navigator.clipboard.write([new ClipboardItem({
       'text/html': new Blob([html], { type: 'text/html' }),

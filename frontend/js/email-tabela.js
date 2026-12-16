@@ -67,9 +67,9 @@ const Email = {
       <ol class="email-guia" aria-label="Como enviar o e-mail">
         ${passo(1, n ? 'feito' : 'atual', 'Confira os tickets', n ? `<b>${n} de ${total}</b> ${s(total, 'marcado', 'marcados')} · desmarque na tabela o que não vai` : 'Marque na tabela os tickets que vão no e-mail')}
         ${passo(2, criou ? 'feito' : r.ok && !levou ? 'atual' : '', 'Crie o e-mail', r.dica,
-          `<button type="button" class="btn ${r.ok && !criou && !levou ? 'btn-primary' : ''}" data-email-criar ${r.ok ? '' : 'disabled'} title="Abre o Outlook com Para, Cc, título e texto prontos">${ic('envelope')} Criar e-mail</button>`)}
-        ${passo(3, !n ? '' : levou ? 'feito' : criou || pulou ? 'atual' : '', 'Copie a tabela', criou ? 'Cole no espaço depois de “base ETR:” com <b>Ctrl+V</b>' : 'Cole no corpo do e-mail (Ctrl+V), ou baixe o arquivo para anexar',
-          `<button type="button" class="btn ${!levou && (criou || pulou) ? 'btn-primary' : ''}" data-email-copiar ${n ? '' : 'disabled'} title="Copia a tabela (com cabeçalho) para colar no corpo do e-mail">${ic('copiar')} Copiar tabela</button>
+          `<button type="button" class="btn ${r.ok && !criou && !levou ? 'btn-primary' : ''}" data-email-criar ${r.ok ? '' : 'disabled'} title="Abre o Outlook com Para, Cc e título prontos">${ic('envelope')} Criar e-mail</button>`)}
+        ${passo(3, !n ? '' : levou ? 'feito' : criou || pulou ? 'atual' : '', criou ? 'Copie o texto e a tabela' : 'Copie a tabela', criou ? 'Clique na primeira linha do e-mail e aperte <b>Ctrl+V</b>' : 'Cole no corpo do e-mail (Ctrl+V), ou baixe o arquivo para anexar',
+          `<button type="button" class="btn ${!levou && (criou || pulou) ? 'btn-primary' : ''}" data-email-copiar ${n ? '' : 'disabled'} title="Copia a tabela (com cabeçalho) para colar no corpo do e-mail">${ic('copiar')} ${criou && r.ok ? 'Copiar tudo' : 'Copiar tabela'}</button>
            <button type="button" class="btn" data-email-baixar="planilha" ${n ? '' : 'disabled'} title="Baixa a planilha do Excel (.xlsx) para anexar">${ic('planilha')} Planilha</button>
            <button type="button" class="btn" data-email-baixar="imagem" ${n ? '' : 'disabled'} title="Baixa a tabela como imagem (.png) para colar ou anexar">${ic('imagem')} Imagem</button>`)}
         ${passo(4, levou && paraMarcar ? 'atual' : '', 'Enviou? Marque aqui', paraMarcar ? `O status ${s(paraMarcar, 'dele', 'deles')} muda para <b>E-mail enviado</b>` : 'Os marcados já estão em E-mail enviado',
@@ -85,7 +85,7 @@ const Email = {
     if (r.ok) this.cadastro = r.dados;
   },
 
-  /** O e-mail dos tickets marcados: { ok, dica, para, cc, nome, titulo, corpo }. Sem ok, a dica diz o porquê. */
+  /** O e-mail dos tickets marcados: { ok, dica, para, cc, nome, titulo, mensagem }. Sem ok, a dica diz o porquê. */
   rascunho(lista, agora = new Date()) {
     const nao = (dica) => ({ ok: false, dica });
     if (!lista.length) return nao('Abre o Outlook com tudo preenchido');
@@ -102,17 +102,17 @@ const Email = {
     return {
       ok: true, para, cc, nome,
       titulo: `SEM ARQUIVOS - ${nome.toUpperCase()} - ${agora.toLocaleDateString('pt-BR')}`,
-      // as linhas em branco depois de "base ETR:" são o lugar da tabela
-      corpo: `Olá, ${oi}!\r\n\r\n${volumes} aguardando a integração de arquivo na base ETR:\r\n\r\n\r\n\r\nAtenciosamente,`,
-      dica: falta ? `Vai abrir sem ${falta}: cadastre em Clientes, ou preencha no Outlook` : 'O Outlook abre com Para, Cc, título e texto prontos',
+      // o texto vai no Ctrl+V junto com a tabela (pelo link o Outlook muda a cor e os espaços)
+      mensagem: { antes: [`Olá, ${oi}!`, `${volumes} aguardando a integração de arquivo na base ETR:`], depois: ['Atenciosamente,'] },
+      dica: falta ? `Vai abrir sem ${falta}: cadastre em Clientes, ou preencha no Outlook` : 'O Outlook abre com Para, Cc e título prontos',
     };
   },
 
   /** O link que abre o e-mail novo já preenchido (o formato "mailtouri" é o que aceita o Cc). */
-  linkOutlook({ para, cc, titulo, corpo }) {
+  linkOutlook({ para, cc, titulo }) {
     const e = encodeURIComponent;
     const ends = (l) => l.map((x) => e(x).replace('%40', '@')).join(',');
-    const campos = [cc.length && `cc=${ends(cc)}`, `subject=${e(titulo)}`, `body=${e(corpo)}`].filter(Boolean).join('&');
+    const campos = [cc.length && `cc=${ends(cc)}`, `subject=${e(titulo)}`].filter(Boolean).join('&');
     return `https://outlook.office.com/mail/deeplink/compose?mailtouri=${e(`mailto:${ends(para)}?${campos}`)}`;
   },
 
@@ -132,7 +132,7 @@ const Email = {
   /** O que o Helpy fala depois de abrir o Outlook. */
   falaCriou(r) {
     const falta = [!r.para.length && 'o <strong>Para</strong>', !r.cc.length && 'o <strong>Cc</strong>'].filter(Boolean).join(' e ');
-    return `<p>Abri o e-mail no Outlook! 📬 Agora volta aqui e clica em <strong>Copiar tabela</strong>, pra colar no espaço depois de <strong>“base ETR:”</strong>.</p>${falta ? `<p>Só falta preencher ${falta}: ainda não tem e-mail cadastrado em Clientes 😉</p>` : ''}`;
+    return `<p>Abri o e-mail no Outlook! 📬 Agora volta aqui e clica em <strong>Copiar tudo</strong> (texto e tabela), pra colar na primeira linha do e-mail.</p>${falta ? `<p>Só falta preencher ${falta}: ainda não tem e-mail cadastrado em Clientes 😉</p>` : ''}`;
   },
 
   /** Baixa a tabela do e-mail como planilha (.xlsx) ou imagem (.png). */
@@ -145,14 +145,15 @@ const Email = {
     return true;
   },
 
-  /** Copia com cabeçalho e bordas, para colar no corpo do e-mail. */
-  async copiar(lista, colunas, rotulo) {
+  /** Copia com cabeçalho e bordas, para colar no corpo do e-mail. Com { texto: true }, o texto do e-mail vai junto. */
+  async copiar(lista, colunas, rotulo, { texto = false } = {}) {
     const esc = TicketUI.esc;
     if (!lista.length) return false;
     try {
-      await Planilha.copiar(lista, { cabecalho: true, email: true, colunas });
+      const mensagem = (texto && this.rascunho(lista).mensagem) || null;
+      await Planilha.copiar(lista, { cabecalho: true, email: true, colunas, mensagem });
       API.registrarAcao('Copiou a tabela do e-mail', rotulo, `${lista.length} ticket(s)`);
-      Efeitos.toast(`Tabela copiada (${lista.length} ticket${lista.length > 1 ? 's' : ''}). Cole no corpo do e-mail com Ctrl+V.`, { icone: ic('copiar'), tipo: 'sucesso', duracao: 6000 });
+      Efeitos.toast(`${mensagem ? 'Texto e tabela copiados' : 'Tabela copiada'} (${lista.length} ticket${lista.length > 1 ? 's' : ''}). Cole no corpo do e-mail com Ctrl+V.`, { icone: ic('copiar'), tipo: 'sucesso', duracao: 6000 });
       return true;
     } catch {
       Efeitos.toast('O navegador não deixou copiar. Tente de novo.', { icone: ic('alerta'), tipo: 'alerta' });

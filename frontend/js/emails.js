@@ -53,7 +53,7 @@ function abrir(nome, { falar = true } = {}) {
   if (falar && mudou && nome) {
     const n = doCliente().length;
     helpy.limpar();
-    helpy.dizer(`<p><strong>${esc(nome)}</strong>: ${n} ticket${n > 1 ? 's' : ''} para avisar.</p><p>Crie o e-mail, copie a tabela e cole no espaço dela.</p>`, { humor: 'feliz', atraso: 200 });
+    helpy.dizer(`<p><strong>${esc(nome)}</strong>: ${n} ticket${n > 1 ? 's' : ''} para avisar.</p><p>Crie o e-mail, copie a tabela e cole com Ctrl+V.</p>`, { humor: 'feliz', atraso: 200 });
   }
 }
 
@@ -113,17 +113,18 @@ elPainel.addEventListener('click', async (e) => {
     const r = Email.criar(selecionados());
     if (!r) return;
     criou = true;
+    copiou = false;   // agora o texto vai junto: copia de novo
     atualizarAcoes();
     helpy.limpar();
     helpy.dizer(Email.falaCriou(r), { humor: 'feliz', atraso: 150 });
     return;
   }
   if (e.target.closest('[data-email-copiar]')) {
-    if (await Email.copiar(selecionados(), Planilha.COLUNAS_EMAIL, cliente)) {
+    if (await Email.copiar(selecionados(), Planilha.COLUNAS_EMAIL, cliente, { texto: criou })) {
       copiou = true;
       atualizarAcoes();
       helpy.limpar();
-      helpy.dizer('<p>Tabela copiada! 📋 Cole no e-mail com <strong>Ctrl+V</strong>.</p><p>Depois de enviar, é só clicar no passo <strong>4</strong>.</p>', { humor: 'feliz', atraso: 150 });
+      helpy.dizer('<p>Copiado! 📋 Cole no e-mail com <strong>Ctrl+V</strong>.</p><p>Depois de enviar, é só clicar no passo <strong>4</strong>.</p>', { humor: 'feliz', atraso: 150 });
     }
     return;
   }

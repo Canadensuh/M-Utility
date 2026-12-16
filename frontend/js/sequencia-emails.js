@@ -846,7 +846,7 @@ TITULOS_EXTRAS.emails = () => `${ic('envelope')} Enviar e-mail`;
 LIGAR_EXTRAS.emails = () => {
   Email.carregarCadastro().then(() => { if (etapaAtual === 'emails') atualizarGuiaEmail(); });
   encaixarTabela(elPalco.querySelector('.etapa-tela'));
-  helpy.dizer('<p>É rapidinho, são 4 passos 😉</p><p><strong>1)</strong> Confere os tickets · <strong>2)</strong> cria o e-mail no Outlook · <strong>3)</strong> copia a tabela e cola no espaço dela · <strong>4)</strong> depois de enviar, marca como <strong>E-mail enviado</strong>.</p>');
+  helpy.dizer('<p>É rapidinho, são 4 passos 😉</p><p><strong>1)</strong> Confere os tickets · <strong>2)</strong> cria o e-mail no Outlook · <strong>3)</strong> copia a tabela e cola com Ctrl+V · <strong>4)</strong> depois de enviar, marca como <strong>E-mail enviado</strong>.</p>');
 };
 
 document.addEventListener('change', (e) => {
@@ -861,10 +861,10 @@ document.addEventListener('click', async (e) => {
   else if (alvo('[data-emails-voltar]')) voltarDoEmail();
   else if (alvo('[data-email-criar]') && etapaAtual === 'emails') {
     const r = Email.criar(selecionadosEmail());
-    if (r) { criouEmail = true; atualizarGuiaEmail(); helpy.dizer(Email.falaCriou(r), { humor: 'feliz', atraso: 150 }); }
+    if (r) { criouEmail = true; levouEmail = false; atualizarGuiaEmail(); helpy.dizer(Email.falaCriou(r), { humor: 'feliz', atraso: 150 }); }
   }
   else if (alvo('[data-email-copiar]') && etapaAtual === 'emails') {
-    if (await Email.copiar(selecionadosEmail(), Planilha.COLUNAS_EMAIL, 'tickets selecionados')) {
+    if (await Email.copiar(selecionadosEmail(), Planilha.COLUNAS_EMAIL, 'tickets selecionados', { texto: criouEmail })) {
       levouEmail = true; atualizarGuiaEmail();
       helpy.dizer('Copiei! 📋 Cola no corpo do e-mail com <strong>Ctrl+V</strong>. Depois de enviar, é só clicar no passo <strong>4</strong>.', { humor: 'feliz', atraso: 150 });
     }
