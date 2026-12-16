@@ -195,7 +195,7 @@
 .helpy-mesa .helpy-msg { box-shadow: 0 8px 18px rgba(0, 0, 0, .2); }
 .helpy-mesa .helpy-msg:last-child { border-radius: 14px; }
 .helpy-mesa .helpy-msg:last-child::after {
-  content: ''; position: absolute; bottom: -8px; left: 50%; transform: translateX(-50%) rotate(45deg);
+  content: ''; clip-path: polygon(100% 0, 100% 100%, 0 100%); position: absolute; bottom: -8px; left: 50%; transform: translateX(-50%) rotate(45deg);
   width: 14px; height: 14px; background: inherit; border-right: inherit; border-bottom: inherit;
 }
 .helpy-mesa .helpy-avatar { width: 104px; height: 104px; }

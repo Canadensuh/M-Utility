@@ -791,20 +791,30 @@ function perguntarImpressaoLote(lista, { antes = false } = {}) {
 }
 
 /* ---------- 2) Enviar e-mail dos tickets selecionados na mesa ---------- */
+let emailDoPacote = null;       // pacote de onde veio (null = da mesa)
 let emailSelecao = [];          // números (chave interna) selecionados quando o botão foi clicado
 const marcadosEmail = new Set();
 const volumesEmail = () => emailSelecao.map((n) => volumes.find((v) => v.numero === n)).filter(Boolean);
 
 function abrirEmailsSelecionados() {
-  emailSelecao = [...selecionados];
+  // aberto de dentro de um pacote: só os marcados dele, e o Voltar leva de novo para o pacote
+  emailDoPacote = etapaAtual === 'pacote' ? pacoteAberto : null;
+  emailSelecao = marcadosDaTela().map((v) => v.numero);
   levouEmail = false;
   if (!emailSelecao.length) {
-    Efeitos.toast('Marque a caixinha dos tickets que vão no e-mail e clique de novo no envelope.', { icone: ic('envelope') });
+    Efeitos.toast('Marque a caixinha dos tickets que vão no e-mail.', { icone: ic('envelope') });
     return;
   }
   marcadosEmail.clear();
   emailSelecao.forEach((n) => marcadosEmail.add(n));
   irPara('emails', 'dir', { falar: false });
+}
+
+/** Volta para onde o e-mail foi aberto: o pacote (se ainda existir) ou a mesa. */
+function voltarDoEmail() {
+  const id = emailDoPacote;
+  emailDoPacote = null;
+  if (id && membrosDoPacote(id).length > 1) { pacoteAberto = id; irPara('pacote', 'esq', { falar: false }); } else irPara('mesa', 'esq', { falar: false });
 }
 
 function telaEmails() {
@@ -815,7 +825,7 @@ function telaEmails() {
       <h2>${ic('envelope')} Tickets selecionados <span class="contador">${lista.length}</span></h2>
       <div class="email-guia-caixa">${Email.guia({ n: sel.length, total: lista.length, levou: levouEmail, paraMarcar: paraMarcarEmail().length })}</div>
     </div>
-    ${Email.tabela(lista, { colunas: Planilha.COLUNAS, marcados: marcadosEmail })}`;
+    ${Email.tabela(lista, { colunas: Planilha.COLUNAS_EMAIL, marcados: marcadosEmail })}`;
 }
 
 const selecionadosEmail = () => volumesEmail().filter((v) => marcadosEmail.has(v.numero));
@@ -828,7 +838,7 @@ function atualizarGuiaEmail() {
 }
 
 BARRAS_EXTRAS.emails = ({ esq, tecla }) => {
-  esq.push(tecla('btn-voltar', 'data-emails-voltar', '← Voltar para a mesa'));
+  esq.push(tecla('btn-voltar', 'data-emails-voltar', emailDoPacote ? '← Voltar para o pacote' : '← Voltar para a mesa'));
 };
 TITULOS_EXTRAS.emails = () => `${ic('envelope')} Enviar e-mail`;
 LIGAR_EXTRAS.emails = () => {
@@ -845,15 +855,15 @@ document.addEventListener('click', async (e) => {
   const alvo = (s) => e.target.closest(s);
   if (alvo('[data-seq-ir]') && !alvo('[data-seq-ir]').disabled) irPara(alvo('[data-seq-ir]').dataset.seqIr, alvo('[data-seq-ir]').dataset.seqIr === 'bipagem' ? 'dir' : 'esq');
   else if (alvo('[data-seq-registrar]') && !alvo('[data-seq-registrar]').disabled) registrarSequencia();
-  else if (alvo('[data-emails-voltar]')) irPara('mesa', 'esq', { falar: false });
+  else if (alvo('[data-emails-voltar]')) voltarDoEmail();
   else if (alvo('[data-email-copiar]') && etapaAtual === 'emails') {
-    if (await Email.copiar(selecionadosEmail(), Planilha.COLUNAS, 'tickets selecionados')) {
+    if (await Email.copiar(selecionadosEmail(), Planilha.COLUNAS_EMAIL, 'tickets selecionados')) {
       levouEmail = true; atualizarGuiaEmail();
       helpy.dizer('Copiei! 📋 Cola no corpo do e-mail com <strong>Ctrl+V</strong>. Depois de enviar, é só clicar no passo <strong>3</strong>.', { humor: 'feliz', atraso: 150 });
     }
   } else if (alvo('[data-email-baixar]') && etapaAtual === 'emails') {
     const tipo = alvo('[data-email-baixar]').dataset.emailBaixar;
-    if (await Email.baixar(selecionadosEmail(), Planilha.COLUNAS, 'Tickets selecionados', tipo)) {
+    if (await Email.baixar(selecionadosEmail(), Planilha.COLUNAS_EMAIL, 'Tickets selecionados', tipo)) {
       levouEmail = true; atualizarGuiaEmail();
       helpy.dizer(`Baixei a ${tipo === 'imagem' ? 'imagem' : 'planilha'}! 📎 Anexa no e-mail e, depois de enviar, clica no passo <strong>3</strong>.`, { humor: 'feliz', atraso: 150 });
     }
@@ -861,8 +871,8 @@ document.addEventListener('click', async (e) => {
     const lista = selecionadosEmail().filter((v) => !Catalogo.saiu(v) && v.status !== 'email-enviado');
     if (!lista.length) return;
     await marcarEmailsEnviados(lista);
-    selecionados.clear();
-    irPara('mesa', 'esq', { falar: false });
+    emailSelecao.forEach((n) => selecionados.delete(n));
+    voltarDoEmail();
   }
 });
 

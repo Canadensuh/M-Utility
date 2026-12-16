@@ -1186,8 +1186,7 @@ body.tela-mesa.sem-bandeja.abrindo-chamado .mesa { grid-template-columns: minmax
 .tabela-papel .col-caixa { width: 34px; text-align: center; padding-left: .4rem; padding-right: .2rem; }
 .caixa-tabela input { width: 17px; height: 17px; accent-color: var(--primary); cursor: pointer; vertical-align: middle; }
 .tabela-papel tr.marcado td { background: color-mix(in srgb, var(--primary-soft) 75%, transparent); }
-.btn-email-marcados.com-marcados { background: var(--primary-soft); }
-.btn-email-marcados, .tela-historico #excluirMarcados { position: relative; }
+.tela-historico #excluirMarcados { position: relative; }
 .tela-historico #excluirMarcados { width: auto; min-width: 42px; padding: 0 .7rem; display: inline-flex; align-items: center; justify-content: center; gap: .15rem; }
 .tela-historico #excluirMarcados.com-marcados { animation: x-chama .5s cubic-bezier(.3, 1.6, .5, 1); }
 .seq-repete { display: inline-block; margin-left: .25rem; padding: 0 .35rem; border-radius: 5px; background: #F6EBCB; color: #6B4E25; font: 800 .66rem var(--font-mono); }
@@ -1199,17 +1198,8 @@ body.tela-mesa.sem-bandeja.abrindo-chamado .mesa { grid-template-columns: minmax
 .input.nc-preenchido { animation: nc-preenche .9s ease; }
 @keyframes nc-preenche { 0% { background: var(--primary-soft); box-shadow: 0 0 0 3px var(--primary-soft); } }
 
-/* Minha Mesa: busca um pouco menor; o envelope cresce com o número de marcados, igual ao X */
+/* Minha Mesa: busca um pouco menor */
 .tela-mesa .acao-lado .busca-mesa { width: min(330px, 26vw); flex: 0 1 330px; max-width: 330px; }
-.desktop-acao .btn-email-marcados {
-  display: inline-flex; align-items: center; justify-content: center; gap: .15rem;
-  width: auto; min-width: 46px; height: 44px; padding: 0 .8rem;
-}
-.desktop-acao .btn-email-marcados .ic { width: 1.2rem; height: 1.2rem; }
-.btn-email-marcados .excluir-qtd { background: var(--primary-soft); color: var(--primary-dark, #3D4A22); }
-.btn-email-marcados.com-marcados { animation: x-chama .5s cubic-bezier(.3, 1.6, .5, 1); }
-@media (max-height: 820px) { .tela-mesa .desktop-acao .btn-email-marcados { height: 38px; min-width: 40px; padding: 0 .65rem; } }
-@media (prefers-reduced-motion: reduce) { .btn-email-marcados.com-marcados { animation: none; } }
 
 /* =========================================================
    Barras de botões: todos com a MESMA altura (a largura pode variar)
@@ -2208,18 +2198,6 @@ html.perfil-suporte :is([data-abrir], [data-excluir], [data-excluir-marcados], [
 }
 .pacote-cliente-chip small { padding: 0 .35rem; border-radius: 99px; background: rgba(255, 253, 246, .9); color: #23291B; font-size: .68rem; }
 
-/* botões de montar / desmontar pacote (barra da mesa e do pacote) */
-/* só o ícone + o número de marcados, igual ao envelope e ao X */
-.desktop-acao .btn-criar-pacote, .desktop-acao .btn-tirar-pacote {
-  position: relative; display: inline-flex; align-items: center; justify-content: center; gap: .15rem;
-  width: auto; min-width: 46px; height: 44px; padding: 0 .8rem;
-  animation: x-chama .5s cubic-bezier(.3, 1.6, .5, 1);
-}
-.desktop-acao .btn-criar-pacote .ic, .desktop-acao .btn-tirar-pacote .ic { width: 1.2rem; height: 1.2rem; }
-@media (max-height: 820px) { .tela-mesa .desktop-acao .btn-criar-pacote { height: 38px; min-width: 40px; padding: 0 .65rem; } }
-@media (prefers-reduced-motion: reduce) { .btn-criar-pacote, .btn-tirar-pacote { animation: none !important; } }
-.btn-criar-pacote .excluir-qtd, .btn-tirar-pacote .excluir-qtd { background: #23291B; color: #FFF7E6; }
-/* com o botão de tirar do pacote, quem encolhe é a busca (o Voltar não quebra linha) */
 .desktop-acao [data-fechar-pacote] { white-space: nowrap; flex-shrink: 0; }
 
 /* Histórico · Iguais: tickets com a mesma DANFE ou AWB, agrupados pelo valor repetido */
@@ -2535,3 +2513,30 @@ body.seq-escuro .seq-galpao .seq-item small .tag { background: #F4EBC8; font-wei
 .tabela-papel tbody tr.ultimo-copiado td:first-child { box-shadow: inset 5px 0 0 #C9A94A; }
 .tabela-papel tbody tr.ultimo-copiado:hover td { background: #F2DE8E; }
 .tabela-papel tbody tr.ultimo-copiado.marcado td { background: color-mix(in srgb, #F7E7A6 60%, var(--primary-soft)); }
+
+/* =========================================================
+   Tickets marcados: o Helpy conta e oferece o que fazer (js/controle-nc.js, contarMarcados)
+   Um balão à parte, logo acima da cabeça dele. Enquanto aparece, as falas sem botão
+   esperam escondidas; as que pedem resposta (lembrete, água…) ficam em cima dele.
+   ========================================================= */
+.helpy-mesa .helpy-marcados { flex: none; align-self: stretch; padding: .4rem .35rem .7rem !important; overflow: visible; }
+.helpy-marcados[hidden] { display: none; }
+.helpy-marcados .sem-pulo { animation: none !important; }
+.helpy-marcados .helpy-msg p { margin: 0 0 .2rem; }
+.helpy-marcados .marcados-n { display: inline-block; min-width: 1.7em; padding: .05em .4em; border-radius: 7px; background: #23291B; color: #C9E08F; font-variant-numeric: tabular-nums; text-align: center; }
+.helpy-mesa.com-marcados #helpyFeed:not(:has(.helpy-acao:not(:disabled))) { display: none; }
+.helpy-mesa.com-marcados #helpyFeed .helpy-msg::after { display: none; }   /* a pontinha fica só no balão de baixo */
+/* tela estreita: o escritório fica lá embaixo da página; o balão acompanha a tela para os botões não sumirem */
+@media (max-width: 1000px) {
+  .helpy-mesa .helpy-marcados { position: fixed; right: 14px; bottom: 14px; z-index: 60; width: min(300px, calc(100vw - 28px)); }
+  .helpy-marcados .helpy-msg { box-shadow: 0 10px 26px rgba(0, 0, 0, .45) !important; }
+  .helpy-mesa .helpy-marcados .helpy-msg:last-child::after { display: none; }
+}
+@media (max-width: 860px) { .helpy-mesa .helpy-marcados { bottom: 78px; } }   /* acima do menu de baixo */
+
+/* arrastando com vários marcados para um pacote: quantos vão juntos */
+.arrasto-fantasma[data-levando]::before {
+  content: attr(data-levando) ' juntos'; position: absolute; top: -14px; right: -10px; z-index: 5;
+  padding: .25rem .7rem; border: 2px solid #23291B; border-radius: 99px; background: #B4CD7C; color: #141A0D;
+  font: 800 .95rem/1.2 var(--font, sans-serif); box-shadow: 0 3px 0 #23291B;
+}

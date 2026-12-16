@@ -110,20 +110,14 @@ function botoesDaEtapa() {
         </span>`);
       }
       dir.push(tecla('btn-primary', 'data-abrir', `${ic('mais')} Inserir volume`));
-      // 2 ou mais tickets marcados: junta eles num pacote novo (os que estavam em outro pacote saem de lá)
-      if (tem && n >= 2) dir.push(tecla('key--icon btn-criar-pacote com-marcados', `data-criar-pacote title="Juntar os ${n} tickets marcados num pacote novo" aria-label="Criar um pacote com os ${n} tickets marcados"`, `${ic('pacote')}<span class="excluir-qtd">${n}</span>`));
       if (tem) {
-        // envelope: monta o e-mail com os tickets marcados (só o ícone)
-        dir.push(tecla(`btn-email-marcados ${n ? 'com-marcados' : ''}`,
-          `data-abrir-emails aria-label="${n ? `Enviar e-mail com ${n} ticket${n > 1 ? 's' : ''} marcado${n > 1 ? 's' : ''}` : 'Enviar e-mail com os tickets marcados'}"
-           title="${n ? 'Montar o e-mail com os tickets marcados' : 'Marque a caixinha dos tickets e clique aqui para montar o e-mail'}"`,
-          `${ic('envelope')}${n ? `<span class="excluir-qtd">${n}</span>` : ''}`));
+        // criar pacote e enviar e-mail dos marcados: quem oferece é o Helpy (contarMarcados)
         // baixar: planilha (.xlsx) ou imagem (.png) da tabela; no modo Tickets, troca para a Tabela antes
         dir.push(tecla('key--icon btn-baixar-mesa', `data-baixar-mesa aria-label="Baixar a tabela como planilha ou imagem" title="Baixar como planilha ou imagem${visaoMesa === 'tickets' ? ' (abre a Tabela)' : ''}"`, ic('baixar-planilha')));
         dir.push(tecla(`key--red btn-excluir-marcados ${n ? 'com-marcados' : ''}`,
           `data-excluir-marcados aria-label="${n ? `Excluir ${n} volume${n > 1 ? 's' : ''} marcado${n > 1 ? 's' : ''}` : 'Excluir volumes marcados'}"
            title="${n ? 'Excluir os volumes marcados' : 'Marque a caixinha de um volume para excluir'}"`,
-          `${ic('x')}${n ? `<span class="excluir-qtd">${n}</span>` : ''}`));
+          ic('x')));
       }
       break;
     }
@@ -199,6 +193,7 @@ function renderizarCabecalho() {
   const cursor = digitando ? elInputBusca.selectionStart : null;
   elAcao.innerHTML = botoesDaEtapa();
   if (SUPORTE) elAcao.querySelectorAll(SO_QUEM_INSERE).forEach((b) => b.remove());   // o suporte não insere nem exclui
+  contarMarcados();
   const vagaPacote = elAcao.querySelector('[data-vaga-busca-pacote]');
   if (vagaPacote) {
     const campo = elBuscaPacote.querySelector('input');
@@ -230,6 +225,40 @@ elPassos.addEventListener('click', (e) => {
   if (botao && !botao.disabled) irPara(botao.dataset.ir, 'esq');
 });
 
+
+/* ---------- Tickets marcados: quem conta é o Helpy ----------
+   Um balão só dele, logo acima da cabeça: diz quantos estão marcados e oferece o que fazer
+   (na mesa: enviar e-mail e criar pacote · no pacote: enviar e-mail e tirar do pacote).
+   Fica separado das outras falas: muda na hora e nenhuma fala apaga os botões.
+   Os botões usam os mesmos data-* de antes (o clique é tratado lá em cima). */
+const elFalaMarcados = document.createElement('div');
+elFalaMarcados.className = 'helpy-balao helpy-marcados';
+elFalaMarcados.setAttribute('role', 'status');
+elFalaMarcados.hidden = true;
+document.getElementById('helpyFeed').after(elFalaMarcados);
+
+/** Os marcados que valem para a tela aberta: dentro do pacote, só os dele. */
+const marcadosDaTela = () => (etapaAtual === 'pacote' ? (editandoPacote ? [] : membrosDoPacote(pacoteAberto)) : etapaAtual === 'mesa' ? naMesa() : [])
+  .filter((v) => selecionados.has(v.numero));
+
+function contarMarcados() {
+  const n = marcadosDaTela().length;
+  const chave = n ? `${etapaAtual}:${n}` : '';
+  if (elFalaMarcados.dataset.chave === chave) return;
+  const estava = !!elFalaMarcados.dataset.chave;
+  elFalaMarcados.dataset.chave = chave;
+  elFalaMarcados.hidden = !n;
+  elFalaMarcados.parentElement.classList.toggle('com-marcados', n > 0);
+  if (!n) { elFalaMarcados.innerHTML = ''; return; }
+  const qtd = `<strong class="marcados-n">${n}</strong> ticket${n > 1 ? 's' : ''}`;
+  const botao = (atributo, icone, rotulo, destaque = false) => `<button type="button" class="helpy-acao ${destaque ? 'helpy-acao-destaque' : ''}" ${atributo}>${ic(icone)} ${rotulo}</button>`;
+  const acoes = SUPORTE ? [] : etapaAtual === 'pacote'
+    ? [botao('data-abrir-emails', 'envelope', 'Enviar e-mail', true), botao('data-tirar-do-pacote', 'seta-cima', 'Tirar do pacote')]
+    : [botao('data-abrir-emails', 'envelope', 'Enviar e-mail', true), ...(n > 1 ? [botao('data-criar-pacote', 'pacote', 'Criar pacote')] : [])];
+  const fala = `<p>Você marcou ${qtd}</p>${!acoes.length ? '' : `<p>${etapaAtual === 'mesa' && n === 1 ? 'Marca mais um e eu junto num pacote 📦' : `O que eu faço com ${n > 1 ? 'eles' : 'ele'}? 😄`}</p>`}`;
+  elFalaMarcados.innerHTML = `<div class="helpy-msg helpy-msg-centro ${estava ? 'sem-pulo' : ''}">${Helpy.comNome(fala)}${acoes.length ? `<div class="helpy-acoes helpy-acoes-coluna">${acoes.join('')}</div>` : ''}</div>`;
+  if (!estava) helpy.humor('piscando', 1200);
+}
 
 // Botões que aparecem em vários lugares (barra da mesa, mesa vazia, tickets, bandeja, Helpy)
 document.addEventListener('click', (e) => {
@@ -544,35 +573,50 @@ async function criarPacoteMarcados() {
     ],
   });
 }
+/** Quem vai para o pacote quando o ticket é solto nele: com 2 ou mais marcados, eles vão juntos. */
+function paraOPacote(numero, pacote) {
+  const marcados = naMesa().filter((v) => selecionados.has(v.numero));
+  return noSetor().filter((v) => (v.numero === numero || (marcados.length >= 2 && marcados.includes(v))) && v.pacote !== pacote)
+    .sort((a, b) => a.numero - b.numero);
+}
 /** Arrastou um ticket da mesa para cima de um pacote: coloca nele (ou só troca de lugar). */
 async function colocarNoPacote(numero, pacote, casa) {
-  const v = noSetor().find((x) => x.numero === numero);
+  const vao = paraOPacote(numero, pacote);
   const membros = membrosDoPacote(pacote);
-  if (!v || !membros.length) return;
+  if (!vao.length || !membros.length) return;
+  const varios = vao.length > 1;
   const codigo = TicketUI.codigoPacote(pacote);
-  const cliente = v.cliente_nome || 'Sem cliente';
-  const outroCliente = !listaClientes(membros).includes(cliente);
+  const dele = listaClientes(membros);
+  const outros = listaClientes(vao).filter((c) => !dele.includes(c));
+  // marcados que estão em outro pacote mudam para este
+  const deOutro = [...new Set(vao.filter((v) => v.pacote && membrosDoPacote(v.pacote).length > 1).map((v) => v.pacote))];
+  const total = membros.length + vao.length;
   const resposta = await perguntarPacote({
-    titulo: `Colocar ${esc(v.codigo)} no ${esc(codigo)}?`,
-    texto: `O pacote passa a ter <b>${membros.length + 1}</b> tickets.`
-      + (outroCliente ? ` <b>${esc(cliente)}</b> é de outro cliente: o pacote fica misto.` : ''),
-    previa: semAbrir(TicketUI.pacote([...membros, v].map((x) => ({ ...x, pacote })))),
+    titulo: `Colocar ${varios ? `${vao.length} tickets` : esc(vao[0].codigo)} no ${esc(codigo)}?`,
+    texto: `${varios ? `Vão juntos: <b>${vao.map((v) => esc(v.codigo)).join(', ')}</b>.<br>` : ''}O pacote passa a ter <b>${total}</b> tickets.`
+      + (outros.length ? ` <b>${outros.map(esc).join(', ')}</b> ${outros.length > 1 ? 'são de outros clientes' : 'é de outro cliente'}: o pacote fica misto.` : '')
+      + (deOutro.length ? `<br>${deOutro.length > 1 ? 'Os pacotes' : 'O pacote'} <b>${deOutro.map((p) => esc(TicketUI.codigoPacote(p))).join(', ')}</b> ${deOutro.length > 1 ? 'perdem' : 'perde'} os tickets que vierem para este.` : ''),
+    previa: semAbrir(TicketUI.pacote([...membros, ...vao].map((x) => ({ ...x, pacote })))),
     sim: 'Colocar no pacote', outro: `${ic('atualizar')} Só trocar de lugar`,
   });
   if (resposta === 'outro') { trocarDeCasa(String(numero), casa); return; }
   if (!resposta) return;
-  const r = await API.moverParaPacote([numero], pacote);
+  const r = await API.moverParaPacote(vao.map((v) => v.numero), pacote);
   if (!r.ok) { Efeitos.toast(`Não colocou no pacote: ${esc(r.dados?.erro || 'tente de novo')}`, { icone: ic('alerta'), tipo: 'alerta', duracao: 8000 }); return; }
-  // a casa do ticket fica livre: agora ele mora dentro do pacote
+  // a casa de cada ticket fica livre: agora eles moram dentro do pacote
   const posicoes = casasDaVisao();
-  delete posicoes[String(numero)];
+  vao.forEach((v) => { delete posicoes[String(v.numero)]; selecionados.delete(v.numero); });
+  // a seleção foi usada: se sobrou marcado um que já era deste pacote, desmarca também
+  if (varios) membros.forEach((v) => selecionados.delete(v.numero));
   salvarPosicoes();
-  selecionados.delete(numero);
   destaque = numero;
   await atualizar(true);
   renderizarCabecalho();
-  Efeitos.toast(`<b>${esc(v.codigo)}</b> entrou no pacote <b>${esc(codigo)}</b>`, { icone: ic('pacote'), tipo: 'sucesso' });
-  helpy.dizer(`<p>Pronto! 📦 Joguei o <strong>${esc(v.codigo)}</strong> dentro do <strong>${esc(codigo)}</strong>, que agora tem <strong>${membros.length + 1}</strong> tickets${outroCliente ? ' (com cliente misturado, por isso a faixa listrada 🎨)' : ''} 😉</p>`, {
+  const misto = outros.length ? ' (com cliente misturado, por isso a faixa listrada 🎨)' : '';
+  Efeitos.toast(`${varios ? `<b>${vao.length} tickets</b> entraram` : `<b>${esc(vao[0].codigo)}</b> entrou`} no pacote <b>${esc(codigo)}</b>`, { icone: ic('pacote'), tipo: 'sucesso' });
+  helpy.dizer(varios
+    ? `<p>Pronto! 📦 Joguei os <strong>${vao.length}</strong> tickets dentro do <strong>${esc(codigo)}</strong>, que agora tem <strong>${total}</strong>${misto} 😉</p>${Helpy.listaTickets(vao.map((v) => ({ codigo: v.codigo, extra: v.cliente_nome || '' })))}`
+    : `<p>Pronto! 📦 Joguei o <strong>${esc(vao[0].codigo)}</strong> dentro do <strong>${esc(codigo)}</strong>, que agora tem <strong>${total}</strong> tickets${misto} 😉</p>`, {
     humor: 'comemorando', tipo: 'sucesso',
     acoes: [{ rotulo: `${ic('olho')} Abrir o ${esc(codigo)}`, destaque: true, fn: () => abrirPacote(pacote) }],
   });
@@ -812,10 +856,8 @@ BARRAS_EXTRAS.pacote = ({ esq, dir, tecla }) => {
   );
   // X: com tickets marcados, exclui só eles; sem marcação, o pacote inteiro
   const marcados = membrosDoPacote(pacoteAberto).filter((v) => selecionados.has(v.numero)).length;
-  // tickets marcados: podem sair do pacote e ir soltos para a mesa
-  if (marcados && !editandoPacote) dir.push(tecla('key--icon btn-tirar-pacote com-marcados', `data-tirar-do-pacote title="Tirar os tickets marcados do pacote (eles vão soltos para a ${NOME_MESA})" aria-label="Tirar ${marcados} ticket${marcados > 1 ? 's' : ''} do pacote"`, `${ic('seta-cima')}<span class="excluir-qtd">${marcados}</span>`));
   dir.push(marcados
-    ? tecla('key--red btn-excluir-marcados com-marcados', `data-excluir-no-pacote title="Excluir os tickets marcados" aria-label="Excluir ${marcados} ticket${marcados > 1 ? 's' : ''} marcado${marcados > 1 ? 's' : ''}"`, `${ic('x')}<span class="excluir-qtd">${marcados}</span>`)
+    ? tecla('key--red btn-excluir-marcados com-marcados', `data-excluir-no-pacote title="Excluir os tickets marcados" aria-label="Excluir ${marcados} ticket${marcados > 1 ? 's' : ''} marcado${marcados > 1 ? 's' : ''}"`, ic('x'))
     : tecla('key--red key--icon', 'data-excluir-pacote title="Excluir o pacote (todos os tickets de dentro)" aria-label="Excluir o pacote"', ic('x')));
 };
 
@@ -1444,6 +1486,10 @@ Arrastar.ligar(elPalco, {
     document.querySelectorAll('#listaSetor .pacote-alvo').forEach((x) => { if (x !== pacote) x.classList.remove('pacote-alvo'); });
     if (pacote && !!SUPORTE) return;
     pacote?.classList.add('pacote-alvo');
+    // com 2 ou mais marcados, a cópia mostra quantos vão juntos
+    const fantasma = document.querySelector('.arrasto-fantasma');
+    const vao = pacote ? paraOPacote(Number(el.dataset.numero), pacote.dataset.pacote).length : 0;
+    if (fantasma) { if (vao > 1) fantasma.dataset.levando = vao; else delete fantasma.dataset.levando; }
     const casa = pacote ? null : alvo?.closest('#listaSetor [data-casa]');
     document.querySelectorAll('#listaSetor .casa-alvo').forEach((x) => { if (x !== casa) x.classList.remove('casa-alvo'); });
     casa?.classList.add('casa-alvo');

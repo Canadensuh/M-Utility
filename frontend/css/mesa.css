@@ -503,7 +503,7 @@
 .lateral-comando .helpy-feed { flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; }
 .lateral-comando .helpy-msg { box-shadow: 0 8px 18px rgba(0, 0, 0, .2); }
 .lateral-comando .helpy-msg:last-child::after {          /* "pontinha" do balão apontando para o Helpy */
-  content: ''; position: absolute; bottom: -8px; left: 50%; transform: translateX(-50%) rotate(45deg);
+  content: ''; clip-path: polygon(100% 0, 100% 100%, 0 100%); position: absolute; bottom: -8px; left: 50%; transform: translateX(-50%) rotate(45deg);
   width: 14px; height: 14px; background: inherit; border-right: inherit; border-bottom: inherit;
 }
 
