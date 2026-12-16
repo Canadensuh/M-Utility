@@ -598,7 +598,7 @@ async function concluirValidacao() {
     ${feitos.length ? Helpy.listaTickets(feitos.map((v) => ({ codigo: v.codigo, extra: `${v.antes} → ${st.titulo}` }))) : ''}
     ${registrados.length ? `<p>E registrei <strong>${registrados.length}</strong> DANFE${registrados.length > 1 ? 's' : ''} nova${registrados.length > 1 ? 's' : ''} como ${esc(st.titulo)}:</p>${Helpy.listaTickets(registrados.map((v) => ({ codigo: v.codigo, extra: v.nf ? 'NF ' + v.nf : '' })))}` : ''}
     <p>Já ${feitos.length + registrados.length > 1 ? 'estão' : 'está'} no <a href="historico.html">Histórico de Tickets</a>.</p>
-    ${falhas.length ? `<p>${falhas.length} ficou com erro: ${esc(falhas[0])}</p>` : ''}`, {
+    ${falhas.length ? `<p>${falhas.length} ${falhas.length > 1 ? 'ficaram' : 'ficou'} com erro: ${esc(falhas[0])}</p>` : ''}`, {
     humor: 'comemorando', tipo: 'sucesso',
     acoes: falhas.length || sobrou ? [] : [{ rotulo: `${ic('check-circulo')} Validar mais`, destaque: true, fn: () => irPara('valbipagem', 'dir', { falar: false }) }, { rotulo: '👍 Valeu!', fn: () => {} }],
   });

@@ -122,7 +122,7 @@ const TicketUI = {
       const limite = new Date(new Date(v.data_entrada).getTime() + Catalogo.PRAZO_DIAS * 86400000).toLocaleDateString('pt-BR');
       const texto = prazo === 'vencido'
         ? `Passou de ${Catalogo.PRAZO_DIAS} dias (limite era ${limite}): precisa virar devolução`
-        : resta <= 0 ? `Último dia: o prazo vence hoje (${limite})` : `Faltam ${resta} dia${resta > 1 ? 's' : ''} para os ${Catalogo.PRAZO_DIAS} dias (até ${limite})`;
+        : resta <= 0 ? `Último dia: o prazo vence hoje (${limite})` : `${resta > 1 ? 'Faltam' : 'Falta'} ${resta} dia${resta > 1 ? 's' : ''} para os ${Catalogo.PRAZO_DIAS} dias (até ${limite})`;
       // "10 DIAS RESTANTES" … "1 DIA RESTANTE": com 1 dia (ou menos) o relógio fica vermelho e treme
       const rotulo = prazo === 'vencido' ? 'Prazo vencido'
         : resta <= 0 ? 'Último dia'

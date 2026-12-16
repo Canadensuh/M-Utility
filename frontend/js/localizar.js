@@ -97,9 +97,9 @@ document.getElementById('arquivoRestaurar').addEventListener('change', async (e)
   if (!arq) return;
   try {
     const backup = JSON.parse(await arq.text());
-    if (!confirm(`Restaurar ${backup?.ciclo?.titulo || 'o mês'} a partir de "${arq.name}"?\n\nOs volumes que estão agora neste navegador serão TROCADOS pelos do arquivo (${backup?.volumes?.length ?? 0} volume(s)).`)) return;
+    if (!confirm(`Restaurar ${backup?.ciclo?.titulo || 'o mês'} a partir de "${arq.name}"?\n\nOs volumes que estão agora neste navegador serão TROCADOS pelos do arquivo (${backup?.volumes?.length ?? 0} volume${backup?.volumes?.length === 1 ? '' : 's'}).`)) return;
     const r = await Arquivos.restaurar(backup);
-    Efeitos.toast(`Mês <b>${esc(r.ciclo)}</b> restaurado: ${r.volumes} volume(s).`, { icone: ic('check'), tipo: 'sucesso' });
+    Efeitos.toast(`Mês <b>${esc(r.ciclo)}</b> restaurado: ${r.volumes} volume${r.volumes === 1 ? '' : 's'}.`, { icone: ic('check'), tipo: 'sucesso' });
     painelCiclo();
   } catch (erro) {
     Efeitos.toast(esc(erro.message || 'Arquivo inválido.'), { icone: ic('alerta'), tipo: 'alerta' });
@@ -135,7 +135,7 @@ async function carregarArquivos(arquivos) {
       Efeitos.toast(esc(erro.message), { icone: ic('alerta'), tipo: 'alerta' });
     }
   }
-  if (n) Efeitos.toast(`${n} mês${n > 1 ? 'es' : ''} carregado${n > 1 ? 's' : ''} para consulta.`, { icone: ic('check'), tipo: 'sucesso' });
+  if (n) Efeitos.toast(`${n} ${n > 1 ? 'meses' : 'mês'} carregado${n > 1 ? 's' : ''} para consulta.`, { icone: ic('check'), tipo: 'sucesso' });
   montarFiltros();
   renderizar();
 }

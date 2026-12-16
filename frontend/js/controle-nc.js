@@ -638,7 +638,7 @@ async function tirarDoPacote() {
   const sobra = membros.length - marcados.length;
   const sim = await perguntarPacote({
     titulo: `Tirar ${marcados.length > 1 ? `${marcados.length} tickets` : marcados[0].codigo} do ${esc(codigo)}?`,
-    texto: `${marcados.length > 1 ? 'Eles vão' : 'Ele vai'} soltos para a <b>${esc(NOME_MESA)}</b>.`
+    texto: `${marcados.length > 1 ? 'Eles vão soltos' : 'Ele vai solto'} para a <b>${esc(NOME_MESA)}</b>.`
       + (sobra === 0 ? ' O pacote fica vazio e se desfaz.' : sobra === 1 ? ' Só vai sobrar 1 ticket, então o pacote se desfaz e ele também fica solto.' : ` O pacote continua com <b>${sobra}</b> tickets.`),
     previa: marcados.slice(0, 3).map((v) => semAbrir(TicketUI.padrao(v, { clique: false }))).join(''),
     sim: 'Tirar do pacote', icone: 'seta-cima',
@@ -688,7 +688,7 @@ const MODOS_EXCLUSAO = {
     pode: () => true,
     titulo: (n) => (n > 1 ? `Excluir ${n} volumes?` : 'Excluir este volume?'),
     botao: (n) => (n > 1 ? `Excluir ${n} volumes` : 'Excluir volume'),
-    aviso: 'O volume sai do Controle NC e do Histórico de Tickets. A exclusão fica no Registro de Auditoria. Essa ação não pode ser desfeita.',
+    aviso: (n) => `${n > 1 ? 'Os volumes saem' : 'O volume sai'} do Controle NC e do Histórico de Tickets. A exclusão fica no Registro de Auditoria. Essa ação não pode ser desfeita.`,
     chamar: (numero) => API.excluirVolume(numero),
     lista: '#listaSetor',
     feito: (codigos, plural) => `${plural ? 'Volumes' : 'Volume'} ${codigos} excluído${plural ? 's' : ''}`,
@@ -699,7 +699,7 @@ const MODOS_EXCLUSAO = {
     pode: (v) => Catalogo.saiu(v),
     titulo: (n) => (n > 1 ? `Tirar ${n} volumes da bandeja?` : 'Tirar da bandeja?'),
     botao: (n) => (n > 1 ? `Tirar ${n} volumes` : 'Tirar da bandeja'),
-    aviso: 'Eles saem só desta bandeja do dia. Continuam guardados no Histórico de Tickets, com o carimbo de saída.',
+    aviso: (n) => (n > 1 ? 'Eles saem só desta bandeja do dia. Continuam guardados no Histórico de Tickets, com o carimbo de saída.' : 'Ele sai só desta bandeja do dia. Continua guardado no Histórico de Tickets, com o carimbo de saída.'),
     chamar: (numero) => API.tirarDaBandeja(numero),
     lista: '#listaSaidas',
     feito: (codigos, plural) => `${plural ? 'Volumes' : 'Volume'} ${codigos} fora da bandeja. Continua${plural ? 'm' : ''} no Histórico`,
@@ -726,7 +726,7 @@ function pedirExclusao(numeros, modo) {
   }
   excluindo = { lista, modo };
   elModalExcluir.querySelector('h2').textContent = regra.titulo(lista.length);
-  document.getElementById('excluirAviso').textContent = regra.aviso;
+  document.getElementById('excluirAviso').textContent = regra.aviso(lista.length);
   elConfirmarExcluir.innerHTML = `${ic('x')} ${regra.botao(lista.length)}`;
   document.getElementById('excluirTicket').innerHTML =
     `<ul class="lista-tickets excluir-previa">${lista.map((v) => TicketUI.padrao(v, { clique: false })).join('')}</ul>`;

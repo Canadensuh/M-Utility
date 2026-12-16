@@ -157,7 +157,7 @@ elPainel.addEventListener('click', async (e) => {
     const restam = grupos().length;
     helpy.limpar();
     helpy.dizer(restam
-      ? `<p>Pronto, <strong>${esc(nome)}</strong> foi avisado.</p><p>Faltam <strong>${restam}</strong> cliente${restam > 1 ? 's' : ''}.</p>`
+      ? `<p>Pronto, <strong>${esc(nome)}</strong> foi avisado.</p><p>${restam > 1 ? 'Faltam' : 'Falta'} <strong>${restam}</strong> cliente${restam > 1 ? 's' : ''}.</p>`
       : '<p>Todos os e-mails foram enviados. Bom trabalho!</p>', { humor: 'comemorando', atraso: 150 });
   }
 });

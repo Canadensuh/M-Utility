@@ -239,7 +239,7 @@ function perguntarExclusao(ids) {
     <div class="modal-conteudo">
       <header class="modal-topo"><h2>${lista.length > 1 ? `Excluir ${lista.length} etiquetas?` : 'Excluir esta etiqueta?'}</h2></header>
       <p class="cross-excluir-lista">${lista.slice(0, 8).map((e) => `<b class="tk-mono">${esc(e.codigo)}</b>`).join(' ')}${lista.length > 8 ? ` e mais ${lista.length - 8}` : ''}</p>
-      <p class="excluir-aviso">Elas saem da mesa. O código fica livre de novo.</p>
+      <p class="excluir-aviso">${lista.length > 1 ? 'Elas saem da mesa. Os códigos ficam livres' : 'Ela sai da mesa. O código fica livre'} de novo.</p>
       <div class="modal-acoes">
         <button type="button" class="btn" data-resposta="nao">Manter</button>
         <button type="button" class="btn key--red" data-resposta="sim">${ic('x')} Excluir</button>

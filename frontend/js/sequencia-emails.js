@@ -667,7 +667,7 @@ LIGAR_EXTRAS.bipagem = () => {
       ok += 1;
     });
     renderizarSeq(true);
-    leituraSeq(erro ? 'erro' : 'ok', `${ic(erro ? 'alerta' : 'check')} ${ok} peça${ok === 1 ? '' : 's'} da lista colada${erro ? ` · ${erro} linha${erro > 1 ? 's' : ''} com erro ficaram de fora` : ''}`);
+    leituraSeq(erro ? 'erro' : 'ok', `${ic(erro ? 'alerta' : 'check')} ${ok} peça${ok === 1 ? '' : 's'} da lista colada${erro ? ` · ${erro} linha${erro > 1 ? 's' : ''} com erro ${erro > 1 ? 'ficaram' : 'ficou'} de fora` : ''}`);
   });
   elSeq('seqLista').addEventListener('click', (e) => {
     const b = e.target.closest('[data-tirar-item]');

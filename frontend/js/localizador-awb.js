@@ -264,7 +264,7 @@ function falarSobre(etapa) {
   } else if (etapa === 'scan') {
     const faltam = n - encontrados();
     helpy.dizer(faltam
-      ? `<p>Pode bipar! 🔫 ${faltam === n ? `São <strong>${n}</strong> AWBs na lista.` : `Faltam <strong>${faltam}</strong> de ${n}.`}</p><p>${estado.modo === 'lote' ? 'Achou, eu mostro o lote em verde' : 'Achou, eu mostro se é <strong>INTEGRAL</strong> ou <strong>PARCIAL</strong>'}. Amarelo não tá na lista e vermelho nem é AWB 😄</p>`
+      ? `<p>Pode bipar! 🔫 ${faltam === n ? `${n === 1 ? 'É' : 'São'} <strong>${n}</strong> AWB${n === 1 ? '' : 's'} na lista.` : `${faltam === 1 ? 'Falta' : 'Faltam'} <strong>${faltam}</strong> de ${n}.`}</p><p>${estado.modo === 'lote' ? 'Achou, eu mostro o lote em verde' : 'Achou, eu mostro se é <strong>INTEGRAL</strong> ou <strong>PARCIAL</strong>'}. Amarelo não tá na lista e vermelho nem é AWB 😄</p>`
       : `<p>Todas as <strong>${n}</strong> AWBs já foram encontradas! 🎉</p>`, { humor: faltam ? 'feliz' : 'comemorando' });
   }
 }
@@ -585,7 +585,7 @@ function abrirLista() {
       return;
     }
     if (alvo('[data-esvaziar]')) {
-      if (!await perguntar({ titulo: 'Esvaziar a lista?', texto: `As <b>${estado.itens.length}</b> AWBs importadas e as leituras saem da lista.`, sim: 'Esvaziar', perigo: true })) return;
+      if (!await perguntar({ titulo: 'Esvaziar a lista?', texto: `${estado.itens.length > 1 ? `As <b>${estado.itens.length}</b> AWBs importadas` : 'A AWB importada'} e as leituras saem da lista.`, sim: 'Esvaziar', perigo: true })) return;
       estado.itens = []; estado.leituras = [];
       guardar(); pintar(); atualizarTudo();
     }
@@ -921,7 +921,7 @@ async function cancelarSeparacao({ perguntar: confirmar = true } = {}) {
   const n = estado.itens.length;
   if (confirmar && n && !await perguntar({
     titulo: 'Cancelar a separação?',
-    texto: `A lista atual (<b>${n}</b> AWBs, <b>${encontrados()}</b> encontradas) será apagada.`,
+    texto: `A lista atual (<b>${n}</b> AWB${n === 1 ? '' : 's'}, <b>${encontrados()}</b> encontrada${encontrados() === 1 ? '' : 's'}) será apagada.`,
     sim: 'Cancelar separação', perigo: true,
   })) return;
   estado = novoEstado();
@@ -941,7 +941,7 @@ elPalco.addEventListener('click', async (e) => {
   } else if (alvo('[data-modo]')) {
     const modo = alvo('[data-modo]').dataset.modo;
     if (estado.itens.length && estado.modo && estado.modo !== modo) {
-      const ok = await perguntar({ titulo: 'Trocar o modo?', texto: `A lista tem <b>${estado.itens.length}</b> AWBs importadas como <b>${MODOS[estado.modo].titulo}</b>. Trocando o modo, ela é esvaziada.`, sim: 'Trocar e esvaziar', perigo: true });
+      const ok = await perguntar({ titulo: 'Trocar o modo?', texto: `A lista tem <b>${estado.itens.length}</b> ${estado.itens.length === 1 ? 'AWB importada' : 'AWBs importadas'} como <b>${MODOS[estado.modo].titulo}</b>. Trocando o modo, ela é esvaziada.`, sim: 'Trocar e esvaziar', perigo: true });
       if (!ok) return;
       estado.itens = []; estado.leituras = [];
     }

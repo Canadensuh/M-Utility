@@ -71,7 +71,7 @@ document.getElementById('exportar').addEventListener('click', () => {
   const linhas = [['QUANDO', 'USUÁRIO', 'CARGO', 'AÇÃO', 'ALVO', 'DETALHE'],
     ...lista.map((r) => [new Date(r.em).toLocaleString('pt-BR'), r.usuario, ({ admin: 'Administrador', suporte: 'Suporte' })[r.perfil] || 'Colaborador', r.acao, r.alvo, r.detalhe])];
   Planilha.baixar(Planilha.nomeArquivo('mutility-auditoria'), '﻿' + linhas.map((l) => l.map(celula).join(';')).join('\r\n'));
-  Efeitos.toast(`${lista.length} registro(s) exportado(s).`, { icone: ic('download'), tipo: 'sucesso' });
+  Efeitos.toast(`${lista.length} registro${lista.length === 1 ? '' : 's'} exportado${lista.length === 1 ? '' : 's'}.`, { icone: ic('download'), tipo: 'sucesso' });
 });
 
 async function carregar() {

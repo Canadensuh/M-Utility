@@ -504,7 +504,7 @@ function confirmarExclusao(lista, depois = () => {}) {
       <span class="pergunta-ico">${ic('x')}</span>
       <h2>Excluir ${lista.length > 1 ? `${lista.length} volumes` : 'este volume'}?</h2>
       <p>${lista.slice(0, 8).map((v) => `<b>${esc(v.codigo)}</b>`).join(', ')}${lista.length > 8 ? '…' : ''}</p>
-      <p>Eles saem do Controle NC e do Histórico de Tickets. A exclusão fica no Registro de Auditoria e não pode ser desfeita.</p>
+      <p>${lista.length > 1 ? 'Eles saem' : 'Ele sai'} do Controle NC e do Histórico de Tickets. A exclusão fica no Registro de Auditoria e não pode ser desfeita.</p>
       <div class="modal-acoes">
         <button type="button" class="btn" data-resposta="nao">Manter</button>
         <button type="button" class="btn key--red" data-resposta="sim">${ic('x')} Excluir ${lista.length > 1 ? `${lista.length} volumes` : 'volume'}</button>

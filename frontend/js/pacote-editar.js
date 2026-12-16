@@ -147,7 +147,7 @@ const PacoteEditar = {
       }
       botao.disabled = false;
       if (falhas.length) {
-        erro.innerHTML = `${atualizados.length ? `${atualizados.length} ticket(s) salvos, mas ` : ''}não consegui salvar:<br>${falhas.map(esc).join('<br>')}`;
+        erro.innerHTML = `${atualizados.length ? `${atualizados.length} ticket${atualizados.length > 1 ? 's salvos' : ' salvo'}, mas ` : ''}não consegui salvar:<br>${falhas.map(esc).join('<br>')}`;
         erro.hidden = false;
         if (!atualizados.length) return;
       }

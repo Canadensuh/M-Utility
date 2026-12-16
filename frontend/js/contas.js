@@ -353,7 +353,7 @@ elPainel.addEventListener('click', (e) => {
     autorizar({
       conta, icone: ic('atualizar'), titulo: r === 'tudo' ? 'Zerar o Desafio da Água' : `Zerar ${r === 'xp' ? 'o XP' : `as ${Helpy.MOEDA}`}`,
       texto: `Zera ${txt} de ${nome}. Não dá para desfazer.`, rotulo: 'zerar', perigo: true,
-      acao: () => ajustarAgua(conta, { reset: r }, `Pronto: ${r === 'tudo' ? 'o jogo' : r === 'xp' ? 'o XP' : 'as MC'} de <strong>${esc(conta.nome)}</strong> vai zerar.`),
+      acao: () => ajustarAgua(conta, { reset: r }, `Pronto: ${r === 'tudo' ? 'o jogo' : r === 'xp' ? 'o XP' : 'as MC'} de <strong>${esc(conta.nome)}</strong> ${r === 'moedas' ? 'vão' : 'vai'} zerar.`),
     });
     return;
   }

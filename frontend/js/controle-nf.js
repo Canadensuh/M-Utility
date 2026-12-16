@@ -293,7 +293,7 @@ async function ler({ silencioso = false } = {}) {
     const novas = primeira ? 0 : notas.filter((n) => !antes.has(n.chave)).length;
     if (silencioso && novas) {
       helpy.limpar();
-      helpy.dizer(`<p>Chegou${novas > 1 ? 'aram' : ''} <strong>${novas}</strong> nota${novas > 1 ? 's' : ''} nova${novas > 1 ? 's' : ''} na pasta! 📬 Já virou ticket 😉</p>`, { humor: 'feliz', atraso: 150 });
+      helpy.dizer(`<p>${novas > 1 ? 'Chegaram' : 'Chegou'} <strong>${novas}</strong> nota${novas > 1 ? 's' : ''} nova${novas > 1 ? 's' : ''} na pasta! 📬 Já ${novas > 1 ? 'viraram' : 'virou'} ticket 😉</p>`, { humor: 'feliz', atraso: 150 });
     }
   } catch (erro) {
     console.warn('Não leu a pasta:', erro);
@@ -1239,7 +1239,7 @@ async function excluir(lista) {
   if (!feitos) { Efeitos.toast('Não consegui excluir. O arquivo está aberto em outro programa?', { icone: ic('alerta'), tipo: 'alerta' }); return; }
   helpy.limpar();
   helpy.dizer(`<p>Joguei na lixeira! 🗑️ ${feitos > 1 ? `As <strong>${feitos}</strong> notas foram` : 'A nota foi'} pra pasta <strong>${LIXEIRA}</strong>.</p><p>Se precisar de volta, é só tirar de lá 😉</p>`, { humor: 'piscando', atraso: 150 });
-  if (feitos < lista.length) Efeitos.toast(`${lista.length - feitos} nota(s) não saíram: estão abertas em outro programa?`, { icone: ic('alerta'), tipo: 'alerta' });
+  if (feitos < lista.length) Efeitos.toast(lista.length - feitos > 1 ? `${lista.length - feitos} notas não saíram: estão abertas em outro programa?` : '1 nota não saiu: está aberta em outro programa?', { icone: ic('alerta'), tipo: 'alerta' });
 }
 
 /* ---------- Cliques ---------- */
