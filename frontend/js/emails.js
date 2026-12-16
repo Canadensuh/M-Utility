@@ -2,7 +2,7 @@
    emails.js — página Enviar E-mail
    Esquerda: os clientes com tickets em "Enviar e-mail".
    Centro: o cliente escolhido, com a tabela de #ID até STATUS,
-   Copiar tabela e Marcar como E-mail enviado.
+   e os passos numa faixa em cima: Criar e-mail · Copiar · Enviado.
    Direita: o Helpy guiando cada passo.
    ========================================================= */
 
@@ -10,6 +10,8 @@ const usuario = Sessao.exigir(['usuario', 'admin']);
 const esc = TicketUI.esc;
 const elLista = document.getElementById('listaClientes');
 const elPainel = document.getElementById('painelEmail');
+const elArea = document.getElementById('areaEmail');
+const elPassos = document.getElementById('passosEmail');
 const elOffline = document.getElementById('avisoOffline');
 
 document.getElementById('helpyAvatar').outerHTML = Helpy.avatar('acenando');
@@ -22,8 +24,7 @@ let volumes = [];
 const placar = Placar.montar({ volumes: () => volumes });
 let cliente = new URLSearchParams(location.search).get('cliente');   // nome aberto
 const marcados = new Set();
-let copiou = false;
-let criou = false;     // já abriu o e-mail no Outlook
+let passo = 1;          // 1 Criar e-mail · 2 Copiar · 3 Enviado
 let falou = false;
 let marcando = false;   // gravando "E-mail enviado" (a tela de carregamento está aberta)
 
@@ -47,48 +48,46 @@ function grupos() {
 function abrir(nome, { falar = true } = {}) {
   const mudou = nome !== cliente;
   cliente = nome;
-  if (mudou || !marcados.size) { marcados.clear(); copiou = false; criou = false; if (nome) doCliente().forEach((v) => marcados.add(v.numero)); }
+  if (mudou || !marcados.size) { marcados.clear(); passo = 1; if (nome) doCliente().forEach((v) => marcados.add(v.numero)); }
   try { history.replaceState(null, '', location.pathname + (nome ? `?cliente=${encodeURIComponent(nome)}` : '')); } catch { /* só lembra o cliente no endereço */ }
   renderizar();
   if (falar && mudou && nome) {
     const n = doCliente().length;
     helpy.limpar();
-    helpy.dizer(`<p><strong>${esc(nome)}</strong>: ${n} ticket${n > 1 ? 's' : ''} para avisar.</p><p>Crie o e-mail, copie a tabela e cole com Ctrl+V.</p>`, { humor: 'feliz', atraso: 200 });
+    helpy.dizer(`<p><strong>${esc(nome)}</strong>: ${n} ticket${n > 1 ? 's' : ''} para avisar.</p>`, { humor: 'feliz', atraso: 200 });
   }
 }
 
 function lista(gs) {
   elLista.innerHTML = `
-    <span class="email-lista-rotulo">Clientes</span>
-    ${gs.map((x, i) => `
+    <h3 class="email-titulo">Clientes <span class="contador">${gs.length}</span></h3>
+    <div class="email-lista-rola">${gs.map((x, i) => `
       <button type="button" class="email-item ${x.nome === cliente ? 'ativo' : ''}" data-cliente="${encodeURIComponent(x.nome)}" style="--cor:${x.cor}; --cor-tinta:${Catalogo.tintaPara(x.cor)}; --i:${i}" ${x.nome === cliente ? 'aria-current="true"' : ''}>
         <span class="email-item-cor" aria-hidden="true"></span>
         <span class="email-item-txt"><strong title="${esc(x.nome)}">${esc(x.nome)}</strong><small>${ic('relogio')} ${diasTexto(x.antigo)}</small></span>
         <span class="email-item-qtd">${x.lista.length}</span>
-      </button>`).join('')}`;
+      </button>`).join('')}</div>`;
 }
 
 function painel(g) {
-  const total = g.lista.length;
   elPainel.innerHTML = `
-    <header class="email-cab" style="--cor:${g.cor}">
-      <span class="email-cab-cor" aria-hidden="true"></span>
-      <div class="email-cab-txt">
-        <h3>${esc(g.nome)}</h3>
-        <span>${g.cnpj ? `<span class="tk-mono">${esc(Catalogo.formatarCnpj(g.cnpj))}</span> · ` : ''}${total} ticket${total > 1 ? 's' : ''} · mais antigo ${diasTexto(g.antigo)}</span>
-      </div>
+    <header class="email-titulo">
+      <b class="cliente-ponto" style="--cor:${g.cor}"></b><h3>${esc(g.nome)}</h3>
+      ${g.cnpj ? `<span class="tk-mono">${esc(Catalogo.formatarCnpj(g.cnpj))}</span>` : ''}
+      <span class="contador" data-email-conta></span>
     </header>
-    <div class="email-guia-caixa">${Email.guia({ lista: selecionados(), total, criou, levou: copiou })}</div>
     <div class="email-tabela-caixa">${Email.tabela(doCliente(), { colunas: Planilha.COLUNAS_EMAIL, marcados })}</div>`;
+  atualizarAcoes();
 }
 
 function renderizar() {
   const gs = grupos();
   if (cliente && !gs.some((g) => g.nome === cliente)) cliente = null;
-  if (!cliente && gs.length) { cliente = gs[0].nome; marcados.clear(); copiou = false; criou = false; doCliente().forEach((v) => marcados.add(v.numero)); }
-  document.getElementById('areaEmail').classList.toggle('vazio', !gs.length);
+  if (!cliente && gs.length) { cliente = gs[0].nome; marcados.clear(); passo = 1; doCliente().forEach((v) => marcados.add(v.numero)); }
+  elArea.classList.toggle('vazio', !gs.length);
   if (!gs.length) {
     elLista.innerHTML = '';
+    elPassos.innerHTML = '';
     elPainel.innerHTML = `<div class="mesa-vazia mesa-vazia-centro"><span class="mesa-vazia-ico">${ic('envelope')}</span>
       <strong>Nenhum e-mail pendente</strong>
       <a class="btn btn-primary" href="controle-nc.html">${ic('pacote')} Ir para o Controle NC</a></div>`;
@@ -99,32 +98,34 @@ function renderizar() {
 }
 
 function atualizarAcoes() {
-  const caixa = elPainel.querySelector('.email-guia-caixa');
-  if (caixa) caixa.innerHTML = Email.guia({ lista: selecionados(), total: doCliente().length, criou, levou: copiou });
+  const lista = selecionados();
+  elPassos.innerHTML = Email.passos({ lista, passo });
+  const conta = elPainel.querySelector('[data-email-conta]');
+  if (conta) conta.textContent = `${lista.length}/${doCliente().length}`;
 }
+function irAoPasso(n) { passo = n; atualizarAcoes(); }
 
 elLista.addEventListener('click', (e) => {
   const b = e.target.closest('[data-cliente]');
   if (b) abrir(decodeURIComponent(b.dataset.cliente));
 });
 elPainel.addEventListener('change', (e) => { if (Email.aoMarcar(e, marcados, doCliente())) atualizarAcoes(); });
-elPainel.addEventListener('click', async (e) => {
+elArea.addEventListener('click', async (e) => {
+  const ir = e.target.closest('[data-email-passo]');
+  if (ir) { irAoPasso(Number(ir.dataset.emailPasso)); return; }
   if (e.target.closest('[data-email-criar]')) {
     const r = Email.criar(selecionados());
     if (!r) return;
-    criou = true;
-    copiou = false;   // agora o texto vai junto: copia de novo
-    atualizarAcoes();
+    irAoPasso(2);
     helpy.limpar();
     helpy.dizer(Email.falaCriou(r), { humor: 'feliz', atraso: 150 });
     return;
   }
   if (e.target.closest('[data-email-copiar]')) {
-    if (await Email.copiar(selecionados(), Planilha.COLUNAS_EMAIL, cliente, { texto: criou })) {
-      copiou = true;
-      atualizarAcoes();
+    if (await Email.copiar(selecionados(), Planilha.COLUNAS_EMAIL, cliente)) {
+      irAoPasso(3);
       helpy.limpar();
-      helpy.dizer('<p>Copiado! 📋 Cole no e-mail com <strong>Ctrl+V</strong>.</p><p>Depois de enviar, é só clicar no passo <strong>4</strong>.</p>', { humor: 'feliz', atraso: 150 });
+      helpy.dizer('Copiado! 📋', { humor: 'feliz', atraso: 150 });
     }
     return;
   }
@@ -132,10 +133,9 @@ elPainel.addEventListener('click', async (e) => {
   if (baixar) {
     const tipo = baixar.dataset.emailBaixar;
     if (await Email.baixar(selecionados(), Planilha.COLUNAS_EMAIL, cliente, tipo)) {
-      copiou = true;
-      atualizarAcoes();
+      irAoPasso(3);
       helpy.limpar();
-      helpy.dizer(`<p>Baixei a ${tipo === 'imagem' ? 'imagem' : 'planilha'}! 📎 Anexe no e-mail.</p><p>Depois de enviar, é só clicar no passo <strong>4</strong>.</p>`, { humor: 'feliz', atraso: 150 });
+      helpy.dizer(`${tipo === 'imagem' ? 'Imagem baixada' : 'Planilha baixada'}! 📎`, { humor: 'feliz', atraso: 150 });
     }
     return;
   }
@@ -161,6 +161,7 @@ elPainel.addEventListener('click', async (e) => {
     Efeitos.toast(`${n} ticket${n > 1 ? 's' : ''} de <b>${esc(nome)}</b> em E-mail enviado.`, { icone: ic('enviar'), tipo: 'sucesso' });
     await carregar();
     cliente = null;
+    passo = 1;
     marcados.clear();
     renderizar();
     const restam = grupos().length;
@@ -189,7 +190,7 @@ function boasVindas() {
     return;
   }
   helpy.dizer(`<p>${helpy.oi(esc(Helpy.apelido(usuario.nome)))}</p><p>Tem <strong>${total}</strong> ticket${total > 1 ? 's' : ''} de <strong>${gs.length}</strong> cliente${gs.length > 1 ? 's' : ''} para avisar.</p>
-    <p>Comecei por <strong>${esc(cliente)}</strong>, o mais antigo. Escolha outro na lista quando quiser.</p>`, { humor: 'acenando' });
+    <p>Comecei por <strong>${esc(cliente)}</strong>, o mais antigo.</p>`, { humor: 'acenando' });
 }
 
 if (usuario) {

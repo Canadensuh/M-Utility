@@ -48,7 +48,7 @@
             <button type="button" class="btn btn-sm ativo" data-visao="cards" role="radio" aria-checked="true" title="Ver em cards"><i class="ic ic-predio" aria-hidden="true"></i><span class="rot"> Cards</span></button>
             <button type="button" class="btn btn-sm" data-visao="tabela" role="radio" aria-checked="false" title="Ver em tabela"><i class="ic ic-documento" aria-hidden="true"></i><span class="rot"> Tabela</span></button>
           </div>
-          <button type="button" class="btn" id="abrirFilial" title="O e-mail da base, que vai no Cc de todos os clientes"><i class="ic ic-envelope" aria-hidden="true"></i> E-mail da filial</button>
+          <button type="button" class="btn" id="abrirFilial"><i class="ic ic-envelope" aria-hidden="true"></i> E-mails</button>
           <button type="button" class="btn btn-primary" id="novoCliente"><i class="ic ic-mais" aria-hidden="true"></i> Novo cliente</button>
         </div>
       </div>
@@ -71,7 +71,7 @@
           <label class="campo inteiro">Nome<input class="input" name="nome" maxlength="60" required autocomplete="off" /></label>
           <label class="campo inteiro">CNPJ
             <input class="input tk-mono" name="cnpj" inputmode="numeric" maxlength="18" placeholder="00.000.000/0000-00" autocomplete="off" /></label>
-          <div class="campo inteiro"><label for="novoEmail">E-mails <span class="campo-ajuda">recebem o aviso de Sem integração</span></label>
+          <div class="campo inteiro"><label for="novoEmail">E-mails</label>
             <div class="lista-emails" id="emailsCliente"></div>
           </div>
           <div class="campo inteiro">Cor
@@ -117,16 +117,19 @@
     </form>
   </dialog>
 
-  <!-- E-mail da filial: vai no Cc do e-mail de todos os clientes -->
+  <!-- E-mails: o da filial (Cc de todos os clientes) e a lista de todos os clientes colada de uma vez -->
   <dialog class="modal modal-filial" id="modalFilial" aria-labelledby="tituloModalFilial">
     <form class="modal-conteudo" id="formFilial" novalidate>
       <header class="modal-topo">
-        <h2 id="tituloModalFilial"><i class="ic ic-envelope" aria-hidden="true"></i> E-mail da filial</h2>
+        <h2 id="tituloModalFilial"><i class="ic ic-envelope" aria-hidden="true"></i> E-mails</h2>
         <button type="submit" value="cancelar" formnovalidate class="btn key--icon" aria-label="Fechar"><i class="ic ic-x" aria-hidden="true"></i></button>
       </header>
-      <div class="campo"><label for="novoEmailFilial">Vai no <b>Cc</b> do e-mail de todos os clientes</label>
+      <div class="campo"><label for="novoEmailFilial">Filial (Cc)</label>
         <div class="lista-emails" id="emailsFilial"></div>
       </div>
+      <label class="campo">Colar lista de clientes
+        <textarea class="input" id="listaColada" rows="6" spellcheck="false"></textarea></label>
+      <ul class="emails-lidos" id="emailsLidos"></ul>
       <p class="aviso aviso-erro" id="erroFilial" hidden></p>
       <div class="modal-acoes">
         <button type="submit" value="cancelar" formnovalidate class="btn">Cancelar</button>

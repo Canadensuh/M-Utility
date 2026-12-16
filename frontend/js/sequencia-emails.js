@@ -800,8 +800,7 @@ function abrirEmailsSelecionados() {
   // aberto de dentro de um pacote: só os marcados dele, e o Voltar leva de novo para o pacote
   emailDoPacote = etapaAtual === 'pacote' ? pacoteAberto : null;
   emailSelecao = marcadosDaTela().map((v) => v.numero);
-  levouEmail = false;
-  criouEmail = false;
+  passoEmail = 1;
   if (!emailSelecao.length) {
     Efeitos.toast('Marque a caixinha dos tickets que vão no e-mail.', { icone: ic('envelope') });
     return;
@@ -820,24 +819,28 @@ function voltarDoEmail() {
 
 function telaEmails() {
   const lista = volumesEmail().sort((a, b) => (a.ciclo || '').localeCompare(b.ciclo || '') || (a.id_ciclo ?? a.numero) - (b.id_ciclo ?? b.numero));
-  const sel = selecionadosEmail();
   return `
-    <div class="email-topo email-topo-guia">
-      <h2>${ic('envelope')} Tickets selecionados <span class="contador">${lista.length}</span></h2>
-      <div class="email-guia-caixa">${Email.guia({ lista: sel, total: lista.length, criou: criouEmail, levou: levouEmail, paraMarcar: paraMarcarEmail().length })}</div>
-    </div>
-    ${Email.tabela(lista, { colunas: Planilha.COLUNAS_EMAIL, marcados: marcadosEmail })}`;
+    <div class="email-mesa">
+      <div class="email-passos-caixa">${passosEmail()}</div>
+      <section class="email-painel">
+        <header class="email-titulo"><h3>Tickets</h3><span class="contador" data-email-conta>${selecionadosEmail().length}/${lista.length}</span></header>
+        <div class="email-tabela-caixa">${Email.tabela(lista, { colunas: Planilha.COLUNAS_EMAIL, marcados: marcadosEmail })}</div>
+      </section>
+    </div>`;
 }
 
 const selecionadosEmail = () => volumesEmail().filter((v) => marcadosEmail.has(v.numero));
 const paraMarcarEmail = () => selecionadosEmail().filter((v) => !Catalogo.saiu(v) && v.status !== 'email-enviado');
-let levouEmail = false;   // já copiou ou baixou a tabela (o passo 4 fica em destaque)
-let criouEmail = false;   // já abriu o e-mail no Outlook
-/** Redesenha só o guia (as caixinhas da tabela não perdem o lugar). */
+let passoEmail = 1;   // 1 Criar e-mail · 2 Copiar · 3 Enviado
+const passosEmail = () => Email.passos({ lista: selecionadosEmail(), passo: passoEmail, paraMarcar: paraMarcarEmail().length });
+/** Redesenha só os passos (as caixinhas da tabela não perdem o lugar). */
 function atualizarGuiaEmail() {
-  const caixa = document.querySelector('.email-guia-caixa');
-  if (caixa) caixa.innerHTML = Email.guia({ lista: selecionadosEmail(), total: volumesEmail().length, criou: criouEmail, levou: levouEmail, paraMarcar: paraMarcarEmail().length });
+  const caixa = document.querySelector('.email-passos-caixa');
+  if (caixa) caixa.innerHTML = passosEmail();
+  const conta = document.querySelector('[data-email-conta]');
+  if (conta) conta.textContent = `${selecionadosEmail().length}/${volumesEmail().length}`;
 }
+const irAoPassoEmail = (n) => { passoEmail = n; atualizarGuiaEmail(); };
 
 BARRAS_EXTRAS.emails = ({ esq, tecla }) => {
   esq.push(tecla('btn-voltar', 'data-emails-voltar', emailDoPacote ? '← Voltar para o pacote' : '← Voltar para a mesa'));
@@ -846,7 +849,6 @@ TITULOS_EXTRAS.emails = () => `${ic('envelope')} Enviar e-mail`;
 LIGAR_EXTRAS.emails = () => {
   Email.carregarCadastro().then(() => { if (etapaAtual === 'emails') atualizarGuiaEmail(); });
   encaixarTabela(elPalco.querySelector('.etapa-tela'));
-  helpy.dizer('<p>É rapidinho, são 4 passos 😉</p><p><strong>1)</strong> Confere os tickets · <strong>2)</strong> cria o e-mail no Outlook · <strong>3)</strong> copia a tabela e cola com Ctrl+V · <strong>4)</strong> depois de enviar, marca como <strong>E-mail enviado</strong>.</p>');
 };
 
 document.addEventListener('change', (e) => {
@@ -859,20 +861,21 @@ document.addEventListener('click', async (e) => {
   if (alvo('[data-seq-ir]') && !alvo('[data-seq-ir]').disabled) irPara(alvo('[data-seq-ir]').dataset.seqIr, alvo('[data-seq-ir]').dataset.seqIr === 'bipagem' ? 'dir' : 'esq');
   else if (alvo('[data-seq-registrar]') && !alvo('[data-seq-registrar]').disabled) registrarSequencia();
   else if (alvo('[data-emails-voltar]')) voltarDoEmail();
+  else if (alvo('[data-email-passo]') && etapaAtual === 'emails') irAoPassoEmail(Number(alvo('[data-email-passo]').dataset.emailPasso));
   else if (alvo('[data-email-criar]') && etapaAtual === 'emails') {
     const r = Email.criar(selecionadosEmail());
-    if (r) { criouEmail = true; levouEmail = false; atualizarGuiaEmail(); helpy.dizer(Email.falaCriou(r), { humor: 'feliz', atraso: 150 }); }
+    if (r) { irAoPassoEmail(2); helpy.dizer(Email.falaCriou(r), { humor: 'feliz', atraso: 150 }); }
   }
   else if (alvo('[data-email-copiar]') && etapaAtual === 'emails') {
-    if (await Email.copiar(selecionadosEmail(), Planilha.COLUNAS_EMAIL, 'tickets selecionados', { texto: criouEmail })) {
-      levouEmail = true; atualizarGuiaEmail();
-      helpy.dizer('Copiei! 📋 Cola no corpo do e-mail com <strong>Ctrl+V</strong>. Depois de enviar, é só clicar no passo <strong>4</strong>.', { humor: 'feliz', atraso: 150 });
+    if (await Email.copiar(selecionadosEmail(), Planilha.COLUNAS_EMAIL, 'tickets selecionados')) {
+      irAoPassoEmail(3);
+      helpy.dizer('Copiado! 📋', { humor: 'feliz', atraso: 150 });
     }
   } else if (alvo('[data-email-baixar]') && etapaAtual === 'emails') {
     const tipo = alvo('[data-email-baixar]').dataset.emailBaixar;
     if (await Email.baixar(selecionadosEmail(), Planilha.COLUNAS_EMAIL, 'Tickets selecionados', tipo)) {
-      levouEmail = true; atualizarGuiaEmail();
-      helpy.dizer(`Baixei a ${tipo === 'imagem' ? 'imagem' : 'planilha'}! 📎 Anexa no e-mail e, depois de enviar, clica no passo <strong>4</strong>.`, { humor: 'feliz', atraso: 150 });
+      irAoPassoEmail(3);
+      helpy.dizer(`${tipo === 'imagem' ? 'Imagem baixada' : 'Planilha baixada'}! 📎`, { humor: 'feliz', atraso: 150 });
     }
   } else if (alvo('[data-email-enviado]') && etapaAtual === 'emails') {
     const lista = selecionadosEmail().filter((v) => !Catalogo.saiu(v) && v.status !== 'email-enviado');

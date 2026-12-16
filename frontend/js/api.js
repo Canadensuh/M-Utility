@@ -870,13 +870,26 @@ const Banco = (() => {
       const c = db.emails_cadastro || {};
       return { filial: [...(c.filial?.lista || [])], clientes: Object.fromEntries(Object.entries(c.clientes || {}).map(([id, x]) => [id, [...(x.lista || [])]])) };
     },
-    /** O e-mail da base, que vai no Cc de todos. */
-    salvarEmailFilial(db, token, { emails }) {
+    /** O e-mail da filial (Cc de todos) e os de vários clientes de uma vez. Só grava o que mudou. */
+    salvarEmails(db, token, { filial, clientes = {} }) {
       const adm = contaDoToken(db, token); exigirAdmin(adm);
-      const lista = listaDeEmails(emails);
-      db.emails_cadastro = { clientes: {}, ...(db.emails_cadastro || {}), filial: { lista, em: agora() } };
-      registrar(db, adm, 'Alterou o e-mail da filial', lista.length ? lista.join(', ') : 'sem e-mail');
-      return { filial: lista };
+      const novos = Object.entries(clientes).map(([id, l]) => [db.clientes.find((c) => c.id === Number(id)), listaDeEmails(l)]);
+      const daFilial = listaDeEmails(filial);
+      if (novos.some(([c]) => !c)) throw naoAchou('Cliente não encontrado.');
+      const antes = db.emails_cadastro || {};
+      const cad = { ...antes, clientes: { ...(antes.clientes || {}) } };
+      const em = agora();
+      if (daFilial.join() !== (antes.filial?.lista || []).join()) {
+        cad.filial = { lista: daFilial, em };
+        registrar(db, adm, 'Alterou o e-mail da filial', daFilial.join(', ') || 'sem e-mail');
+      }
+      novos.forEach(([c, lista]) => {
+        if (lista.join() === (cad.clientes[c.id]?.lista || []).join()) return;
+        cad.clientes[c.id] = { lista, em };
+        registrar(db, adm, 'Alterou os e-mails do cliente', c.nome, lista.join(', ') || 'sem e-mail');
+      });
+      db.emails_cadastro = cad;
+      return { ok: true };
     },
     salvarCliente(db, token, { id, nome, emails, cnpj = '', cor, cor2 = '', estilo = 'lisa', logo = '', logo_tam, logo_rot, logo_x, logo_y }) {
       const adm = contaDoToken(db, token); exigirAdmin(adm);
@@ -1312,7 +1325,7 @@ const API = {
   // Clientes
   clientes() { return Banco.chamar('clientes'); },
   emailsCadastro() { return Banco.chamar('emailsCadastro'); },
-  salvarEmailFilial(emails) { return Banco.chamar('salvarEmailFilial', { emails }); },
+  salvarEmails(dados) { return Banco.chamar('salvarEmails', dados); },
   salvarCliente(dados) { return Banco.chamar('salvarCliente', dados); },
   removerCliente(id) { return Banco.chamar('removerCliente', { id }); },
 

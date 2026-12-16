@@ -38,7 +38,7 @@ function campoEmails(caixa, idCampo) {
   const adicionar = () => {
     const texto = entrada.value.trim();
     if (!texto) return true;
-    const achados = texto.match(/[^\s<>,;"'()]+@[^\s<>,;"'()]+\.[^\s<>,;"'()]+/g) || [];
+    const achados = texto.match(ACHAR_EMAILS) || [];
     if (!achados.length || (texto.match(/@/g) || []).length !== achados.length) return false;
     achados.forEach((x) => { if (!lista.some((y) => y.toLowerCase() === x.toLowerCase())) lista.push(x); });
     entrada.value = '';
@@ -59,21 +59,55 @@ function campoEmails(caixa, idCampo) {
     ler() { const ok = adicionar(); caixa.classList.toggle('com-erro', !ok); return ok ? [...lista] : null; },
   };
 }
+const ACHAR_EMAILS = /[^\s<>,;"'()]+@[^\s<>,;"'()]+\.[^\s<>,;"'()]+/g;
 const ERRO_EMAIL = 'Esse e-mail não parece certo. Confira se tem o @ e o final (ex.: .com.br).';
 const campoCliente = campoEmails(document.getElementById('emailsCliente'), 'novoEmail');
 const campoFilial = campoEmails(document.getElementById('emailsFilial'), 'novoEmailFilial');
 
 const elFilial = document.getElementById('modalFilial');
 const erroFilial = document.getElementById('erroFilial');
-document.getElementById('abrirFilial').addEventListener('click', () => { campoFilial.definir(cadastro.filial); erroFilial.hidden = true; elFilial.showModal(); });
+const elColada = document.getElementById('listaColada');
+const elLidos = document.getElementById('emailsLidos');
+const soLetras = (t) => Busca.normalizar(t).replace(/[^a-z0-9]/gi, '').toLowerCase();
+
+/**
+ * Lê a lista colada: uma linha com o nome do cliente e, embaixo, os e-mails (do jeito que o Outlook copia).
+ * "FILIAL" é o Cc. Cliente sem e-mail na lista fica como está. Devolve { filial, linhas: [{ nome, emails, clientes }] }.
+ */
+function lerListaColada(texto) {
+  const blocos = [];
+  texto.split(/\r?\n/).map((l) => l.trim()).filter(Boolean).forEach((l) => {
+    const emails = l.match(ACHAR_EMAILS);
+    if (emails) { if (blocos.length) blocos[blocos.length - 1].emails.push(...emails); } else if (!/^[(<]/.test(l)) blocos.push({ nome: l, emails: [] });
+  });
+  const semRepetir = (l) => [...new Map(l.map((x) => [x.toLowerCase(), x])).values()];
+  const r = { filial: null, linhas: [] };
+  blocos.forEach((b) => {
+    const k = soLetras(b.nome);
+    const emails = semRepetir(b.emails);
+    if (k.startsWith('filial')) { if (emails.length) r.filial = emails; return; }
+    r.linhas.push({ nome: b.nome, emails, clientes: clientes.filter((c) => soLetras(c.nome) === k) });
+  });
+  return r;
+}
+elColada.addEventListener('input', () => {
+  const { filial, linhas } = lerListaColada(elColada.value);
+  if (filial) campoFilial.definir(filial);
+  // primeiro o que precisa de atenção: nome que não existe no cadastro
+  elLidos.innerHTML = [...linhas].sort((a, b) => !!a.clientes.length - !!b.clientes.length).map((l) => `
+    <li class="${!l.clientes.length ? 'ruim' : l.emails.length ? 'bom' : ''}" title="${esc(l.emails.join('\n'))}"><span>${esc(l.nome)}</span><b>${!l.clientes.length ? 'não cadastrado' : l.emails.length || '—'}</b></li>`).join('');
+});
+document.getElementById('abrirFilial').addEventListener('click', () => { campoFilial.definir(cadastro.filial); elColada.value = ''; elLidos.innerHTML = ''; erroFilial.hidden = true; elFilial.showModal(); });
 document.getElementById('formFilial').addEventListener('submit', async (e) => {
   e.preventDefault();
   if (e.submitter?.value === 'cancelar') { elFilial.close(); return; }
   const emails = campoFilial.ler();
-  const { ok, dados } = emails ? await API.salvarEmailFilial(emails) : { ok: false, dados: { erro: ERRO_EMAIL } };
+  const daLista = Object.fromEntries(lerListaColada(elColada.value).linhas.filter((l) => l.emails.length).flatMap((l) => l.clientes.map((x) => [x.id, l.emails])));
+  const { ok, dados } = emails ? await API.salvarEmails({ filial: emails, clientes: daLista }) : { ok: false, dados: { erro: ERRO_EMAIL } };
   if (!ok) { erroFilial.textContent = dados.erro; erroFilial.hidden = false; return; }
   elFilial.close();
-  Efeitos.toast('E-mail da filial salvo.', { icone: ic('check'), tipo: 'sucesso' });
+  const n = Object.keys(daLista).length;
+  Efeitos.toast(n ? `E-mails de <strong>${n}</strong> cliente${n > 1 ? 's' : ''} salvos.` : 'E-mails salvos.', { icone: ic('check'), tipo: 'sucesso' });
   carregar();
 });
 
