@@ -111,6 +111,7 @@ const Nuvem = (() => {
     (db.lembretes || []).forEach((l) => por('lembretes', l.id, l));   // Meus lembretes (cada um é de uma pessoa)
     if (db.etiqueta_seq && Object.keys(db.etiqueta_seq).length) por('meta', 'etiquetas', db.etiqueta_seq);   // o número da próxima etiqueta de cada base
     if (db.etiqueta_config?.pin) por('meta', 'etiquetas-config', db.etiqueta_config);   // o PIN das etiquetas (o administrador troca)
+    if (db.emails_cadastro) por('meta', 'emails', db.emails_cadastro);   // e-mails da filial e dos clientes (o suporte não lê esta linha)
     por('meta', 'geral', {
       seq: db.seq || {}, ciclo: db.ciclo || null, migracoes: db.migracoes || [],
       ciclos_fechados: db.ciclos_fechados || [], clientes_removidos: db.clientes_removidos || [],
@@ -150,6 +151,16 @@ const Nuvem = (() => {
     }
   }
 
+  /** E-mails da filial e de cada cliente: em cada um, vale quem salvou por último. */
+  function mesclarEmails(db, r) {
+    const l = db.emails_cadastro || {};
+    const novo = (a, b) => (!a ? b : !b ? a : String(b.em || '') > String(a.em || '') ? b : a);
+    const clientes = { ...(l.clientes || {}) };
+    for (const [id, x] of Object.entries(r.clientes || {})) clientes[id] = novo(clientes[id], x);
+    const filial = novo(l.filial, r.filial);
+    if (filial || Object.keys(clientes).length) db.emails_cadastro = { ...(filial ? { filial } : {}), clientes };
+  }
+
   /** Aplica no banco local as linhas que vieram do banco online. Devolve se algo mudou. */
   function aplicar(db, linhas) {
     const espelho = ler(K_ESPELHO, {});
@@ -164,7 +175,8 @@ const Nuvem = (() => {
         const antes = estavel(locais.get(k)?.dados);
         if (linha.id === 'etiquetas') mesclarEtiquetas(db, linha.dados || {});
         else if (linha.id === 'etiquetas-config') { if (String(linha.dados?.editado_em || '') > String(db.etiqueta_config?.editado_em || '')) db.etiqueta_config = { ...linha.dados }; }
-        else mesclarMeta(db, linha.dados || {});
+        else if (linha.id === 'emails') mesclarEmails(db, linha.dados || {});
+        else if (linha.id === 'geral') mesclarMeta(db, linha.dados || {});
         espelho[k] = hRemoto;
         if (estavel(registros(db).get(k)?.dados) !== antes) mudou = true;
         continue;

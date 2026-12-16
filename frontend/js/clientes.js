@@ -19,6 +19,64 @@ let clientes = [];
 let volumes = [];
 let editando = null;      // null = criando; senão o id do cliente
 
+// ---------- E-mails (do cliente e da filial) ----------
+let cadastro = { filial: [], clientes: {} };
+const emailsDe = (c) => cadastro.clientes[c.id] || [];
+
+/** Campo com a lista de e-mails: digita (ou cola vários de uma vez, do jeito que o Outlook copia) e o X remove. */
+function campoEmails(caixa, idCampo) {
+  let lista = [];
+  caixa.innerHTML = `
+    <ul class="emails-chips"></ul>
+    <div class="emails-novo"><input class="input" id="${idCampo}" type="text" inputmode="email" placeholder="nome@empresa.com.br" autocomplete="off" spellcheck="false" />
+      <button type="button" class="btn btn-sm" data-add>${ic('mais')} Adicionar</button></div>`;
+  const entrada = caixa.querySelector('input');
+  const desenhar = () => {
+    caixa.querySelector('ul').innerHTML = lista.map((x, i) => `<li><span title="${esc(x)}">${esc(x)}</span><button type="button" data-tirar="${i}" title="Remover ${esc(x)}" aria-label="Remover ${esc(x)}">${ic('x')}</button></li>`).join('');
+  };
+  /** Passa o que foi digitado para a lista. Devolve false se sobrou algo que não é e-mail. */
+  const adicionar = () => {
+    const texto = entrada.value.trim();
+    if (!texto) return true;
+    const achados = texto.match(/[^\s<>,;"'()]+@[^\s<>,;"'()]+\.[^\s<>,;"'()]+/g) || [];
+    if (!achados.length || (texto.match(/@/g) || []).length !== achados.length) return false;
+    achados.forEach((x) => { if (!lista.some((y) => y.toLowerCase() === x.toLowerCase())) lista.push(x); });
+    entrada.value = '';
+    desenhar();
+    return true;
+  };
+  const tentar = () => { caixa.classList.toggle('com-erro', !adicionar()); entrada.focus(); };
+  caixa.querySelector('[data-add]').addEventListener('click', tentar);
+  entrada.addEventListener('keydown', (e) => { if (['Enter', ',', ';'].includes(e.key)) { e.preventDefault(); e.stopPropagation(); if (entrada.value.trim()) tentar(); } });
+  entrada.addEventListener('input', () => caixa.classList.remove('com-erro'));
+  caixa.querySelector('ul').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-tirar]');
+    if (b) { lista.splice(Number(b.dataset.tirar), 1); desenhar(); entrada.focus(); }
+  });
+  return {
+    definir(l) { lista = [...l]; entrada.value = ''; caixa.classList.remove('com-erro'); desenhar(); },
+    /** A lista para salvar (o que ficou digitado entra junto), ou null se o digitado não é um e-mail. */
+    ler() { const ok = adicionar(); caixa.classList.toggle('com-erro', !ok); return ok ? [...lista] : null; },
+  };
+}
+const ERRO_EMAIL = 'Esse e-mail não parece certo. Confira se tem o @ e o final (ex.: .com.br).';
+const campoCliente = campoEmails(document.getElementById('emailsCliente'), 'novoEmail');
+const campoFilial = campoEmails(document.getElementById('emailsFilial'), 'novoEmailFilial');
+
+const elFilial = document.getElementById('modalFilial');
+const erroFilial = document.getElementById('erroFilial');
+document.getElementById('abrirFilial').addEventListener('click', () => { campoFilial.definir(cadastro.filial); erroFilial.hidden = true; elFilial.showModal(); });
+document.getElementById('formFilial').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  if (e.submitter?.value === 'cancelar') { elFilial.close(); return; }
+  const emails = campoFilial.ler();
+  const { ok, dados } = emails ? await API.salvarEmailFilial(emails) : { ok: false, dados: { erro: ERRO_EMAIL } };
+  if (!ok) { erroFilial.textContent = dados.erro; erroFilial.hidden = false; return; }
+  elFilial.close();
+  Efeitos.toast('E-mail da filial salvo.', { icone: ic('check'), tipo: 'sucesso' });
+  carregar();
+});
+
 /** Volume de mentira para a amostra do ticket. */
 function amostra(c, extra = {}) {
   return {
@@ -62,6 +120,7 @@ function cartao(c, i) {
       <dl class="cli-numeros">
         <div><dt>No setor</dt><dd>${setor}</dd></div>
         <div><dt>Total</dt><dd>${total}</dd></div>
+        <div title="${esc(emailsDe(c).join('\n') || 'Nenhum e-mail cadastrado')}"><dt>E-mails</dt><dd>${emailsDe(c).length}</dd></div>
       </dl>
     </article>`;
 }
@@ -70,7 +129,7 @@ function tabela(lista) {
   return `
     <div class="tabela-rolagem">
       <table class="tabela-papel cli-tabela">
-        <thead><tr><th scope="col">Cliente</th><th scope="col">CNPJ</th><th scope="col">Cor</th><th scope="col">No setor</th><th scope="col">Total</th><th scope="col"><span class="sr-only">Editar</span></th></tr></thead>
+        <thead><tr><th scope="col">Cliente</th><th scope="col">CNPJ</th><th scope="col">Cor</th><th scope="col">No setor</th><th scope="col">Total</th><th scope="col">E-mails</th><th scope="col"><span class="sr-only">Editar</span></th></tr></thead>
         <tbody>${lista.map((c) => `
           <tr>
             <td><b class="cliente-ponto" style="--cor:${c.cor || '#A39A7C'}"></b> ${TicketUI.logoMini(c)}<b>${esc(c.nome)}</b></td>
@@ -79,6 +138,7 @@ function tabela(lista) {
               ${c.estilo && c.estilo !== 'lisa' && c.cor2 ? `<small class="cli-estilo-nome">${esc(Catalogo.ESTILOS_FAIXA.find((e) => e.id === c.estilo)?.titulo || '')}</small>` : ''}</td>
             <td>${noSetor(c)}</td>
             <td>${doCliente(c).length}</td>
+            <td title="${esc(emailsDe(c).join('\n') || 'Nenhum e-mail cadastrado')}">${emailsDe(c).length}</td>
             <td class="cli-acao">${lapis(c)}</td>
           </tr>`).join('')}
         </tbody>
@@ -116,6 +176,7 @@ function abrirModal(c = null) {
   elForm.elements.nome.value = dados.nome;
   elForm.elements.cnpj.value = dados.cnpj ? Catalogo.formatarCnpj(dados.cnpj) : '';
   elForm.elements.cor.value = dados.cor || '#6E9BC4';
+  campoCliente.definir(c ? emailsDe(c) : []);
   paleta('coresCliente', 'cor', dados.cor);
   // segunda cor: a que veio salva, ou uma da paleta diferente da primeira
   const cor2 = dados.cor2 || Catalogo.cores.find((x) => x.toLowerCase() !== (dados.cor || '').toLowerCase() && Catalogo.tintaPara(x) !== Catalogo.tintaPara(dados.cor || '#6E9BC4')) || '#E3C567';
@@ -269,7 +330,9 @@ elForm.addEventListener('submit', async (e) => {
   e.preventDefault();
   if (e.submitter?.value === 'cancelar') { elModal.close(); return; }
   const dados = Object.fromEntries(new FormData(elForm));
-  const { ok, dados: resposta } = await API.salvarCliente({ ...(editando ? { id: editando } : {}), ...dados });
+  const emails = campoCliente.ler();
+  if (!emails) { elErro.textContent = ERRO_EMAIL; elErro.hidden = false; elErro.scrollIntoView({ block: 'nearest' }); return; }
+  const { ok, dados: resposta } = await API.salvarCliente({ ...(editando ? { id: editando } : {}), ...dados, emails });
   if (!ok) { elErro.textContent = resposta.erro; elErro.hidden = false; return; }
   elModal.close();
   Efeitos.toast(`Cliente <strong>${esc(resposta.nome)}</strong> ${editando ? 'salvo' : 'cadastrado'}.`, { icone: ic('check'), tipo: 'sucesso' });
@@ -294,7 +357,7 @@ document.getElementById('novoCliente').addEventListener('click', () => abrirModa
 elBusca.addEventListener('input', renderizar);
 
 async function carregar() {
-  const [rc, rv] = await Promise.all([API.clientes(), API.volumes()]);
+  const [rc, rv, re] = await Promise.all([API.clientes(), API.volumes(), API.emailsCadastro()]);
   if (!rc.ok) {
     if (rc.status === 401) Sessao.sair('expirou');
     else mostrarOffline(elOffline);
@@ -302,6 +365,7 @@ async function carregar() {
   }
   clientes = rc.dados;
   volumes = rv.ok ? rv.dados : [];
+  if (re.ok) cadastro = re.dados;
   renderizar();
 }
 

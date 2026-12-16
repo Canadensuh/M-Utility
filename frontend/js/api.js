@@ -347,6 +347,14 @@ const Banco = (() => {
     while (usados.has(x)) x += 1;
     return x;
   }
+  /** Lista de e-mails limpa: sem repetidos; um errado para tudo e diz qual é. */
+  const listaDeEmails = (emails) => {
+    const lista = [...new Map((Array.isArray(emails) ? emails : []).map((x) => String(x).trim()).filter(Boolean).map((x) => [x.toLowerCase(), x])).values()];
+    const ruim = lista.find((x) => !EMAIL.test(x) || /[<>,;"]/.test(x) || x.length > 254);
+    if (ruim) throw invalido(`Esse e-mail não parece certo: ${ruim}`);
+    if (lista.length > 30) throw invalido('São no máximo 30 e-mails.');
+    return lista;
+  };
   const pinEtiqueta = (db) => (/^[0-9]{4}$/.test(String(db.etiqueta_config?.pin || '')) ? String(db.etiqueta_config.pin) : PIN_ETIQUETA);
   function seqEtiqueta(db, base) {
     if (!db.etiqueta_seq || typeof db.etiqueta_seq !== 'object') db.etiqueta_seq = {};
@@ -855,7 +863,22 @@ const Banco = (() => {
 
     // Clientes
     clientes(db, token) { const s = clientesVisiveis(contaDoToken(db, token)); return copia(s ? db.clientes.filter((c) => s.has(c.id)) : db.clientes); },
-    salvarCliente(db, token, { id, nome, cnpj = '', cor, cor2 = '', estilo = 'lisa', logo = '', logo_tam, logo_rot, logo_x, logo_y }) {
+    /** Para quem vai o e-mail de Sem integração: { filial: [...], clientes: { id: [...] } }. */
+    emailsCadastro(db, token) {
+      const conta = contaDoToken(db, token);
+      if (conta.perfil === 'suporte') throw negado('O crachá de suporte não vê os e-mails.');
+      const c = db.emails_cadastro || {};
+      return { filial: [...(c.filial?.lista || [])], clientes: Object.fromEntries(Object.entries(c.clientes || {}).map(([id, x]) => [id, [...(x.lista || [])]])) };
+    },
+    /** O e-mail da base, que vai no Cc de todos. */
+    salvarEmailFilial(db, token, { emails }) {
+      const adm = contaDoToken(db, token); exigirAdmin(adm);
+      const lista = listaDeEmails(emails);
+      db.emails_cadastro = { clientes: {}, ...(db.emails_cadastro || {}), filial: { lista, em: agora() } };
+      registrar(db, adm, 'Alterou o e-mail da filial', lista.length ? lista.join(', ') : 'sem e-mail');
+      return { filial: lista };
+    },
+    salvarCliente(db, token, { id, nome, emails, cnpj = '', cor, cor2 = '', estilo = 'lisa', logo = '', logo_tam, logo_rot, logo_x, logo_y }) {
       const adm = contaDoToken(db, token); exigirAdmin(adm);
       nome = String(nome || '').trim();
       const d = Catalogo.somenteDigitos(cnpj);
@@ -873,6 +896,7 @@ const Banco = (() => {
         // tamanho, rotação e posição da logo no ticket (sempre dentro dos limites do Catalogo)
         logo_ajuste: logo ? Catalogo.ajusteLogo({ tam: logo_tam, rot: logo_rot, x: logo_x, y: logo_y }) : null,
       };
+      const listaEmails = emails === undefined ? null : listaDeEmails(emails);
       let cli = db.clientes.find((c) => c.id === Number(id));
       if (cli) {
         Object.assign(cli, { nome, cnpj: d, ...visual });
@@ -882,6 +906,12 @@ const Banco = (() => {
         cli = { id: db.seq.cliente, nome, cnpj: d, ...visual };
         db.clientes.push(cli);
         registrar(db, adm, 'Cadastrou um cliente', nome, d ? Catalogo.formatarCnpj(d) : 'sem CNPJ');
+      }
+      const antes = db.emails_cadastro?.clientes?.[cli.id]?.lista || [];
+      if (listaEmails && listaEmails.join() !== antes.join()) {
+        const c = db.emails_cadastro || {};
+        db.emails_cadastro = { ...c, clientes: { ...(c.clientes || {}), [cli.id]: { lista: listaEmails, em: agora() } } };
+        registrar(db, adm, 'Alterou os e-mails do cliente', nome, listaEmails.join(', ') || 'sem e-mail');
       }
       return copia(cli);
     },
@@ -1172,7 +1202,7 @@ const Banco = (() => {
     },
   };
 
-  const SO_LEITURA = new Set(['eu', 'icsDaConta', 'volumes', 'volume', 'clientes', 'auditoria', 'listarContas', 'proximoId', 'ciclo', 'backupCiclo', 'exportar', 'login', 'registrarAcao', 'emailDoUsuario', 'etiquetas', 'pinEtiqueta', 'lembretes', 'rankingAgua']);
+  const SO_LEITURA = new Set(['eu', 'icsDaConta', 'volumes', 'volume', 'clientes', 'emailsCadastro', 'auditoria', 'listarContas', 'proximoId', 'ciclo', 'backupCiclo', 'exportar', 'login', 'registrarAcao', 'emailDoUsuario', 'etiquetas', 'pinEtiqueta', 'lembretes', 'rankingAgua']);
   // estas só leem de verdade; login e registrarAcao gravam a auditoria (que também sobe para o banco online)
   const LEITURA_PURA = new Set([...SO_LEITURA].filter((r) => !['login', 'registrarAcao'].includes(r)));
 
@@ -1281,6 +1311,8 @@ const API = {
 
   // Clientes
   clientes() { return Banco.chamar('clientes'); },
+  emailsCadastro() { return Banco.chamar('emailsCadastro'); },
+  salvarEmailFilial(emails) { return Banco.chamar('salvarEmailFilial', { emails }); },
   salvarCliente(dados) { return Banco.chamar('salvarCliente', dados); },
   removerCliente(id) { return Banco.chamar('removerCliente', { id }); },
 

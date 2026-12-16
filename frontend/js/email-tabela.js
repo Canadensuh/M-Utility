@@ -49,11 +49,14 @@ const Email = {
   },
 
   /**
-   * O guia do e-mail em 3 passos (Minha Mesa e página Enviar E-mail):
-   * 1) Confira os tickets · 2) Leve a tabela (copiar, ou baixar planilha/imagem) · 3) Marque como enviado.
-   * { n, total, levou, paraMarcar } — os botões usam data-email-copiar / data-email-baixar / data-email-enviado.
+   * O guia do e-mail em 4 passos (Minha Mesa e página Enviar E-mail):
+   * 1) Confira os tickets · 2) Crie o e-mail no Outlook (só Sem integração) · 3) Copie a tabela (ou baixe planilha/imagem) · 4) Marque como enviado.
+   * { lista (os marcados), total, criou, levou, paraMarcar } — os botões usam data-email-criar / data-email-copiar / data-email-baixar / data-email-enviado.
    */
-  guia({ n, total, levou = false, paraMarcar = n }) {
+  guia({ lista, total, criou = false, levou = false, paraMarcar = lista.length }) {
+    const n = lista.length;
+    const r = this.rascunho(lista);
+    const pulou = !r.ok;   // e-mail feito à mão: o passo 2 não segura os outros
     const s = (q, um, varios) => (q === 1 ? um : varios);
     const passo = (num, estado, titulo, dica, acoes = '') => `
       <li class="email-passo ${estado}">
@@ -63,13 +66,73 @@ const Email = {
     return `
       <ol class="email-guia" aria-label="Como enviar o e-mail">
         ${passo(1, n ? 'feito' : 'atual', 'Confira os tickets', n ? `<b>${n} de ${total}</b> ${s(total, 'marcado', 'marcados')} · desmarque na tabela o que não vai` : 'Marque na tabela os tickets que vão no e-mail')}
-        ${passo(2, !n ? '' : levou ? 'feito' : 'atual', 'Leve a tabela para o e-mail', 'Copie e cole no corpo (Ctrl+V), ou baixe o arquivo para anexar',
-          `<button type="button" class="btn ${levou ? '' : 'btn-primary'}" data-email-copiar ${n ? '' : 'disabled'} title="Copia a tabela (com cabeçalho) para colar no corpo do e-mail">${ic('copiar')} Copiar tabela</button>
+        ${passo(2, criou ? 'feito' : r.ok && !levou ? 'atual' : '', 'Crie o e-mail', r.dica,
+          `<button type="button" class="btn ${r.ok && !criou && !levou ? 'btn-primary' : ''}" data-email-criar ${r.ok ? '' : 'disabled'} title="Abre o Outlook com Para, Cc, título e texto prontos">${ic('envelope')} Criar e-mail</button>`)}
+        ${passo(3, !n ? '' : levou ? 'feito' : criou || pulou ? 'atual' : '', 'Copie a tabela', criou ? 'Cole no espaço depois de “base ETR:” com <b>Ctrl+V</b>' : 'Cole no corpo do e-mail (Ctrl+V), ou baixe o arquivo para anexar',
+          `<button type="button" class="btn ${!levou && (criou || pulou) ? 'btn-primary' : ''}" data-email-copiar ${n ? '' : 'disabled'} title="Copia a tabela (com cabeçalho) para colar no corpo do e-mail">${ic('copiar')} Copiar tabela</button>
            <button type="button" class="btn" data-email-baixar="planilha" ${n ? '' : 'disabled'} title="Baixa a planilha do Excel (.xlsx) para anexar">${ic('planilha')} Planilha</button>
            <button type="button" class="btn" data-email-baixar="imagem" ${n ? '' : 'disabled'} title="Baixa a tabela como imagem (.png) para colar ou anexar">${ic('imagem')} Imagem</button>`)}
-        ${passo(3, levou && paraMarcar ? 'atual' : '', 'Enviou? Marque aqui', paraMarcar ? `O status ${s(paraMarcar, 'dele', 'deles')} muda para <b>E-mail enviado</b>` : 'Os marcados já estão em E-mail enviado',
+        ${passo(4, levou && paraMarcar ? 'atual' : '', 'Enviou? Marque aqui', paraMarcar ? `O status ${s(paraMarcar, 'dele', 'deles')} muda para <b>E-mail enviado</b>` : 'Os marcados já estão em E-mail enviado',
           `<button type="button" class="btn ${levou ? 'btn-primary' : ''}" data-email-enviado ${paraMarcar ? '' : 'disabled'}>${ic('enviar')} Marcar ${paraMarcar || ''} como E-mail enviado</button>`)}
       </ol>`;
+  },
+
+  // ---------- Criar o e-mail no Outlook da web (só Sem integração) ----------
+  cadastro: { filial: [], clientes: {} },
+  /** Lê os e-mails da filial e dos clientes (cadastrados na página Clientes). */
+  async carregarCadastro() {
+    const r = await API.emailsCadastro();
+    if (r.ok) this.cadastro = r.dados;
+  },
+
+  /** O e-mail dos tickets marcados: { ok, dica, para, cc, nome, titulo, corpo }. Sem ok, a dica diz o porquê. */
+  rascunho(lista, agora = new Date()) {
+    const nao = (dica) => ({ ok: false, dica });
+    if (!lista.length) return nao('Abre o Outlook com tudo preenchido');
+    if (lista.some((v) => v.tipo !== 'sem-integracao')) return nao('Só para <b>Sem integração</b>: desmarque os outros tipos, ou escreva o e-mail à mão');
+    const nome = String(lista[0].cliente_nome || '').trim();
+    if (!nome) return nao('Esses tickets estão <b>sem cliente</b>');
+    if (lista.some((v) => String(v.cliente_nome || '').trim() !== nome)) return nao('Marque tickets de <b>um cliente só</b>: cada cliente recebe o seu e-mail');
+    const para = [...new Set(lista.flatMap((v) => this.cadastro.clientes[v.cliente_id] || []))];
+    const cc = this.cadastro.filial;
+    const h = agora.getHours();
+    const oi = h < 12 ? 'bom dia' : h < 18 ? 'boa tarde' : 'boa noite';
+    const volumes = lista.length > 1 ? `Segue os volumes da ${nome} que estão` : `Segue o volume da ${nome} que está`;
+    const falta = [!para.length && 'o <b>Para</b>', !cc.length && 'o <b>Cc</b>'].filter(Boolean).join(' e ');
+    return {
+      ok: true, para, cc, nome,
+      titulo: `SEM ARQUIVOS - ${nome.toUpperCase()} - ${agora.toLocaleDateString('pt-BR')}`,
+      // as linhas em branco depois de "base ETR:" são o lugar da tabela
+      corpo: `Olá, ${oi}!\r\n\r\n${volumes} aguardando a integração de arquivo na base ETR:\r\n\r\n\r\n\r\nAtenciosamente,`,
+      dica: falta ? `Vai abrir sem ${falta}: cadastre em Clientes, ou preencha no Outlook` : 'O Outlook abre com Para, Cc, título e texto prontos',
+    };
+  },
+
+  /** O link que abre o e-mail novo já preenchido (o formato "mailtouri" é o que aceita o Cc). */
+  linkOutlook({ para, cc, titulo, corpo }) {
+    const e = encodeURIComponent;
+    const ends = (l) => l.map((x) => e(x).replace('%40', '@')).join(',');
+    const campos = [cc.length && `cc=${ends(cc)}`, `subject=${e(titulo)}`, `body=${e(corpo)}`].filter(Boolean).join('&');
+    return `https://outlook.office.com/mail/deeplink/compose?mailtouri=${e(`mailto:${ends(para)}?${campos}`)}`;
+  },
+
+  /** Abre o Outlook. Tem que rodar direto no clique (senão o navegador bloqueia a aba). */
+  criar(lista) {
+    const r = this.rascunho(lista);
+    if (!r.ok) return null;
+    const aba = window.open(this.linkOutlook(r), '_blank');
+    if (!aba) {
+      Efeitos.toast('O navegador bloqueou a aba do Outlook. Permita pop-ups do M-Utility e clique de novo.', { icone: ic('alerta'), tipo: 'alerta', duracao: 8000 });
+      return null;
+    }
+    try { aba.opener = null; } catch { /* a aba já é do Outlook */ }
+    API.registrarAcao('Criou o e-mail no Outlook', r.nome, `${lista.length} ticket(s)`);
+    return r;
+  },
+  /** O que o Helpy fala depois de abrir o Outlook. */
+  falaCriou(r) {
+    const falta = [!r.para.length && 'o <strong>Para</strong>', !r.cc.length && 'o <strong>Cc</strong>'].filter(Boolean).join(' e ');
+    return `<p>Abri o e-mail no Outlook! 📬 Agora volta aqui e clica em <strong>Copiar tabela</strong>, pra colar no espaço depois de <strong>“base ETR:”</strong>.</p>${falta ? `<p>Só falta preencher ${falta}: ainda não tem e-mail cadastrado em Clientes 😉</p>` : ''}`;
   },
 
   /** Baixa a tabela do e-mail como planilha (.xlsx) ou imagem (.png). */

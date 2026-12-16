@@ -23,6 +23,7 @@ const placar = Placar.montar({ volumes: () => volumes });
 let cliente = new URLSearchParams(location.search).get('cliente');   // nome aberto
 const marcados = new Set();
 let copiou = false;
+let criou = false;     // já abriu o e-mail no Outlook
 let falou = false;
 let marcando = false;   // gravando "E-mail enviado" (a tela de carregamento está aberta)
 
@@ -46,13 +47,13 @@ function grupos() {
 function abrir(nome, { falar = true } = {}) {
   const mudou = nome !== cliente;
   cliente = nome;
-  if (mudou || !marcados.size) { marcados.clear(); copiou = false; if (nome) doCliente().forEach((v) => marcados.add(v.numero)); }
+  if (mudou || !marcados.size) { marcados.clear(); copiou = false; criou = false; if (nome) doCliente().forEach((v) => marcados.add(v.numero)); }
   try { history.replaceState(null, '', location.pathname + (nome ? `?cliente=${encodeURIComponent(nome)}` : '')); } catch { /* só lembra o cliente no endereço */ }
   renderizar();
   if (falar && mudou && nome) {
     const n = doCliente().length;
     helpy.limpar();
-    helpy.dizer(`<p><strong>${esc(nome)}</strong>: ${n} ticket${n > 1 ? 's' : ''} para avisar.</p><p>Copie a tabela e cole no corpo do e-mail.</p>`, { humor: 'feliz', atraso: 200 });
+    helpy.dizer(`<p><strong>${esc(nome)}</strong>: ${n} ticket${n > 1 ? 's' : ''} para avisar.</p><p>Crie o e-mail, copie a tabela e cole no espaço dela.</p>`, { humor: 'feliz', atraso: 200 });
   }
 }
 
@@ -68,7 +69,6 @@ function lista(gs) {
 }
 
 function painel(g) {
-  const n = selecionados().length;
   const total = g.lista.length;
   elPainel.innerHTML = `
     <header class="email-cab" style="--cor:${g.cor}">
@@ -78,14 +78,14 @@ function painel(g) {
         <span>${g.cnpj ? `<span class="tk-mono">${esc(Catalogo.formatarCnpj(g.cnpj))}</span> · ` : ''}${total} ticket${total > 1 ? 's' : ''} · mais antigo ${diasTexto(g.antigo)}</span>
       </div>
     </header>
-    <div class="email-guia-caixa">${Email.guia({ n, total, levou: copiou, paraMarcar: n })}</div>
+    <div class="email-guia-caixa">${Email.guia({ lista: selecionados(), total, criou, levou: copiou })}</div>
     <div class="email-tabela-caixa">${Email.tabela(doCliente(), { colunas: Planilha.COLUNAS_EMAIL, marcados })}</div>`;
 }
 
 function renderizar() {
   const gs = grupos();
   if (cliente && !gs.some((g) => g.nome === cliente)) cliente = null;
-  if (!cliente && gs.length) { cliente = gs[0].nome; marcados.clear(); copiou = false; doCliente().forEach((v) => marcados.add(v.numero)); }
+  if (!cliente && gs.length) { cliente = gs[0].nome; marcados.clear(); copiou = false; criou = false; doCliente().forEach((v) => marcados.add(v.numero)); }
   document.getElementById('areaEmail').classList.toggle('vazio', !gs.length);
   if (!gs.length) {
     elLista.innerHTML = '';
@@ -100,8 +100,7 @@ function renderizar() {
 
 function atualizarAcoes() {
   const caixa = elPainel.querySelector('.email-guia-caixa');
-  const n = selecionados().length;
-  if (caixa) caixa.innerHTML = Email.guia({ n, total: doCliente().length, levou: copiou, paraMarcar: n });
+  if (caixa) caixa.innerHTML = Email.guia({ lista: selecionados(), total: doCliente().length, criou, levou: copiou });
 }
 
 elLista.addEventListener('click', (e) => {
@@ -110,12 +109,21 @@ elLista.addEventListener('click', (e) => {
 });
 elPainel.addEventListener('change', (e) => { if (Email.aoMarcar(e, marcados, doCliente())) atualizarAcoes(); });
 elPainel.addEventListener('click', async (e) => {
+  if (e.target.closest('[data-email-criar]')) {
+    const r = Email.criar(selecionados());
+    if (!r) return;
+    criou = true;
+    atualizarAcoes();
+    helpy.limpar();
+    helpy.dizer(Email.falaCriou(r), { humor: 'feliz', atraso: 150 });
+    return;
+  }
   if (e.target.closest('[data-email-copiar]')) {
     if (await Email.copiar(selecionados(), Planilha.COLUNAS_EMAIL, cliente)) {
       copiou = true;
       atualizarAcoes();
       helpy.limpar();
-      helpy.dizer('<p>Tabela copiada! 📋 Cole no e-mail com <strong>Ctrl+V</strong>.</p><p>Depois de enviar, é só clicar no passo <strong>3</strong>.</p>', { humor: 'feliz', atraso: 150 });
+      helpy.dizer('<p>Tabela copiada! 📋 Cole no e-mail com <strong>Ctrl+V</strong>.</p><p>Depois de enviar, é só clicar no passo <strong>4</strong>.</p>', { humor: 'feliz', atraso: 150 });
     }
     return;
   }
@@ -126,7 +134,7 @@ elPainel.addEventListener('click', async (e) => {
       copiou = true;
       atualizarAcoes();
       helpy.limpar();
-      helpy.dizer(`<p>Baixei a ${tipo === 'imagem' ? 'imagem' : 'planilha'}! 📎 Anexe no e-mail.</p><p>Depois de enviar, é só clicar no passo <strong>3</strong>.</p>`, { humor: 'feliz', atraso: 150 });
+      helpy.dizer(`<p>Baixei a ${tipo === 'imagem' ? 'imagem' : 'planilha'}! 📎 Anexe no e-mail.</p><p>Depois de enviar, é só clicar no passo <strong>4</strong>.</p>`, { humor: 'feliz', atraso: 150 });
     }
     return;
   }
@@ -163,7 +171,7 @@ elPainel.addEventListener('click', async (e) => {
 });
 
 async function carregar() {
-  const r = await API.volumes();
+  const [r] = await Promise.all([API.volumes(), Email.carregarCadastro()]);
   if (!r.ok) { if (r.status === 401) Sessao.sair('expirou'); else elOffline.hidden = false; return; }
   elOffline.hidden = true;
   volumes = r.dados;
