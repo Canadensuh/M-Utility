@@ -4,7 +4,8 @@
    Esquerda: a caixa de entrada, com as duas cartas de cobrança e a de cada cliente
    (papel de carta, com a logo dele no selo).
    Puxa a carta com o mouse e solta na mesa: ela abre.
-   Direita da folha: um ícone para cada passo (lápis · copiar · enviado).
+   Quem faz os passos é o Helpy, no balão dele: escrever · copiar · marcar como enviado.
+   No alto da folha: planilha e imagem, que entram na carta como anexo.
    No fim a folha vai para o envelope, é lacrada e ganha o selo do cliente.
    A cópia sai sempre no clique: a animação nunca segura o trabalho.
    ========================================================= */
@@ -20,7 +21,7 @@ class CartaEmail {
    * op: { caixa(), painel() → elementos · marcados (Set) · paraMarcar(lista)
    *       grupos(tipo) → [{ chave, nome, v (um ticket do cliente: cores e logo), cnpj, lista, info }]
    *       vazio() → HTML sem nenhuma carta · enviado(lista, grupo) → grava "E-mail enviado"
-   *       dizer(html) → fala do Helpy · abriu(tipo, grupo)? }
+   *       abriu(tipo, grupo)? }
    */
   constructor(op) { this.op = op; this.vez = 0; this.zerar(); }
 
@@ -28,12 +29,15 @@ class CartaEmail {
   zerar() { this.preparar(null, null); }
   preparar(tipo, chave) {
     this.vez += 1;            // cancela a animação que estiver rodando
+    this.helpyEscreve(false);
     this.tipo = tipo;         // null | normal | cobrando | volumes
     this.chave = chave;       // o cliente da carta (null na cobrança = ainda vai escolher)
     this.passo = tipo === 'normal' ? 1 : 2;   // 1 escrever · 2 copiar · 3 lacrada
     this.escrita = false;     // a folha já tem o texto?
     this.mensagem = null;     // cobrança: o texto sorteado
     this.ocupado = false;
+    this.fala = '';           // o que o Helpy acabou de contar (vazio = a fala do passo)
+    this.anexos = new Map();  // planilha | imagem → nome do arquivo
     this.op.marcados.clear();
     this.lista().forEach((v) => this.op.marcados.add(v.numero));
   }
@@ -72,7 +76,7 @@ class CartaEmail {
     const item = ({ tipo, chave = '', nome, selo, qtd = '', info = '', dica, cor, giro, aberta }) => `
       <button type="button" class="cx-item ${aberta ? 'na-mesa' : ''}" data-cx-tipo="${tipo}" data-cx-chave="${encodeURIComponent(chave)}" title="${esc(dica)}" aria-label="${esc(dica)}">
         <span class="cx-carta ${cor.classe}" style="${cor.estilo}--giro:${giro}deg">
-          <span class="cx-selo">${selo}</span>
+          <span class="cx-selo">${selo}</span><span class="cx-ondas"></span>
           ${qtd ? `<span class="cx-qtd">${ic('ticket')}${qtd}</span>` : ''}
           <span class="cx-nome"><strong>${esc(nome)}</strong>${info ? `<small>${esc(info)}</small>` : ''}</span>
         </span>
@@ -127,46 +131,98 @@ class CartaEmail {
     this.desenhar();
     if (animar && this.tipo) await this.desdobrar();
   }
+  static VOLTAR = '<button type="button" class="btn btn-sm key--icon carta-voltar" data-carta-voltar title="Voltar" aria-label="Voltar"><span aria-hidden="true">←</span></button>';
   guardar() { this.zerar(); this.op.abriu?.(null, null); this.desenhar(); }
 
-  // ---------- A mesa: a folha e os ícones dos passos ----------
+  // ---------- A mesa: a folha; os passos são do Helpy ----------
   desenharPainel() {
     const el = this.op.painel();
     if (!el) return;
     const vazia = !this.tipo;
     el.classList.toggle('mesa-limpa', vazia);
     if (vazia) {
+      this.calarHelpy();
       el.innerHTML = `<div class="carta-lugar">${this.op.grupos('normal').length ? '' : this.op.vazio()}</div>`;
       return;
     }
-    el.innerHTML = '<div class="carta-lugar"></div><div class="carta-lado" role="group" aria-label="Passos do e-mail"></div>';
+    el.innerHTML = '<div class="carta-lugar"></div>';
     this.desenharFolha();
-    this.desenharLado();
+    this.desenharHelpy();
   }
 
-  desenharLado() {
-    const el = this.op.painel()?.querySelector('.carta-lado');
-    if (!el) return;
+  /** O balão do Helpy com os passos: fica à parte das outras falas (nenhuma apaga os botões). */
+  desenharHelpy() {
+    const feed = document.getElementById('helpyFeed');
+    if (!feed || !this.tipo || !this.op.painel() || this.gravando) { this.calarHelpy(); return; }
+    if (!this.balao) {
+      this.balao = document.createElement('div');
+      this.balao.className = 'helpy-balao helpy-marcados helpy-carta';
+      this.balao.setAttribute('role', 'status');
+      this.balao.addEventListener('click', (e) => this.aoClicar(e));
+      feed.after(this.balao);
+    }
+    const estava = feed.parentElement.classList.contains('com-carta');
+    feed.parentElement.classList.add('com-carta');
+    this.balao.hidden = false;
+
     const lista = this.marcadosDaLista();
     const n = lista.length;
     const r = Email.rascunho(lista);
+    const g = this.grupo();
     const cobrando = this.tipo === 'cobrando';
-    const escolhendo = !this.grupo();
     const semCriar = this.tipo === 'normal' && n > 0 && !r.ok;   // outros tipos, vários clientes: só a tabela
     if (semCriar && this.passo < 2) this.passo = 2;
     const p = this.passo;
-    const off = this.ocupado || escolhendo || (!cobrando && !n);
+    const off = this.ocupado || !g || (!cobrando && !n);
     const m = cobrando ? 0 : this.op.paraMarcar(lista).length;
-    const tecla = (attr, icone, dica, { atual = false, feito = false, desligada = off } = {}) => `
-      <button type="button" class="btn key--icon ${atual ? 'btn-primary' : ''}" ${attr} title="${dica}" aria-label="${dica}" ${atual ? 'aria-current="step"' : ''} ${desligada ? 'disabled' : ''}>${icone}${feito ? `<span class="lado-feito" aria-hidden="true">${ic('check')}</span>` : ''}</button>`;
-    el.innerHTML = `
-      ${tecla('data-carta-voltar', '<span aria-hidden="true">←</span>', 'Voltar', { desligada: this.ocupado })}
-      <span class="lado-passos">
-        ${this.tipo === 'normal' ? tecla('data-email-criar', ic('caneta'), semCriar ? r.motivo : 'Escrever e abrir no Outlook', { atual: p === 1, feito: p > 1 && !semCriar, desligada: off || semCriar || p === 3 }) : ''}
-        ${tecla('data-email-copiar', ic('copiar'), cobrando && p === 3 ? 'Copiar outra' : 'Copiar', { atual: p === 2 || (cobrando && p === 3), feito: p === 3 && !cobrando })}
-        ${cobrando ? '' : tecla('data-email-enviado', ic('enviar'), m || p !== 3 ? `Marcar ${m} como enviado` : 'Já enviado', { atual: p === 3, desligada: off || p !== 3 || !m })}
-      </span>
-      ${cobrando ? '' : `${tecla('data-email-baixar="planilha"', ic('planilha'), 'Baixar planilha')}${tecla('data-email-baixar="imagem"', ic('imagem'), 'Baixar imagem')}`}`;
+    const nome = `<strong>${TicketUI.esc(g?.nome || '')}</strong>`;
+    const fala = !g ? 'De quem é a cobrança? 🤔'
+      : this.ocupado ? 'Tô escrevendo… ✍️'
+        : this.fala ? this.fala
+          : !cobrando && !n ? 'Marca pelo menos um ticket 😉'
+            : p === 1 ? `Deixa que eu escrevo pra ${nome}! 💌`
+              : p === 2 ? (this.tipo === 'normal' ? 'Agora eu copio pra você colar 📋' : `Bora cobrar a ${nome}? 👀`)
+                : cobrando ? 'Carta fechada! 💌' : m ? (this.anexos.size ? 'Não esquece de arrastar os anexos pro Outlook 📎 Enviou? Eu marco!' : 'Já enviou? Me dá a carta que eu marco 📬') : 'Essa já foi enviada ✅';
+    const botao = (attr, icone, rotulo, { atual = false, feito = false, desligado = off } = {}) => `
+      <button type="button" class="helpy-acao ${atual ? 'helpy-acao-destaque' : ''} ${feito ? 'feita' : ''}" ${attr} ${atual ? 'aria-current="step"' : ''} ${desligado ? 'disabled' : ''}>${ic(feito ? 'check' : icone)} ${rotulo}</button>`;
+    this.balao.innerHTML = `<div class="helpy-msg helpy-msg-centro ${estava ? 'sem-pulo' : ''}">${Helpy.comNome(`<p>${fala}</p>`)}${!g ? '' : `<div class="helpy-acoes helpy-acoes-coluna">
+      ${this.tipo === 'normal' && !semCriar ? botao('data-email-criar', 'caneta', 'Escrever o e-mail', { atual: p === 1, feito: p > 1, desligado: off || p === 3 }) : ''}
+      ${botao('data-email-copiar', 'copiar', cobrando && p === 3 ? 'Copiar outra' : 'Copiar o conteúdo', { atual: p === 2 || (cobrando && p === 3), feito: p === 3 && !cobrando })}
+      ${cobrando ? '' : botao('data-email-enviado', 'enviar', 'Marcar como enviado', { atual: p === 3 && m > 0, feito: p === 3 && !m, desligado: off || p !== 3 || !m })}
+    </div>`}</div>`;
+  }
+  /** Sem carta na mesa: o balão dos passos some e as outras falas voltam. */
+  calarHelpy() {
+    if (this.balao) { this.balao.hidden = true; this.balao.innerHTML = ''; }
+    document.getElementById('helpyFeed')?.parentElement.classList.remove('com-carta');
+    this.helpyEscreve(false);
+  }
+  static avatar() { return document.querySelector('.escritorio .helpy-avatar'); }
+  /** O Helpy escrevendo num papel, enquanto o texto aparece na folha. */
+  helpyEscreve(sim) {
+    const av = CartaEmail.avatar();
+    if (!av) return;
+    av.classList.toggle('escrevendo', sim);
+    av.querySelector('.helpy-papel')?.remove();
+    if (!sim) return;
+    av.insertAdjacentHTML('beforeend', `
+      <svg class="helpy-papel" viewBox="0 0 92 66" aria-hidden="true">
+        <g transform="rotate(-4 40 36)">
+          <rect x="7" y="9" width="62" height="54" rx="3" class="hp-folha"/><path class="hp-dobra" d="M57 9l12 12H57z"/>
+          <path class="hp-linha" pathLength="100" d="M14 23h36"/><path class="hp-linha" pathLength="100" d="M14 32h47"/><path class="hp-linha" pathLength="100" d="M14 41h42"/><path class="hp-linha" pathLength="100" d="M14 50h28"/>
+        </g>
+        <g class="hp-lapis"><path class="hp-ponta" d="M0 0l3-8 5 5z"/><path class="hp-corpo" d="M3-8L22-27l5 5L8-3z"/><path class="hp-borracha" d="M22-27l4-4 5 5-4 4z"/></g>
+      </svg>`);
+  }
+  /** A carta na mão do Helpy (até alguém tirar). */
+  naMaoDoHelpy() {
+    const av = CartaEmail.avatar();
+    av?.querySelector('.helpy-cartinha')?.remove();
+    if (!av) return () => {};
+    const el = document.createElement('span');
+    el.className = `helpy-cartinha ${this.cor(this.tipo).classe}`;
+    av.appendChild(el);
+    return () => { el.classList.add('saindo'); setTimeout(() => el.remove(), 350); };
   }
 
   /** O texto da folha: o do e-mail de Sem integração, ou a cobrança sorteada. */
@@ -189,15 +245,23 @@ class CartaEmail {
     const cnpj = g.cnpj ? `<span class="tk-mono">${esc(Catalogo.formatarCnpj(g.cnpj))}</span>` : '';
     const trocar = this.tipo !== 'normal' && this.op.grupos(this.tipo).length > 1
       ? `<button type="button" class="btn btn-sm key--icon" data-carta-trocar title="Trocar de cliente" aria-label="Trocar de cliente">${ic('atualizar')}</button>` : '';
-    const conta = this.tipo === 'cobrando' ? '' : `<span class="contador">${this.marcadosDaLista().length}/${this.lista().length}</span>`;
-    if (this.soTabela()) return `<header class="carta-topo">${logo}<div class="carta-quem"><h3 title="${esc(g.nome)}">${esc(g.nome)}</h3>${cnpj}</div>${trocar}${conta}</header>`;
+    const n = this.marcadosDaLista().length;
+    const anexo = (id, icone, nome) => {
+      const tem = this.anexos.has(id);
+      return `<button type="button" class="btn btn-sm key--icon ${tem ? 'btn-primary' : ''}" data-email-anexar="${id}" aria-pressed="${tem}" title="${tem ? 'Tirar' : 'Anexar'} ${nome}" aria-label="${tem ? 'Tirar' : 'Anexar'} ${nome}" ${n ? '' : 'disabled'}>${ic(icone)}</button>`;
+    };
+    const conta = this.tipo === 'cobrando' ? '' : `${anexo('planilha', 'planilha', 'planilha')}${anexo('imagem', 'imagem', 'imagem')}<span class="contador">${n}/${this.lista().length}</span>`;
+    const anexos = !this.anexos.size ? '' : `
+        <div class="carta-campo carta-anexos"><span class="campo-rotulo">Anexos:</span>${[...this.anexos].map(([id, nome]) => `
+          <span class="carta-anexo anexo-${id}" title="${esc(nome)}">${ic(id)}<b>${esc(nome)}</b><button type="button" data-email-anexar="${id}" title="Tirar" aria-label="Tirar ${esc(nome)}">${ic('x')}</button></span>`).join('')}</div>`;
+    if (this.soTabela()) return `<header class="carta-topo">${CartaEmail.VOLTAR}${logo}<div class="carta-quem"><h3 title="${esc(g.nome)}">${esc(g.nome)}</h3>${cnpj}</div><span class="campo-fim">${trocar}${conta}</span></header>${anexos ? `<div class="carta-campos">${anexos}</div>` : ''}`;
     const { para, cc } = Email.destinos(g.lista);
     const quem = (nome, ends, antes = '') => `<span class="carta-arroba ${ends.length ? '' : 'sem-email'}" title="${esc(ends.length ? ends.join('\n') : 'Sem e-mail cadastrado')}">${antes}<b>@${esc(nome)}</b>${ends.length ? '' : ic('alerta')}</span>`;
     const titulo = this.tipo === 'normal' ? Email.titulo(g.nome) : `RE: ${Email.titulo(g.nome, null)}`;
     return `
       <header class="carta-campos">
-        <div class="carta-campo"><span class="campo-rotulo">Para:</span>${quem(g.nome, para, logo)}${cnpj}<span class="campo-fim">${trocar}${conta}</span></div>
-        <div class="carta-campo"><span class="campo-rotulo">Cc:</span>${quem('Filial Extrema', cc)}</div>
+        <div class="carta-campo">${CartaEmail.VOLTAR}<span class="campo-rotulo">Para:</span>${quem(g.nome, para, logo)}${cnpj}<span class="campo-fim">${trocar}${conta}</span></div>
+        <div class="carta-campo"><span class="campo-rotulo">Cc:</span>${quem('Filial Extrema', cc)}</div>${anexos}
         <h3 class="carta-campo carta-titulo" title="${esc(titulo)}">${esc(titulo)}</h3>
       </header>`;
   }
@@ -215,32 +279,34 @@ class CartaEmail {
       // cobrança: de qual cliente?
       const gs = this.op.grupos(this.tipo);
       el.innerHTML = `${abre('carta-escolha')}
-        <header class="carta-topo"><h3>De qual cliente?</h3></header>
+        <header class="carta-topo">${CartaEmail.VOLTAR}<h3>De qual cliente?</h3></header>
         <div class="carta-rola"><div class="carta-selos">${gs.map((x) => `
           <button type="button" class="carta-cliente" data-carta-cliente="${encodeURIComponent(x.chave)}" style="${Catalogo.estiloCliente(x.v || '')}">
             <span class="cx-selo">${CartaEmail.logo(x.v, x.nome)}</span><strong title="${esc(x.nome)}">${esc(x.nome)}</strong>
             <small>${x.lista.length} volume${x.lista.length > 1 ? 's' : ''}</small></button>`).join('') || `<p class="carta-ninguem">${ic('check-circulo')} Nenhum cliente por aqui</p>`}</div></div></article>`;
       return;
     }
-    if (this.passo === 3) { el.innerHTML = `<div class="carta-cena">${this.envelope(true)}</div>`; return; }
+    if (this.passo === 3) { el.innerHTML = `<div class="carta-cena">${CartaEmail.VOLTAR}${this.envelope(true)}</div>`; return; }
     const comTabela = this.tipo !== 'cobrando';
     const lista = this.lista();
     const texto = this.escrita ? this.texto() : null;
-    const linhas = (parte, vazias) => (texto ? texto[parte] : Array(vazias).fill('')).map((t) => `<p>${esc(t)}</p>`).join('');
+    const linhas = (parte, vazias) => (texto ? CartaEmail.partes(texto)[parte] : Array(vazias).fill('')).map((t) => `<p>${esc(t)}</p>`).join('');
     el.innerHTML = `${abre(`${this.soTabela() ? 'so-tabela' : ''} ${texto ? '' : 'em-branco'}`)}
         <div class="carta-cabeca">${this.cabeca()}</div>
         <div class="carta-rola">
           <div class="carta-texto carta-antes">${linhas('antes', 2)}</div>
           ${comTabela ? `<div class="carta-tabela">${Email.tabela(lista, { colunas: Planilha.COLUNAS_EMAIL, marcados: this.op.marcados })}</div>` : ''}
-          <div class="carta-texto carta-depois">${linhas('depois', this.tipo === 'volumes' ? 2 : 1)}</div>
-          ${CartaEmail.ASSINATURA}
+          <div class="carta-texto carta-depois">${linhas('depois', this.tipo === 'volumes' ? 1 : 0)}</div>
+          <div class="carta-fim"><div class="carta-texto carta-tchau">${linhas('tchau', 1)}</div>${CartaEmail.ASSINATURA}</div>
         </div>
       </article>`;
   }
 
   /** Mudou uma caixinha: conta de novo e acerta o texto (volume / volumes) sem redesenhar a tabela. */
   atualizarFolha() {
-    this.desenharLado();
+    this.fala = '';
+    if (this.anexos.size) { this.anexos.clear(); this.fala = 'Mudou os tickets, então tirei os anexos 📎'; }
+    this.desenharHelpy();
     const folha = this.folha();
     this.atualizarCabeca();
     if (!folha || this.tipo !== 'normal') return;
@@ -248,9 +314,12 @@ class CartaEmail {
     const m = this.texto();
     if (this.escrita && m) this.preencher(folha, m);
   }
+  /** O texto nas três partes da folha: antes da tabela, depois dela e o "Atenciosamente" (em cima da assinatura). */
+  static partes(m) { return { antes: m.antes, depois: m.depois.slice(0, -1), tchau: m.depois.slice(-1) }; }
   preencher(folha, m) {
-    ['antes', 'depois'].forEach((parte) => {
-      folha.querySelector(`.carta-${parte}`).innerHTML = m[parte].map((t) => `<p>${TicketUI.esc(t)}</p>`).join('');
+    const partes = CartaEmail.partes(m);
+    ['antes', 'depois', 'tchau'].forEach((parte) => {
+      folha.querySelector(`.carta-${parte}`).innerHTML = partes[parte].map((t) => `<p>${TicketUI.esc(t)}</p>`).join('');
     });
     folha.classList.remove('em-branco');
   }
@@ -260,7 +329,6 @@ class CartaEmail {
     const g = this.grupo();
     const n = this.marcadosDaLista().length;
     const cor = this.cor(this.tipo, g);
-    const hoje = new Date();
     const sub = n ? `${n} volume${n > 1 ? 's' : ''}` : 'Cobrança';
     return `
       <div class="env ${cor.classe} ${virado ? 'virado' : ''}" style="${cor.estilo}" role="img" aria-label="Carta para ${TicketUI.esc(g?.nome || '')}, ${sub}">
@@ -268,7 +336,7 @@ class CartaEmail {
         <div class="env-frente">
           <span class="env-de"><b>M-Utility</b>Filial Extrema</span>
           <span class="env-selo">${CartaEmail.logo(g?.v, g?.nome)}</span>
-          <span class="env-carimbo"><b>${hoje.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}</b><small>${hoje.getFullYear()}</small></span>
+          <span class="env-carimbo"><i></i></span>
           <span class="env-para"><strong>${TicketUI.esc(g?.nome || '')}</strong><em>${sub}</em></span>
         </div>
       </div>`;
@@ -319,7 +387,7 @@ class CartaEmail {
     if (viva()) this.desenharFolha();
   }
 
-  /** Escreve a folha letra por letra (no máximo 1,9 s: o navegador só abre o Outlook pouco depois do clique). */
+  /** O Helpy escreve a folha letra por letra (no máximo 2,6 s: o navegador só abre o Outlook pouco depois do clique). */
   async escrever(m) {
     const vez = this.vez;
     const folha = this.folha();
@@ -347,7 +415,8 @@ class CartaEmail {
         resta -= t.length;
       });
     };
-    const dura = Math.min(1900, total * 20);
+    this.helpyEscreve(true);
+    const dura = Math.min(2600, total * 24);
     const ini = performance.now();
     while (vez === this.vez && folha.isConnected) {
       const f = Math.min(1, (performance.now() - ini) / dura);
@@ -356,6 +425,7 @@ class CartaEmail {
       await CartaEmail.espera(16);
     }
     ps.forEach(({ p, t }) => { p.textContent = t; });
+    if (vez === this.vez) this.helpyEscreve(false);
   }
 
   /** A tabela entra na folha, a folha vai para o envelope, lacra, vira e recebe o selo. */
@@ -401,16 +471,33 @@ class CartaEmail {
     await anima(env, [{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], 190, { easing: 'ease-out' });
     if (!viva()) return;
     await anima(selo, [{ transform: 'rotate(14deg) scale(2)', opacity: 0 }, { transform: 'rotate(3deg) scale(1)', opacity: 1 }], 230);
-    await anima(carimbo, [{ transform: 'rotate(-14deg) scale(1.9)', opacity: 0 }, { transform: 'rotate(-14deg) scale(1)', opacity: .85 }], 200);
+    await anima(carimbo, [{ transform: 'rotate(-20deg) scale(2.1)', opacity: 0 }, { transform: 'rotate(-8deg) scale(.94)', opacity: 1, offset: .7 }, { transform: 'rotate(-8deg) scale(1)', opacity: 1 }], 280);
     if (viva()) this.desenharFolha();
   }
 
-  /** Marcou como enviado: a carta sai voando. */
+  /** Marcou como enviado: a carta voa para a mão do Helpy. Devolve a função que tira ela de lá. */
   async despachar() {
     const env = this.lugar()?.querySelector('.env');
-    if (!env?.animate || CartaEmail.parado) return;
-    await CartaEmail.animar(env, [{ transform: 'none' }, { transform: 'translate(-26px, 8px) rotate(-4deg)', offset: .3 }, { transform: 'translate(90vw, -220px) rotate(14deg) scale(.6)' }],
-      620, { easing: 'cubic-bezier(.5, 0, .7, .4)' });
+    const av = CartaEmail.avatar();
+    if (env?.animate && av && !CartaEmail.parado) {
+      const de = env.getBoundingClientRect();
+      const a = av.getBoundingClientRect();
+      const copia = env.cloneNode(true);
+      copia.style.cssText += `position:fixed; left:${de.left}px; top:${de.top}px; width:${de.width}px; height:${de.height}px; margin:0; z-index:950; pointer-events:none;`;
+      document.body.appendChild(copia);
+      env.parentElement.style.visibility = 'hidden';
+      const dx = a.left + a.width * .93 - (de.left + de.width / 2);
+      const dy = a.top + a.height * .62 - (de.top + de.height / 2);
+      const k = a.width * .46 / de.width;
+      await CartaEmail.animar(copia, [
+        { transform: 'none' },
+        { transform: 'translate(-18px, 6px) rotate(-4deg)', offset: .2 },
+        { transform: `translate(${dx * .6}px, ${dy * .5 - 90}px) rotate(8deg) scale(${(1 + k) / 2.4})`, offset: .65 },
+        { transform: `translate(${dx}px, ${dy}px) rotate(8deg) scale(${k})` },
+      ], 820, { easing: 'ease-in-out' });
+      copia.remove();
+    }
+    return this.naMaoDoHelpy();
   }
 
   // ---------- Os passos ----------
@@ -421,14 +508,14 @@ class CartaEmail {
     if (!r.ok) return;
     if (!this.escrita) {
       this.ocupado = true;
-      this.desenharLado();
+      this.desenharHelpy();
       await this.escrever(r.mensagem);
       if (vez !== this.vez) return;
       this.ocupado = false;
     }
     const aberto = Email.criar(lista);
-    if (aberto) { this.passo = 2; this.op.dizer(Email.falaCriou(aberto)); }
-    this.desenharLado();   // bloqueou a aba: a folha já está escrita e o próximo clique abre na hora
+    if (aberto) { this.passo = 2; this.fala = Email.falaCriou(aberto); }
+    this.desenharHelpy();   // bloqueou a aba: a folha já está escrita e o próximo clique abre na hora
   }
 
   async copiar() {
@@ -440,20 +527,19 @@ class CartaEmail {
     let texto = null;   // o que ainda falta escrever na folha
     if (this.tipo === 'normal') {
       if (!(await Email.copiar(lista, Planilha.COLUNAS_EMAIL, g.nome)) || vez !== this.vez) return;
-      this.op.dizer('Copiado! 📋');
       if (this.passo === 3) return;      // já está lacrada: só copiou de novo
       if (!this.escrita && r.ok) texto = r.mensagem;
     } else {
       texto = Email.textoCobranca(lista.length, g.nome);
       if (!(await Email.cobrar(lista, texto, Planilha.COLUNAS_EMAIL, g.nome)) || vez !== this.vez) return;
-      this.op.dizer('Cobrança copiada! 📋');
+      this.fala = '';
       const relida = this.passo === 3 || this.escrita;
       Object.assign(this, { mensagem: texto, passo: 2, escrita: false });
       if (relida) this.desenharFolha();
     }
     if (texto) {
       this.ocupado = true;
-      this.desenharLado();
+      this.desenharHelpy();
       await this.escrever(texto);
       if (!CartaEmail.parado) await CartaEmail.espera(350);
       if (vez !== this.vez) return;
@@ -461,16 +547,23 @@ class CartaEmail {
     }
     await this.concluir();
   }
-  async concluir() { this.passo = 3; this.desenharLado(); await this.fechar(); }
+  async concluir() { this.passo = 3; this.fala = ''; this.desenharHelpy(); await this.fechar(); }
 
-  async baixar(formato) {
+  /** Planilha ou imagem: baixa o arquivo e põe na carta como anexo. De novo: tira. */
+  async anexar(formato) {
+    if (this.anexos.delete(formato)) { this.fala = ''; this.atualizarCabeca(); this.desenharHelpy(); return; }
     const vez = this.vez;
-    if (!(await Email.baixar(this.marcadosDaLista(), Planilha.COLUNAS_EMAIL, this.grupo()?.nome, formato)) || vez !== this.vez) return;
-    this.op.dizer(`${formato === 'imagem' ? 'Imagem baixada' : 'Planilha baixada'}! 📎`);
+    const nome = await Email.baixar(this.marcadosDaLista(), Planilha.COLUNAS_EMAIL, this.grupo()?.nome, formato);
+    if (!nome || vez !== this.vez) return;
+    this.anexos.set(formato, nome);
+    this.fala = `${formato === 'imagem' ? 'Imagem anexada' : 'Planilha anexada'}! 📎 Ela tá nos Downloads, é só arrastar pro Outlook`;
+    this.atualizarCabeca();
+    this.desenharHelpy();
   }
 
   /** ← : envelope lacrado abre de novo; folha aberta volta para a caixa. */
   voltar() {
+    this.fala = '';
     if (this.passo === 3) { this.vez += 1; this.passo = 2; this.desenharPainel(); return; }
     if (this.passo === 2 && this.tipo === 'normal' && !this.soTabela()) { this.vez += 1; this.passo = 1; this.desenharPainel(); return; }
     this.guardar();
@@ -494,15 +587,17 @@ class CartaEmail {
     if (alvo('[data-carta-voltar]')) { this.voltar(); return; }
     if (alvo('[data-email-criar]')) { await this.criar(); return; }
     if (alvo('[data-email-copiar]')) { await this.copiar(); return; }
-    const formato = alvo('[data-email-baixar]')?.dataset.emailBaixar;
-    if (formato) { await this.baixar(formato); return; }
+    const formato = alvo('[data-email-anexar]')?.dataset.emailAnexar;
+    if (formato) { await this.anexar(formato); return; }
     if (alvo('[data-email-enviado]')) {
       const lista = this.op.paraMarcar(this.marcadosDaLista());
       const grupo = this.grupo();
       if (!lista.length) return;
       this.vez += 1;
       this.gravando = true;
-      try { await this.despachar(); await this.op.enviado(lista, grupo); } finally { this.gravando = false; }
+      this.calarHelpy();
+      let soltar = null;
+      try { soltar = await this.despachar(); await this.op.enviado(lista, grupo); } finally { this.gravando = false; setTimeout(() => soltar?.(), 4500); if (this.tipo) this.desenhar(); }
     }
   }
 }

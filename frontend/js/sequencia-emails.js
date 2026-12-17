@@ -830,7 +830,6 @@ const cartaMesa = new CartaEmail({
   marcados: marcadosEmail,
   paraMarcar: (l) => l.filter((v) => !Catalogo.saiu(v) && v.status !== 'email-enviado'),
   vazio: () => '',
-  dizer: (html) => helpy.dizer(html, { humor: 'feliz', atraso: 150 }),
   enviado: async (lista) => {
     await marcarEmailsEnviados(lista);
     emailSelecao.forEach((n) => selecionados.delete(n));
@@ -838,6 +837,8 @@ const cartaMesa = new CartaEmail({
   },
 });
 cartaMesa.ligarArrastar(elPalco);
+// saiu da tela de e-mail: o balão dos passos some junto
+new MutationObserver(() => { if (etapaAtual !== 'emails') cartaMesa.calarHelpy(); }).observe(elPalco, { childList: true });
 const telaEmails = () => '<div class="email-mesa"><nav class="carta-caixa" aria-label="Cartas"></nav><section class="email-painel"></section></div>';
 
 BARRAS_EXTRAS.emails = ({ esq, tecla }) => {

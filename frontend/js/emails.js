@@ -46,7 +46,6 @@ const carta = new CartaEmail({
   abriu: (tipo, g) => {
     try { history.replaceState(null, '', location.pathname + (tipo === 'normal' && g ? `?cliente=${encodeURIComponent(g.chave)}` : '')); } catch { /* só lembra o cliente no endereço */ }
   },
-  dizer: (html) => { helpy.limpar(); helpy.dizer(html, { humor: 'feliz', atraso: 150 }); },
   enviado: marcarEnviados,
 });
 

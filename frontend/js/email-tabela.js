@@ -187,14 +187,14 @@ const Email = {
     }
   },
 
-  /** Baixa a tabela do e-mail como planilha (.xlsx) ou imagem (.png). */
+  /** Baixa a tabela do e-mail como planilha (.xlsx) ou imagem (.png). Devolve o nome do arquivo. */
   async baixar(lista, colunas, rotulo, tipo) {
     if (!lista.length) return false;
     const prefixo = `mutility-email-${Busca.normalizar(rotulo || 'tickets').replace(/\s+/g, '-').slice(0, 40) || 'tickets'}`;
     const nome = await Planilha.exportar(tipo, { volumes: lista, colunas, prefixo, titulo: `M-Utility · ${rotulo || 'Enviar e-mail'}`, aba: String(rotulo || 'E-mail').slice(0, 31) });
     API.registrarAcao(tipo === 'imagem' ? 'Baixou a tabela do e-mail (imagem)' : 'Baixou a tabela do e-mail (planilha)', rotulo, `${lista.length} ticket(s)`);
     Efeitos.toast(`${tipo === 'imagem' ? 'Imagem' : 'Planilha'} baixada: <b>${TicketUI.esc(nome)}</b>`, { icone: ic('download'), tipo: 'sucesso', duracao: 6000 });
-    return true;
+    return nome;
   },
 
   /** Copia com cabeçalho e bordas, para colar no corpo do e-mail. No Sem integração, o texto do e-mail vai junto. */

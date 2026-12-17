@@ -8,6 +8,20 @@
 .carta-cor-cobrando { --env: #F2CE5C; --env-2: #E6BC42; --env-3: #C79C2A; --pri: #E3C567; --pri-2: #A07A1C; }
 .carta-cor-volumes { --env: #E2674F; --env-2: #D1543D; --env-3: #AB3E2A; --pri: #E2674F; --pri-2: #A3361F; }
 
+.carta-cor-cliente { --borda-a: #4C6B3C; --borda-b: #C4452C; --borda-c: #FFFCF0; }
+.carta-cor-cobrando { --borda-a: #8A6414; --borda-b: #FFF3C4; --borda-c: #F2CE5C; }
+.carta-cor-volumes { --borda-a: #7E2213; --borda-b: #FFE0D6; --borda-c: #E2674F; }
+/* o papel: fibra, mancha de uso nos cantos e a moldura listrada de correio aéreo */
+.cx-carta, .env-frente {
+  --fibra: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='f' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.09 .32' numOctaves='4' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .3 0 0 0 0 .2 0 0 0 0 .07 0 0 0 .62 -.25'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23f)'/%3E%3C/svg%3E");
+  border: 6px solid transparent; outline: 2px solid var(--tinta); outline-offset: -1px;
+  background:
+    var(--fibra) padding-box,
+    radial-gradient(120% 120% at 50% 45%, transparent 58%, rgba(120, 78, 20, .2)) padding-box,
+    linear-gradient(var(--env), var(--env)) padding-box,
+    repeating-linear-gradient(120deg, var(--borda-a) 0 9px, var(--borda-c) 9px 15px, var(--borda-b) 15px 24px, var(--borda-c) 24px 30px) border-box;
+}
+
 /* ---------- A bancada das cartas: vai até a borda da mesa ---------- */
 .tampo:has(.carta-caixa) { --bancada: 240px; --mao: 1.22; position: relative; border: 0; }
 .tampo:has(.carta-caixa)::before {
@@ -35,27 +49,33 @@
 
 .cx-item { flex: none; display: block; width: 100%; box-sizing: border-box; padding: 0; border: 0; background: none; font: inherit; color: #23291B; text-align: left; cursor: grab; outline: none; -webkit-user-drag: none; user-select: none; }
 .cx-carta {
-  position: relative; display: block; box-sizing: border-box; height: 124px; border: 2px solid var(--tinta); border-radius: 7px; background: var(--env); box-shadow: 3px 4px 0 rgba(10, 13, 7, .75);
+  position: relative; display: block; box-sizing: border-box; height: 124px; border-radius: 7px; box-shadow: 3px 4px 0 rgba(10, 13, 7, .75);
   transform: rotate(var(--giro, 0deg)); transition: transform .16s cubic-bezier(.2, 1.4, .4, 1), box-shadow .16s;
 }
-/* a aba do envelope */
-.cx-carta::before { content: ""; position: absolute; inset: 0; border-radius: 5px; background: rgba(35, 41, 27, .2); clip-path: polygon(0 0, 50% 56%, 100% 0, 100% 2.5%, 50% 59%, 0 2.5%); }
+/* as dobras: a aba por cima (com sombra) e as duas de baixo */
+.cx-carta::before { content: ""; position: absolute; inset: 0; filter: drop-shadow(0 2px 1.5px rgba(60, 36, 8, .5)); background: linear-gradient(180deg, color-mix(in srgb, var(--env) 78%, #fff), var(--env-2)) no-repeat; clip-path: polygon(0 0, 50% 58%, 100% 0); }
+.cx-carta::after { content: ""; position: absolute; inset: 0; background: linear-gradient(rgba(60, 36, 8, .3), rgba(60, 36, 8, .06)); clip-path: polygon(0 0, 50% 58%, 100% 0, 100% 1%, 50% 62%, 0 1%, 0 100%, 36% 45%, 37% 46%, 1.5% 100%, 98.5% 100%, 63% 46%, 64% 45%, 100% 100%, 100% 1%, 50% 62%, 0 1%); }
 .cx-item:hover .cx-carta, .cx-item:focus-visible .cx-carta { transform: rotate(0deg) translateY(-4px); box-shadow: 5px 8px 0 rgba(10, 13, 7, .6); }
 .cx-item:focus-visible .cx-carta { outline: 3px solid var(--oliva-clara); outline-offset: 2px; }
 .cx-item.na-mesa { opacity: .3; cursor: default; }
-.cx-selo {
-  position: absolute; right: 9px; top: 9px; box-sizing: border-box; width: 56px; height: 56px; display: grid; place-items: center; padding: 4px; overflow: hidden;
-  background: #FFFEF8; border: 2px dotted #23291B; color: #23291B;
+/* selo picotado, com sombra, e as ondas do correio passando por cima */
+.cx-selo { position: absolute; z-index: 1; right: 5px; top: 5px; box-sizing: border-box; width: 56px; height: 56px; display: grid; place-items: center; padding: 9px; color: #23291B; filter: drop-shadow(0 0 .6px rgba(35, 41, 27, .9)) drop-shadow(1px 2px 1px rgba(35, 41, 27, .4)); }
+.cx-selo::before, .env-selo::before {
+  content: ""; position: absolute; z-index: -1; inset: 0; background: linear-gradient(#FFFEF8, #F4EDD8);
+  -webkit-mask: linear-gradient(#000 0 0) center / calc(100% - 8px) calc(100% - 8px) no-repeat, radial-gradient(circle 2.6px, transparent 94%, #000) -4px -4px / 8px 8px;
+  mask: linear-gradient(#000 0 0) center / calc(100% - 8px) calc(100% - 8px) no-repeat, radial-gradient(circle 2.6px, transparent 94%, #000) -4px -4px / 8px 8px;
 }
+.cx-selo::after { content: ""; position: absolute; inset: 6px; border: 1px solid rgba(35, 41, 27, .35); }
+.cx-ondas { position: absolute; z-index: 1; right: 50px; top: 16px; width: 40px; height: 32px; opacity: .5; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 32' fill='none' stroke='%2323291B' stroke-width='1.8'%3E%3Cpath d='M0 4q5-5 10 0t10 0 10 0 10 0M0 12q5-5 10 0t10 0 10 0 10 0M0 20q5-5 10 0t10 0 10 0 10 0M0 28q5-5 10 0t10 0 10 0 10 0'/%3E%3C/svg%3E") center / contain no-repeat; }
 .cx-selo img { display: block; width: 100%; height: 100%; min-height: 0; object-fit: contain; }
 .cx-selo b { font: 900 1.6rem/1 var(--font-display); }
 .cx-selo .ic { width: 28px; height: 28px; }
 .cx-qtd {
-  position: absolute; left: 9px; top: 9px; display: inline-flex; align-items: center; gap: 4px; height: 26px; padding: 0 8px; box-sizing: border-box;
+  position: absolute; z-index: 1; left: 5px; top: 5px; display: inline-flex; align-items: center; gap: 4px; height: 26px; padding: 0 8px; box-sizing: border-box;
   border: 2px solid var(--tinta); border-radius: 999px; background: var(--mostarda); font: 900 .9rem/1 var(--font-display);
 }
 .cx-qtd .ic { width: 15px; height: 15px; }
-.cx-nome { position: absolute; left: 11px; right: 11px; bottom: 8px; display: grid; }
+.cx-nome { position: absolute; z-index: 1; left: 8px; right: 8px; bottom: 4px; display: grid; }
 .cx-nome strong { min-width: 0; font: 800 .95rem/1.3 var(--font-display); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cx-nome small { font: 700 .7rem/1.3 var(--font); color: #625E4A; }
 /* na mão: levantada e do tamanho de um ticket */
@@ -65,25 +85,10 @@
 @keyframes carta-na-mao { from { transform: rotate(var(--giro, 0deg)); } }
 
 /* ---------- A mesa ---------- */
-.email-painel { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 50px; gap: .8rem; min-width: 0; min-height: 0; border-radius: 14px; transition: background .15s, box-shadow .15s; }
-.email-painel.mesa-limpa { grid-template-columns: minmax(0, 1fr); }
+.email-painel { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; min-height: 0; border-radius: 14px; transition: background .15s, box-shadow .15s; }
 .email-painel.carta-alvo { background: rgba(143, 168, 88, .28); box-shadow: 0 0 0 5px rgba(143, 168, 88, .4); }
 .carta-lugar { position: relative; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
 .mesa-limpa .carta-lugar { align-items: center; justify-content: center; }
-
-/* os passos, ao lado direito da folha */
-.carta-lado { display: flex; flex-direction: column; align-items: center; gap: .55rem; }
-.carta-lado .btn {
-  --key-depth: 4px; position: relative; box-sizing: border-box; flex: none; width: 46px; min-width: 46px; height: 44px; min-height: 0; padding: 0; margin: 0 0 5px; border-radius: 10px;
-  display: grid; place-items: center; font-size: 1.15rem;
-}
-.carta-lado .btn .ic { width: 20px; height: 20px; }
-.carta-lado .btn.btn-primary { --k-top: #b4cd7c; --k-top-2: #8fa858; --k-side: #5f7536; --k-edge: #3d4c22; --k-text: #141a0d; }
-.lado-passos { display: flex; flex-direction: column; gap: .55rem; padding: .7rem 0 .45rem; margin: .1rem 0 .3rem; border: solid rgba(35, 41, 27, .3); border-width: 2px 0; }
-.lado-passos .btn { height: 52px; }
-.lado-passos .btn .ic { width: 24px; height: 24px; }
-.carta-lado .btn .lado-feito { position: absolute; right: -5px; top: -6px; display: grid; place-items: center; width: 19px; height: 19px; border-radius: 50%; background: var(--oliva-escura); border: 2px solid var(--tinta); box-sizing: border-box; color: #fff; }
-.carta-lado .btn .lado-feito .ic { width: 10px; height: 10px; }
 
 /* ---------- A folha ---------- */
 .carta {
@@ -103,27 +108,41 @@
 .carta-quem { display: grid; gap: 1px; min-width: 0; margin-right: auto; }
 .carta-topo h3 { margin: 0; font: 800 1.15rem/1.25 var(--font-display); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .carta-topo .tk-mono { font-size: .76rem; color: #625E4A; }
-.carta-topo .contador { flex: none; }
-.carta-topo .btn { flex: none; display: grid; place-items: center; width: 38px; min-width: 38px; height: 34px; min-height: 0; padding: 0; margin: 0 0 5px; }
 /* como num e-mail de verdade: Para, Cc e título */
 .carta-cabeca { flex: none; }
-.carta-campos { padding: .3rem .9rem 0; }
+.carta-campos { position: relative; padding: .3rem .9rem 0 3.9rem; }
+.carta-campos .carta-voltar { position: absolute; left: .9rem; top: .6rem; }
+.carta-topo + .carta-campos { padding-left: .9rem; }
 .carta-campo { display: flex; align-items: center; gap: .55rem; min-height: 42px; min-width: 0; box-sizing: border-box; border-bottom: 1.5px solid rgba(35, 41, 27, .2); }
-.campo-rotulo { flex: none; width: 42px; font: 700 .86rem/1 var(--font); color: #625E4A; }
+.campo-rotulo { flex: none; width: 54px; font: 700 .86rem/1 var(--font); color: #625E4A; }
 .campo-fim { flex: none; display: flex; align-items: center; gap: .5rem; margin-left: auto; }
 .carta-campo .tk-mono { flex: none; font-size: .74rem; color: #625E4A; }
-.carta-campo .btn { display: grid; place-items: center; width: 34px; min-width: 34px; height: 28px; min-height: 0; padding: 0; margin: 0 0 4px; --key-depth: 3px; }
+.carta-campo .btn, .carta-topo .btn, .carta-cena > .btn { flex: none; display: grid; place-items: center; width: 34px; min-width: 34px; height: 30px; min-height: 0; padding: 0; margin: 0 0 4px; --key-depth: 3px; }
+.carta .btn.btn-primary { --k-top: #b4cd7c; --k-top-2: #8fa858; --k-side: #5f7536; --k-edge: #3d4c22; --k-text: #141a0d; }
+.carta-cena > .carta-voltar { position: absolute; left: 2px; top: 2px; z-index: 6; }
+.carta-cabeca { container-type: inline-size; }
+@container (max-width: 600px) { .carta-campo .tk-mono { display: none; } }
+.carta-anexos { flex-wrap: wrap; padding: .35rem 0; }
+.carta-anexo { display: inline-flex; align-items: center; gap: .4rem; min-width: 0; max-width: 100%; height: 30px; box-sizing: border-box; padding: 0 .3rem 0 .55rem; border: 1.5px solid var(--tinta); border-radius: 8px; background: #E4ECCB; animation: anexo-cai .35s cubic-bezier(.3, 1.5, .5, 1); }
+.carta-anexo.anexo-imagem { background: #DCE7F2; }
+.carta-anexo b { min-width: 0; font: 700 .78rem/1.2 var(--font); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.carta-anexo > .ic { flex: none; width: 16px; height: 16px; }
+.carta-anexo button { flex: none; display: grid; place-items: center; width: 20px; height: 20px; padding: 0; border: 0; border-radius: 5px; background: none; color: inherit; cursor: pointer; }
+.carta-anexo button:hover { background: rgba(35, 41, 27, .16); }
+.carta-anexo button .ic { width: 12px; height: 12px; }
+@keyframes anexo-cai { from { opacity: 0; transform: translateY(-16px) rotate(-5deg); } }
 .carta-arroba { display: inline-flex; align-items: center; gap: .4rem; min-width: 0; height: 30px; box-sizing: border-box; padding: 0 .7rem 0 .6rem; border: 1.5px solid var(--tinta); border-radius: 999px; background: #E4ECCB; }
 .carta-arroba b { min-width: 0; font: 800 .88rem/1.2 var(--font-display); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .carta-arroba .carta-logo { width: 24px; height: 24px; margin-left: -.35rem; padding: 1px; border: 0; border-radius: 50%; }
 .carta-arroba .carta-logo b { font-size: .8rem; }
 .carta-arroba.sem-email { background: #F8DDD2; border-style: dashed; }
 .carta-arroba .ic { flex: none; width: 15px; height: 15px; color: #A3361F; }
-.carta-campo.carta-titulo { display: block; margin: 0; font: 800 1.05rem/42px var(--font-display); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border-bottom: 2px solid var(--tinta); margin-inline: -.9rem; padding-inline: .9rem; }
-/* a assinatura, nas cores dela (o fundo escuro é o do Outlook) */
-.carta-assina { display: grid; justify-items: start; gap: 2px; margin-top: .7rem; padding: .7rem .9rem; border-radius: 8px; background: #1F1F1F; font: 600 .88rem/1.4 var(--font); }
+.carta-campo.carta-titulo { display: block; margin: 0; font: 800 1.05rem/42px var(--font-display); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border-bottom: 2px solid var(--tinta); margin-inline: -3.9rem -.9rem; padding-inline: 3.9rem .9rem; }
+/* "Atenciosamente" e a assinatura, no pé da folha à esquerda */
+.carta-fim { margin-top: auto; padding-top: 1rem; }
+.carta-assina { display: grid; justify-items: start; gap: 1px; margin-top: .25rem; padding: 0 .1rem; font: 600 .9rem/1.4 var(--font); }
 .carta-assina b { font-weight: 800; color: #ff6242; }
-.carta-assina span { color: #ccd9ff; }
+.carta-assina span { color: #6379B8; }   /* o #ccd9ff dele some no papel claro: mesmo azul, mais escuro */
 .carta-assina a { color: #ae75ed; text-decoration: underline; }
 .carta-rola { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden auto; padding: .7rem .9rem 1rem; }
 .carta-rola > * { flex: none; }
@@ -149,7 +168,7 @@
 /* cobrança: escolher o cliente pelo selo */
 .carta-selos { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: .9rem; padding: .3rem; }
 .carta-cliente { position: relative; display: grid; justify-items: center; gap: 3px; min-width: 0; padding: .8rem .5rem .6rem; box-sizing: border-box; cursor: pointer; font: inherit; color: #23291B; background: #FFFEF8; border: 0; outline: 2px solid var(--tinta); border-radius: 10px; box-shadow: 3px 3px 0 var(--sombra); overflow: hidden; transition: transform .12s; }
-.carta-cliente .cx-selo { position: relative; right: auto; top: auto; width: 54px; height: 54px; }
+.carta-cliente .cx-selo { position: relative; right: auto; top: auto; width: 64px; height: 64px; }
 .carta-cliente strong { max-width: 100%; font: 800 .85rem/1.3 var(--font-display); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .carta-cliente small { font: 700 .72rem/1.2 var(--font); color: #625E4A; }
 .carta-cliente:hover { transform: translateY(-3px); }
@@ -175,34 +194,77 @@
 }
 .env-lacre img { width: 40px; height: 40px; object-fit: contain; }
 .env.lacrado .env-lacre { opacity: 1; }
-.env-frente { position: absolute; inset: 0; box-sizing: border-box; display: none; border: 2px solid var(--tinta); border-radius: 8px; box-shadow: 5px 5px 0 var(--sombra); overflow: hidden; background: var(--env); }
+.env-frente { position: absolute; inset: 0; box-sizing: border-box; display: none; border-radius: 8px; box-shadow: 5px 5px 0 var(--sombra); overflow: hidden; }
 .env.virado .env-costas { display: none; }
 .env.virado .env-frente { display: block; }
 .env-de { position: absolute; left: 16px; top: 16px; display: grid; padding: 5px 10px; background: #FFFCF0; border: 1.5px solid var(--tinta); border-radius: 4px; font: 700 .72rem/1.35 var(--font); }
 .env-de b { font: 800 .85rem/1.25 var(--font-display); }
 .env-selo {
-  position: absolute; right: 18px; top: 16px; box-sizing: border-box; width: 84px; height: 84px; display: grid; place-items: center; padding: 8px; overflow: hidden; transform: rotate(3deg);
-  background: #FFFCF0; border: 3px dotted #23291B;
+  position: absolute; right: 12px; top: 10px; box-sizing: border-box; width: 88px; height: 88px; display: grid; place-items: center; padding: 13px; transform: rotate(3deg);
+  filter: drop-shadow(0 0 .6px rgba(35, 41, 27, .9)) drop-shadow(1px 2px 1px rgba(35, 41, 27, .4));
 }
 .env-selo img { display: block; width: 100%; height: 100%; min-height: 0; object-fit: contain; }
 .env-selo b { font: 900 2.2rem/1 var(--font-display); }
+/* o carimbo do M-Utility, bem no meio da carta */
 .env-carimbo {
-  position: absolute; right: 88px; top: 56px; width: 64px; height: 64px; box-sizing: border-box; display: grid; place-content: center; text-align: center; transform: rotate(-14deg); opacity: .85;
-  border: 2.5px solid currentColor; border-radius: 50%; color: #23291B;
+  position: absolute; z-index: 2; left: 50%; top: 50%; width: 98px; height: 98px; margin: -49px 0 0 -49px; box-sizing: border-box; display: grid; place-items: center; transform: rotate(-8deg); border-radius: 50%;
+  background: radial-gradient(circle, #33482A 0 60%, #2A3C22 61%); border: 3px solid #1C2916; box-shadow: inset 0 0 0 4px #33482A, inset 0 0 0 6px #E3C567, 0 2px 0 rgba(35, 41, 27, .35);
 }
-.env-carimbo b { font: 900 .82rem/1.1 var(--font-mono); }
-.env-carimbo small { font: 800 .58rem/1.1 var(--font-mono); }
+.env-carimbo i { width: 56px; height: 56px; background: #E3C567; -webkit-mask: url("../assets/logo.png") center / contain no-repeat; mask: url("../assets/logo.png") center / contain no-repeat; }
 .env-para { position: absolute; left: 16px; right: 16px; bottom: 16px; display: flex; align-items: baseline; justify-content: space-between; gap: .8rem; padding: 7px 12px; background: #FFFCF0; border: 1.5px solid var(--tinta); border-radius: 5px; }
 .env-para strong { min-width: 0; font: 800 1.25rem/1.25 var(--font-display); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .env-para em { flex: none; font: 700 .82rem/1.3 var(--font); color: #625E4A; }
+
+/* ---------- O Helpy faz os passos ---------- */
+.helpy-carta .helpy-acoes { margin-top: .4rem; gap: .3rem; }
+.helpy-carta .helpy-msg { padding-block: .7rem; }
+.helpy-carta .helpy-acao.feita { opacity: .7; }
+.helpy-mesa.com-carta #helpyFeed:not(:has(.helpy-acao:not(:disabled))) { display: none; }
+.helpy-mesa.com-carta #helpyFeed .helpy-msg::after { display: none; }
+/* escrevendo num papel */
+.helpy-papel { position: absolute; z-index: 3; left: 33%; bottom: -5%; width: 64%; height: auto; overflow: visible; animation: hp-entra .25s cubic-bezier(.3, 1.5, .5, 1); }
+.helpy-papel .hp-folha { fill: #FFFCF0; stroke: #23291B; stroke-width: 2.4; }
+.helpy-papel .hp-dobra { fill: #E3D6B0; stroke: #23291B; stroke-width: 1.6; stroke-linejoin: round; }
+.helpy-papel .hp-linha { fill: none; stroke: #4C6B3C; stroke-width: 2.6; stroke-linecap: round; stroke-dasharray: 100; stroke-dashoffset: 100; animation: hp-linha 1.6s linear infinite; }
+.helpy-papel .hp-linha:nth-of-type(2) { animation-name: hp-linha-2; }
+.helpy-papel .hp-linha:nth-of-type(3) { animation-name: hp-linha-3; }
+.helpy-papel .hp-linha:nth-of-type(4) { animation-name: hp-linha-4; }
+.helpy-papel .hp-linha:nth-of-type(5) { animation-name: hp-linha-5; }
+.helpy-papel .hp-lapis { animation: hp-lapis 1.6s linear infinite; }
+.helpy-papel .hp-ponta { fill: #F4D9A8; stroke: #23291B; stroke-width: 1.4; stroke-linejoin: round; }
+.helpy-papel .hp-corpo { fill: #E3C567; stroke: #23291B; stroke-width: 1.8; stroke-linejoin: round; }
+.helpy-papel .hp-borracha { fill: #DD917A; stroke: #23291B; stroke-width: 1.8; stroke-linejoin: round; }
+.helpy-avatar.escrevendo .helpy-olhos { transform: translate(1px, 4px); transition: transform .2s; }
+.helpy-avatar.escrevendo .helpy-braco-dir { opacity: 0; }
+.helpy-avatar.escrevendo .helpy-corpo { animation: hp-balanca .4s ease-in-out infinite alternate; }
+@keyframes hp-entra { from { opacity: 0; transform: translateY(22px) scale(.6); } }
+@keyframes hp-balanca { from { transform: rotate(-1deg); } to { transform: rotate(1.2deg) translateY(1px); } }
+@keyframes hp-linha-2 { 0% { stroke-dashoffset: 100; } 24%, 100% { stroke-dashoffset: 0; } }
+@keyframes hp-linha-3 { 0%, 25% { stroke-dashoffset: 100; } 49%, 100% { stroke-dashoffset: 0; } }
+@keyframes hp-linha-4 { 0%, 50% { stroke-dashoffset: 100; } 74%, 100% { stroke-dashoffset: 0; } }
+@keyframes hp-linha-5 { 0%, 75% { stroke-dashoffset: 100; } 98%, 100% { stroke-dashoffset: 0; } }
+@keyframes hp-lapis {
+  0% { transform: translate(13px, 25px); } 8% { transform: translate(26px, 22px); } 16% { transform: translate(38px, 24px); } 24% { transform: translate(50px, 21px); }
+  26% { transform: translate(14px, 34px); } 33% { transform: translate(30px, 31px); } 41% { transform: translate(45px, 33px); } 49% { transform: translate(61px, 29px); }
+  51% { transform: translate(14px, 43px); } 58% { transform: translate(28px, 40px); } 66% { transform: translate(42px, 42px); } 74% { transform: translate(56px, 38px); }
+  76% { transform: translate(15px, 52px); } 87% { transform: translate(28px, 49px); } 98%, 100% { transform: translate(43px, 49px); }
+}
+/* a carta entregue, na mão dele */
+.helpy-cartinha {
+  position: absolute; z-index: 3; left: 70%; top: 44%; width: 46%; aspect-ratio: 400 / 244; box-sizing: border-box; transform: rotate(8deg); border: 2px solid var(--tinta); border-radius: 4px; transition: opacity .3s, transform .3s;
+  background: radial-gradient(circle at 50% 50%, #E3C567 0 3px, #33482A 3.5px 8px, transparent 8.6px), linear-gradient(#FFFEF8, #FFFEF8) calc(100% - 4px) 4px / 10px 10px no-repeat, var(--env);
+  box-shadow: 2px 2px 0 rgba(0, 0, 0, .35); animation: cartinha-pega .4s cubic-bezier(.3, 1.6, .5, 1);
+}
+.helpy-cartinha.saindo { opacity: 0; transform: rotate(14deg) translateY(-14px) scale(.6); }
+@keyframes cartinha-pega { 40% { transform: rotate(-6deg) scale(1.2); } }
 
 @media (min-width: 1700px) { .tampo:has(.carta-caixa) { --bancada: 286px; --mao: 1.16; } .cx-carta { height: 148px; } .cx-nome strong { font-size: 1.1rem; } }
 @media (max-width: 1300px) {
   .tampo:has(.carta-caixa) { --bancada: 212px; --mao: 1.3; }
   .tela-emails .email-layout, .email-mesa { gap: 1.7rem; }
   .cx-carta { height: 112px; }
-  .cx-nome strong { font-size: .86rem; letter-spacing: -.01em; }
-  .email-painel { gap: .6rem; }
+  .cx-nome strong { font-size: .82rem; letter-spacing: -.02em; }
+  .helpy-carta .helpy-acao { font-size: .78rem; white-space: nowrap; padding-inline: .3rem; }
 }
 @media (max-width: 760px) {
   .tela-emails .email-layout, .email-mesa { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto; }
@@ -214,6 +276,8 @@
   .carta-cena { min-height: 300px; }
 }
 @media (prefers-reduced-motion: reduce) {
+  .helpy-papel *, .helpy-avatar.escrevendo .helpy-corpo, .helpy-cartinha, .carta-anexo { animation: none; }
+  .helpy-papel .hp-linha { stroke-dashoffset: 0; }
   .cx-carta, .arrasto-fantasma.cx-item .cx-carta { transition: none; animation: none; }
   .em-branco .carta-antes p:first-child::after, .carta-pena .ic { animation: none; }
 }
