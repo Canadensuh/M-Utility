@@ -95,16 +95,16 @@ const Email = {
     return {
       ok: true, para, cc, nome,
       titulo: this.titulo(nome, agora),
-      // o texto vai no Ctrl+V junto com a tabela (pelo link o Outlook muda a cor e os espaços)
+      // o texto já vai escrito no Outlook; a tabela é colada (Ctrl+V) na linha vazia do meio
       mensagem: { antes: [`Olá, ${oi}!`, `${volumes} aguardando a integração de arquivo na base ETR:`], depois: ['Atenciosamente,'] },
     };
   },
 
   /** O link que abre o e-mail novo já preenchido (o formato "mailtouri" é o que aceita o Cc). */
-  linkOutlook({ para, cc, titulo }) {
+  linkOutlook({ para, cc, titulo, mensagem }) {
     const e = encodeURIComponent;
     const ends = (l) => l.map((x) => e(x).replace('%40', '@')).join(',');
-    const campos = [cc.length && `cc=${ends(cc)}`, `subject=${e(titulo)}`].filter(Boolean).join('&');
+    const campos = [cc.length && `cc=${ends(cc)}`, `subject=${e(titulo)}`, `body=${e([...mensagem.antes, '', '', ...mensagem.depois].join('\r\n'))}`].filter(Boolean).join('&');
     return `https://outlook.office.com/mail/deeplink/compose?mailtouri=${e(`mailto:${ends(para)}?${campos}`)}`;
   },
 
@@ -197,15 +197,14 @@ const Email = {
     return nome;
   },
 
-  /** Copia com cabeçalho e bordas, para colar no corpo do e-mail. No Sem integração, o texto do e-mail vai junto. */
+  /** Copia com cabeçalho e bordas, para colar no corpo do e-mail (o texto já foi escrito no Outlook). */
   async copiar(lista, colunas, rotulo) {
     const esc = TicketUI.esc;
     if (!lista.length) return false;
     try {
-      const mensagem = this.rascunho(lista).mensagem || null;
-      await Planilha.copiar(lista, { cabecalho: true, email: true, colunas, mensagem });
+      await Planilha.copiar(lista, { cabecalho: true, email: true, colunas });
       API.registrarAcao('Copiou a tabela do e-mail', rotulo, `${lista.length} ticket(s)`);
-      Efeitos.toast(`${mensagem ? 'Texto e tabela copiados' : 'Tabela copiada'} (${lista.length} ticket${lista.length > 1 ? 's' : ''}).`, { icone: ic('copiar'), tipo: 'sucesso', duracao: 6000 });
+      Efeitos.toast(`Tabela copiada (${lista.length} ticket${lista.length > 1 ? 's' : ''}).`, { icone: ic('copiar'), tipo: 'sucesso', duracao: 6000 });
       return true;
     } catch {
       Efeitos.toast('O navegador não deixou copiar. Tente de novo.', { icone: ic('alerta'), tipo: 'alerta' });

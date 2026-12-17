@@ -8,16 +8,13 @@
 .carta-cor-cobrando { --env: #F2CE5C; --env-2: #E6BC42; --env-3: #C79C2A; --pri: #E3C567; --pri-2: #A07A1C; }
 .carta-cor-volumes { --env: #E2674F; --env-2: #D1543D; --env-3: #AB3E2A; --pri: #E2674F; --pri-2: #A3361F; }
 
-.carta-cor-cliente { --borda-a: #4C6B3C; --borda-b: #C4452C; --borda-c: #FFFCF0; }
+.carta-cor-cliente { --borda-a: var(--pri); --borda-b: var(--pri-2); --borda-c: #FFFCF0; }
 .carta-cor-cobrando { --borda-a: #8A6414; --borda-b: #FFF3C4; --borda-c: #F2CE5C; }
 .carta-cor-volumes { --borda-a: #7E2213; --borda-b: #FFE0D6; --borda-c: #E2674F; }
-/* o papel: fibra, mancha de uso nos cantos e a moldura listrada de correio aéreo */
+/* o papel liso com a moldura listrada de correio aéreo (no cliente, nas cores dele) */
 .cx-carta, .env-frente {
-  --fibra: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='f' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.09 .32' numOctaves='4' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .3 0 0 0 0 .2 0 0 0 0 .07 0 0 0 .62 -.25'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23f)'/%3E%3C/svg%3E");
   border: 6px solid transparent; outline: 2px solid var(--tinta); outline-offset: -1px;
   background:
-    var(--fibra) padding-box,
-    radial-gradient(120% 120% at 50% 45%, transparent 58%, rgba(120, 78, 20, .2)) padding-box,
     linear-gradient(var(--env), var(--env)) padding-box,
     repeating-linear-gradient(120deg, var(--borda-a) 0 9px, var(--borda-c) 9px 15px, var(--borda-b) 15px 24px, var(--borda-c) 24px 30px) border-box;
 }
@@ -54,7 +51,7 @@
 }
 /* as dobras: a aba por cima (com sombra) e as duas de baixo */
 .cx-carta::before { content: ""; position: absolute; inset: 0; filter: drop-shadow(0 2px 1.5px rgba(60, 36, 8, .5)); background: linear-gradient(180deg, color-mix(in srgb, var(--env) 78%, #fff), var(--env-2)) no-repeat; clip-path: polygon(0 0, 50% 58%, 100% 0); }
-.cx-carta::after { content: ""; position: absolute; inset: 0; background: linear-gradient(rgba(60, 36, 8, .3), rgba(60, 36, 8, .06)); clip-path: polygon(0 0, 50% 58%, 100% 0, 100% 1%, 50% 62%, 0 1%, 0 100%, 36% 45%, 37% 46%, 1.5% 100%, 98.5% 100%, 63% 46%, 64% 45%, 100% 100%, 100% 1%, 50% 62%, 0 1%); }
+.cx-carta::after { content: ""; position: absolute; inset: 0; background: linear-gradient(rgba(120, 78, 20, .13), rgba(120, 78, 20, .02)); clip-path: polygon(0 0, 50% 58%, 100% 0, 100% 1%, 50% 62%, 0 1%, 0 100%, 36% 45%, 37% 46%, 1.5% 100%, 98.5% 100%, 63% 46%, 64% 45%, 100% 100%, 100% 1%, 50% 62%, 0 1%); }
 .cx-item:hover .cx-carta, .cx-item:focus-visible .cx-carta { transform: rotate(0deg) translateY(-4px); box-shadow: 5px 8px 0 rgba(10, 13, 7, .6); }
 .cx-item:focus-visible .cx-carta { outline: 3px solid var(--oliva-clara); outline-offset: 2px; }
 .cx-item.na-mesa { opacity: .3; cursor: default; }
@@ -222,20 +219,21 @@
 .helpy-mesa.com-carta #helpyFeed:not(:has(.helpy-acao:not(:disabled))) { display: none; }
 .helpy-mesa.com-carta #helpyFeed .helpy-msg::after { display: none; }
 /* escrevendo num papel */
-.helpy-papel { position: absolute; z-index: 3; left: 33%; bottom: -5%; width: 64%; height: auto; overflow: visible; animation: hp-entra .25s cubic-bezier(.3, 1.5, .5, 1); }
-.helpy-papel .hp-folha { fill: #FFFCF0; stroke: #23291B; stroke-width: 2.4; }
-.helpy-papel .hp-dobra { fill: #E3D6B0; stroke: #23291B; stroke-width: 1.6; stroke-linejoin: round; }
-.helpy-papel .hp-linha { fill: none; stroke: #4C6B3C; stroke-width: 2.6; stroke-linecap: round; stroke-dasharray: 100; stroke-dashoffset: 100; animation: hp-linha 1.6s linear infinite; }
+.helpy-papel { position: absolute; z-index: 3; left: 22px; bottom: 44px; width: 112px; height: 112px; overflow: visible; animation: hp-entra .25s cubic-bezier(.3, 1.5, .5, 1); }
+.helpy-papel .hp-folha { fill: #FFFCF0; stroke: #23291B; stroke-width: 2; stroke-linejoin: round; }
+.helpy-papel .hp-linha { fill: none; stroke: #4C6B3C; stroke-width: 1.7; stroke-linecap: round; stroke-dasharray: 100; stroke-dashoffset: 100; animation: hp-linha 1.6s linear infinite; }
 .helpy-papel .hp-linha:nth-of-type(2) { animation-name: hp-linha-2; }
 .helpy-papel .hp-linha:nth-of-type(3) { animation-name: hp-linha-3; }
 .helpy-papel .hp-linha:nth-of-type(4) { animation-name: hp-linha-4; }
 .helpy-papel .hp-linha:nth-of-type(5) { animation-name: hp-linha-5; }
 .helpy-papel .hp-lapis { animation: hp-lapis 1.6s linear infinite; }
+.helpy-papel .hp-braco { fill: none; stroke: #23291B; stroke-width: 6; stroke-linecap: round; }
+.helpy-papel .hp-braco-move { animation: hp-braco 1.6s linear infinite; }
 .helpy-papel .hp-ponta { fill: #F4D9A8; stroke: #23291B; stroke-width: 1.4; stroke-linejoin: round; }
 .helpy-papel .hp-corpo { fill: #E3C567; stroke: #23291B; stroke-width: 1.8; stroke-linejoin: round; }
 .helpy-papel .hp-borracha { fill: #DD917A; stroke: #23291B; stroke-width: 1.8; stroke-linejoin: round; }
 .helpy-avatar.escrevendo .helpy-olhos { transform: translate(1px, 4px); transition: transform .2s; }
-.helpy-avatar.escrevendo .helpy-braco-dir { opacity: 0; }
+.helpy-avatar.escrevendo .helpy-braco, .helpy-avatar.escrevendo .helpy-garrafa-mao { opacity: 0; }
 .helpy-avatar.escrevendo .helpy-corpo { animation: hp-balanca .4s ease-in-out infinite alternate; }
 @keyframes hp-entra { from { opacity: 0; transform: translateY(22px) scale(.6); } }
 @keyframes hp-balanca { from { transform: rotate(-1deg); } to { transform: rotate(1.2deg) translateY(1px); } }
@@ -244,10 +242,48 @@
 @keyframes hp-linha-4 { 0%, 50% { stroke-dashoffset: 100; } 74%, 100% { stroke-dashoffset: 0; } }
 @keyframes hp-linha-5 { 0%, 75% { stroke-dashoffset: 100; } 98%, 100% { stroke-dashoffset: 0; } }
 @keyframes hp-lapis {
-  0% { transform: translate(13px, 25px); } 8% { transform: translate(26px, 22px); } 16% { transform: translate(38px, 24px); } 24% { transform: translate(50px, 21px); }
-  26% { transform: translate(14px, 34px); } 33% { transform: translate(30px, 31px); } 41% { transform: translate(45px, 33px); } 49% { transform: translate(61px, 29px); }
-  51% { transform: translate(14px, 43px); } 58% { transform: translate(28px, 40px); } 66% { transform: translate(42px, 42px); } 74% { transform: translate(56px, 38px); }
-  76% { transform: translate(15px, 52px); } 87% { transform: translate(28px, 49px); } 98%, 100% { transform: translate(43px, 49px); }
+  0.0% { transform: translate(84.0px, 117.0px); }
+  5.9% { transform: translate(73.0px, 114.8px); }
+  11.8% { transform: translate(62.0px, 117.0px); }
+  17.7% { transform: translate(51.0px, 114.8px); }
+  23.6% { transform: translate(40.0px, 117.0px); }
+  25.0% { transform: translate(82.0px, 112.0px); }
+  30.9% { transform: translate(70.5px, 109.8px); }
+  36.8% { transform: translate(59.0px, 112.0px); }
+  42.7% { transform: translate(47.5px, 109.8px); }
+  48.6% { transform: translate(36.0px, 112.0px); }
+  50.0% { transform: translate(80.0px, 107.0px); }
+  55.9% { transform: translate(71.0px, 104.8px); }
+  61.8% { transform: translate(62.0px, 107.0px); }
+  67.7% { transform: translate(53.0px, 104.8px); }
+  73.6% { transform: translate(44.0px, 107.0px); }
+  75.0% { transform: translate(78.0px, 102.4px); }
+  80.9% { transform: translate(71.0px, 100.2px); }
+  86.8% { transform: translate(64.0px, 102.4px); }
+  92.7% { transform: translate(57.0px, 100.2px); }
+  98.6%, 100% { transform: translate(50.0px, 102.4px); }
+}
+@keyframes hp-braco {
+  0.0% { d: path("M32 96Q50.7 111.0 79.4 106.0"); }
+  5.9% { d: path("M32 96Q45.2 108.8 68.4 103.8"); }
+  11.8% { d: path("M32 96Q39.7 111.0 57.4 106.0"); }
+  17.7% { d: path("M32 96Q34.2 108.8 46.4 103.8"); }
+  23.6% { d: path("M32 96Q28.7 111.0 35.4 106.0"); }
+  25.0% { d: path("M32 96Q49.7 106.0 77.4 101.0"); }
+  30.9% { d: path("M32 96Q44.0 105.0 65.9 98.8"); }
+  36.8% { d: path("M32 96Q38.2 106.0 54.4 101.0"); }
+  42.7% { d: path("M32 96Q32.5 105.0 42.9 98.8"); }
+  48.6% { d: path("M32 96Q26.7 106.0 31.4 101.0"); }
+  50.0% { d: path("M32 96Q48.7 105.0 75.4 96.0"); }
+  55.9% { d: path("M32 96Q44.2 105.0 66.4 93.8"); }
+  61.8% { d: path("M32 96Q39.7 105.0 57.4 96.0"); }
+  67.7% { d: path("M32 96Q35.2 105.0 48.4 93.8"); }
+  73.6% { d: path("M32 96Q30.7 105.0 39.4 96.0"); }
+  75.0% { d: path("M32 96Q47.7 105.0 73.4 91.4"); }
+  80.9% { d: path("M32 96Q44.2 105.0 66.4 89.2"); }
+  86.8% { d: path("M32 96Q40.7 105.0 59.4 91.4"); }
+  92.7% { d: path("M32 96Q37.2 105.0 52.4 89.2"); }
+  98.6%, 100% { d: path("M32 96Q33.7 105.0 45.4 91.4"); }
 }
 /* a carta entregue, na mão dele */
 .helpy-cartinha {

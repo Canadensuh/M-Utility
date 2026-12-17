@@ -153,7 +153,7 @@ class CartaEmail {
   /** O balão do Helpy com os passos: fica à parte das outras falas (nenhuma apaga os botões). */
   desenharHelpy() {
     const feed = document.getElementById('helpyFeed');
-    if (!feed || !this.tipo || !this.op.painel() || this.gravando) { this.calarHelpy(); return; }
+    if (!feed || !this.tipo || !this.op.painel()) { this.calarHelpy(); return; }
     if (!this.balao) {
       this.balao = document.createElement('div');
       this.balao.className = 'helpy-balao helpy-marcados helpy-carta';
@@ -176,18 +176,19 @@ class CartaEmail {
     const off = this.ocupado || !g || (!cobrando && !n);
     const m = cobrando ? 0 : this.op.paraMarcar(lista).length;
     const nome = `<strong>${TicketUI.esc(g?.nome || '')}</strong>`;
-    const fala = !g ? 'De quem é a cobrança? 🤔'
+    const fala = this.gravando ? 'Peguei! Deixa comigo 💌'
+      : !g ? 'De quem é a cobrança? 🤔'
       : this.ocupado ? 'Tô escrevendo… ✍️'
         : this.fala ? this.fala
           : !cobrando && !n ? 'Marca pelo menos um ticket 😉'
             : p === 1 ? `Deixa que eu escrevo pra ${nome}! 💌`
-              : p === 2 ? (this.tipo === 'normal' ? 'Agora eu copio pra você colar 📋' : `Bora cobrar a ${nome}? 👀`)
+              : p === 2 ? (this.tipo === 'normal' ? 'Agora eu copio a tabela pra você colar 📋' : `Bora cobrar a ${nome}? 👀`)
                 : cobrando ? 'Carta fechada! 💌' : m ? (this.anexos.size ? 'Não esquece de arrastar os anexos pro Outlook 📎 Enviou? Eu marco!' : 'Já enviou? Me dá a carta que eu marco 📬') : 'Essa já foi enviada ✅';
     const botao = (attr, icone, rotulo, { atual = false, feito = false, desligado = off } = {}) => `
       <button type="button" class="helpy-acao ${atual ? 'helpy-acao-destaque' : ''} ${feito ? 'feita' : ''}" ${attr} ${atual ? 'aria-current="step"' : ''} ${desligado ? 'disabled' : ''}>${ic(feito ? 'check' : icone)} ${rotulo}</button>`;
-    this.balao.innerHTML = `<div class="helpy-msg helpy-msg-centro ${estava ? 'sem-pulo' : ''}">${Helpy.comNome(`<p>${fala}</p>`)}${!g ? '' : `<div class="helpy-acoes helpy-acoes-coluna">
-      ${this.tipo === 'normal' && !semCriar ? botao('data-email-criar', 'caneta', 'Escrever o e-mail', { atual: p === 1, feito: p > 1, desligado: off || p === 3 }) : ''}
-      ${botao('data-email-copiar', 'copiar', cobrando && p === 3 ? 'Copiar outra' : 'Copiar o conteúdo', { atual: p === 2 || (cobrando && p === 3), feito: p === 3 && !cobrando })}
+    this.balao.innerHTML = `<div class="helpy-msg helpy-msg-centro ${estava ? 'sem-pulo' : ''}">${Helpy.comNome(`<p>${fala}</p>`)}${!g || this.gravando ? '' : `<div class="helpy-acoes helpy-acoes-coluna">
+      ${this.tipo === 'normal' && !semCriar ? botao('data-email-criar', 'caneta', p > 1 ? 'Escrever de novo' : 'Escrever o e-mail', { atual: p === 1 }) : ''}
+      ${botao('data-email-copiar', 'copiar', cobrando && p === 3 ? 'Copiar outra' : this.tipo === 'normal' ? 'Copiar a tabela' : 'Copiar o conteúdo', { atual: p === 2 || (cobrando && p === 3), feito: p === 3 && !cobrando })}
       ${cobrando ? '' : botao('data-email-enviado', 'enviar', 'Marcar como enviado', { atual: p === 3 && m > 0, feito: p === 3 && !m, desligado: off || p !== 3 || !m })}
     </div>`}</div>`;
   }
@@ -198,20 +199,20 @@ class CartaEmail {
     this.helpyEscreve(false);
   }
   static avatar() { return document.querySelector('.escritorio .helpy-avatar'); }
-  /** O Helpy escrevendo num papel, enquanto o texto aparece na folha. */
+  /** O Helpy escrevendo num papel em cima da mesinha, virado para ELE (para nós sai de ponta-cabeça). */
   helpyEscreve(sim) {
     const av = CartaEmail.avatar();
     if (!av) return;
     av.classList.toggle('escrevendo', sim);
-    av.querySelector('.helpy-papel')?.remove();
+    av.parentElement.querySelector('.helpy-papel')?.remove();
     if (!sim) return;
-    av.insertAdjacentHTML('beforeend', `
-      <svg class="helpy-papel" viewBox="0 0 92 66" aria-hidden="true">
-        <g transform="rotate(-4 40 36)">
-          <rect x="7" y="9" width="62" height="54" rx="3" class="hp-folha"/><path class="hp-dobra" d="M57 9l12 12H57z"/>
-          <path class="hp-linha" pathLength="100" d="M14 23h36"/><path class="hp-linha" pathLength="100" d="M14 32h47"/><path class="hp-linha" pathLength="100" d="M14 41h42"/><path class="hp-linha" pathLength="100" d="M14 50h28"/>
-        </g>
-        <g class="hp-lapis"><path class="hp-ponta" d="M0 0l3-8 5 5z"/><path class="hp-corpo" d="M3-8L22-27l5 5L8-3z"/><path class="hp-borracha" d="M22-27l4-4 5 5-4 4z"/></g>
+    av.insertAdjacentHTML('afterend', `
+      <svg class="helpy-papel" viewBox="0 0 120 120" aria-hidden="true">
+        <path class="hp-folha" d="M37 98h47l8 23H29z"/>
+        <path class="hp-linha" pathLength="100" d="M84 117H40"/><path class="hp-linha" pathLength="100" d="M82 112H36"/><path class="hp-linha" pathLength="100" d="M80 107H44"/><path class="hp-linha" pathLength="100" d="M78 102.4H50"/>
+        <path class="hp-braco" d="M88 96q13 3 2 14"/>
+        <g class="hp-lapis"><path class="hp-ponta" d="M0 0l-4.6-5.6 4.4-1.8z"/><path class="hp-corpo" d="M-4.6-5.6l-7.6-18.4 4.4-1.8 7.6 18.4z"/><path class="hp-borracha" d="M-12.2-24l-1.5-3.7 4.4-1.8 1.5 3.7z"/></g>
+        <path class="hp-braco hp-braco-move" d="M32 96Q40 106 60 103"/>
       </svg>`);
   }
   /** A carta na mão do Helpy (até alguém tirar). */
@@ -514,7 +515,12 @@ class CartaEmail {
       this.ocupado = false;
     }
     const aberto = Email.criar(lista);
-    if (aberto) { this.passo = 2; this.fala = Email.falaCriou(aberto); }
+    if (aberto) {
+      const lacrada = this.passo === 3;   // escrever de novo: a carta reabre para copiar a tabela outra vez
+      this.passo = 2;
+      this.fala = Email.falaCriou(aberto);
+      if (lacrada) this.desenharFolha();
+    }
     this.desenharHelpy();   // bloqueou a aba: a folha já está escrita e o próximo clique abre na hora
   }
 
@@ -528,7 +534,6 @@ class CartaEmail {
     if (this.tipo === 'normal') {
       if (!(await Email.copiar(lista, Planilha.COLUNAS_EMAIL, g.nome)) || vez !== this.vez) return;
       if (this.passo === 3) return;      // já está lacrada: só copiou de novo
-      if (!this.escrita && r.ok) texto = r.mensagem;
     } else {
       texto = Email.textoCobranca(lista.length, g.nome);
       if (!(await Email.cobrar(lista, texto, Planilha.COLUNAS_EMAIL, g.nome)) || vez !== this.vez) return;
@@ -595,7 +600,7 @@ class CartaEmail {
       if (!lista.length) return;
       this.vez += 1;
       this.gravando = true;
-      this.calarHelpy();
+      this.desenharHelpy();
       let soltar = null;
       try { soltar = await this.despachar(); await this.op.enviado(lista, grupo); } finally { this.gravando = false; setTimeout(() => soltar?.(), 4500); if (this.tipo) this.desenhar(); }
     }

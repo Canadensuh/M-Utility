@@ -831,7 +831,7 @@ const cartaMesa = new CartaEmail({
   paraMarcar: (l) => l.filter((v) => !Catalogo.saiu(v) && v.status !== 'email-enviado'),
   vazio: () => '',
   enviado: async (lista) => {
-    await marcarEmailsEnviados(lista);
+    await marcarEmailsEnviados(lista, { quieto: true });
     emailSelecao.forEach((n) => selecionados.delete(n));
     voltarDoEmail();
   },
@@ -859,7 +859,7 @@ document.addEventListener('click', (e) => {
   const alvo = (s) => e.target.closest(s);
   if (alvo('[data-seq-ir]') && !alvo('[data-seq-ir]').disabled) irPara(alvo('[data-seq-ir]').dataset.seqIr, alvo('[data-seq-ir]').dataset.seqIr === 'bipagem' ? 'dir' : 'esq');
   else if (alvo('[data-seq-registrar]') && !alvo('[data-seq-registrar]').disabled) registrarSequencia();
-  else if (alvo('[data-emails-voltar]')) voltarDoEmail();
+  else if (alvo('[data-emails-voltar]')) { if (!cartaMesa.gravando) voltarDoEmail(); }
   else if (etapaAtual === 'emails' && alvo('.email-mesa')) cartaMesa.aoClicar(e);
 });
 

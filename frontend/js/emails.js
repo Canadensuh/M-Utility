@@ -61,18 +61,13 @@ carta.ligarArrastar(elArea);
 async function marcarEnviados(lista, grupo) {
   const nome = grupo.nome;
   let n = 0;
-  const tela = Efeitos.carregando('Marcando como E-mail enviado', `${nome} · 0 de ${lista.length}`);
-  try {
-    await API.emLote(async () => {
-      for (const [i, v] of lista.entries()) {
-        tela.passo(i, lista.length, `${nome} · ${i + 1} de ${lista.length}`);
-        const { ok } = await API.atualizarVolume(v.numero, { status: 'email-enviado' });
-        if (ok) n += 1;
-      }
-      tela.passo(lista.length, lista.length, 'Salvando no banco online…');
-      await API.registrarAcao('Marcou e-mail enviado', nome, lista.map((v) => v.codigo).join(', '));
-    });
-  } finally { tela.fechar(); }
+  await API.emLote(async () => {
+    for (const v of lista) {
+      const { ok } = await API.atualizarVolume(v.numero, { status: 'email-enviado' });
+      if (ok) n += 1;
+    }
+    await API.registrarAcao('Marcou e-mail enviado', nome, lista.map((v) => v.codigo).join(', '));
+  });
   Efeitos.toast(`${n} ticket${n > 1 ? 's' : ''} de <b>${esc(nome)}</b> em E-mail enviado.`, { icone: ic('enviar'), tipo: 'sucesso' });
   await carregar();
   carta.guardar();

@@ -2624,22 +2624,23 @@ function lembrarAguardando(lista = noSetor().filter((v) => v.status === 'aguarda
   return true;
 }
 let marcandoEmails = false;
-async function marcarEmailsEnviados(lista) {
+/** quieto: sem a tela de carregando (a carta já está na mão do Helpy). */
+async function marcarEmailsEnviados(lista, { quieto = false } = {}) {
   if (marcandoEmails || !lista.length) return;   // um clique só: o segundo não faz nada enquanto grava
   marcandoEmails = true;
-  const tela = Efeitos.carregando('Marcando como E-mail enviado', `0 de ${lista.length}`);
+  const tela = quieto ? null : Efeitos.carregando('Marcando como E-mail enviado', `0 de ${lista.length}`);
   let n = 0;
   try {
     await API.emLote(async () => {
       for (const [i, v] of lista.entries()) {
-        tela.passo(i, lista.length, `${i + 1} de ${lista.length} · ${v.codigo || ''}`);
+        tela?.passo(i, lista.length, `${i + 1} de ${lista.length} · ${v.codigo || ''}`);
         const { ok } = await API.atualizarVolume(v.numero, { status: 'email-enviado' });
         if (ok) n += 1;
       }
-      tela.passo(lista.length, lista.length, 'Salvando no banco online…');
+      tela?.passo(lista.length, lista.length, 'Salvando no banco online…');
     });
     await atualizar(true);
-  } finally { tela.fechar(); marcandoEmails = false; }
+  } finally { tela?.fechar(); marcandoEmails = false; }
   Efeitos.toast(`${n} volume${n > 1 ? 's' : ''} em E-mail enviado`, { icone: ic('enviar'), tipo: 'sucesso' });
   helpy.dizer(`Anotado! Marquei <strong>${n}</strong> volume${n > 1 ? 's' : ''} como <strong>E-mail enviado</strong>.`, { humor: 'comemorando' });
 }
