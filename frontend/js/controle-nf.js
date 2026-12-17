@@ -176,14 +176,15 @@ function lerNome(nome) {
 }
 
 function clienteDe(info, nome) {
-  for (const cnpj of [info.cnpj, ...(info.cnpjs || [])].filter(Boolean)) {
-    const c = clientes.find((x) => digitos(x.cnpj) === cnpj);
-    if (c) return c;
-  }
   // o nome do cliente no nome do arquivo ou no remetente da etiqueta
   const n = Busca.normalizar(`${nome} ${info.remetente?.nome || ''}`);
-  return clientes.filter((x) => x.nome && n.includes(Busca.normalizar(x.nome)))
+  const peloNome = (lista) => lista.filter((x) => x.nome && n.includes(Busca.normalizar(x.nome)))
     .sort((a, b) => b.nome.length - a.nome.length)[0] || null;
+  for (const cnpj of [info.cnpj, ...(info.cnpjs || [])].filter(Boolean)) {
+    const donos = Catalogo.donosDoCnpj(clientes, cnpj);
+    if (donos.length) return donos.length === 1 ? donos[0] : peloNome(donos);   // mais de um no mesmo CNPJ: só se o nome disser qual
+  }
+  return peloNome(clientes);
 }
 
 /* ---------- O que está escrito dentro do PDF (guardado neste navegador) ---------- */

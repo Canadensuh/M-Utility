@@ -2012,6 +2012,10 @@ function ligarCampoCliente(input, aoMudar) {
   return { definir(nome) { input.value = nome; pintar(); } };
 }
 
+/** Botões com os clientes do mesmo CNPJ (o escolhido fica aceso). */
+const donosHtml = (donos, escolhido) => donos.map((c) => `
+  <button type="button" class="btn ${c.id === escolhido ? 'btn-primary' : ''}" data-dono="${c.id}" aria-pressed="${c.id === escolhido}"><span class="cliente-ponto" style="--cor:${esc(c.cor)}"></span>${esc(c.nome)}</button>`).join('');
+
 function telaDados() {
   if (Catalogo.tipo(estado.tipo)?.semDanfe) return telaDadosSemId();
   const saida = Catalogo.exigeAwb(estado.status, estado.tipo);
@@ -2034,6 +2038,7 @@ function telaDados() {
         <label class="campo">Série<input class="input" id="campoSerie" inputmode="numeric" maxlength="5" value="${esc(estado.serie)}" autocomplete="off" /></label>
         <label class="campo">CNPJ<input class="input" id="campoCnpj" inputmode="numeric" maxlength="18" value="${esc(estado.cnpj ? Catalogo.formatarCnpj(estado.cnpj) : '')}" placeholder="00.000.000/0000-00" autocomplete="off" /></label>
         ${campoClienteHtml('campoCliente', estado.cliente_nome)}
+        <div class="donos-cnpj inteiro" id="donosCnpj" role="group" aria-label="Cliente deste CNPJ" hidden></div>
         ${pedeAwb() ? `<label class="campo inteiro">AWB ${saida ? '<span class="campo-ajuda" title="O volume já sai do NC">obrigatória</span>' : '<span class="campo-ajuda">opcional</span>'}
           <input class="input tk-mono" id="campoAwb" maxlength="60" value="${esc(estado.awb)}" placeholder="Código da transportadora" autocomplete="off" /></label>`
           : estado.status === 'gris' ? '' : `<p class="nc-sem-awb inteiro">${ic('relogio')} Sem integração ainda não tem AWB. Ela entra quando o arquivo integrar, na hora de dar saída.</p>`}
@@ -2101,6 +2106,13 @@ function ligarDados() {
     serie: document.getElementById('campoSerie'),
     cnpj: document.getElementById('campoCnpj'),
   };
+  // CNPJ de mais de um cliente: os nomes aparecem como botões, para escolher de quem é a caixa
+  const elDonos = document.getElementById('donosCnpj');
+  const pintarDonos = () => {
+    const donos = Catalogo.donosDoCnpj(clientes, estado.cnpj);
+    elDonos.hidden = donos.length < 2;
+    elDonos.innerHTML = donos.length < 2 ? '' : donosHtml(donos, estado.cliente_id);
+  };
   const cliente = ligarCampoCliente(document.getElementById('campoCliente'), (nome, cli) => {
     const trocou = (cli?.id ?? null) !== estado.cliente_id;
     estado.cliente_nome = nome; estado.cliente_id = cli?.id ?? null;
@@ -2112,7 +2124,21 @@ function ligarDados() {
       campos.cnpj.classList.add('nc-preenchido');
       setTimeout(() => campos.cnpj.classList.remove('nc-preenchido'), 900);
     }
+    pintarDonos();
   });
+  elDonos.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-dono]');
+    const cli = b && clientes.find((c) => c.id === Number(b.dataset.dono));
+    if (cli) cliente.definir(cli.nome);
+  });
+  /** O cliente do CNPJ: um só, já preenche; mais de um, vale o que já estava escolhido ou fica em branco para escolher. */
+  const clienteDoCnpj = () => {
+    const donos = Catalogo.donosDoCnpj(clientes, estado.cnpj);
+    const cli = donos.length === 1 ? donos[0] : donos.find((c) => c.id === estado.cliente_id) || null;
+    if (donos.length) cliente.definir(cli?.nome || '');
+    else pintarDonos();
+    return cli;
+  };
   campos.awb = document.getElementById('campoAwb');   // não existe em Sem integração
   const travar = (sim) => ['nf', 'serie', 'cnpj'].forEach((k) => { campos[k].readOnly = sim; campos[k].classList.toggle('nc-auto', sim); });
 
@@ -2131,9 +2157,8 @@ function ligarDados() {
       leitor.classList.add('ok');
       estado.nf = d.nf; estado.serie = d.serie; estado.cnpj = d.cnpj;
       campos.nf.value = d.nf; campos.serie.value = d.serie; campos.cnpj.value = Catalogo.formatarCnpj(d.cnpj);
-      const cli = clientes.find((c) => c.cnpj && Catalogo.somenteDigitos(c.cnpj) === d.cnpj);
-      if (cli) cliente.definir(cli.nome);
       travar(true);
+      const cli = clienteDoCnpj();
       elLeitura.innerHTML = `${ic('check')} DANFE lida · NF <b>${d.nf}</b> · Série <b>${d.serie}</b> · emitida em ${d.emissao}${cli ? ` · <b>${esc(cli.nome)}</b>` : ''}`;
       return;
     }
@@ -2155,8 +2180,7 @@ function ligarDados() {
   campos.serie.addEventListener('input', () => { estado.serie = campos.serie.value.trim(); });
   campos.cnpj.addEventListener('input', () => {
     estado.cnpj = Catalogo.somenteDigitos(campos.cnpj.value);
-    const cli = clientes.find((c) => c.cnpj && Catalogo.somenteDigitos(c.cnpj) === estado.cnpj);
-    if (cli) cliente.definir(cli.nome);
+    clienteDoCnpj();
   });
   campos.awb?.addEventListener('input', () => { estado.awb = campos.awb.value.trim(); });
   campos.awb?.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); avancarDe('dados'); } });
@@ -2374,6 +2398,7 @@ function avancarDe(etapa) {
     if (!estado.codigo) problema = Catalogo.tipo(estado.tipo)?.semDanfe ? 'Dê um número de referência para a caixa (pode ser a data de hoje).' : 'Bipe a DANFE ou digite o número do pedido.';
     else if (d && !d.valida) problema = 'Essa chave DANFE não confere (dígito verificador). Bipe de novo.';
     else if (estado.cnpj && estado.cnpj.length !== 14) problema = 'O CNPJ precisa ter 14 dígitos.';
+    else if (!Catalogo.tipo(estado.tipo)?.semDanfe && !estado.cliente_nome && Catalogo.donosDoCnpj(clientes, estado.cnpj).length > 1) problema = 'Esse CNPJ é de mais de um cliente. Escolha de quem é a caixa.';
     else if (Catalogo.exigeAwb(estado.status, estado.tipo) && !estado.awb) problema = `Para ${Catalogo.statusDe(estado.status).titulo} a AWB é obrigatória: sem ela o volume não sai do NC.`;
     if (problema) {
       erro.textContent = problema;

@@ -375,9 +375,10 @@ const Banco = (() => {
   }
 
   /* ---------- Volumes ---------- */
+  /** O dono do CNPJ. Com dois ou mais clientes no mesmo CNPJ não dá para saber: fica sem (quem registra escolhe). */
   function clientePorCnpj(db, cnpj) {
-    const d = Catalogo.somenteDigitos(cnpj);
-    return d ? db.clientes.find((c) => Catalogo.somenteDigitos(c.cnpj) === d) || null : null;
+    const donos = Catalogo.donosDoCnpj(db.clientes, cnpj);
+    return donos.length === 1 ? donos[0] : null;
   }
 
   /** #ID que aparece na tela, na etiqueta e na planilha: o número dentro do ciclo. */
@@ -896,7 +897,8 @@ const Banco = (() => {
       const d = Catalogo.somenteDigitos(cnpj);
       if (nome.length < 2) throw invalido('Informe o nome do cliente.');
       if (d && d.length !== 14) throw invalido('O CNPJ precisa ter 14 dígitos.');
-      if (d && db.clientes.some((c) => c.id !== Number(id) && Catalogo.somenteDigitos(c.cnpj) === d)) throw new ErroBanco(409, 'Já existe um cliente com esse CNPJ.');
+      // clientes DIFERENTES podem ter o mesmo CNPJ; o mesmo nome com o mesmo CNPJ é cadastro repetido
+      if (d && Catalogo.donosDoCnpj(db.clientes, d).some((c) => c.id !== Number(id) && chaveEmail(c.nome) === chaveEmail(nome))) throw new ErroBanco(409, 'Esse cliente já está cadastrado com esse CNPJ.');
       const corOk = /^#[0-9a-f]{6}$/i.test(cor || '') ? cor : Catalogo.cores[db.clientes.length % Catalogo.cores.length];
       // faixa com duas cores (degradê ou listras) e logo: deixam os clientes de cores parecidas diferentes
       const estiloOk = Catalogo.ESTILOS_FAIXA.some((e) => e.id === estilo) ? estilo : 'lisa';

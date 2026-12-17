@@ -2501,3 +2501,11 @@ body.seq-escuro .seq-galpao .seq-item small .tag { background: #F4EBC8; font-wei
 .emails-lidos li b { flex: none; }
 .emails-lidos .bom { color: var(--text); }
 .emails-lidos .ruim { background: var(--danger-soft); color: #A8321C; }
+
+/* Mais de um cliente no mesmo CNPJ: os botões para escolher de quem é a caixa */
+.donos-cnpj { display: flex; flex-wrap: wrap; gap: .5rem; }
+.donos-cnpj[hidden] { display: none; }
+.donos-cnpj .btn { display: inline-flex; align-items: center; gap: .45rem; min-height: 0; padding: .35rem .8rem; font-size: .82rem; }
+.donos-cnpj .cliente-ponto { flex: none; display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--cor); border: 1.5px solid var(--tinta); }
+.seq-item-danfe .donos-cnpj { padding: .3rem 0 .35rem; }
+.donos-cnpj .btn[aria-pressed="true"] { background: linear-gradient(180deg, #8CCB72, #6DB85A); color: #14210E; }

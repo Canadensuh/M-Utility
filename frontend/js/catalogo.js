@@ -249,6 +249,12 @@ const Catalogo = {
     return `${d.slice(0, 2)}.${d.slice(2, 5)}.${d.slice(5, 8)}/${d.slice(8, 12)}-${d.slice(12)}`;
   },
 
+  /** Os clientes cadastrados com este CNPJ (pode ter mais de um: clientes diferentes no mesmo CNPJ). */
+  donosDoCnpj(clientes, cnpj) {
+    const d = this.somenteDigitos(cnpj);
+    return d ? clientes.filter((c) => this.somenteDigitos(c.cnpj) === d) : [];
+  },
+
   /** Chave em blocos de 4 (mais fácil de conferir com a etiqueta). */
   formatarChave(chave) {
     const d = this.somenteDigitos(chave);
