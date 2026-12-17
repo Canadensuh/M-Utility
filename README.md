@@ -51,7 +51,7 @@ consegue entrar sem internet (o computador guarda só o **hash** da senha, nunca
 
 ### Cargos e base
 
-No login há três cargos: **Colaborador** (Rafaela S.B, Total Guest e CROSS ETR), **Suporte** e **Administrador**
+No login há três cargos: **Colaborador** (Rafaela S.B, FRAN E.S, Total Guest e CROSS ETR), **Suporte** e **Administrador**
 (Murilo N.B). Depois de entrar, a pessoa escolhe a **base** em que trabalha (por enquanto só
 **ETR - Extrema MG**); a base fica no cartão do usuário e nas Configurações.
 

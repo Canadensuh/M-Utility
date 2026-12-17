@@ -89,6 +89,8 @@ const Banco = (() => {
 
   /* 07/12/2026: o crachá da MANU S.S. Colaborador que vê SÓ o Controle de NF. */
   const CONTA_MANU = { nome: 'MANU S.S', email: 'manoelass@mutility.com.br', perfil: 'usuario', funcoes: ['nf'], paginas: ['controle-nf.html'], foto: 'assets/total-guest.png' };
+  /* 17/12/2026: o crachá da FRAN E.S. Colaborador padrão (as páginas mudam em Crachás). */
+  const CONTA_FRAN = { nome: 'FRAN E.S', email: 'francielyes@mutility.com.br', perfil: 'usuario', foto: 'assets/total-guest.png' };
   // a foto de todo crachá novo (dá para trocar depois)
   const FOTO_PADRAO = 'assets/total-guest.png';
 
@@ -115,6 +117,7 @@ const Banco = (() => {
     });
     if (garantirConta(db, 'cross-etr', CONTA_CROSS)) mudou = true;
     if (garantirConta(db, 'manu-ss', CONTA_MANU)) mudou = true;
+    if (garantirConta(db, 'fran-es', CONTA_FRAN)) mudou = true;
     // se o crachá já existia (criado em Crachás), passa a ver só o Controle de NF (uma vez só)
     // (pelo ID: se dois computadores criaram e ficou o outro, ele também recebe)
     const manu = db.contas.find((c) => chaveEmail(c.email) === CONTA_MANU.email);
