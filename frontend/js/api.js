@@ -599,7 +599,9 @@ const Banco = (() => {
     rankingAgua(db, token) {
       contaDoToken(db, token);
       return db.contas.filter((c) => c.ativo).map((c) => ({
-        id: c.id, nome: c.nome, perfil: c.perfil, foto: c.foto || '', helpy: c.helpy?.nome || '', agua: c.agua || null,
+        id: c.id, nome: c.nome, perfil: c.perfil, agua: c.agua || null,
+        // o Helpy da pessoa (nome e visual), que aparece no ranking; sem skin escolhida, o uniforme da Total para quem já começa com ele
+        helpy: { ...(c.helpy || {}), visual: { ...(c.helpy?.visual || {}), skin: c.helpy?.visual?.skin || (c.perfil === 'suporte' || /^(totalguest|crossetr)@/i.test(c.email || '') ? 'total' : 'padrao') } },
       }));
     },
     /**

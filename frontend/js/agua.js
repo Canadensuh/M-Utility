@@ -663,7 +663,7 @@ const DesafioAgua = {
         .filter((p) => p.id !== meuId && p.agua?.semana === semana && (Number(p.agua.xp) || 0) > 0)
         .map((p) => ({ ...p, xp: Number(p.agua.xp) || 0, sequencia: Number(p.agua.sequencia) || 0, eu: false }));
       const euMesmo = window.Sessao?.usuario?.() || { id: meuId, nome: nome || 'Você', perfil: 'usuario' };
-      lista.push({ ...euMesmo, xp: e.pontosSemana, sequencia: e.sequencia, eu: true });
+      lista.push({ ...euMesmo, helpy: { ...Helpy.perfil(), nome: euMesmo.helpy?.nome || '', visual: Helpy.visualAtual(), skin: Helpy.skinAtual() }, xp: e.pontosSemana, sequencia: e.sequencia, eu: true });
       lista.sort((a, b) => b.xp - a.xp || (a.eu ? -1 : 1));
       return lista.map((p, i) => ({ ...p, pos: i + 1, medalha: eu.MEDALHAS[eu.nivel(p.xp)] }));
     }
@@ -1105,11 +1105,19 @@ const DesafioAgua = {
       const linhas = linhasRanking();
       const minha = linhas.find((p) => p.eu);
       const topo = Math.max(1, linhas[0]?.xp || 1);
-      const av = (p, cls = '') => (window.Avatar ? Avatar.html(p, `ag-av ${cls}`) : `<span class="ag-av ${cls}"></span>`);
+      // o Helpy de cada pessoa, com a roupa, a cor e o nome que ela deu (sem nome: "Helpy BOT" e de quem é)
+      const av = (p, cls = '') => {
+        const h = p.helpy || {};
+        const skin = h.skin || h.visual?.skin;
+        return `<span class="ag-helpy skin-mini ${cls}" data-genero-fixo title="${escN(p.nome || '')}">${Helpy.avatar('feliz', {
+          genero: h.genero === 'f' ? 'f' : 'm', cor: h.cor || '', skin: Helpy.SKINS.some((x) => x.id === skin) ? skin : 'padrao', modelo: Helpy.visualValido(h.visual || {}),
+        })}</span>`;
+      };
+      const nomeHelpy = (p) => escN(String(p.helpy?.nome || '').trim()) || `Helpy BOT <i class="ag-dono">· ${primeiro(p.nome)}</i>`;
       const podio = [1, 0, 2].filter((i) => linhas[i]).map((i) => {
         const p = linhas[i];
         return `<div class="ag-pod p${i + 1} ${p.eu ? 'eu' : ''}">
-          ${i === 0 ? `<span class="ag-pod-coroa">${agIco('coroa')}</span>` : ''}${av(p, 'grande')}<b>${p.eu ? 'Você' : primeiro(p.nome)}</b><small>${num(p.xp)} XP</small>
+          ${i === 0 ? `<span class="ag-pod-coroa">${agIco('coroa')}</span>` : ''}${av(p, 'grande')}<b title="${escN(p.nome || '')}">${nomeHelpy(p)}</b><small>${num(p.xp)} XP</small>
           <div class="ag-pod-degrau">${i + 1}º</div></div>`;
       }).join('');
       const lista = linhas.slice(0, 10);
@@ -1117,13 +1125,13 @@ const DesafioAgua = {
       const nota = !rankingCarregado ? 'Carregando o placar do setor…'
         : linhas.length < 2 ? 'Ninguém mais bebeu água esse mês… ainda! Bora sair na frente.'
         : minha.pos === 1 ? 'Você está em <b>1º lugar</b>! Segura essa posição.'
-        : `Você está em <b>${minha.pos}º lugar</b>. Faltam <b>${num(linhas[minha.pos - 2].xp - minha.xp + 1)} XP</b> para passar ${primeiro(linhas[minha.pos - 2].nome)}.`;
+        : `Você está em <b>${minha.pos}º lugar</b>. Faltam <b>${num(linhas[minha.pos - 2].xp - minha.xp + 1)} XP</b> para passar ${nomeHelpy(linhas[minha.pos - 2])}.`;
       return `${cabecalho('trofeu', 'Ranking do mês', `${linhas.length} na disputa`)}
         <div class="ag-divide ranking">
           <div class="ag-card ag-podio-card"><div class="ag-podio">${podio}</div><div class="ag-rpe">${nota}</div></div>
           <ol class="ag-rank">${lista.map((p) => `<li class="ag-linha ${p.eu ? 'eu' : ''} ${p.pos <= 3 ? `top${p.pos}` : ''}">
             <div class="ag-pos">${p.pos === 1 ? agIco('coroa') : p.pos}</div>${av(p)}
-            <div class="ag-rnome-box"><div class="ag-rnome">${escN(p.nome || 'Você')}${p.eu ? '<em>VOCÊ</em>' : ''}${p.sequencia > 1 ? ` <span class="ag-rfogo">${agIco('fogo')} ${p.sequencia}</span>` : ''}</div><div class="ag-rbarra"><i style="width:${((p.xp / topo) * 100).toFixed(1)}%"></i></div></div>
+            <div class="ag-rnome-box"><div class="ag-rnome">${nomeHelpy(p)}${p.eu ? '<em>VOCÊ</em>' : ''}${p.sequencia > 1 ? ` <span class="ag-rfogo">${agIco('fogo')} ${p.sequencia}</span>` : ''}</div><div class="ag-rbarra"><i style="width:${((p.xp / topo) * 100).toFixed(1)}%"></i></div></div>
             <div class="ag-rmedalha" title="${p.medalha.nome}">${p.medalha.id === 'nenhuma' ? '' : eu.medalhaSvg(p.medalha.id)}</div>
             <div class="ag-rxp">${num(p.xp)}<small>XP</small></div></li>`).join('')}</ol>
         </div>`;
