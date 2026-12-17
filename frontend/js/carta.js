@@ -1,8 +1,8 @@
 /* =========================================================
    carta.js — Enviar e-mail é escrever uma CARTA
    (página Enviar E-mail e Minha Mesa usam esta mesma tela)
-   Esquerda: a caixa de entrada, com a carta de cada cliente (nas cores e com a
-   logo dele no selo) e as duas de cobrança (Cobrando · + Volumes).
+   Esquerda: a caixa de entrada, com as duas cartas de cobrança e a de cada cliente
+   (papel de carta, com a logo dele no selo e dois tracinhos nas cores dele).
    Puxa a carta com o mouse e solta na mesa: ela abre.
    Direita da folha: um ícone para cada passo (lápis · copiar · enviado).
    No fim a folha vai para o envelope, é lacrada e ganha o selo do cliente.
@@ -10,10 +10,10 @@
    ========================================================= */
 
 class CartaEmail {
-  /** As duas cartas fixas da caixa (as outras são as dos clientes). */
+  /** As duas cartas fixas, sempre em cima (as outras são as dos clientes). */
   static COBRANCAS = [
     { id: 'cobrando', titulo: 'Cobrando', dica: 'Cobrando', ic: 'relogio' },
-    { id: 'volumes', titulo: '+ Volumes', dica: 'Cobrando + volumes', ic: 'mais' },
+    { id: 'volumes', titulo: 'Cobrando + volumes', dica: 'Cobrando + volumes', ic: 'mais' },
   ];
 
   /**
@@ -53,15 +53,9 @@ class CartaEmail {
   }
 
   // ---------- Cores e logo do cliente ----------
-  /** A carta do cliente usa as cores do cadastro dele; as de cobrança têm cor própria. */
+  /** Os tracinhos e a faixa da folha: --pri e --pri-2 (do cadastro do cliente, ou as da cobrança, no CSS). */
   cor(tipo, g) {
-    if (tipo !== 'normal') return { classe: `carta-cor-${tipo}`, estilo: '' };
-    const v = g?.v;
-    const { cor, cor2 } = Catalogo.visualDe(v || '');
-    const hex = (c) => /^#[0-9a-f]{6}$/i.test(c || '');
-    const c1 = hex(cor) ? cor : '#A39A7C';
-    const aba = hex(cor2) && cor2.toLowerCase() !== c1.toLowerCase() ? cor2 : `color-mix(in srgb, ${c1} 82%, #23291B)`;
-    return { classe: 'carta-cor-cliente', estilo: `${Catalogo.estiloCliente(v || '')}--env:${c1};--env-2:${aba};--env-3:color-mix(in srgb, ${c1} 70%, #23291B);--env-forte:${aba};` };
+    return tipo === 'normal' ? { classe: 'carta-cor-cliente', estilo: Catalogo.estiloCliente(g?.v || '') } : { classe: `carta-cor-${tipo}`, estilo: '' };
   }
   static logo(v, nome) {
     const logo = Catalogo.logoOk(Catalogo.visualDe(v || '').logo);
@@ -78,23 +72,22 @@ class CartaEmail {
     const item = ({ tipo, chave = '', nome, selo, qtd = '', info = '', dica, cor, giro, aberta }) => `
       <button type="button" class="cx-item ${aberta ? 'na-mesa' : ''}" data-cx-tipo="${tipo}" data-cx-chave="${encodeURIComponent(chave)}" title="${esc(dica)}" aria-label="${esc(dica)}">
         <span class="cx-carta ${cor.classe}" style="${cor.estilo}--giro:${giro}deg">
-          <span class="cx-selo">${selo}</span>
+          <span class="cx-tracos" aria-hidden="true"></span><span class="cx-selo">${selo}</span>
           ${qtd ? `<span class="cx-qtd">${ic('ticket')}${qtd}</span>` : ''}
           <span class="cx-nome"><strong>${esc(nome)}</strong>${info ? `<small>${esc(info)}</small>` : ''}</span>
         </span>
       </button>`;
-    const giros = [-5, 4, -3, 5, -4, 3];
-    const rola = el.querySelector('.cx-clientes')?.scrollTop || 0;
+    const giros = [-3, 2.5, -2, 3, -2.5, 2];
+    const rola = el.querySelector('.cx-cartas')?.scrollTop || 0;
     el.innerHTML = `
-      <div class="cx-clientes">${this.op.grupos('normal').map((g, i) => item({
+      <div class="cx-cartas">${CartaEmail.COBRANCAS.map((c, i) => item({
+        tipo: c.id, nome: c.titulo, selo: ic(c.ic), dica: c.dica, cor: this.cor(c.id), giro: giros[i], aberta: this.tipo === c.id,
+      })).join('')}${this.op.grupos('normal').map((g, i) => item({
         tipo: 'normal', chave: g.chave, nome: g.nome, selo: CartaEmail.logo(g.v, g.nome), qtd: g.lista.length, info: g.info,
-        dica: `${g.nome}: ${g.lista.length} ticket${g.lista.length > 1 ? 's' : ''}`, cor: this.cor('normal', g), giro: giros[i % giros.length],
+        dica: `${g.nome}: ${g.lista.length} ticket${g.lista.length > 1 ? 's' : ''}`, cor: this.cor('normal', g), giro: giros[(i + 2) % giros.length],
         aberta: this.tipo === 'normal' && this.chave === g.chave,
-      })).join('')}</div>
-      <div class="cx-cobrancas">${CartaEmail.COBRANCAS.map((c, i) => item({
-        tipo: c.id, nome: c.titulo, selo: ic(c.ic), dica: c.dica, cor: this.cor(c.id), giro: i ? 4 : -4, aberta: this.tipo === c.id,
       })).join('')}</div>`;
-    el.querySelector('.cx-clientes').scrollTop = rola;
+    el.querySelector('.cx-cartas').scrollTop = rola;
   }
 
   /** Liga o arrastar (o mesmo dos tickets da mesa): puxa a carta da caixa e solta na mesa. */
@@ -106,7 +99,7 @@ class CartaEmail {
       podeArrastar: () => !this.gravando,
       aoMover: ({ alvo }) => this.op.painel()?.classList.toggle('carta-alvo', sobre(alvo)),
       aoSoltar: ({ el, alvo }) => {
-        if (!sobre(alvo)) return null;
+        if (!sobre(alvo)) { document.querySelector('.arrasto-fantasma')?.classList.add('volta'); return null; }
         solta = { tipo: el.dataset.cxTipo, chave: decodeURIComponent(el.dataset.cxChave) };
         const p = (this.lugar() || this.op.painel()).getBoundingClientRect();
         const c = el.getBoundingClientRect();
@@ -143,7 +136,7 @@ class CartaEmail {
     const vazia = !this.tipo;
     el.classList.toggle('mesa-limpa', vazia);
     if (vazia) {
-      el.innerHTML = `<div class="carta-lugar">${this.op.grupos('normal').length ? `<span class="carta-solte" aria-hidden="true">${ic('envelope')}</span>` : this.op.vazio()}</div>`;
+      el.innerHTML = `<div class="carta-lugar">${this.op.grupos('normal').length ? '' : this.op.vazio()}</div>`;
       return;
     }
     el.innerHTML = '<div class="carta-lugar"></div><div class="carta-lado" role="group" aria-label="Passos do e-mail"></div>';
@@ -195,7 +188,7 @@ class CartaEmail {
         <header class="carta-topo"><h3>De qual cliente?</h3></header>
         <div class="carta-rola"><div class="carta-selos">${gs.map((x) => `
           <button type="button" class="carta-cliente" data-carta-cliente="${encodeURIComponent(x.chave)}" style="${Catalogo.estiloCliente(x.v || '')}">
-            <span class="cx-selo">${CartaEmail.logo(x.v, x.nome)}</span><strong title="${esc(x.nome)}">${esc(x.nome)}</strong>
+            <span class="cx-tracos" aria-hidden="true"></span><span class="cx-selo">${CartaEmail.logo(x.v, x.nome)}</span><strong title="${esc(x.nome)}">${esc(x.nome)}</strong>
             <small>${x.lista.length} volume${x.lista.length > 1 ? 's' : ''}</small></button>`).join('') || `<p class="carta-ninguem">${ic('check-circulo')} Nenhum cliente por aqui</p>`}</div></div></article>`;
       return;
     }
@@ -250,7 +243,7 @@ class CartaEmail {
         <div class="env-costas"><i class="env-fundo"></i><i class="env-aba"></i><i class="env-bolso"></i><b class="env-lacre"><img src="assets/logo.png" alt="" /></b></div>
         <div class="env-frente">
           <span class="env-de"><b>M-Utility</b>Filial Extrema</span>
-          <span class="env-selo">${CartaEmail.logo(g?.v, g?.nome)}</span>
+          <span class="cx-tracos" aria-hidden="true"></span><span class="env-selo">${CartaEmail.logo(g?.v, g?.nome)}</span>
           <span class="env-carimbo"><b>${hoje.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}</b><small>${hoje.getFullYear()}</small></span>
           <span class="env-para"><strong>${TicketUI.esc(g?.nome || '')}</strong><em>${sub}</em></span>
         </div>
@@ -291,6 +284,7 @@ class CartaEmail {
     const viva = () => vez === this.vez && c.env.isConnected;
     c.env.classList.add('fechando');
     c.copia.style.transform = c.dentro.transform;
+    anima(c.env, [{ transform: 'scale(.6)' }, { transform: 'none' }], 200);   // do tamanho da carta na mão ao do envelope aberto
     await anima(c.aba, [{ transform: 'rotateX(0deg)' }, { transform: 'rotateX(180deg)' }], 200);
     if (!viva()) return;
     c.env.classList.remove('fechando');
