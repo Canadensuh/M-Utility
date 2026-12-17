@@ -99,8 +99,7 @@ const Email = {
     if (lista.some((v) => String(v.cliente_nome || '').trim() !== nome)) return nao('Vários clientes');
     const para = [...new Set(lista.flatMap((v) => this.cadastro.clientes[v.cliente_id] || []))];
     const cc = this.cadastro.filial;
-    const h = agora.getHours();
-    const oi = h < 12 ? 'bom dia' : h < 18 ? 'boa tarde' : 'boa noite';
+    const oi = this.saudacao(agora);
     const volumes = lista.length > 1 ? `Segue os volumes da ${nome} que estão` : `Segue o volume da ${nome} que está`;
     return {
       ok: true, para, cc, nome,
@@ -135,6 +134,77 @@ const Email = {
   falaCriou(r) {
     const falta = [!r.para.length && 'o <strong>Para</strong>', !r.cc.length && 'o <strong>Cc</strong>'].filter(Boolean).join(' e ');
     return falta ? `E-mail da <strong>${TicketUI.esc(r.nome)}</strong> aberto! 📬 Só ${falta} foi vazio, ainda não tem cadastro 😉` : `E-mail da <strong>${TicketUI.esc(r.nome)}</strong> aberto! 📬`;
+  },
+
+  // ---------- Cobrança: texto para colar na resposta de um e-mail já enviado ----------
+  // Cada parte é sorteada sem repetir a última, e qualquer combinação diz a mesma coisa. [vários volumes, um volume]
+  COBRANCA: {
+    oi: [(o) => `Olá, ${o}!`, (o) => `Olá, ${o}! Tudo bem?`, (o) => `${o[0].toUpperCase()}${o.slice(1)}!`, (o) => `${o[0].toUpperCase()}${o.slice(1)}, tudo bem?`],
+    cobra: [
+      'Algum retorno referente aos volumes encaminhados anteriormente?',
+      'Conseguiram verificar os volumes encaminhados anteriormente?',
+      'Teriam algum retorno sobre os volumes enviados anteriormente?',
+      'Temos alguma posição sobre os volumes que encaminhamos anteriormente?',
+      'Poderiam nos dar um retorno sobre os volumes encaminhados anteriormente?',
+      'Houve alguma atualização sobre os volumes enviados anteriormente?',
+    ],
+    novos: [
+      ['Além disso, temos alguns volumes pendentes de integração na data de hoje:', 'Além disso, temos um volume pendente de integração na data de hoje:'],
+      ['Aproveitando, temos mais alguns volumes aguardando integração na data de hoje:', 'Aproveitando, temos mais um volume aguardando integração na data de hoje:'],
+      ['Também estamos com novos volumes pendentes de integração hoje:', 'Também estamos com um novo volume pendente de integração hoje:'],
+      ['Seguem também os volumes de hoje que estão pendentes de integração:', 'Segue também o volume de hoje que está pendente de integração:'],
+      ['Hoje também ficaram pendentes de integração os volumes abaixo:', 'Hoje também ficou pendente de integração o volume abaixo:'],
+    ],
+    pede: [
+      'Consegue nos auxiliar, por gentileza?',
+      'Conseguem nos ajudar, por gentileza?',
+      'Poderiam nos auxiliar, por favor?',
+      'Conseguem verificar para nós, por gentileza?',
+      'Podem nos ajudar com esses casos, por favor?',
+    ],
+  },
+  /** Sorteia uma das formas de falar, nunca a mesma da última vez (lembrada neste computador). */
+  variar(parte) {
+    const chave = 'mutility-email-cobranca';
+    let ultimas = {};
+    try { ultimas = JSON.parse(localStorage.getItem(chave)) || {}; } catch { /* começa do zero */ }
+    const opcoes = this.COBRANCA[parte];
+    const livres = opcoes.map((_, i) => i).filter((i) => i !== ultimas[parte]);
+    const i = livres[Math.floor(Math.random() * livres.length)];
+    try { localStorage.setItem(chave, JSON.stringify({ ...ultimas, [parte]: i })); } catch { /* só não lembra a última */ }
+    return opcoes[i];
+  },
+  saudacao(agora = new Date()) { const h = agora.getHours(); return h < 12 ? 'bom dia' : h < 18 ? 'boa tarde' : 'boa noite'; },
+  /** O texto da cobrança. n = quantos volumes novos vão na tabela (0 = só cobrar). */
+  textoCobranca(n = 0) {
+    const oi = this.variar('oi')(this.saudacao());
+    const cobra = this.variar('cobra');
+    if (!n) return { antes: [oi, cobra], depois: ['Atenciosamente,'] };
+    return { antes: [oi, `${cobra} ${this.variar('novos')[n > 1 ? 0 : 1]}`], depois: [this.variar('pede'), 'Atenciosamente,'] };
+  },
+  /** Os dois botões de cobrança. "+ volumes" leva os tickets marcados (só Sem integração de um cliente). */
+  botoesCobranca(lista) {
+    return `<span class="email-cobrar">
+      <button type="button" class="btn btn-sm" data-email-cobrar>${ic('copiar')} Cobrando</button>
+      <button type="button" class="btn btn-sm" data-email-cobrar="volumes" ${this.rascunho(lista).ok ? '' : 'disabled'}>${ic('copiar')} Cobrando + volumes</button></span>`;
+  },
+  atualizarCobranca(lista) {
+    const b = document.querySelector('[data-email-cobrar="volumes"]');
+    if (b) b.disabled = !this.rascunho(lista).ok;
+  },
+  /** Copia a cobrança (com a tabela, se for "+ volumes"). Devolve true se copiou. */
+  async cobrar(lista, comVolumes, colunas, rotulo) {
+    if (comVolumes && !this.rascunho(lista).ok) return false;
+    try {
+      const mensagem = this.textoCobranca(comVolumes ? lista.length : 0);
+      await Planilha.copiar(comVolumes ? lista : [], { cabecalho: comVolumes, email: true, colunas, mensagem });
+      API.registrarAcao(comVolumes ? 'Copiou o e-mail cobrando + volumes' : 'Copiou o e-mail cobrando', rotulo, comVolumes ? `${lista.length} ticket(s)` : '');
+      Efeitos.toast(comVolumes ? `Cobrança e tabela copiadas (${lista.length} ticket${lista.length > 1 ? 's' : ''}).` : 'Cobrança copiada.', { icone: ic('copiar'), tipo: 'sucesso', duracao: 6000 });
+      return true;
+    } catch {
+      Efeitos.toast('O navegador não deixou copiar. Tente de novo.', { icone: ic('alerta'), tipo: 'alerta' });
+      return false;
+    }
   },
 
   /** Baixa a tabela do e-mail como planilha (.xlsx) ou imagem (.png). */

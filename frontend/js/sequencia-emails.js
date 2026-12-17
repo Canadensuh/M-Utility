@@ -823,7 +823,7 @@ function telaEmails() {
     <div class="email-mesa">
       <div class="email-passos-caixa">${passosEmail()}</div>
       <section class="email-painel">
-        <header class="email-titulo"><h3>Tickets</h3><span class="contador" data-email-conta>${selecionadosEmail().length}/${lista.length}</span></header>
+        <header class="email-titulo"><h3>Tickets</h3>${Email.botoesCobranca(selecionadosEmail())}<span class="contador" data-email-conta>${selecionadosEmail().length}/${lista.length}</span></header>
         <div class="email-tabela-caixa">${Email.tabela(lista, { colunas: Planilha.COLUNAS_EMAIL, marcados: marcadosEmail })}</div>
       </section>
     </div>`;
@@ -837,6 +837,7 @@ const passosEmail = () => Email.passos({ lista: selecionadosEmail(), passo: pass
 function atualizarGuiaEmail() {
   const caixa = document.querySelector('.email-passos-caixa');
   if (caixa) caixa.innerHTML = passosEmail();
+  Email.atualizarCobranca(selecionadosEmail());
   const conta = document.querySelector('[data-email-conta]');
   if (conta) conta.textContent = `${selecionadosEmail().length}/${volumesEmail().length}`;
 }
@@ -870,6 +871,12 @@ document.addEventListener('click', async (e) => {
     if (await Email.copiar(selecionadosEmail(), Planilha.COLUNAS_EMAIL, 'tickets selecionados')) {
       irAoPassoEmail(3);
       helpy.dizer('Copiado! 📋', { humor: 'feliz', atraso: 150 });
+    }
+  } else if (alvo('[data-email-cobrar]') && etapaAtual === 'emails') {
+    const comVolumes = alvo('[data-email-cobrar]').dataset.emailCobrar === 'volumes';
+    if (await Email.cobrar(selecionadosEmail(), comVolumes, Planilha.COLUNAS_EMAIL, 'tickets selecionados')) {
+      if (comVolumes) irAoPassoEmail(3);
+      helpy.dizer('Cobrança copiada! 📋', { humor: 'feliz', atraso: 150 });
     }
   } else if (alvo('[data-email-baixar]') && etapaAtual === 'emails') {
     const tipo = alvo('[data-email-baixar]').dataset.emailBaixar;

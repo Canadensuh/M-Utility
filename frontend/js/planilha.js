@@ -77,8 +77,9 @@ Planilha.copiar = async function copiar(volumes, { cabecalho = false, email = fa
   let html = tabela;
   if (mensagem) {
     const linha = (t) => `<div style="margin:0;font-family:Calibri,Arial,sans-serif;font-size:11pt;color:#000000">${t ? esc(t) : '<br>'}</div>`;
-    html = `${[...mensagem.antes, ''].map(linha).join('')}${tabela}${['', ...mensagem.depois].map(linha).join('')}`;
-    tsv = [...mensagem.antes, '', tsv, '', ...mensagem.depois].join('\r\n');
+    const meio = volumes.length ? [tabela, tsv] : null;   // sem volumes = só o texto (e-mail cobrando)
+    html = `${[...mensagem.antes, ''].map(linha).join('')}${meio ? meio[0] + linha('') : ''}${mensagem.depois.map(linha).join('')}`;
+    tsv = [...mensagem.antes, '', ...(meio ? [meio[1], ''] : []), ...mensagem.depois].join('\r\n');
   }
   if (window.ClipboardItem && navigator.clipboard?.write) {
     await navigator.clipboard.write([new ClipboardItem({

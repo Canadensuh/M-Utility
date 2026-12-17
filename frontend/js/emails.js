@@ -74,6 +74,7 @@ function painel(g) {
     <header class="email-titulo">
       <b class="cliente-ponto" style="--cor:${g.cor}"></b><h3>${esc(g.nome)}</h3>
       ${g.cnpj ? `<span class="tk-mono">${esc(Catalogo.formatarCnpj(g.cnpj))}</span>` : ''}
+      ${Email.botoesCobranca(selecionados())}
       <span class="contador" data-email-conta></span>
     </header>
     <div class="email-tabela-caixa">${Email.tabela(doCliente(), { colunas: Planilha.COLUNAS_EMAIL, marcados })}</div>`;
@@ -90,7 +91,8 @@ function renderizar() {
     elPassos.innerHTML = '';
     elPainel.innerHTML = `<div class="mesa-vazia mesa-vazia-centro"><span class="mesa-vazia-ico">${ic('envelope')}</span>
       <strong>Nenhum e-mail pendente</strong>
-      <a class="btn btn-primary" href="controle-nc.html">${ic('pacote')} Ir para o Controle NC</a></div>`;
+      <span class="mesa-vazia-acoes"><a class="btn btn-primary" href="controle-nc.html">${ic('pacote')} Ir para o Controle NC</a>
+      <button type="button" class="btn" data-email-cobrar>${ic('copiar')} Cobrando</button></span></div>`;
     return;
   }
   lista(gs);
@@ -100,6 +102,7 @@ function renderizar() {
 function atualizarAcoes() {
   const lista = selecionados();
   elPassos.innerHTML = Email.passos({ lista, passo });
+  Email.atualizarCobranca(lista);
   const conta = elPainel.querySelector('[data-email-conta]');
   if (conta) conta.textContent = `${lista.length}/${doCliente().length}`;
 }
@@ -126,6 +129,16 @@ elArea.addEventListener('click', async (e) => {
       irAoPasso(3);
       helpy.limpar();
       helpy.dizer('Copiado! 📋', { humor: 'feliz', atraso: 150 });
+    }
+    return;
+  }
+  const cobrar = e.target.closest('[data-email-cobrar]');
+  if (cobrar) {
+    const comVolumes = cobrar.dataset.emailCobrar === 'volumes';
+    if (await Email.cobrar(selecionados(), comVolumes, Planilha.COLUNAS_EMAIL, cliente || '')) {
+      if (comVolumes) irAoPasso(3);
+      helpy.limpar();
+      helpy.dizer('Cobrança copiada! 📋', { humor: 'feliz', atraso: 150 });
     }
     return;
   }

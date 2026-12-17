@@ -2118,10 +2118,15 @@ body.seq-escuro .seq-galpao .seq-item.falha { background: rgba(196, 69, 44, .18)
 @media (max-width: 1440px) { .tela-emails .email-painel .tabela-email th, .tela-emails .email-painel .tabela-email td { padding-left: .28rem; padding-right: .28rem; } }
 
 /* título dos blocos: a mesma altura nos dois */
-.email-titulo { box-sizing: border-box; display: flex; align-items: center; gap: .5rem; min-height: 46px; margin: 0; padding: .5rem .85rem; border-bottom: 2px solid var(--tinta); font: 800 1rem/1.2 var(--font-display); color: var(--text); }
+.email-titulo { box-sizing: border-box; display: flex; align-items: center; gap: .5rem; min-height: 56px; margin: 0; padding: .5rem .85rem; border-bottom: 2px solid var(--tinta); font: 800 1rem/1.2 var(--font-display); color: var(--text); }
 .email-titulo h3 { margin: 0; min-width: 0; font: inherit; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .email-titulo .tk-mono { font-size: .76rem; color: var(--muted); white-space: nowrap; }
 .email-titulo .contador { margin-left: auto; flex: none; }
+.email-cobrar { display: flex; gap: .5rem; flex: none; margin-left: auto; }
+.email-cobrar + .contador { margin-left: .25rem; }
+.email-cobrar .btn { box-sizing: border-box; height: 32px; min-height: 0; margin: 0 0 4px; padding: 0 .7rem; display: inline-flex; align-items: center; gap: .35rem; white-space: nowrap; font-size: .8rem; letter-spacing: 0; }
+.mesa-vazia-acoes { display: flex; flex-wrap: wrap; justify-content: center; gap: .6rem; }
+@media (max-width: 760px) { .email-titulo:has(.email-cobrar) { flex-wrap: wrap; } .email-titulo .email-cobrar { order: 1; width: 100%; margin: 0; } }
 .email-painel { display: flex; flex-direction: column; gap: 0; min-width: 0; min-height: 0; overflow: hidden; }
 .email-painel .email-tabela-caixa, .tela-emails .email-painel .email-tabela-caixa { flex: 1; min-height: 0; width: auto; max-width: none; margin: 0; padding: 0; overflow: hidden auto; scrollbar-gutter: auto; }
 .email-painel .tabela-rolagem { box-sizing: border-box; width: 100%; min-width: 0; max-width: 100%; padding: 0; margin: 0; }
