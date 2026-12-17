@@ -3,10 +3,10 @@
    caixa de entrada · folha na mesa com os ícones ao lado · envelope
    ========================================================================== */
 
-/* Papel de carta para todo mundo; a cor (a do cliente ou a da cobrança) só aparece nos dois tracinhos e na faixa da folha */
-.carta-cor-cliente, .carta-cor-cobrando, .carta-cor-volumes { --env: #FBF4E0; --env-2: #F4E9CB; --env-3: #DCCBA0; }
-.carta-cor-cobrando { --pri: #E3C567; --pri-2: #A07A1C; }
-.carta-cor-volumes { --pri: #DD917A; --pri-2: #A3361F; }
+/* Cliente: papel de carta, quem identifica é a logo no selo. Cobrando é amarela e Cobrando + volumes, vermelha. */
+.carta-cor-cliente { --env: #FBF4E0; --env-2: #F4E9CB; --env-3: #DCCBA0; }
+.carta-cor-cobrando { --env: #F2CE5C; --env-2: #E6BC42; --env-3: #C79C2A; --pri: #E3C567; --pri-2: #A07A1C; }
+.carta-cor-volumes { --env: #E2674F; --env-2: #D1543D; --env-3: #AB3E2A; --pri: #E2674F; --pri-2: #A3361F; }
 
 /* ---------- A bancada das cartas: vai até a borda da mesa ---------- */
 .tampo:has(.carta-caixa) { --bancada: 240px; --mao: 1.22; position: relative; border: 0; }
@@ -50,10 +50,6 @@
 .cx-selo img { display: block; width: 100%; height: 100%; min-height: 0; object-fit: contain; }
 .cx-selo b { font: 900 1.6rem/1 var(--font-display); }
 .cx-selo .ic { width: 28px; height: 28px; }
-/* os dois tracinhos com as cores do cliente, ao lado do selo */
-.cx-tracos { position: absolute; right: 74px; top: 11px; display: flex; gap: 4px; height: 52px; transform: skewX(-12deg); }
-.cx-tracos::before, .cx-tracos::after { content: ""; box-sizing: border-box; width: 9px; border: 1.5px solid var(--tinta); border-radius: 2px; background: var(--pri); }
-.cx-tracos::after { background: var(--pri-2); }
 .cx-qtd {
   position: absolute; left: 9px; top: 9px; display: inline-flex; align-items: center; gap: 4px; height: 26px; padding: 0 8px; box-sizing: border-box;
   border: 2px solid var(--tinta); border-radius: 999px; background: var(--mostarda); font: 900 .9rem/1 var(--font-display);
@@ -135,8 +131,6 @@
 /* cobrança: escolher o cliente pelo selo */
 .carta-selos { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: .9rem; padding: .3rem; }
 .carta-cliente { position: relative; display: grid; justify-items: center; gap: 3px; min-width: 0; padding: .8rem .5rem .6rem; box-sizing: border-box; cursor: pointer; font: inherit; color: #23291B; background: #FFFEF8; border: 0; outline: 2px solid var(--tinta); border-radius: 10px; box-shadow: 3px 3px 0 var(--sombra); overflow: hidden; transition: transform .12s; }
-.carta-cliente .cx-tracos { right: auto; left: 10px; top: 12px; height: 32px; gap: 3px; }
-.carta-cliente .cx-tracos::before, .carta-cliente .cx-tracos::after { width: 7px; }
 .carta-cliente .cx-selo { position: relative; right: auto; top: auto; width: 54px; height: 54px; }
 .carta-cliente strong { max-width: 100%; font: 800 .85rem/1.3 var(--font-display); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .carta-cliente small { font: 700 .72rem/1.2 var(--font); color: #625E4A; }
@@ -180,8 +174,6 @@
 }
 .env-carimbo b { font: 900 .82rem/1.1 var(--font-mono); }
 .env-carimbo small { font: 800 .58rem/1.1 var(--font-mono); }
-.env-frente .cx-tracos { right: 166px; top: 18px; height: 78px; gap: 6px; }
-.env-frente .cx-tracos::before, .env-frente .cx-tracos::after { width: 13px; }
 .env-para { position: absolute; left: 16px; right: 16px; bottom: 16px; display: flex; align-items: baseline; justify-content: space-between; gap: .8rem; padding: 7px 12px; background: #FFFCF0; border: 1.5px solid var(--tinta); border-radius: 5px; }
 .env-para strong { min-width: 0; font: 800 1.25rem/1.25 var(--font-display); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .env-para em { flex: none; font: 700 .82rem/1.3 var(--font); color: #625E4A; }

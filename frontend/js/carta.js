@@ -2,7 +2,7 @@
    carta.js — Enviar e-mail é escrever uma CARTA
    (página Enviar E-mail e Minha Mesa usam esta mesma tela)
    Esquerda: a caixa de entrada, com as duas cartas de cobrança e a de cada cliente
-   (papel de carta, com a logo dele no selo e dois tracinhos nas cores dele).
+   (papel de carta, com a logo dele no selo).
    Puxa a carta com o mouse e solta na mesa: ela abre.
    Direita da folha: um ícone para cada passo (lápis · copiar · enviado).
    No fim a folha vai para o envelope, é lacrada e ganha o selo do cliente.
@@ -53,7 +53,7 @@ class CartaEmail {
   }
 
   // ---------- Cores e logo do cliente ----------
-  /** Os tracinhos e a faixa da folha: --pri e --pri-2 (do cadastro do cliente, ou as da cobrança, no CSS). */
+  /** A faixa da folha: --pri e --pri-2 (do cadastro do cliente, ou as da cobrança, no CSS). */
   cor(tipo, g) {
     return tipo === 'normal' ? { classe: 'carta-cor-cliente', estilo: Catalogo.estiloCliente(g?.v || '') } : { classe: `carta-cor-${tipo}`, estilo: '' };
   }
@@ -72,7 +72,7 @@ class CartaEmail {
     const item = ({ tipo, chave = '', nome, selo, qtd = '', info = '', dica, cor, giro, aberta }) => `
       <button type="button" class="cx-item ${aberta ? 'na-mesa' : ''}" data-cx-tipo="${tipo}" data-cx-chave="${encodeURIComponent(chave)}" title="${esc(dica)}" aria-label="${esc(dica)}">
         <span class="cx-carta ${cor.classe}" style="${cor.estilo}--giro:${giro}deg">
-          <span class="cx-tracos" aria-hidden="true"></span><span class="cx-selo">${selo}</span>
+          <span class="cx-selo">${selo}</span>
           ${qtd ? `<span class="cx-qtd">${ic('ticket')}${qtd}</span>` : ''}
           <span class="cx-nome"><strong>${esc(nome)}</strong>${info ? `<small>${esc(info)}</small>` : ''}</span>
         </span>
@@ -188,7 +188,7 @@ class CartaEmail {
         <header class="carta-topo"><h3>De qual cliente?</h3></header>
         <div class="carta-rola"><div class="carta-selos">${gs.map((x) => `
           <button type="button" class="carta-cliente" data-carta-cliente="${encodeURIComponent(x.chave)}" style="${Catalogo.estiloCliente(x.v || '')}">
-            <span class="cx-tracos" aria-hidden="true"></span><span class="cx-selo">${CartaEmail.logo(x.v, x.nome)}</span><strong title="${esc(x.nome)}">${esc(x.nome)}</strong>
+            <span class="cx-selo">${CartaEmail.logo(x.v, x.nome)}</span><strong title="${esc(x.nome)}">${esc(x.nome)}</strong>
             <small>${x.lista.length} volume${x.lista.length > 1 ? 's' : ''}</small></button>`).join('') || `<p class="carta-ninguem">${ic('check-circulo')} Nenhum cliente por aqui</p>`}</div></div></article>`;
       return;
     }
@@ -243,7 +243,7 @@ class CartaEmail {
         <div class="env-costas"><i class="env-fundo"></i><i class="env-aba"></i><i class="env-bolso"></i><b class="env-lacre"><img src="assets/logo.png" alt="" /></b></div>
         <div class="env-frente">
           <span class="env-de"><b>M-Utility</b>Filial Extrema</span>
-          <span class="cx-tracos" aria-hidden="true"></span><span class="env-selo">${CartaEmail.logo(g?.v, g?.nome)}</span>
+          <span class="env-selo">${CartaEmail.logo(g?.v, g?.nome)}</span>
           <span class="env-carimbo"><b>${hoje.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}</b><small>${hoje.getFullYear()}</small></span>
           <span class="env-para"><strong>${TicketUI.esc(g?.nome || '')}</strong><em>${sub}</em></span>
         </div>
