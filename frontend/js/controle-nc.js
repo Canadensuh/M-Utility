@@ -1918,7 +1918,6 @@ function telaStatus() {
     <div class="etapa-cabeca">
       ${migalha()}
       <h1>Qual o status atual da <span class="acento">encomenda</span>?</h1>
-      <p>${esc(Catalogo.tipo(estado.tipo)?.titulo || '')} entra como ${Catalogo.statusDaEntrada(estado.tipo).map((s) => s.titulo).join(', ').replace(/, ([^,]*)$/, ' ou $1')}. Tratado e Devolução pedem a AWB.</p>
     </div>
     <div class="opcoes">
       ${Catalogo.statusDaEntrada(estado.tipo).map((s, i) => `
@@ -2037,7 +2036,7 @@ function telaDados() {
         ${campoClienteHtml('campoCliente', estado.cliente_nome)}
         ${pedeAwb() ? `<label class="campo inteiro">AWB ${saida ? '<span class="campo-ajuda" title="O volume já sai do NC">obrigatória</span>' : '<span class="campo-ajuda">opcional</span>'}
           <input class="input tk-mono" id="campoAwb" maxlength="60" value="${esc(estado.awb)}" placeholder="Código da transportadora" autocomplete="off" /></label>`
-          : `<p class="nc-sem-awb inteiro">${ic('relogio')} ${estado.status === 'gris' ? 'Extravio vai direto para o setor GRIS: não precisa de AWB.' : 'Sem integração ainda não tem AWB. Ela entra quando o arquivo integrar, na hora de dar saída.'}</p>`}
+          : estado.status === 'gris' ? '' : `<p class="nc-sem-awb inteiro">${ic('relogio')} Sem integração ainda não tem AWB. Ela entra quando o arquivo integrar, na hora de dar saída.</p>`}
       </div>
       <p class="aviso aviso-erro erro-etapa" id="erroDados" hidden></p>
       ${botaoDoCard('dados')}

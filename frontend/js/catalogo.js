@@ -64,10 +64,10 @@ const ICONES_NC = {
    status: com quais status o volume pode ENTRAR (na edição dá para trocar depois).
    locais(status): para onde o volume pode ir. Uma opção só = a etapa é preenchida e pulada. */
 /* Todos os tipos aceitam: Enviar e-mail · E-mail enviado · Aguardando entrega realizada · Ticket aberto · Tratado · Devolução.
-   GRIS: na ENTRADA só o Extravio; na EDIÇÃO vale para todos os tipos.
+   GRIS também vale para todos; no Extravio é a primeira opção.
    O destino padrão de cada status (quando o tipo não define um próprio):
      e-mail (enviar/enviado) → Prateleira ou Pallet de dentro · Tratado → Crossdocking · Devolução → setor de Devolução */
-const STATUS_PADRAO = ['enviar-email', 'email-enviado', 'aguardando-entrega', 'ticket-aberto', 'tratado', 'devolucao'];
+const STATUS_PADRAO = ['enviar-email', 'email-enviado', 'aguardando-entrega', 'ticket-aberto', 'tratado', 'devolucao', 'gris'];
 const localPadrao = (st) => (st === 'tratado' ? ['crossdocking'] : st === 'devolucao' ? ['setor-devolucao']
   : st === 'aguardando-entrega' ? ['pallet-fora'] : st === 'gris' ? ['gris'] : ['prateleira', 'pallet-dentro']);
 /** Destino: o próprio do tipo para os status que ele já tinha; o padrão para os demais. */
@@ -92,7 +92,7 @@ const TIPOS_NC = [
   { id: 'sem-identificacao', titulo: 'Sem identificação', descricao: 'Só a caixa, sem nenhuma etiqueta', semDanfe: true,
     status: STATUS_PADRAO, locais: destinos() },
   { id: 'extravio', titulo: 'Extravio', descricao: 'Caso crítico: segue para o setor GRIS', critico: true,   // sempre por último
-    status: ['gris', ...STATUS_PADRAO], locais: destinos() },
+    status: ['gris', ...STATUS_PADRAO.filter((s) => s !== 'gris')], locais: destinos() },
 ];
 
 /* ---------- Status da encomenda ----------
