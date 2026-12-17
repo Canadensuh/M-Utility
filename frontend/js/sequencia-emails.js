@@ -800,13 +800,13 @@ function abrirEmailsSelecionados() {
   // aberto de dentro de um pacote: só os marcados dele, e o Voltar leva de novo para o pacote
   emailDoPacote = etapaAtual === 'pacote' ? pacoteAberto : null;
   emailSelecao = marcadosDaTela().map((v) => v.numero);
-  passoEmail = 1;
   if (!emailSelecao.length) {
     Efeitos.toast('Marque a caixinha dos tickets que vão no e-mail.', { icone: ic('envelope') });
     return;
   }
   marcadosEmail.clear();
   emailSelecao.forEach((n) => marcadosEmail.add(n));
+  cartaMesa.zerar();
   irPara('emails', 'dir', { falar: false });
 }
 
@@ -817,80 +817,45 @@ function voltarDoEmail() {
   if (id && membrosDoPacote(id).length > 1) { pacoteAberto = id; irPara('pacote', 'esq', { falar: false }); } else irPara('mesa', 'esq', { falar: false });
 }
 
-function telaEmails() {
-  const lista = volumesEmail().sort((a, b) => (a.ciclo || '').localeCompare(b.ciclo || '') || (a.id_ciclo ?? a.numero) - (b.id_ciclo ?? b.numero));
-  return `
-    <div class="email-mesa">
-      <div class="email-passos-caixa">${passosEmail()}</div>
-      <section class="email-painel">
-        <header class="email-titulo"><h3>Tickets</h3>${Email.botoesCobranca(selecionadosEmail())}<span class="contador" data-email-conta>${selecionadosEmail().length}/${lista.length}</span></header>
-        <div class="email-tabela-caixa">${Email.tabela(lista, { colunas: Planilha.COLUNAS_EMAIL, marcados: marcadosEmail })}</div>
-      </section>
-    </div>`;
-}
-
-const selecionadosEmail = () => volumesEmail().filter((v) => marcadosEmail.has(v.numero));
-const paraMarcarEmail = () => selecionadosEmail().filter((v) => !Catalogo.saiu(v) && v.status !== 'email-enviado');
-let passoEmail = 1;   // 1 Criar e-mail · 2 Copiar · 3 Enviado
-const passosEmail = () => Email.passos({ lista: selecionadosEmail(), passo: passoEmail, paraMarcar: paraMarcarEmail().length });
-/** Redesenha só os passos (as caixinhas da tabela não perdem o lugar). */
-function atualizarGuiaEmail() {
-  const caixa = document.querySelector('.email-passos-caixa');
-  if (caixa) caixa.innerHTML = passosEmail();
-  Email.atualizarCobranca(selecionadosEmail());
-  const conta = document.querySelector('[data-email-conta]');
-  if (conta) conta.textContent = `${selecionadosEmail().length}/${volumesEmail().length}`;
-}
-const irAoPassoEmail = (n) => { passoEmail = n; atualizarGuiaEmail(); };
+// a mesma carta da página Enviar E-mail (js/carta.js)
+const cartaMesa = new CartaEmail({
+  topo: () => document.querySelector('.email-mesa .email-passos-caixa'),
+  painel: () => document.querySelector('.email-mesa .email-painel'),
+  lista: () => volumesEmail().sort((a, b) => (a.ciclo || '').localeCompare(b.ciclo || '') || (a.id_ciclo ?? a.numero) - (b.id_ciclo ?? b.numero)),
+  marcados: marcadosEmail,
+  paraMarcar: (l) => l.filter((v) => !Catalogo.saiu(v) && v.status !== 'email-enviado'),
+  rotulo: () => 'Tickets selecionados',
+  cabeca: (tipo) => `<h3>${tipo === 'cobrando' ? 'Cobrança' : 'Tickets'}</h3>`,
+  vazio: () => '',
+  dizer: (html) => helpy.dizer(html, { humor: 'feliz', atraso: 150 }),
+  enviado: async (lista) => {
+    await marcarEmailsEnviados(lista);
+    emailSelecao.forEach((n) => selecionados.delete(n));
+    voltarDoEmail();
+  },
+});
+const telaEmails = () => '<div class="email-mesa"><div class="email-passos-caixa"></div><section class="email-painel"></section></div>';
 
 BARRAS_EXTRAS.emails = ({ esq, tecla }) => {
   esq.push(tecla('btn-voltar', 'data-emails-voltar', emailDoPacote ? '← Voltar para o pacote' : '← Voltar para a mesa'));
 };
 TITULOS_EXTRAS.emails = () => `${ic('envelope')} Enviar e-mail`;
 LIGAR_EXTRAS.emails = () => {
-  Email.carregarCadastro().then(() => { if (etapaAtual === 'emails') atualizarGuiaEmail(); });
+  cartaMesa.desenhar();
+  Email.carregarCadastro();
   encaixarTabela(elPalco.querySelector('.etapa-tela'));
 };
 
 document.addEventListener('change', (e) => {
-  if (etapaAtual !== 'emails') return;
-  if (Email.aoMarcar(e, marcadosEmail, volumesEmail())) atualizarGuiaEmail();
+  if (etapaAtual === 'emails') cartaMesa.aoMudar(e);
 });
 
-document.addEventListener('click', async (e) => {
+document.addEventListener('click', (e) => {
   const alvo = (s) => e.target.closest(s);
   if (alvo('[data-seq-ir]') && !alvo('[data-seq-ir]').disabled) irPara(alvo('[data-seq-ir]').dataset.seqIr, alvo('[data-seq-ir]').dataset.seqIr === 'bipagem' ? 'dir' : 'esq');
   else if (alvo('[data-seq-registrar]') && !alvo('[data-seq-registrar]').disabled) registrarSequencia();
   else if (alvo('[data-emails-voltar]')) voltarDoEmail();
-  else if (alvo('[data-email-passo]') && etapaAtual === 'emails') irAoPassoEmail(Number(alvo('[data-email-passo]').dataset.emailPasso));
-  else if (alvo('[data-email-criar]') && etapaAtual === 'emails') {
-    const r = Email.criar(selecionadosEmail());
-    if (r) { irAoPassoEmail(2); helpy.dizer(Email.falaCriou(r), { humor: 'feliz', atraso: 150 }); }
-  }
-  else if (alvo('[data-email-copiar]') && etapaAtual === 'emails') {
-    if (await Email.copiar(selecionadosEmail(), Planilha.COLUNAS_EMAIL, 'tickets selecionados')) {
-      irAoPassoEmail(3);
-      helpy.dizer('Copiado! 📋', { humor: 'feliz', atraso: 150 });
-    }
-  } else if (alvo('[data-email-cobrar]') && etapaAtual === 'emails') {
-    const comVolumes = alvo('[data-email-cobrar]').dataset.emailCobrar === 'volumes';
-    if (await Email.cobrar(selecionadosEmail(), comVolumes, Planilha.COLUNAS_EMAIL, 'tickets selecionados')) {
-      if (comVolumes) irAoPassoEmail(3);
-      helpy.dizer('Cobrança copiada! 📋', { humor: 'feliz', atraso: 150 });
-    }
-  } else if (alvo('[data-email-baixar]') && etapaAtual === 'emails') {
-    const tipo = alvo('[data-email-baixar]').dataset.emailBaixar;
-    if (await Email.baixar(selecionadosEmail(), Planilha.COLUNAS_EMAIL, 'Tickets selecionados', tipo)) {
-      irAoPassoEmail(3);
-      helpy.dizer(`${tipo === 'imagem' ? 'Imagem baixada' : 'Planilha baixada'}! 📎`, { humor: 'feliz', atraso: 150 });
-    }
-  } else if (alvo('[data-email-enviado]') && etapaAtual === 'emails') {
-    const lista = selecionadosEmail().filter((v) => !Catalogo.saiu(v) && v.status !== 'email-enviado');
-    if (!lista.length) return;
-    await marcarEmailsEnviados(lista);
-    emailSelecao.forEach((n) => selecionados.delete(n));
-    voltarDoEmail();
-  }
+  else if (etapaAtual === 'emails' && alvo('.email-mesa')) cartaMesa.aoClicar(e);
 });
 
 RENDER.seqregra = telaSeqRegra;

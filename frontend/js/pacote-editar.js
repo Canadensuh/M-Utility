@@ -16,7 +16,7 @@ const PacoteEditar = {
   },
 
   cartoesStatus(tipo, atual) {
-    return Catalogo.statusDaEdicao(tipo).map((s) => `
+    return Catalogo.statusDaEdicao().map((s) => `
       <button type="button" class="opcao nc-st st-${s.id} ${s.id === atual ? 'selecionada' : ''}" role="radio" aria-checked="${s.id === atual}" data-pac-status="${s.id}">
         <span class="opcao-emoji">${ic(s.ic)}</span><span><strong>${s.titulo.replace(/-/g, '‑')}</strong></span>
       </button>`).join('');
@@ -114,7 +114,7 @@ const PacoteEditar = {
     });
     elTipo.addEventListener('change', () => {
       const tipoBase = elTipo.value || membros[0].tipo;
-      const validos = Catalogo.statusDaEdicao(tipoBase).map((s) => s.id);
+      const validos = Catalogo.statusDaEdicao().map((s) => s.id);
       if (statusEscolhido && !validos.includes(statusEscolhido)) statusEscolhido = validos[0];
       elStatus.innerHTML = this.cartoesStatus(tipoBase, statusEscolhido);
       atualizarDependentes();

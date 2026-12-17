@@ -2,6 +2,7 @@
    email-tabela.js — a tabela que vai no corpo do e-mail
    Usada na Minha Mesa (tickets selecionados, todas as colunas)
    e na página Enviar E-mail (por cliente, de #ID até STATUS).
+   A tela em volta (bandeja, folha, envelope) é a de js/carta.js.
    ========================================================= */
 
 const Email = {
@@ -47,39 +48,6 @@ const Email = {
     if (caixaTodos) caixaTodos.checked = lista.length > 0 && lista.every((v) => marcados.has(v.numero));
     return true;
   },
-
-  /**
-   * Os passos do e-mail, numa faixa só em cima (Minha Mesa e página Enviar E-mail):
-   * Voltar · 1 Criar e-mail · 2 Copiar · 3 Enviado · os botões do passo da vez.
-   * Cada botão concluído pula para o próximo; dá para clicar em qualquer passo. { lista (os marcados), passo, paraMarcar }
-   */
-  passos({ lista, passo, paraMarcar = lista.length }) {
-    const r = this.rascunho(lista);
-    const n = lista.length;
-    const p = this.passoAtual(lista, passo);
-    const botao = (attr, icone, texto, { cor = '', off = !n } = {}) => `<button type="button" class="btn ${cor}" ${attr} ${off ? 'disabled' : ''}>${ic(icone)} ${texto}</button>`;
-    const acoes = {
-      1: botao('data-email-criar', 'envelope', 'Criar e-mail', { cor: 'btn-primary' }),
-      2: botao('data-email-copiar', 'copiar', r.ok ? 'Copiar tudo' : 'Copiar tabela', { cor: 'btn-primary' })
-        + botao('data-email-baixar="planilha"', 'planilha', 'Planilha') + botao('data-email-baixar="imagem"', 'imagem', 'Imagem'),
-      3: botao('data-email-enviado', 'check', `Marcar ${paraMarcar || ''} como enviado`, { cor: 'btn-primary', off: !paraMarcar }),
-    }[p];
-    const trilha = ['Criar', 'Copiar', 'Enviado'].map((titulo, i) => {
-      const k = i + 1;
-      const pulado = k === 1 && n && !r.ok;
-      return `<li class="${k === p ? 'atual' : pulado ? 'pulado' : k < p ? 'feito' : ''}">
-        <button type="button" data-email-passo="${k}" ${pulado ? 'disabled' : ''} ${k === p ? 'aria-current="step"' : ''}>
-          <span class="email-n" aria-hidden="true">${k < p && !pulado ? ic('check') : k}</span><span class="email-t">${pulado ? r.motivo : titulo}</span></button></li>`;
-    }).join('');
-    return `
-      <div class="email-passos">
-        <button type="button" class="btn email-voltar" data-email-passo="${p - 1}" ${p <= (n && !r.ok ? 2 : 1) ? 'disabled' : ''}>← Voltar</button>
-        <ol class="email-trilha" aria-label="Passos do e-mail">${trilha}</ol>
-        <div class="email-acoes">${acoes}</div>
-      </div>`;
-  },
-  /** Sem como criar o e-mail (outros tipos, vários clientes), começa direto no Copiar. */
-  passoAtual(lista, passo) { return lista.length && passo < 2 && !this.rascunho(lista).ok ? 2 : passo; },
 
   // ---------- Criar o e-mail no Outlook da web (só Sem integração) ----------
   cadastro: { filial: [], clientes: {} },
@@ -182,24 +150,13 @@ const Email = {
     if (!n) return { antes: [oi, cobra], depois: ['Atenciosamente,'] };
     return { antes: [oi, `${cobra} ${this.variar('novos')[n > 1 ? 0 : 1]}`], depois: [this.variar('pede'), 'Atenciosamente,'] };
   },
-  /** Os dois botões de cobrança. "+ volumes" leva os tickets marcados (só Sem integração de um cliente). */
-  botoesCobranca(lista) {
-    return `<span class="email-cobrar">
-      <button type="button" class="btn btn-sm" data-email-cobrar>${ic('copiar')} Cobrando</button>
-      <button type="button" class="btn btn-sm" data-email-cobrar="volumes" ${this.rascunho(lista).ok ? '' : 'disabled'}>${ic('copiar')} Cobrando + volumes</button></span>`;
-  },
-  atualizarCobranca(lista) {
-    const b = document.querySelector('[data-email-cobrar="volumes"]');
-    if (b) b.disabled = !this.rascunho(lista).ok;
-  },
-  /** Copia a cobrança (com a tabela, se for "+ volumes"). Devolve true se copiou. */
-  async cobrar(lista, comVolumes, colunas, rotulo) {
-    if (comVolumes && !this.rascunho(lista).ok) return false;
+  /** Copia a cobrança; com tickets na lista, a tabela deles vai junto. Devolve true se copiou. */
+  async cobrar(lista, mensagem, colunas, rotulo) {
+    const n = lista.length;
     try {
-      const mensagem = this.textoCobranca(comVolumes ? lista.length : 0);
-      await Planilha.copiar(comVolumes ? lista : [], { cabecalho: comVolumes, email: true, colunas, mensagem });
-      API.registrarAcao(comVolumes ? 'Copiou o e-mail cobrando + volumes' : 'Copiou o e-mail cobrando', rotulo, comVolumes ? `${lista.length} ticket(s)` : '');
-      Efeitos.toast(comVolumes ? `Cobrança e tabela copiadas (${lista.length} ticket${lista.length > 1 ? 's' : ''}).` : 'Cobrança copiada.', { icone: ic('copiar'), tipo: 'sucesso', duracao: 6000 });
+      await Planilha.copiar(lista, { cabecalho: n > 0, email: true, colunas, mensagem });
+      API.registrarAcao(n ? 'Copiou o e-mail cobrando + volumes' : 'Copiou o e-mail cobrando', rotulo, n ? `${n} ticket(s)` : '');
+      Efeitos.toast(n ? `Cobrança e tabela copiadas (${n} ticket${n > 1 ? 's' : ''}).` : 'Cobrança copiada.', { icone: ic('copiar'), tipo: 'sucesso', duracao: 6000 });
       return true;
     } catch {
       Efeitos.toast('O navegador não deixou copiar. Tente de novo.', { icone: ic('alerta'), tipo: 'alerta' });

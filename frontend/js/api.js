@@ -468,7 +468,6 @@ const Banco = (() => {
     if (entrada && !Catalogo.statusDaEntrada(v.tipo).some((s) => s.id === v.status)) {
       throw invalido(`${Catalogo.tipo(v.tipo).titulo} só entra como: ${Catalogo.statusDaEntrada(v.tipo).map((s) => s.titulo).join(' ou ')}.`);
     }
-    if (!Catalogo.statusDaEdicao(v.tipo).some((s) => s.id === v.status)) throw invalido(`O status ${Catalogo.statusDe(v.status).titulo} não vale para ${Catalogo.tipo(v.tipo).titulo}.`);
     const locais = Catalogo[entrada ? 'locaisPermitidos' : 'locaisDaEdicao'](v.tipo, v.status).map((l) => l.id);
     if (!locais.includes(v.local)) {
       if (entrada) throw invalido(`Esse volume só pode ir para: ${Catalogo.locaisPermitidos(v.tipo, v.status).map((l) => l.titulo).join(', ')}.`);

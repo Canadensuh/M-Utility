@@ -64,7 +64,7 @@ const ICONES_NC = {
    status: com quais status o volume pode ENTRAR (na edição dá para trocar depois).
    locais(status): para onde o volume pode ir. Uma opção só = a etapa é preenchida e pulada. */
 /* Todos os tipos aceitam: Enviar e-mail · E-mail enviado · Aguardando entrega realizada · Ticket aberto · Tratado · Devolução.
-   O Extravio tem um status a mais (GRIS).
+   GRIS: na ENTRADA só o Extravio; na EDIÇÃO vale para todos os tipos.
    O destino padrão de cada status (quando o tipo não define um próprio):
      e-mail (enviar/enviado) → Prateleira ou Pallet de dentro · Tratado → Crossdocking · Devolução → setor de Devolução */
 const STATUS_PADRAO = ['enviar-email', 'email-enviado', 'aguardando-entrega', 'ticket-aberto', 'tratado', 'devolucao'];
@@ -111,8 +111,8 @@ const STATUS_NC = [
     descricao: 'Tratado e enviado para o Crossdocking' },
   { id: 'devolucao', titulo: 'Devolução', ic: 'atualizar', tag: 'tag-st-devolucao', saida: true, awb: true,
     descricao: 'Virou devolução e foi para o setor Devolução' },
-  { id: 'gris', titulo: 'GRIS', ic: 'escudo', tag: 'tag-st-gris', saida: true, soTipo: 'extravio',
-    descricao: 'Extravio encaminhado ao setor GRIS (segurança)' },
+  { id: 'gris', titulo: 'GRIS', ic: 'escudo', tag: 'tag-st-gris', saida: true,
+    descricao: 'Encaminhado ao setor GRIS (segurança)' },
 ];
 
 /* ---------- Para onde o volume vai ---------- */
@@ -122,7 +122,7 @@ const LOCAIS_NC = [
   { id: 'pallet-dentro', titulo: 'Pallet de dentro', descricao: 'Caixas maiores que estão sem integração' },
   { id: 'crossdocking', titulo: 'Crossdocking', descricao: 'Tratado: segue para o Crossdocking' },
   { id: 'setor-devolucao', titulo: 'Devolução', descricao: 'Segue para o setor de Devolução' },
-  { id: 'gris', titulo: 'Setor GRIS', descricao: 'Segurança: casos de extravio' },
+  { id: 'gris', titulo: 'Setor GRIS', descricao: 'Segurança' },
 ];
 
 /* Paleta para os clientes (cor da faixa do ticket) */
@@ -153,10 +153,8 @@ const Catalogo = {
     const t = this.tipo(tipoId);
     return (t?.status || []).map((id) => this.statusDe(id)).filter(Boolean);
   },
-  /** Status para TROCAR na edição: os normais para todos; GRIS só para extravio. */
-  statusDaEdicao(tipoId) {
-    return STATUS_NC.filter((s) => !s.soTipo || s.soTipo === tipoId);
-  },
+  /** Status para TROCAR na edição: todos, em qualquer tipo (inclusive GRIS). */
+  statusDaEdicao() { return STATUS_NC; },
   /** Para onde o volume pode ir, conforme tipo e status. */
   locaisPermitidos(tipoId, statusId) {
     const ids = this.tipo(tipoId)?.locais?.(statusId) || [];

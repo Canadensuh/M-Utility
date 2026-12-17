@@ -1,8 +1,8 @@
 /* =========================================================
    emails.js — página Enviar E-mail
    Esquerda: os clientes com tickets em "Enviar e-mail".
-   Centro: o cliente escolhido, com a tabela de #ID até STATUS,
-   e os passos numa faixa em cima: Criar e-mail · Copiar · Enviado.
+   Centro: a carta do cliente escolhido (js/carta.js), com a bandeja
+   dos 3 tipos de carta e os passos em cima.
    Direita: o Helpy guiando cada passo.
    ========================================================= */
 
@@ -24,14 +24,11 @@ let volumes = [];
 const placar = Placar.montar({ volumes: () => volumes });
 let cliente = new URLSearchParams(location.search).get('cliente');   // nome aberto
 const marcados = new Set();
-let passo = 1;          // 1 Criar e-mail · 2 Copiar · 3 Enviado
 let falou = false;
-let marcando = false;   // gravando "E-mail enviado" (a tela de carregamento está aberta)
 
 const paraEmail = () => volumes.filter((v) => v.status === 'enviar-email' && !Catalogo.saiu(v));
 const nomeCliente = (v) => v.cliente_nome || 'Sem cliente';
 const doCliente = () => paraEmail().filter((v) => nomeCliente(v) === cliente).sort((a, b) => (a.ciclo || '').localeCompare(b.ciclo || '') || (a.id_ciclo ?? a.numero) - (b.id_ciclo ?? b.numero));
-const selecionados = () => doCliente().filter((v) => marcados.has(v.numero));
 const diasTexto = (d) => (d ? `há ${d} dia${d > 1 ? 's' : ''}` : 'hoje');
 
 function grupos() {
@@ -48,7 +45,7 @@ function grupos() {
 function abrir(nome, { falar = true } = {}) {
   const mudou = nome !== cliente;
   cliente = nome;
-  if (mudou || !marcados.size) { marcados.clear(); passo = 1; if (nome) doCliente().forEach((v) => marcados.add(v.numero)); }
+  if (mudou || !marcados.size) { marcados.clear(); carta.zerar(); if (nome) doCliente().forEach((v) => marcados.add(v.numero)); }
   try { history.replaceState(null, '', location.pathname + (nome ? `?cliente=${encodeURIComponent(nome)}` : '')); } catch { /* só lembra o cliente no endereço */ }
   renderizar();
   if (falar && mudou && nome) {
@@ -69,121 +66,68 @@ function lista(gs) {
       </button>`).join('')}</div>`;
 }
 
-function painel(g) {
-  elPainel.innerHTML = `
-    <header class="email-titulo">
-      <b class="cliente-ponto" style="--cor:${g.cor}"></b><h3>${esc(g.nome)}</h3>
-      ${g.cnpj ? `<span class="tk-mono">${esc(Catalogo.formatarCnpj(g.cnpj))}</span>` : ''}
-      ${Email.botoesCobranca(selecionados())}
-      <span class="contador" data-email-conta></span>
-    </header>
-    <div class="email-tabela-caixa">${Email.tabela(doCliente(), { colunas: Planilha.COLUNAS_EMAIL, marcados })}</div>`;
-  atualizarAcoes();
-}
+const carta = new CartaEmail({
+  topo: () => elPassos,
+  painel: () => elPainel,
+  lista: doCliente,
+  marcados,
+  paraMarcar: (l) => l,
+  rotulo: () => cliente || '',
+  cabeca: (tipo) => {
+    const g = tipo === 'cobrando' ? null : grupos().find((x) => x.nome === cliente);
+    return g ? `<b class="cliente-ponto" style="--cor:${g.cor}"></b><h3>${esc(g.nome)}</h3>${g.cnpj ? `<span class="tk-mono">${esc(Catalogo.formatarCnpj(g.cnpj))}</span>` : ''}` : '<h3>Cobrança</h3>';
+  },
+  vazio: () => `<div class="mesa-vazia mesa-vazia-centro"><span class="mesa-vazia-ico">${ic('envelope')}</span>
+      <strong>Nenhum e-mail pendente</strong>
+      <a class="btn btn-primary" href="controle-nc.html">${ic('pacote')} Ir para o Controle NC</a></div>`,
+  // a cobrança não é de um cliente da lista: a folha fica sozinha
+  mudou: (tipo) => elArea.classList.toggle('vazio', tipo === 'cobrando' || !grupos().length),
+  dizer: (html) => { helpy.limpar(); helpy.dizer(html, { humor: 'feliz', atraso: 150 }); },
+  enviado: marcarEnviados,
+});
 
 function renderizar() {
   const gs = grupos();
-  if (cliente && !gs.some((g) => g.nome === cliente)) cliente = null;
-  if (!cliente && gs.length) { cliente = gs[0].nome; marcados.clear(); passo = 1; doCliente().forEach((v) => marcados.add(v.numero)); }
-  elArea.classList.toggle('vazio', !gs.length);
-  if (!gs.length) {
-    elLista.innerHTML = '';
-    elPassos.innerHTML = '';
-    elPainel.innerHTML = `<div class="mesa-vazia mesa-vazia-centro"><span class="mesa-vazia-ico">${ic('envelope')}</span>
-      <strong>Nenhum e-mail pendente</strong>
-      <span class="mesa-vazia-acoes"><a class="btn btn-primary" href="controle-nc.html">${ic('pacote')} Ir para o Controle NC</a>
-      <button type="button" class="btn" data-email-cobrar>${ic('copiar')} Cobrando</button></span></div>`;
-    return;
-  }
-  lista(gs);
-  painel(gs.find((x) => x.nome === cliente));
+  if (cliente && !gs.some((g) => g.nome === cliente)) { cliente = null; if (carta.tipo !== 'cobrando') carta.zerar(carta.tipo); }
+  if (!cliente && gs.length) { cliente = gs[0].nome; marcados.clear(); doCliente().forEach((v) => marcados.add(v.numero)); }
+  if (gs.length) lista(gs); else elLista.innerHTML = '';
+  carta.desenhar();
 }
-
-function atualizarAcoes() {
-  const lista = selecionados();
-  elPassos.innerHTML = Email.passos({ lista, passo });
-  Email.atualizarCobranca(lista);
-  const conta = elPainel.querySelector('[data-email-conta]');
-  if (conta) conta.textContent = `${lista.length}/${doCliente().length}`;
-}
-function irAoPasso(n) { passo = n; atualizarAcoes(); }
 
 elLista.addEventListener('click', (e) => {
   const b = e.target.closest('[data-cliente]');
   if (b) abrir(decodeURIComponent(b.dataset.cliente));
 });
-elPainel.addEventListener('change', (e) => { if (Email.aoMarcar(e, marcados, doCliente())) atualizarAcoes(); });
-elArea.addEventListener('click', async (e) => {
-  const ir = e.target.closest('[data-email-passo]');
-  if (ir) { irAoPasso(Number(ir.dataset.emailPasso)); return; }
-  if (e.target.closest('[data-email-criar]')) {
-    const r = Email.criar(selecionados());
-    if (!r) return;
-    irAoPasso(2);
-    helpy.limpar();
-    helpy.dizer(Email.falaCriou(r), { humor: 'feliz', atraso: 150 });
-    return;
-  }
-  if (e.target.closest('[data-email-copiar]')) {
-    if (await Email.copiar(selecionados(), Planilha.COLUNAS_EMAIL, cliente)) {
-      irAoPasso(3);
-      helpy.limpar();
-      helpy.dizer('Copiado! 📋', { humor: 'feliz', atraso: 150 });
-    }
-    return;
-  }
-  const cobrar = e.target.closest('[data-email-cobrar]');
-  if (cobrar) {
-    const comVolumes = cobrar.dataset.emailCobrar === 'volumes';
-    if (await Email.cobrar(selecionados(), comVolumes, Planilha.COLUNAS_EMAIL, cliente || '')) {
-      if (comVolumes) irAoPasso(3);
-      helpy.limpar();
-      helpy.dizer('Cobrança copiada! 📋', { humor: 'feliz', atraso: 150 });
-    }
-    return;
-  }
-  const baixar = e.target.closest('[data-email-baixar]');
-  if (baixar) {
-    const tipo = baixar.dataset.emailBaixar;
-    if (await Email.baixar(selecionados(), Planilha.COLUNAS_EMAIL, cliente, tipo)) {
-      irAoPasso(3);
-      helpy.limpar();
-      helpy.dizer(`${tipo === 'imagem' ? 'Imagem baixada' : 'Planilha baixada'}! 📎`, { humor: 'feliz', atraso: 150 });
-    }
-    return;
-  }
-  if (e.target.closest('[data-email-enviado]')) {
-    if (marcando) return;   // um clique só: o segundo não faz nada enquanto grava
-    const lista = selecionados();
-    if (!lista.length) return;
-    marcando = true;
-    const nome = cliente;
-    let n = 0;
-    const tela = Efeitos.carregando('Marcando como E-mail enviado', `${nome} · 0 de ${lista.length}`);
-    try {
-      await API.emLote(async () => {
-        for (const [i, v] of lista.entries()) {
-          tela.passo(i, lista.length, `${nome} · ${i + 1} de ${lista.length}`);
-          const { ok } = await API.atualizarVolume(v.numero, { status: 'email-enviado' });
-          if (ok) n += 1;
-        }
-        tela.passo(lista.length, lista.length, 'Salvando no banco online…');
-        await API.registrarAcao('Marcou e-mail enviado', nome, lista.map((v) => v.codigo).join(', '));
-      });
-    } finally { tela.fechar(); marcando = false; }
-    Efeitos.toast(`${n} ticket${n > 1 ? 's' : ''} de <b>${esc(nome)}</b> em E-mail enviado.`, { icone: ic('enviar'), tipo: 'sucesso' });
-    await carregar();
-    cliente = null;
-    passo = 1;
-    marcados.clear();
-    renderizar();
-    const restam = grupos().length;
-    helpy.limpar();
-    helpy.dizer(restam
-      ? `<p>Pronto, <strong>${esc(nome)}</strong> foi avisado.</p><p>${restam > 1 ? 'Faltam' : 'Falta'} <strong>${restam}</strong> cliente${restam > 1 ? 's' : ''}.</p>`
-      : '<p>Todos os e-mails foram enviados. Bom trabalho!</p>', { humor: 'comemorando', atraso: 150 });
-  }
-});
+elPainel.addEventListener('change', (e) => carta.aoMudar(e));
+elArea.addEventListener('click', (e) => carta.aoClicar(e));
+
+async function marcarEnviados(lista) {
+  const nome = cliente;
+  let n = 0;
+  const tela = Efeitos.carregando('Marcando como E-mail enviado', `${nome} · 0 de ${lista.length}`);
+  try {
+    await API.emLote(async () => {
+      for (const [i, v] of lista.entries()) {
+        tela.passo(i, lista.length, `${nome} · ${i + 1} de ${lista.length}`);
+        const { ok } = await API.atualizarVolume(v.numero, { status: 'email-enviado' });
+        if (ok) n += 1;
+      }
+      tela.passo(lista.length, lista.length, 'Salvando no banco online…');
+      await API.registrarAcao('Marcou e-mail enviado', nome, lista.map((v) => v.codigo).join(', '));
+    });
+  } finally { tela.fechar(); }
+  Efeitos.toast(`${n} ticket${n > 1 ? 's' : ''} de <b>${esc(nome)}</b> em E-mail enviado.`, { icone: ic('enviar'), tipo: 'sucesso' });
+  await carregar();
+  cliente = null;
+  marcados.clear();
+  carta.zerar();
+  renderizar();
+  const restam = grupos().length;
+  helpy.limpar();
+  helpy.dizer(restam
+    ? `<p>Pronto, <strong>${esc(nome)}</strong> foi avisado.</p><p>${restam > 1 ? 'Faltam' : 'Falta'} <strong>${restam}</strong> cliente${restam > 1 ? 's' : ''}.</p>`
+    : '<p>Todos os e-mails foram enviados. Bom trabalho!</p>', { humor: 'comemorando', atraso: 150 });
+}
 
 async function carregar() {
   const [r] = await Promise.all([API.volumes(), Email.carregarCadastro()]);

@@ -1680,7 +1680,7 @@ function telaVer() {
 
 /** Cartões de status válidos para o tipo (a lista muda quando o tipo muda na edição). */
 function cartoesStatus(tipo, atual) {
-  return Catalogo.statusDaEdicao(tipo).map((s) => `
+  return Catalogo.statusDaEdicao().map((s) => `
     <button type="button" class="opcao nc-st st-${s.id} ${s.id === atual ? 'selecionada' : ''}" role="radio" aria-checked="${s.id === atual}" data-novo-status="${s.id}">
       <span class="opcao-emoji">${ic(s.ic)}</span><span><strong>${s.titulo}</strong></span>
     </button>`).join('');
@@ -1731,7 +1731,7 @@ function ligarEditar() {
   });
 
   elTipo.addEventListener('change', () => {
-    const validos = Catalogo.statusDaEdicao(tipoEscolhido()).map((s) => s.id);
+    const validos = Catalogo.statusDaEdicao().map((s) => s.id);
     if (!validos.includes(statusEscolhido)) statusEscolhido = validos[0];
     elStatus.innerHTML = cartoesStatus(tipoEscolhido(), statusEscolhido);
     atualizarDependentes();
