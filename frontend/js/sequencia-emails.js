@@ -804,8 +804,6 @@ function abrirEmailsSelecionados() {
     Efeitos.toast('Marque a caixinha dos tickets que vão no e-mail.', { icone: ic('envelope') });
     return;
   }
-  marcadosEmail.clear();
-  emailSelecao.forEach((n) => marcadosEmail.add(n));
   cartaMesa.zerar();
   irPara('emails', 'dir', { falar: false });
 }
@@ -817,15 +815,20 @@ function voltarDoEmail() {
   if (id && membrosDoPacote(id).length > 1) { pacoteAberto = id; irPara('pacote', 'esq', { falar: false }); } else irPara('mesa', 'esq', { falar: false });
 }
 
+/** A carta dos tickets marcados: a do cliente, ou uma só para todos quando há mais de um cliente. */
+function gruposDaMesa(tipo) {
+  if (tipo === 'cobrando') return Email.porCliente(Email.paraCobrar(volumes));
+  const gs = Email.porCliente(volumesEmail());
+  if (tipo === 'volumes' || gs.length < 2) return gs;
+  return [{ chave: '*', nome: `${gs.length} clientes`, v: null, cnpj: '', lista: gs.flatMap((g) => g.lista) }];
+}
 // a mesma carta da página Enviar E-mail (js/carta.js)
 const cartaMesa = new CartaEmail({
-  topo: () => document.querySelector('.email-mesa .email-passos-caixa'),
+  caixa: () => document.querySelector('.email-mesa .carta-caixa'),
   painel: () => document.querySelector('.email-mesa .email-painel'),
-  lista: () => volumesEmail().sort((a, b) => (a.ciclo || '').localeCompare(b.ciclo || '') || (a.id_ciclo ?? a.numero) - (b.id_ciclo ?? b.numero)),
+  grupos: gruposDaMesa,
   marcados: marcadosEmail,
   paraMarcar: (l) => l.filter((v) => !Catalogo.saiu(v) && v.status !== 'email-enviado'),
-  rotulo: () => 'Tickets selecionados',
-  cabeca: (tipo) => `<h3>${tipo === 'cobrando' ? 'Cobrança' : 'Tickets'}</h3>`,
   vazio: () => '',
   dizer: (html) => helpy.dizer(html, { humor: 'feliz', atraso: 150 }),
   enviado: async (lista) => {
@@ -834,14 +837,15 @@ const cartaMesa = new CartaEmail({
     voltarDoEmail();
   },
 });
-const telaEmails = () => '<div class="email-mesa"><div class="email-passos-caixa"></div><section class="email-painel"></section></div>';
+cartaMesa.ligarArrastar(elPalco);
+const telaEmails = () => '<div class="email-mesa"><nav class="carta-caixa" aria-label="Cartas"></nav><section class="email-painel"></section></div>';
 
 BARRAS_EXTRAS.emails = ({ esq, tecla }) => {
   esq.push(tecla('btn-voltar', 'data-emails-voltar', emailDoPacote ? '← Voltar para o pacote' : '← Voltar para a mesa'));
 };
 TITULOS_EXTRAS.emails = () => `${ic('envelope')} Enviar e-mail`;
 LIGAR_EXTRAS.emails = () => {
-  cartaMesa.desenhar();
+  cartaMesa.abrir('normal', gruposDaMesa('normal')[0]?.chave, { animar: false });   // os tickets já foram escolhidos: a carta abre direto
   Email.carregarCadastro();
   encaixarTabela(elPalco.querySelector('.etapa-tela'));
 };

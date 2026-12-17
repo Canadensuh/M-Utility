@@ -1327,29 +1327,9 @@ body.tela-mesa.sem-bandeja.abrindo-chamado .mesa { grid-template-columns: minmax
 /* Enviar E-mail: lista de clientes à esquerda, cliente aberto ao centro, Helpy à direita */
 .tela-emails .pagina-tampo { display: flex; flex-direction: column; min-height: 0; }
 .email-layout { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(200px, 250px) minmax(0, 1fr); gap: 1rem; }
-.email-layout.vazio { grid-template-columns: 1fr; }
-.email-layout.vazio .email-lista { display: none; }
-.email-lista { display: flex; flex-direction: column; gap: .5rem; min-height: 0; overflow-y: auto; overflow-x: hidden; padding: .2rem .45rem .6rem .2rem; }
-.email-item {
-  position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: .6rem;
-  width: 100%; padding: .6rem .7rem; text-align: left; cursor: pointer; font: inherit; color: var(--text);
-  background: var(--surface); border: 0; outline: 2px solid var(--tinta); border-radius: 11px; box-shadow: 3px 3px 0 var(--sombra);
-  animation: entra-cima .3s calc(var(--i, 0) * 30ms) both; transition: transform .12s, box-shadow .12s, background .15s;
-}
-.email-item:hover { transform: translateX(2px); }
-.email-item:focus-visible { outline-color: var(--primary); }
-.email-item.ativo { background: var(--primary-soft); transform: translateX(4px); box-shadow: 4px 4px 0 var(--sombra), inset 4px 0 0 var(--cor); }
-.email-item-cor { width: 12px; height: 34px; border-radius: 4px; background: var(--cor); outline: 2px solid var(--tinta); }
-.email-item-txt { display: grid; min-width: 0; }
-.email-item-txt strong { font-size: .92rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.email-item-txt small { font-size: .72rem; color: var(--muted); display: inline-flex; align-items: center; gap: .2rem; }
-.email-item-txt small .ic { width: .8rem; height: .8rem; }
-.email-item-qtd { min-width: 28px; height: 28px; padding: 0 .4rem; display: grid; place-items: center; border-radius: 999px; background: var(--cor); color: var(--cor-tinta, #141A0D); font: 800 .85rem var(--font-display); outline: 2px solid var(--tinta); }
 .email-painel { display: flex; flex-direction: column; gap: .7rem; min-width: 0; min-height: 0; }
 .email-tabela-caixa { flex: 1; min-height: 0; overflow: auto; padding: 0 .3rem .5rem 0; }
 @media (max-width: 1280px) { .email-layout { grid-template-columns: minmax(170px, 210px) minmax(0, 1fr); } }
-@media (max-width: 760px) { .email-layout { grid-template-columns: 1fr; } .email-lista { flex-direction: row; overflow-x: auto; overflow-y: hidden; max-height: none; } .email-item { min-width: 190px; } }
-@media (prefers-reduced-motion: reduce) { .email-item { animation: none; transition: none; } }
 /* tabela do e-mail compacta: cabe sem rolagem lateral */
 .tela-emails .email-layout { grid-template-columns: minmax(180px, 230px) minmax(0, 1fr); }
 .tela-emails .tabela-email { table-layout: auto; width: 100%; }
@@ -1414,8 +1394,6 @@ body.tela-mesa.sem-bandeja.abrindo-chamado .mesa { grid-template-columns: minmax
   box-shadow: 0 0 0 var(--k-side), 0 1px 0 var(--k-edge), inset 0 2px 4px rgba(0, 0, 0, .14);
 }
 /* Enviar E-mail vazio: mensagem no centro da mesa, como nas outras telas */
-.email-layout.vazio .email-painel { flex: 1; height: 100%; display: flex; align-items: center; justify-content: center; }
-.email-layout.vazio .mesa-vazia { margin: auto; }
 
 /* Score clicável + placar completo (pop-up estilo placar de jogo) */
 #scoreMesa { cursor: pointer; transition: transform .12s, box-shadow .12s; }
@@ -1517,7 +1495,6 @@ body.tela-mesa .mesa { column-gap: 1.9rem; }
 .seq-tabela .seq-leitor .nc-leitor-input.erro { background: transparent; border: 0; }
 .nc-editar-grade .nc-cliente .input { padding-left: 2.3rem !important; }
 .nc-editar-grade .nc-cliente-cor { left: .8rem; }
-.tela-emails .email-layout.vazio { grid-template-columns: minmax(0, 1fr); }
 .modal-drop .drop-digitos { width: 100%; }
 
 /* ---------- DROP: janela no tamanho certo, tudo centralizado ---------- */
@@ -2071,21 +2048,8 @@ body.seq-escuro .seq-galpao .seq-item.falha { background: rgba(196, 69, 44, .18)
 .menu-baixar-ico.ico-xlsx { background: #CFE3B5; color: #2F4A17; }
 .menu-baixar-ico.ico-png { background: #F3D9A6; color: #5A3D10; }
 
-/* ---------- Enviar e-mail: a lista de clientes (a carta fica em css/carta.css) ---------- */
-.tela-emails .email-lista { background: var(--surface); color: var(--text); outline: 2px solid var(--tinta); border-radius: 12px; box-shadow: 4px 4px 0 var(--sombra); }
 @media (max-width: 1440px) { .tela-emails .email-painel .tabela-email th, .tela-emails .email-painel .tabela-email td { padding-left: .28rem; padding-right: .28rem; } }
 
-.tela-emails .email-lista { gap: 0; padding: 0; overflow: hidden; -webkit-mask: none; mask: none; }
-.email-lista-rola { flex: 1; min-height: 0; overflow-y: auto; display: grid; align-content: start; gap: .5rem; padding: .6rem; }
-.email-lista-rola .email-item { box-sizing: border-box; width: 100%; margin: 0; box-shadow: none; outline-width: 1.5px; animation: none; }
-.email-lista-rola .email-item:hover { transform: none; background: var(--surface-2); }
-.email-lista-rola .email-item.ativo { transform: none; background: var(--mostarda); color: var(--tinta); box-shadow: none; outline-width: 2px; }
-.email-lista-rola .email-item.ativo small { color: inherit; }
-@media (max-width: 760px) {
-  .tela-emails .email-layout { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; grid-auto-rows: auto; }
-  .email-lista-rola { display: flex; overflow-x: auto; }
-  .email-lista-rola .email-item { flex: 0 0 190px; }
-}
 
 /* Crachá de SUPORTE: confere os pendentes; não insere volume nem exclui ticket */
 html.perfil-suporte :is([data-abrir], [data-excluir], [data-excluir-marcados], [data-excluir-pacote], [data-excluir-no-pacote],

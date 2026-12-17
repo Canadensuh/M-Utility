@@ -2,7 +2,7 @@
    email-tabela.js — a tabela que vai no corpo do e-mail
    Usada na Minha Mesa (tickets selecionados, todas as colunas)
    e na página Enviar E-mail (por cliente, de #ID até STATUS).
-   A tela em volta (bandeja, folha, envelope) é a de js/carta.js.
+   A tela em volta (caixa de entrada, folha, envelope) é a de js/carta.js.
    ========================================================= */
 
 const Email = {
@@ -47,6 +47,25 @@ const Email = {
     const caixaTodos = document.querySelector('[data-email-todos]');
     if (caixaTodos) caixaTodos.checked = lista.length > 0 && lista.every((v) => marcados.has(v.numero));
     return true;
+  },
+
+  /** Os tickets separados por cliente, cada lista na ordem do #ID. */
+  porCliente(lista) {
+    const g = new Map();
+    [...lista].sort((a, b) => (a.ciclo || '').localeCompare(b.ciclo || '') || (a.id_ciclo ?? a.numero) - (b.id_ciclo ?? b.numero)).forEach((v) => {
+      const nome = String(v.cliente_nome || '').trim() || 'Sem cliente';
+      if (!g.has(nome)) g.set(nome, { chave: nome, nome, v, cnpj: '', lista: [] });
+      const x = g.get(nome);
+      x.cnpj = x.cnpj || v.cnpj || '';
+      x.lista.push(v);
+    });
+    return [...g.values()];
+  },
+  /** Quem dá para cobrar: Sem integração ainda no setor, com o e-mail já enviado (se não houver nenhum, todos). */
+  paraCobrar(volumes) {
+    const l = volumes.filter((v) => v.tipo === 'sem-integracao' && !Catalogo.saiu(v) && v.cliente_nome);
+    const enviados = l.filter((v) => v.status !== 'enviar-email');
+    return enviados.length ? enviados : l;
   },
 
   // ---------- Criar o e-mail no Outlook da web (só Sem integração) ----------
@@ -109,12 +128,12 @@ const Email = {
   COBRANCA: {
     oi: [(o) => `Olá, ${o}!`, (o) => `Olá, ${o}! Tudo bem?`, (o) => `${o[0].toUpperCase()}${o.slice(1)}!`, (o) => `${o[0].toUpperCase()}${o.slice(1)}, tudo bem?`],
     cobra: [
-      'Algum retorno referente aos volumes encaminhados anteriormente?',
-      'Conseguiram verificar os volumes encaminhados anteriormente?',
-      'Teriam algum retorno sobre os volumes enviados anteriormente?',
-      'Temos alguma posição sobre os volumes que encaminhamos anteriormente?',
-      'Poderiam nos dar um retorno sobre os volumes encaminhados anteriormente?',
-      'Houve alguma atualização sobre os volumes enviados anteriormente?',
+      (x) => `Algum retorno referente aos volumes da ${x} encaminhados anteriormente?`,
+      (x) => `Conseguiram verificar os volumes da ${x} encaminhados anteriormente?`,
+      (x) => `Teriam algum retorno sobre os volumes da ${x} enviados anteriormente?`,
+      (x) => `Temos alguma posição sobre os volumes da ${x} que encaminhamos anteriormente?`,
+      (x) => `Poderiam nos dar um retorno sobre os volumes da ${x} encaminhados anteriormente?`,
+      (x) => `Houve alguma atualização sobre os volumes da ${x} enviados anteriormente?`,
     ],
     novos: [
       ['Além disso, temos alguns volumes pendentes de integração na data de hoje:', 'Além disso, temos um volume pendente de integração na data de hoje:'],
@@ -143,10 +162,10 @@ const Email = {
     return opcoes[i];
   },
   saudacao(agora = new Date()) { const h = agora.getHours(); return h < 12 ? 'bom dia' : h < 18 ? 'boa tarde' : 'boa noite'; },
-  /** O texto da cobrança. n = quantos volumes novos vão na tabela (0 = só cobrar). */
-  textoCobranca(n = 0) {
+  /** O texto da cobrança da empresa. n = quantos volumes novos vão na tabela (0 = só cobrar). */
+  textoCobranca(n, empresa) {
     const oi = this.variar('oi')(this.saudacao());
-    const cobra = this.variar('cobra');
+    const cobra = this.variar('cobra')(empresa);
     if (!n) return { antes: [oi, cobra], depois: ['Atenciosamente,'] };
     return { antes: [oi, `${cobra} ${this.variar('novos')[n > 1 ? 0 : 1]}`], depois: [this.variar('pede'), 'Atenciosamente,'] };
   },
