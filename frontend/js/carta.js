@@ -174,6 +174,36 @@ class CartaEmail {
   /** Outros tipos ou vários clientes: não há texto pronto, a folha leva só a tabela. */
   soTabela() { const l = this.marcadosDaLista(); return this.tipo === 'normal' && l.length > 0 && !Email.rascunho(l).ok; }
 
+  /** A assinatura dos e-mails (só na folha: no Outlook ela já entra sozinha, por isso não vai no Ctrl+V). */
+  static ASSINATURA = `
+    <footer class="carta-assina">
+      <b>Murilo do Nascimento B.</b><span>Assistente de Operações</span>
+      <a href="https://www.totalexpress.com.br" target="_blank" rel="noopener noreferrer">www.totalexpress.com.br</a>
+    </footer>`;
+
+  /** O alto da folha, como num e-mail: Para, Cc e título. Só tabela (vários clientes, outros tipos): o nome. */
+  cabeca() {
+    const esc = TicketUI.esc;
+    const g = this.grupo();
+    const logo = `<span class="carta-logo" style="${Catalogo.estiloCliente(g.v || '')}" aria-hidden="true">${CartaEmail.logo(g.v, g.nome)}</span>`;
+    const cnpj = g.cnpj ? `<span class="tk-mono">${esc(Catalogo.formatarCnpj(g.cnpj))}</span>` : '';
+    const trocar = this.tipo !== 'normal' && this.op.grupos(this.tipo).length > 1
+      ? `<button type="button" class="btn btn-sm key--icon" data-carta-trocar title="Trocar de cliente" aria-label="Trocar de cliente">${ic('atualizar')}</button>` : '';
+    const conta = this.tipo === 'cobrando' ? '' : `<span class="contador">${this.marcadosDaLista().length}/${this.lista().length}</span>`;
+    if (this.soTabela()) return `<header class="carta-topo">${logo}<div class="carta-quem"><h3 title="${esc(g.nome)}">${esc(g.nome)}</h3>${cnpj}</div>${trocar}${conta}</header>`;
+    const { para, cc } = Email.destinos(g.lista);
+    const quem = (nome, ends, antes = '') => `<span class="carta-arroba ${ends.length ? '' : 'sem-email'}" title="${esc(ends.length ? ends.join('\n') : 'Sem e-mail cadastrado')}">${antes}<b>@${esc(nome)}</b>${ends.length ? '' : ic('alerta')}</span>`;
+    const titulo = this.tipo === 'normal' ? Email.titulo(g.nome) : `RE: ${Email.titulo(g.nome, null)}`;
+    return `
+      <header class="carta-campos">
+        <div class="carta-campo"><span class="campo-rotulo">Para:</span>${quem(g.nome, para, logo)}${cnpj}<span class="campo-fim">${trocar}${conta}</span></div>
+        <div class="carta-campo"><span class="campo-rotulo">Cc:</span>${quem('Filial Extrema', cc)}</div>
+        <h3 class="carta-campo carta-titulo" title="${esc(titulo)}">${esc(titulo)}</h3>
+      </header>`;
+  }
+  /** Os endereços chegaram ou mudou a seleção: só o alto da folha muda. */
+  atualizarCabeca() { const el = this.folha()?.querySelector('.carta-cabeca'); if (el && this.grupo()) el.innerHTML = this.cabeca(); }
+
   desenharFolha() {
     const el = this.lugar();
     if (!el) return;
@@ -197,18 +227,13 @@ class CartaEmail {
     const lista = this.lista();
     const texto = this.escrita ? this.texto() : null;
     const linhas = (parte, vazias) => (texto ? texto[parte] : Array(vazias).fill('')).map((t) => `<p>${esc(t)}</p>`).join('');
-    const trocar = this.tipo !== 'normal' && this.op.grupos(this.tipo).length > 1;
     el.innerHTML = `${abre(`${this.soTabela() ? 'so-tabela' : ''} ${texto ? '' : 'em-branco'}`)}
-        <header class="carta-topo">
-          <span class="carta-logo" style="${Catalogo.estiloCliente(g.v || '')}" aria-hidden="true">${CartaEmail.logo(g.v, g.nome)}</span>
-          <div class="carta-quem"><h3 title="${esc(g.nome)}">${esc(g.nome)}</h3>${g.cnpj ? `<span class="tk-mono">${esc(Catalogo.formatarCnpj(g.cnpj))}</span>` : ''}</div>
-          ${trocar ? `<button type="button" class="btn btn-sm key--icon" data-carta-trocar title="Trocar de cliente" aria-label="Trocar de cliente">${ic('atualizar')}</button>` : ''}
-          ${comTabela ? `<span class="contador" data-email-conta>${this.marcadosDaLista().length}/${lista.length}</span>` : ''}
-        </header>
+        <div class="carta-cabeca">${this.cabeca()}</div>
         <div class="carta-rola">
           <div class="carta-texto carta-antes">${linhas('antes', 2)}</div>
           ${comTabela ? `<div class="carta-tabela">${Email.tabela(lista, { colunas: Planilha.COLUNAS_EMAIL, marcados: this.op.marcados })}</div>` : ''}
           <div class="carta-texto carta-depois">${linhas('depois', this.tipo === 'volumes' ? 2 : 1)}</div>
+          ${CartaEmail.ASSINATURA}
         </div>
       </article>`;
   }
@@ -217,8 +242,7 @@ class CartaEmail {
   atualizarFolha() {
     this.desenharLado();
     const folha = this.folha();
-    const conta = folha?.querySelector('[data-email-conta]');
-    if (conta) conta.textContent = `${this.marcadosDaLista().length}/${this.lista().length}`;
+    this.atualizarCabeca();
     if (!folha || this.tipo !== 'normal') return;
     folha.classList.toggle('so-tabela', this.soTabela());
     const m = this.texto();
@@ -341,17 +365,10 @@ class CartaEmail {
     if (!folha?.animate || CartaEmail.parado) { if (vez === this.vez) this.desenharFolha(); return; }
     const anima = CartaEmail.animar;
 
-    // 1) a tabela sobe para o lugar dela, entre o texto e o "Atenciosamente"
+    // 1) a tabela assenta no lugar dela, entre o texto e o "Atenciosamente"
     const tabela = folha.querySelector('.carta-tabela');
-    if (tabela && !folha.classList.contains('so-tabela')) {
-      const pecas = [tabela, folha.querySelector('.carta-depois')];
-      const antes = pecas.map((x) => x.getBoundingClientRect().top);
-      folha.classList.add('montada');
-      const [a, b] = pecas.map((x, i) => antes[i] - x.getBoundingClientRect().top);
-      await Promise.all([
-        anima(pecas[0], [{ transform: `translateY(${a}px)` }, { transform: `translateY(${a / 2 - 12}px) rotate(-.6deg)` }, { transform: 'none' }], 480),
-        anima(pecas[1], [{ transform: `translateY(${b}px)`, opacity: 0 }, { transform: 'none', opacity: 1 }], 480),
-      ]);
+    if (tabela) {
+      await anima(tabela, [{ transform: 'none' }, { transform: 'translateY(-12px) rotate(-.6deg)' }, { transform: 'none' }], 420);
       if (vez !== this.vez || !folha.isConnected) return;
     }
 

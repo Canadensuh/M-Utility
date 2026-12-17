@@ -846,7 +846,7 @@ BARRAS_EXTRAS.emails = ({ esq, tecla }) => {
 TITULOS_EXTRAS.emails = () => `${ic('envelope')} Enviar e-mail`;
 LIGAR_EXTRAS.emails = () => {
   cartaMesa.abrir('normal', gruposDaMesa('normal')[0]?.chave, { animar: false });   // os tickets já foram escolhidos: a carta abre direto
-  Email.carregarCadastro();
+  Email.carregarCadastro().then(() => cartaMesa.atualizarCabeca());
   encaixarTabela(elPalco.querySelector('.etapa-tela'));
 };
 

@@ -105,11 +105,30 @@
 .carta-topo .tk-mono { font-size: .76rem; color: #625E4A; }
 .carta-topo .contador { flex: none; }
 .carta-topo .btn { flex: none; display: grid; place-items: center; width: 38px; min-width: 38px; height: 34px; min-height: 0; padding: 0; margin: 0 0 5px; }
+/* como num e-mail de verdade: Para, Cc e título */
+.carta-cabeca { flex: none; }
+.carta-campos { padding: .3rem .9rem 0; }
+.carta-campo { display: flex; align-items: center; gap: .55rem; min-height: 42px; min-width: 0; box-sizing: border-box; border-bottom: 1.5px solid rgba(35, 41, 27, .2); }
+.campo-rotulo { flex: none; width: 42px; font: 700 .86rem/1 var(--font); color: #625E4A; }
+.campo-fim { flex: none; display: flex; align-items: center; gap: .5rem; margin-left: auto; }
+.carta-campo .tk-mono { flex: none; font-size: .74rem; color: #625E4A; }
+.carta-campo .btn { display: grid; place-items: center; width: 34px; min-width: 34px; height: 28px; min-height: 0; padding: 0; margin: 0 0 4px; --key-depth: 3px; }
+.carta-arroba { display: inline-flex; align-items: center; gap: .4rem; min-width: 0; height: 30px; box-sizing: border-box; padding: 0 .7rem 0 .6rem; border: 1.5px solid var(--tinta); border-radius: 999px; background: #E4ECCB; }
+.carta-arroba b { min-width: 0; font: 800 .88rem/1.2 var(--font-display); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.carta-arroba .carta-logo { width: 24px; height: 24px; margin-left: -.35rem; padding: 1px; border: 0; border-radius: 50%; }
+.carta-arroba .carta-logo b { font-size: .8rem; }
+.carta-arroba.sem-email { background: #F8DDD2; border-style: dashed; }
+.carta-arroba .ic { flex: none; width: 15px; height: 15px; color: #A3361F; }
+.carta-campo.carta-titulo { display: block; margin: 0; font: 800 1.05rem/42px var(--font-display); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border-bottom: 2px solid var(--tinta); margin-inline: -.9rem; padding-inline: .9rem; }
+/* a assinatura, nas cores dela (o fundo escuro é o do Outlook) */
+.carta-assina { display: grid; justify-items: start; gap: 2px; margin-top: .7rem; padding: .7rem .9rem; border-radius: 8px; background: #1F1F1F; font: 600 .88rem/1.4 var(--font); }
+.carta-assina b { font-weight: 800; color: #ff6242; }
+.carta-assina span { color: #ccd9ff; }
+.carta-assina a { color: #ae75ed; text-decoration: underline; }
 .carta-rola { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden auto; padding: .7rem .9rem 1rem; }
 .carta-rola > * { flex: none; }
-.carta-texto { font: 600 1rem/30px var(--font); padding: 0 .3rem; background: repeating-linear-gradient(180deg, transparent 0 28px, rgba(110, 155, 196, .38) 28px 29.5px, transparent 29.5px 30px); }
-.carta-texto p { margin: 0; min-height: 30px; }
-.carta-depois { order: 1; }
+.carta-texto { font: 500 .98rem/26px var(--font); padding: 0 .1rem; }
+.carta-texto p { margin: 0; min-height: 26px; }
 .carta-texto .por-vir { opacity: 0; }
 .carta-pena { position: relative; display: inline-block; width: 0; height: 1em; }
 .carta-pena .ic { position: absolute; left: -2px; bottom: -1px; width: 24px; height: 24px; color: var(--oliva-escura); animation: pena .16s linear infinite alternate; }
@@ -117,10 +136,9 @@
 .em-branco .carta-antes p:first-child::after { content: ""; display: inline-block; width: 2px; height: 1.1em; vertical-align: -.2em; background: var(--tinta); animation: cursor-carta 1.1s steps(1) infinite; }
 @keyframes cursor-carta { 50% { opacity: 0; } }
 
-/* a tabela é uma folhinha solta embaixo do texto, até a hora de copiar */
-.carta-tabela { order: 2; position: relative; margin: .8rem 0 .3rem; border: 1.5px solid rgba(35, 41, 27, .55); border-radius: 6px; background: #FFFEF8; box-shadow: 2px 3px 0 rgba(35, 41, 27, .18); overflow: hidden; }
-.carta.montada .carta-tabela { order: 0; box-shadow: none; margin: .5rem 0; }
-.carta.so-tabela .carta-texto { display: none; }
+/* a tabela, entre o texto e o "Atenciosamente" */
+.carta-tabela { position: relative; margin: .7rem 0 .8rem; border: 1.5px solid rgba(35, 41, 27, .55); border-radius: 6px; background: #FFFEF8; box-shadow: 2px 3px 0 rgba(35, 41, 27, .18); overflow: hidden; }
+.carta.so-tabela .carta-texto, .carta.so-tabela .carta-assina { display: none; }
 .carta.so-tabela .carta-tabela { margin: 0; }
 .carta-tabela .tabela-rolagem { box-sizing: border-box; width: 100%; min-width: 0; max-width: 100%; padding: 0; margin: 0; }
 .carta-tabela .tabela-rolagem:not(.tabela-rola) { overflow-x: hidden; }

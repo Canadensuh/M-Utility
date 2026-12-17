@@ -76,6 +76,11 @@ const Email = {
     if (r.ok) this.cadastro = r.dados;
   },
 
+  /** Os endereços do cliente destes tickets e os da filial. */
+  destinos(lista) { return { para: [...new Set(lista.flatMap((v) => this.cadastro.clientes[v.cliente_id] || []))], cc: this.cadastro.filial }; },
+  /** O título do e-mail. Na cobrança a conversa já existe: é a resposta (sem data). */
+  titulo(nome, agora = new Date()) { return `SEM ARQUIVO - ${nome.toUpperCase()}${agora ? ` - ${agora.toLocaleDateString('pt-BR')}` : ''}`; },
+
   /** O e-mail dos tickets marcados: { ok, para, cc, nome, titulo, mensagem }, ou { ok: false, motivo }. */
   rascunho(lista, agora = new Date()) {
     const nao = (motivo) => ({ ok: false, motivo });
@@ -84,13 +89,12 @@ const Email = {
     const nome = String(lista[0].cliente_nome || '').trim();
     if (!nome) return nao('Sem cliente');
     if (lista.some((v) => String(v.cliente_nome || '').trim() !== nome)) return nao('Vários clientes');
-    const para = [...new Set(lista.flatMap((v) => this.cadastro.clientes[v.cliente_id] || []))];
-    const cc = this.cadastro.filial;
+    const { para, cc } = this.destinos(lista);
     const oi = this.saudacao(agora);
     const volumes = lista.length > 1 ? `Segue os volumes da ${nome} que estão` : `Segue o volume da ${nome} que está`;
     return {
       ok: true, para, cc, nome,
-      titulo: `SEM ARQUIVOS - ${nome.toUpperCase()} - ${agora.toLocaleDateString('pt-BR')}`,
+      titulo: this.titulo(nome, agora),
       // o texto vai no Ctrl+V junto com a tabela (pelo link o Outlook muda a cor e os espaços)
       mensagem: { antes: [`Olá, ${oi}!`, `${volumes} aguardando a integração de arquivo na base ETR:`], depois: ['Atenciosamente,'] },
     };
