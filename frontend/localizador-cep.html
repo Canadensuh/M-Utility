@@ -44,41 +44,9 @@
         <h2 id="tituloTampo"><i class="ic ic-pino" aria-hidden="true"></i> Localizador de CEP</h2>
       </header>
       <div class="tampo cep-tampo" id="tampo">
-        <form class="cep-busca" id="cepForm" autocomplete="off">
-          <label class="nc-leitor cep-visor cep-visor-rua">
-            <span class="nc-leitor-luz" aria-hidden="true"></span>
-            <span class="visor-rotulo">Rua</span>
-            <input id="cepRua" class="nc-leitor-input" type="text" spellcheck="false" maxlength="120" placeholder="Rua das Flores" />
-          </label>
-          <label class="nc-leitor cep-visor cep-visor-numero">
-            <span class="nc-leitor-luz" aria-hidden="true"></span>
-            <span class="visor-rotulo">Número</span>
-            <input id="cepNumero" class="nc-leitor-input" type="text" spellcheck="false" maxlength="8" inputmode="numeric" placeholder="123" />
-          </label>
-          <label class="nc-leitor cep-visor cep-visor-bairro">
-            <span class="nc-leitor-luz" aria-hidden="true"></span>
-            <span class="visor-rotulo">Bairro</span>
-            <input id="cepBairro" class="nc-leitor-input" type="text" spellcheck="false" maxlength="60" placeholder="Centro" />
-          </label>
-          <label class="nc-leitor cep-visor cep-visor-cidade">
-            <span class="nc-leitor-luz" aria-hidden="true"></span>
-            <span class="visor-rotulo">Cidade</span>
-            <input id="cepCidade" class="nc-leitor-input" type="text" spellcheck="false" maxlength="60" placeholder="Extrema" />
-          </label>
-          <label class="nc-leitor cep-visor cep-visor-uf">
-            <span class="nc-leitor-luz" aria-hidden="true"></span>
-            <span class="visor-rotulo">UF</span>
-            <input id="cepUf" class="nc-leitor-input" type="text" spellcheck="false" maxlength="2" placeholder="MG" />
-          </label>
-          <label class="nc-leitor cep-visor cep-visor-cep">
-            <span class="nc-leitor-luz" aria-hidden="true"></span>
-            <span class="visor-rotulo">CEP do cliente</span>
-            <input id="cepCliente" class="nc-leitor-input" type="text" spellcheck="false" maxlength="9" inputmode="numeric" placeholder="00000-000" />
-          </label>
-          <button type="submit" class="btn btn-primary cep-buscar" id="cepBuscar"><i class="ic ic-pino" aria-hidden="true"></i> Localizar</button>
-        </form>
         <div class="cep-mapa-moldura">
           <div class="cep-mapa" id="cepMapa"></div>
+          <button type="button" class="btn cep-abrir-ficha" data-abrir-ficha><i class="ic ic-caneta" aria-hidden="true"></i> Endereço</button>
           <div class="cep-camadas" role="group" aria-label="Tipo de mapa">
             <button type="button" class="btn" data-camada="mapa" aria-pressed="true">Mapa</button>
             <button type="button" class="btn" data-camada="satelite" aria-pressed="false">Satélite</button>

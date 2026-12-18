@@ -1,6 +1,7 @@
 /* =========================================================
    localizador-cep.js — Localizador de CEP (utilitário do M-Utility)
-   Digita o endereço do cliente (e o CEP que ele cadastrou): o mapa
+   O endereço do cliente (e o CEP que ele cadastrou) é digitado numa
+   ficha dentro do balão do Helpy (o mapa fica com a mesa toda): o mapa
    mostra onde fica e o Helpy diz o CEP certo, conferindo o do cliente.
    O alfinete verde dá para arrastar (ou clicar no mapa) quando o
    lugar certo é outro: o CEP é refeito para o novo ponto.
@@ -18,14 +19,6 @@ const helpy = new Helpy(document.getElementById('helpyRaiz'), document.getElemen
 Escritorio.montar();
 const apelido = () => esc(Helpy.apelido(usuario?.nome));
 
-const elForm = document.getElementById('cepForm');
-const elRua = document.getElementById('cepRua');
-const elNumero = document.getElementById('cepNumero');
-const elBairro = document.getElementById('cepBairro');
-const elCidade = document.getElementById('cepCidade');
-const elUf = document.getElementById('cepUf');
-const elCliente = document.getElementById('cepCliente');
-const elBuscar = document.getElementById('cepBuscar');
 const elCerto = document.getElementById('cepCerto');
 const elCertoValor = document.getElementById('cepCertoValor');
 const elDoCliente = document.getElementById('cepDoCliente');
@@ -108,47 +101,93 @@ elCerto.addEventListener('click', () => { if (estado.certo) copiar(estado.certo.
 /* ---------- Busca ---------- */
 const estado = { lido: null, certo: null, opcoes: [], ponto: null, clienteDigitado: '', geracao: 0 };
 
-elCliente.addEventListener('input', () => {
-  const d = B.soNumeros(elCliente.value).slice(0, 8);
-  elCliente.value = d.length > 5 ? `${d.slice(0, 5)}-${d.slice(5)}` : d;
-});
-elNumero.addEventListener('input', () => { elNumero.value = elNumero.value.replace(/[^\dA-Za-z]/g, ''); });
-elUf.addEventListener('input', () => { elUf.value = elUf.value.replace(/[^A-Za-z]/g, '').toUpperCase(); });
-// colou o endereço inteiro na Rua ("Rua X, 123, Cidade - UF, 00000-000"): separa nos campos
-elRua.addEventListener('paste', (e) => {
-  const txt = e.clipboardData?.getData('text') || '';
-  if (!/[,;]|\s-\s/.test(txt)) return;
-  const l = B.lerEndereco(txt);
-  if (!l.rua || (!l.cidade && !l.numero)) return;
-  e.preventDefault();
-  elRua.value = l.rua;
-  if (l.numero) elNumero.value = l.numero;
-  if (l.bairro) elBairro.value = l.bairro;
-  if (l.cidade) elCidade.value = l.cidade;
-  if (l.uf) elUf.value = l.uf;
-  if (l.cepNoTexto) elCliente.value = B.formatarCep(l.cepNoTexto);
-});
-elForm.addEventListener('submit', (e) => { e.preventDefault(); buscar(); });
+/* ---------- A ficha do endereço (dentro do balão do Helpy) ---------- */
+const ficha = { rua: '', numero: '', bairro: '', cidade: '', uf: '', cliente: '' };
+let fichaAberta = false;
+const visor = (id, rotulo, attrs) => `
+  <label class="nc-leitor cep-visor cep-visor-${id}">
+    <span class="visor-rotulo">${rotulo}</span>
+    <input class="nc-leitor-input" data-campo="${id}" type="text" spellcheck="false" autocomplete="off" ${attrs} />
+  </label>`;
+const FICHA = `
+  <form class="cep-ficha" data-ficha novalidate>
+    ${visor('rua', 'Rua', 'maxlength="120" placeholder="Rua das Flores"')}
+    <div class="cep-ficha-linha">${visor('numero', 'Número', 'maxlength="8" inputmode="numeric" placeholder="123"')}${visor('bairro', 'Bairro', 'maxlength="60" placeholder="Centro"')}</div>
+    <div class="cep-ficha-linha cep-ficha-cidade">${visor('cidade', 'Cidade', 'maxlength="60" placeholder="Extrema"')}${visor('uf', 'UF', 'maxlength="2" placeholder="MG"')}</div>
+    ${visor('cliente', 'CEP do cliente', 'maxlength="9" inputmode="numeric" placeholder="00000-000"')}
+    <div class="cep-ficha-acoes">
+      <button type="button" class="btn" data-limpar>Limpar</button>
+      <button type="submit" class="btn btn-primary">${ic('pino')} Localizar</button>
+    </div>
+  </form>`;
+const mascara = {
+  cliente: (v) => { const d = B.soNumeros(v).slice(0, 8); return d.length > 5 ? `${d.slice(0, 5)}-${d.slice(5)}` : d; },
+  numero: (v) => v.replace(/[^\dA-Za-z]/g, ''),
+  uf: (v) => v.replace(/[^A-Za-z]/g, '').toUpperCase(),
+};
+
+/** O Helpy abre a ficha no balão (com o que já foi digitado). */
+async function abrirFicha({ texto = 'Qual é o endereço do cliente? 🗺️', humor = 'feliz' } = {}) {
+  helpy.calar();
+  fichaAberta = true;
+  const msg = await helpy.dizer(`<p>${texto}</p>${FICHA}`, { humor, atraso: 150, som: false });
+  if (!msg?.isConnected) return;
+  const form = msg.querySelector('[data-ficha]');
+  const campo = (c) => form.querySelector(`[data-campo="${c}"]`);
+  Object.keys(ficha).forEach((c) => { campo(c).value = ficha[c]; });
+  form.addEventListener('input', (e) => {
+    const c = e.target.dataset.campo;
+    if (!c) return;
+    const v = mascara[c] ? mascara[c](e.target.value) : e.target.value;
+    if (v !== e.target.value) e.target.value = v;
+    ficha[c] = v;
+    e.target.closest('.nc-leitor').classList.remove('erro');
+  });
+  // colou o endereço inteiro na Rua ("Rua X, 123, Bairro, Cidade - UF, 00000-000"): separa nos campos
+  campo('rua').addEventListener('paste', (e) => {
+    const txt = e.clipboardData?.getData('text') || '';
+    if (!/[,;]|\s-\s/.test(txt)) return;
+    const l = B.lerEndereco(txt);
+    if (!l.rua || (!l.cidade && !l.numero)) return;
+    e.preventDefault();
+    const novo = { rua: l.rua, numero: l.numero, bairro: l.bairro, cidade: l.cidade, uf: l.uf, cliente: l.cepNoTexto ? B.formatarCep(l.cepNoTexto) : '' };
+    Object.keys(novo).forEach((c) => { if (novo[c] || c === 'rua') { ficha[c] = novo[c]; campo(c).value = novo[c]; } });
+  });
+  form.querySelector('[data-limpar]').addEventListener('click', () => {
+    Object.keys(ficha).forEach((c) => { ficha[c] = ''; campo(c).value = ''; campo(c).closest('.nc-leitor').classList.remove('erro'); });
+    campo('rua').focus();
+  });
+  form.addEventListener('submit', (e) => { e.preventDefault(); buscar(form); });
+  campo(Object.keys(ficha).find((c) => c !== 'bairro' && c !== 'numero' && !ficha[c]) || 'rua').focus();
+}
+document.querySelector('[data-abrir-ficha]').addEventListener('click', () => abrirFicha());
+/** As falas de resultado: sempre com o botão de voltar para a ficha. */
+const EDITAR = { rotulo: '✏️ Editar endereço', fn: () => abrirFicha() };
+let falouEm = 0;
+const fala = (html, o = {}) => { falouEm = Date.now(); return helpy.dizer(html, { ...o, acoes: [...(o.acoes || []), EDITAR] }); };
 
 function ocupado(sim) {
-  elBuscar.disabled = sim;
   document.getElementById('tampo').classList.toggle('buscando', sim);
 }
 const enderecoCurto = (e) => `${esc(e.logradouro || '')}${e.bairro ? `, ${esc(e.bairro)}` : ''} · ${esc(e.localidade)}/${esc(e.uf)}`;
 const km = (d) => (d < 1 ? `${Math.round(d * 1000)} m` : `${d.toFixed(d < 10 ? 1 : 0).replace('.', ',')} km`);
 
-async function buscar() {
-  const rua = elRua.value.trim().replace(/\s+/g, ' ');
-  const bairro = elBairro.value.trim().replace(/\s+/g, ' ');
-  const cidade = elCidade.value.trim().replace(/\s+/g, ' ');
-  const uf = elUf.value.trim().toUpperCase();
-  const numero = elNumero.value.replace(/\D/g, '');
-  if (!rua) { elRua.focus(); helpy.dizer('Falta a <b>rua</b> 👆', { humor: 'piscando', atraso: 150 }); return; }
-  if (!cidade) { elCidade.focus(); helpy.dizer('Falta a <b>cidade</b> 👆', { humor: 'piscando', atraso: 150 }); return; }
-  if (uf && !B.UFS[uf]) { elUf.focus(); helpy.dizer(`<b>${esc(uf)}</b> não é um estado 🤔 Ex.: SP, MG, RJ`, { humor: 'desconfiado', atraso: 150 }); return; }
+async function buscar(form = null) {
+  const limpo = (c) => String(ficha[c] || '').trim().replace(/\s+/g, ' ');
+  const rua = limpo('rua');
+  const bairro = limpo('bairro');
+  const cidade = limpo('cidade');
+  const uf = limpo('uf').toUpperCase();
+  const numero = limpo('numero').replace(/\D/g, '');
+  // falta algo: o visor fica vermelho e o cursor vai para ele (a ficha continua no balão)
+  const falta = (c) => { const i = form?.querySelector(`[data-campo="${c}"]`); i?.closest('.nc-leitor').classList.add('erro'); i?.focus(); };
+  if (!rua) { falta('rua'); return; }
+  if (!cidade) { falta('cidade'); return; }
+  if (uf && !B.UFS[uf]) { falta('uf'); return; }
+  fichaAberta = false;
   const geracao = ++estado.geracao;
   const lido = { rua, numero, bairro, cidade, uf, cepNoTexto: '', limpo: [rua, numero, cidade, uf].filter(Boolean).join(', ') };
-  estado.clienteDigitado = B.soNumeros(elCliente.value);
+  estado.clienteDigitado = B.soNumeros(ficha.cliente);
   estado.lido = lido;
   ocupado(true);
   helpy.calar();
@@ -162,7 +201,7 @@ async function buscar() {
     if (geracao !== estado.geracao) return;
     console.warn('Localizador de CEP:', err);
     helpy.calar();
-    helpy.dizer('Ih, não consegui falar com o mapa agora 😕 Confere a internet e tenta de novo?', { humor: 'triste', acoes: [{ rotulo: '🔁 Tentar de novo', fn: () => buscar() }] });
+    fala('Ih, não consegui falar com o mapa agora 😕 Confere a internet e tenta de novo?', { humor: 'triste', acoes: [{ rotulo: '🔁 Tentar de novo', fn: () => buscar() }] });
   } finally {
     if (geracao === estado.geracao) ocupado(false);
   }
@@ -179,7 +218,7 @@ async function semLugar(lido) {
   }
   helpy.calar();
   placar({ cliente: estado.clienteDigitado });
-  helpy.dizer(`<p>Não achei esse endereço 😕</p><p>Confere o nome da rua e da cidade? 🧐</p>`, { humor: 'desconfiado', som: 'confuso' });
+  fala(`<p>Não achei esse endereço 😕</p><p>Confere o nome da rua e da cidade? 🧐</p>`, { humor: 'desconfiado', som: 'confuso' });
 }
 
 /** Achou o lugar no mapa: põe o alfinete e descobre o CEP dos Correios. */
@@ -212,7 +251,7 @@ async function refazerNoPonto(lat, lon) {
     if (geracao !== estado.geracao) return;
     if (!lugar || lugar.soCidade) {
       porAlfinete({ lat, lon });
-      helpy.dizer('Aqui não tem rua no mapa 🤔 Põe o alfinete em cima da rua da casa', { humor: 'desconfiado', atraso: 150 });
+      fala('Aqui não tem rua no mapa 🤔 Põe o alfinete em cima da rua da casa', { humor: 'desconfiado', atraso: 150 });
       return;
     }
     const mesmaRua = estado.ponto && B.parecenca(lugar.rua, estado.ponto.rua) >= 90;
@@ -220,7 +259,7 @@ async function refazerNoPonto(lat, lon) {
     await resolver({ ...lugar, lat, lon }, { numero, ruaDigitada: '', geracao, voar: false });
   } catch (err) {
     console.warn('Localizador de CEP:', err);
-    helpy.dizer('Ih, não consegui falar com o mapa agora 😕 Tenta de novo daqui a pouco?', { humor: 'triste' });
+    fala('Ih, não consegui falar com o mapa agora 😕 Tenta de novo daqui a pouco?', { humor: 'triste' });
   } finally {
     if (geracao === estado.geracao) ocupado(false);
   }
@@ -248,7 +287,7 @@ async function mostrarResultado({ certo, opcoes = [], semNumero = false, lugar, 
     const lista = opcoes.slice(0, 8);
     // bairro no botão só quando a rua passa por bairros diferentes
     const bairros = new Set(lista.map((e) => B.norm(e.bairro))).size > 1;
-    helpy.dizer(`<p>A <b>${esc(opcoes[0].logradouro)}</b> tem ${opcoes.length} CEPs, um pra cada trecho 🤔</p>
+    fala(`<p>A <b>${esc(opcoes[0].logradouro)}</b> tem ${opcoes.length} CEPs, um pra cada trecho 🤔</p>
       <p>${semNumero ? 'Qual é o número da casa? Põe no endereço ou escolhe:' : `O número ${esc(numero)} não bateu com nenhum trecho. Escolhe:`}</p>`, {
       humor: 'pensando', layout: 'coluna',
       acoes: lista.map((e) => ({ rotulo: `${B.formatarCep(e.cep)} · ${B.trechoCurto(e.complemento)}${bairros && e.bairro ? ` · ${e.bairro}` : ''}`, fn: () => escolherOpcao(e) })),
@@ -265,7 +304,7 @@ async function mostrarResultado({ certo, opcoes = [], semNumero = false, lugar, 
       estado.certo = info;
       placar({ certo: info.cep, cliente, status: 'certo' });
       porAlfinete(lugar, B.formatarCep(info.cep));
-      helpy.dizer(`<p>${esc(info.localidade)}/${esc(info.uf)} tem um CEP só pra cidade toda 🏘️</p><p>O do cliente, <b>${esc(B.formatarCep(info.cep))}</b>, tá certo ✅</p>`,
+      fala(`<p>${esc(info.localidade)}/${esc(info.uf)} tem um CEP só pra cidade toda 🏘️</p><p>O do cliente, <b>${esc(B.formatarCep(info.cep))}</b>, tá certo ✅</p>`,
         { humor: 'feliz', acoes: [{ rotulo: '📋 Copiar CEP', fn: () => copiar(info.cep) }] });
       return;
     }
@@ -274,7 +313,7 @@ async function mostrarResultado({ certo, opcoes = [], semNumero = false, lugar, 
       estado.certo = { cep: doMapa };
       porAlfinete(lugar, B.formatarCep(doMapa));
     }
-    helpy.dizer(`<p>Achei o lugar no mapa 📍 mas não achei essa rua no cadastro dos Correios 🤔</p>
+    fala(`<p>Achei o lugar no mapa 📍 mas não achei essa rua no cadastro dos Correios 🤔</p>
       ${doMapa ? `<p>Pelo mapa, o CEP daqui é <b>${B.formatarCep(doMapa)}</b>. Confere antes de usar, tá? 😉</p>` : '<p>Pode ser rua nova, ou cidade de CEP único. Arrasta o alfinete pra casa certa que eu tento de novo 👆</p>'}`,
     { humor: 'desconfiado', acoes: doMapa ? [{ rotulo: '📋 Copiar CEP', fn: () => copiar(doMapa) }] : [] });
     return;
@@ -288,7 +327,7 @@ async function mostrarResultado({ certo, opcoes = [], semNumero = false, lugar, 
 
   if (!cliente || info === undefined) {
     placar({ certo: certo.cep, cliente });
-    helpy.dizer(`<p>Achei! 📍 O CEP da <b>${onde}</b> é ${cepTxt}${trechoTxt} 📮</p>`, { humor: 'comemorando', acoes: [copiarAcao] });
+    fala(`<p>Achei! 📍 O CEP da <b>${onde}</b> é ${cepTxt}${trechoTxt} 📮</p>`, { humor: 'comemorando', acoes: [copiarAcao] });
     return;
   }
 
@@ -296,22 +335,22 @@ async function mostrarResultado({ certo, opcoes = [], semNumero = false, lugar, 
   const cliTxt = `<b>${esc(B.formatarCep(cliente))}</b>`;
   if (cmp.tipo === 'certo') {
     placar({ certo: certo.cep, cliente, status: 'certo' });
-    helpy.dizer(`<p>O CEP do cliente tá certinho ✅ ${cepTxt} é mesmo da <b>${onde}</b>${trechoTxt} 📍</p>
+    fala(`<p>O CEP do cliente tá certinho ✅ ${cepTxt} é mesmo da <b>${onde}</b>${trechoTxt} 📍</p>
       <p>Se o motorista não achou, deve ser o número ou o complemento 🤔</p>`, { humor: 'feliz', acoes: [copiarAcao] });
     return;
   }
   placar({ certo: certo.cep, cliente, status: 'errado' });
   const final = `<p>O certo é ${cepTxt} 📮</p>`;
   if (cmp.tipo === 'formato') {
-    helpy.dizer(`<p>O CEP do cliente nem tem 8 números 😅</p>${final}`, { humor: 'piscando', acoes: [copiarAcao] });
+    fala(`<p>O CEP do cliente nem tem 8 números 😅</p>${final}`, { humor: 'piscando', acoes: [copiarAcao] });
     return;
   }
   if (cmp.tipo === 'nao-existe') {
-    helpy.dizer(`<p>Esse CEP ${cliTxt} nem existe 😅</p>${final}`, { humor: 'surpreso', acoes: [copiarAcao] });
+    fala(`<p>Esse CEP ${cliTxt} nem existe 😅</p>${final}`, { humor: 'surpreso', acoes: [copiarAcao] });
     return;
   }
   if (cmp.tipo === 'mesma-rua') {
-    helpy.dizer(`<p>Quase! 😅 O ${cliTxt} é da mesma rua, mas do trecho <b>${esc(B.trecho(cmp.info.complemento))}</b>.</p>
+    fala(`<p>Quase! 😅 O ${cliTxt} é da mesma rua, mas do trecho <b>${esc(B.trecho(cmp.info.complemento))}</b>.</p>
       <p>${numero ? `Pro número ${esc(numero)} o certo é` : 'O certo é'} ${cepTxt} 📮</p>`, { humor: 'piscando', acoes: [copiarAcao] });
     return;
   }
@@ -327,7 +366,7 @@ async function mostrarResultado({ certo, opcoes = [], semNumero = false, lugar, 
   const desc = cmp.tipo === 'outra-cidade' ? `é de <b>${esc(cmp.info.localidade)}/${esc(cmp.info.uf)}</b>, outra cidade 🤯`
     : cmp.tipo === 'geral' ? `é o CEP geral de <b>${esc(cmp.info.localidade)}</b>, não de uma rua 🏙️`
       : `é da <b>${enderecoCurto(cmp.info)}</b>`;
-  helpy.dizer(`<p>O CEP ${cliTxt} ${desc}${dist} 😬</p>${final}`, { humor: 'alerta', acoes: [copiarAcao] });
+  fala(`<p>O CEP ${cliTxt} ${desc}${dist} 😬</p>${final}`, { humor: 'alerta', acoes: [copiarAcao] });
 }
 const soN = (s) => B.soNumeros(s);
 
@@ -335,7 +374,8 @@ const soN = (s) => B.soNumeros(s);
 if (usuario) {
   Sessao.montarMenu(usuario);
   placar();
-  helpy.dizer(`<p>${helpy.oi(apelido())}</p><p>Me passa o endereço e o CEP que o cliente colocou que eu acho o certo 🗺️</p>`, { humor: 'acenando' });
-  helpy.viver({ nome: apelido(), id: usuario.id, podeFalar: () => !document.activeElement?.matches?.('input') });
-  setTimeout(() => { elRua.focus(); mapa.invalidateSize(); }, 300);
+  abrirFicha({ texto: `${helpy.oi(apelido())} Qual é o endereço do cliente? 🗺️`, humor: 'acenando' });
+  // com a ficha aberta, ele não puxa outro assunto (sumiria com o que foi digitado); depois de um resultado, espera 1 minuto
+  helpy.viver({ nome: apelido(), id: usuario.id, podeFalar: () => !fichaAberta && Date.now() - falouEm > 60000 && !document.activeElement?.matches?.('input') });
+  setTimeout(() => mapa.invalidateSize(), 300);
 }

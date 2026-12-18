@@ -1,26 +1,31 @@
 /* =========================================================
    cep.css — Localizador de CEP (utilitário do M-Utility)
-   Em cima, os visores (endereço e CEP do cliente) e a tecla Localizar.
-   Embaixo, o mapa numa moldura de papel, com os alfinetes:
+   A mesa é toda do mapa, numa moldura de papel, com os alfinetes:
    verde = o endereço (arrastável), vermelho = onde cai o CEP do cliente.
-   Na lateral, o placar do CEP (o correto copia com um clique).
+   Na lateral, o placar do CEP (o correto copia com um clique) e a ficha
+   do endereço, que fica no balão do Helpy (um visor embaixo do outro).
    ========================================================= */
 
 .tela-cep .area-topo h2 .ic { width: 1.15rem; height: 1.15rem; }
 .cep-tampo { gap: 1rem; }
 
-/* ---------- Visores ---------- */
-.cep-busca {
-  display: grid; gap: .7rem; align-items: stretch;
-  grid-template-columns: minmax(0, 2fr) minmax(92px, .55fr) minmax(0, 1.2fr) minmax(0, 1.2fr) 64px minmax(150px, 1fr) auto;
+/* ---------- A ficha do endereço (no balão do Helpy) ---------- */
+.cep-ficha { display: grid; gap: .4rem; margin-top: .55rem; text-align: left; }
+.cep-ficha-linha { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.4fr); gap: .4rem; }
+.cep-ficha-linha.cep-ficha-cidade { grid-template-columns: minmax(0, 1fr) 58px; }
+.cep-ficha .nc-leitor {
+  margin: 0; padding: .32rem .6rem .38rem; gap: .1rem; min-width: 0; border-radius: 10px;
+  box-shadow: inset 0 0 0 2px #2A3220, inset 0 6px 12px rgba(0, 0, 0, .55), 2px 2px 0 var(--sombra);
 }
-.cep-busca .nc-leitor { margin: 0; padding: .65rem .8rem .7rem; min-width: 0; }
-.cep-busca .nc-leitor-input { font-size: clamp(.95rem, 1.25vw, 1.15rem); }
+.cep-ficha .nc-leitor:focus-within { box-shadow: inset 0 0 0 2px #4F6B3A, 0 0 0 3px rgba(143, 168, 88, .35), 2px 2px 0 var(--sombra); }
+.cep-ficha .nc-leitor.erro { box-shadow: inset 0 0 0 2px #C4452C, 0 0 0 3px rgba(196, 69, 44, .25), 2px 2px 0 var(--sombra); animation: cep-treme .3s; }
+.cep-ficha .visor-rotulo { font-size: .56rem; letter-spacing: .16em; }
+.cep-ficha .nc-leitor-input { font-size: .95rem; letter-spacing: .03em; }
 .cep-visor-uf .nc-leitor-input { text-transform: uppercase; }
-.cep-visor-cep .nc-leitor-input { letter-spacing: .1em; }
-.cep-buscar { align-self: stretch; min-width: 132px; font-size: 1rem; }
-.cep-tampo.buscando .cep-buscar { opacity: .75; cursor: progress; }
-.cep-tampo.buscando .nc-leitor-luz { animation-duration: .8s; }
+.cep-visor-cliente .nc-leitor-input { letter-spacing: .1em; }
+.cep-ficha-acoes { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .4rem; margin-top: .15rem; }
+.cep-ficha-acoes .btn { min-height: 38px; padding-block: .3rem; }
+@keyframes cep-treme { 25% { translate: -4px 0; } 75% { translate: 4px 0; } }
 
 /* ---------- Mapa ---------- */
 .cep-mapa-moldura {
@@ -36,7 +41,8 @@
 .cep-mapa .leaflet-control-attribution a { color: #3E5A1E; }
 .cep-tampo.buscando .cep-mapa { cursor: progress; }
 
-/* Mapa | Satélite */
+/* Endereço (abre a ficha no balão) · Mapa | Satélite */
+.cep-abrir-ficha { position: absolute; top: .7rem; left: 4rem; z-index: 500; min-height: 36px; padding: .3rem .8rem; font-size: .82rem; }
 .cep-camadas { position: absolute; top: .7rem; right: .7rem; z-index: 500; display: flex; gap: .35rem; }
 .cep-camadas .btn { min-height: 36px; padding: .3rem .8rem; font-size: .82rem; }
 .cep-camadas .btn[aria-pressed="true"] {
@@ -81,24 +87,7 @@
 .cep-do-cliente.st-errado .score-rotulo { color: #F2A08C; }
 .cep-do-cliente.st-certo .score-rotulo { color: #A6F08A; }
 
-/* até 1600px: duas linhas (grade de 12). Rua, Número e Bairro em cima; Cidade, UF, CEP e a tecla embaixo */
-@media (max-width: 1600px) {
-  .cep-busca { grid-template-columns: repeat(12, minmax(0, 1fr)); gap: .6rem; }
-  .cep-visor-rua { grid-column: span 6; }
-  .cep-visor-numero { grid-column: span 2; }
-  .cep-visor-bairro { grid-column: span 4; }
-  .cep-visor-cidade { grid-column: span 5; }
-  .cep-visor-uf { grid-column: span 1; }
-  .cep-visor-cep { grid-column: span 3; }
-  .cep-buscar { grid-column: span 3; min-width: 0; }
-  .cep-visor-uf.nc-leitor { padding-inline: .55rem; }
-}
 @media (max-width: 640px) {
-  .cep-busca { grid-template-columns: minmax(0, 1fr) 90px; }
-  .cep-visor-rua, .cep-visor-numero, .cep-visor-cidade, .cep-visor-uf { grid-column: auto; }
-  .cep-visor-bairro { grid-column: 1 / -1; }
-  .cep-visor-cep, .cep-buscar { grid-column: 1 / -1; }
-  .cep-buscar { min-height: 44px; }
   .cep-mapa-moldura { min-height: 380px; }
 }
 
@@ -106,6 +95,9 @@
 .tela-cep .helpy-acoes.helpy-acoes-coluna:has(> :nth-child(4)) { grid-template-columns: minmax(0, 18rem); gap: .3rem; }
 .tela-cep .helpy-acoes-coluna:has(> :nth-child(4)) .helpy-acao { min-height: 0; padding-block: .3rem; font-size: .8rem; white-space: nowrap; }
 @media (max-width: 1250px) {
-  .tela-cep .cep-score { grid-template-columns: 1fr; }
-  .cep-score .score-valor { font-size: 1.15rem; }
+  .tela-cep .cep-score { grid-template-columns: 1fr 1fr; gap: .3rem; padding-inline: .4rem; }
+  .cep-score .score-item { padding-inline: .1rem; }
+  .cep-score .score-valor { font-size: .8rem; letter-spacing: 0; }
+  .cep-ficha-acoes .btn { font-size: .85rem; padding-inline: .55rem; }
+  .cep-ficha .nc-leitor-input { font-size: .88rem; }
 }
