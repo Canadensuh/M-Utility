@@ -94,6 +94,7 @@ const Sessao = {
     { href: 'estatisticas.html', rotulo: 'Estatísticas', funcao: 'nc', perfis: ['suporte'] },
     { href: 'localizador-awb.html', rotulo: 'Localizador de AWB', funcao: 'awb', perfis: ['usuario'] },
     { href: 'controle-nf.html', rotulo: 'Controle de NF', funcao: 'nf', perfis: ['usuario'] },
+    { href: 'localizador-cep.html', rotulo: 'Localizador de CEP', funcao: 'cep', perfis: ['usuario'] },
     { href: 'crossdocking.html', rotulo: 'Crossdocking', funcao: 'crossdocking', perfis: ['usuario'] },
   ],
   /** As páginas que dá para liberar para um cargo. */

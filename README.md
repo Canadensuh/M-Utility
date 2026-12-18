@@ -272,6 +272,25 @@ Fica no grupo **Utilitários** do menu lateral (`localizador-awb.html`) e está 
 
 O padrão da AWB é `TXA` + 1 letra + 9 números + `tx`. Ela pode ser bipada em maiúsculas ou minúsculas, mas aparece sempre como `TXAQ123456789tx`. A separação em andamento fica guardada no navegador, então recarregar a página não perde a lista.
 
+## Localizador de CEP (utilitário)
+
+Fica no grupo **Utilitários** do menu lateral (`localizador-cep.html`), para o Colaborador e o Administrador (o Suporte não tem). Serve para corrigir o CEP que o cliente cadastrou errado.
+
+1. Digite o **endereço** (`Rua tal, 123, Cidade - UF`) e o **CEP do cliente**. Clique em **Localizar**.
+2. O mapa mostra o endereço com um alfinete verde. O Helpy diz o **CEP correto** e confere o do cliente:
+   - **não existe**;
+   - **mesma rua, outro trecho** (ex.: o CEP é "de 612 a 1510, lado par" e a casa é a 1578);
+   - **outra rua ou outra cidade**: um alfinete vermelho mostra onde o CEP do cliente cai, com a distância;
+   - **está certo**.
+3. Sem o número da casa, quando a rua tem vários CEPs, o Helpy mostra os trechos para escolher.
+4. Se o alfinete não estiver na casa certa, arraste-o: o CEP é refeito para o novo ponto.
+5. **Mapa | Satélite** troca a imagem do mapa. Clique no CEP correto, na lateral, para copiar.
+
+De onde vêm os dados (grátis, sem chave):
+- **Mapa e busca do endereço**: OpenStreetMap (Nominatim). Desenho do mapa com o Leaflet, guardado em `vendor/leaflet/`. Satélite: Esri.
+- **CEP oficial**: ViaCEP (base dos Correios). Pesquisa a rua na cidade e escolhe o CEP pela faixa de números.
+- O Nominatim aceita no máximo 1 busca por segundo: as buscas entram numa fila (`js/cep-busca.js`).
+
 ## Ciclo do mês e arquivos
 
 Os dados de cada mês viram dois arquivos na pasta escolhida pelo administrador (de preferência uma
@@ -377,7 +396,7 @@ M-Utility/
 ├── .github/workflows/pages.yml  # publica frontend/ no GitHub Pages
 └── frontend/
     ├── index.html · login.html  # site público (apresentação em slides) e login
-    ├── controle-nc.html · historico.html · emails.html · localizador-awb.html
+    ├── controle-nc.html · historico.html · emails.html · localizador-awb.html · localizador-cep.html
     ├── estatisticas.html · clientes.html · criar-conta.html · localizar.html · console.html · auditoria.html
     ├── assets/
     ├── css/                 # identidade "Papelaria Oliva" + css/vitrine.css (site e login)

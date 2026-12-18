@@ -17,6 +17,7 @@ const Navegacao = {
   UTILITARIOS: [
     { href: 'localizador-awb.html', ic: 'localizador', rotulo: 'Localizador de AWB', desc: 'Separação por lista' },
     { href: 'controle-nf.html', ic: 'documento', rotulo: 'Controle de NF', desc: 'Notas fiscais da pasta' },
+    { href: 'localizador-cep.html', ic: 'pino', rotulo: 'Localizador de CEP', desc: 'Corrige o CEP do cliente' },
   ],
   // Crossdocking: as etiquetas de rota (o CROSS ETR só tem esta; o administrador tem tudo)
   CROSS: { href: 'crossdocking.html', ic: 'etiqueta', rotulo: 'Crossdocking', desc: 'Etiquetas de rota' },
