@@ -174,8 +174,9 @@ const CepBusca = (() => {
     const notas = itens.map((e) => ({ e, s: parecenca(e.logradouro, rua) }));
     const topo = Math.max(0, ...notas.map((x) => x.s));
     if (topo < 55) return { melhor: null, opcoes: [] };
-    // o bairro do mapa só desempata (o mapa e os Correios nem sempre chamam o bairro do mesmo jeito)
-    const doBairro = (e) => (bairro && parecenca(e.bairro, bairro) >= 70 ? 1 : 0);
+    // o bairro (o digitado e o do mapa) só desempata: o cliente, o mapa e os Correios nem sempre chamam o bairro do mesmo jeito
+    const bairros = (Array.isArray(bairro) ? bairro : [bairro]).filter(Boolean);
+    const doBairro = (e) => (bairros.some((b) => parecenca(e.bairro, b) >= 70) ? 1 : 0);
     const mesmos = notas.filter((x) => x.s >= topo - 4).map((x) => x.e).sort((a, b) => doBairro(b) - doBairro(a));
     const nomeRua = mesmos[0].logradouro;
     const comuns = mesmos.filter((e) => !faixa(e.complemento).exato);
@@ -252,9 +253,10 @@ const CepBusca = (() => {
   /** Procura o endereço no mapa (do mais completo ao mais simples). */
   async function noMapa(lido) {
     const tentativas = [
+      lido.bairro ? { q: [lido.rua, lido.numero, lido.bairro, lido.cidade, lido.uf].filter(Boolean).join(', ') } : null,
       { q: lido.limpo },
       lido.rua && lido.cidade ? { street: lido.rua, city: lido.cidade, ...(lido.uf ? { state: UFS[lido.uf] } : {}) } : null,
-      lido.numero ? { q: [lido.rua, lido.bairro, lido.cidade, lido.uf].filter(Boolean).join(', ') } : null,
+      lido.numero ? { q: [lido.rua, lido.cidade, lido.uf].filter(Boolean).join(', ') } : null,
       lido.cidade ? { q: [lido.cidade, lido.uf].filter(Boolean).join(', ') } : null,
     ].filter(Boolean);
     // o mapa às vezes acha uma rua com o mesmo nome em outra cidade: só vale a da cidade (e UF) digitada

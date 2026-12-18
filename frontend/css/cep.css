@@ -12,7 +12,7 @@
 /* ---------- Visores ---------- */
 .cep-busca {
   display: grid; gap: .7rem; align-items: stretch;
-  grid-template-columns: minmax(0, 2fr) minmax(92px, .55fr) minmax(0, 1.3fr) 64px minmax(150px, 1.1fr) auto;
+  grid-template-columns: minmax(0, 2fr) minmax(92px, .55fr) minmax(0, 1.2fr) minmax(0, 1.2fr) 64px minmax(150px, 1fr) auto;
 }
 .cep-busca .nc-leitor { margin: 0; padding: .65rem .8rem .7rem; min-width: 0; }
 .cep-busca .nc-leitor-input { font-size: clamp(.95rem, 1.25vw, 1.15rem); }
@@ -81,15 +81,22 @@
 .cep-do-cliente.st-errado .score-rotulo { color: #F2A08C; }
 .cep-do-cliente.st-certo .score-rotulo { color: #A6F08A; }
 
-/* tela média: Rua e Número em cima; Cidade, UF, CEP e a tecla embaixo */
-@media (max-width: 1250px) {
-  .cep-busca { grid-template-columns: minmax(0, 1.4fr) 64px minmax(150px, 1fr) auto; }
-  .cep-visor-rua { grid-column: 1 / 4; }
-  .cep-visor-numero { grid-column: 4 / 5; }
+/* até 1600px: duas linhas (grade de 12). Rua, Número e Bairro em cima; Cidade, UF, CEP e a tecla embaixo */
+@media (max-width: 1600px) {
+  .cep-busca { grid-template-columns: repeat(12, minmax(0, 1fr)); gap: .6rem; }
+  .cep-visor-rua { grid-column: span 6; }
+  .cep-visor-numero { grid-column: span 2; }
+  .cep-visor-bairro { grid-column: span 4; }
+  .cep-visor-cidade { grid-column: span 5; }
+  .cep-visor-uf { grid-column: span 1; }
+  .cep-visor-cep { grid-column: span 3; }
+  .cep-buscar { grid-column: span 3; min-width: 0; }
+  .cep-visor-uf.nc-leitor { padding-inline: .55rem; }
 }
 @media (max-width: 640px) {
   .cep-busca { grid-template-columns: minmax(0, 1fr) 90px; }
-  .cep-visor-rua, .cep-visor-numero { grid-column: auto; }
+  .cep-visor-rua, .cep-visor-numero, .cep-visor-cidade, .cep-visor-uf { grid-column: auto; }
+  .cep-visor-bairro { grid-column: 1 / -1; }
   .cep-visor-cep, .cep-buscar { grid-column: 1 / -1; }
   .cep-buscar { min-height: 44px; }
   .cep-mapa-moldura { min-height: 380px; }

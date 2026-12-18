@@ -276,7 +276,7 @@ O padrão da AWB é `TXA` + 1 letra + 9 números + `tx`. Ela pode ser bipada em 
 
 Fica no grupo **Utilitários** do menu lateral (`localizador-cep.html`), para o Colaborador e o Administrador (o Suporte não tem). Serve para corrigir o CEP que o cliente cadastrou errado.
 
-1. Preencha **Rua**, **Número**, **Cidade**, **UF** e o **CEP do cliente** e clique em **Localizar**. Colar o endereço inteiro no campo Rua ("Rua X, 123, Cidade - UF") separa sozinho nos campos.
+1. Preencha **Rua**, **Número**, **Bairro**, **Cidade**, **UF** e o **CEP do cliente** e clique em **Localizar**. Colar o endereço inteiro no campo Rua ("Rua X, 123, Cidade - UF") separa sozinho nos campos. O bairro ajuda quando a cidade tem ruas com o mesmo nome.
 2. O mapa mostra o endereço com um alfinete verde. O Helpy diz o **CEP correto** e confere o do cliente:
    - **não existe**;
    - **mesma rua, outro trecho** (ex.: o CEP é "de 612 a 1510, lado par" e a casa é a 1578);

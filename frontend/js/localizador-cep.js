@@ -21,6 +21,7 @@ const apelido = () => esc(Helpy.apelido(usuario?.nome));
 const elForm = document.getElementById('cepForm');
 const elRua = document.getElementById('cepRua');
 const elNumero = document.getElementById('cepNumero');
+const elBairro = document.getElementById('cepBairro');
 const elCidade = document.getElementById('cepCidade');
 const elUf = document.getElementById('cepUf');
 const elCliente = document.getElementById('cepCliente');
@@ -122,6 +123,7 @@ elRua.addEventListener('paste', (e) => {
   e.preventDefault();
   elRua.value = l.rua;
   if (l.numero) elNumero.value = l.numero;
+  if (l.bairro) elBairro.value = l.bairro;
   if (l.cidade) elCidade.value = l.cidade;
   if (l.uf) elUf.value = l.uf;
   if (l.cepNoTexto) elCliente.value = B.formatarCep(l.cepNoTexto);
@@ -137,6 +139,7 @@ const km = (d) => (d < 1 ? `${Math.round(d * 1000)} m` : `${d.toFixed(d < 10 ? 1
 
 async function buscar() {
   const rua = elRua.value.trim().replace(/\s+/g, ' ');
+  const bairro = elBairro.value.trim().replace(/\s+/g, ' ');
   const cidade = elCidade.value.trim().replace(/\s+/g, ' ');
   const uf = elUf.value.trim().toUpperCase();
   const numero = elNumero.value.replace(/\D/g, '');
@@ -144,7 +147,7 @@ async function buscar() {
   if (!cidade) { elCidade.focus(); helpy.dizer('Falta a <b>cidade</b> 👆', { humor: 'piscando', atraso: 150 }); return; }
   if (uf && !B.UFS[uf]) { elUf.focus(); helpy.dizer(`<b>${esc(uf)}</b> não é um estado 🤔 Ex.: SP, MG, RJ`, { humor: 'desconfiado', atraso: 150 }); return; }
   const geracao = ++estado.geracao;
-  const lido = { rua, numero, bairro: '', cidade, uf, cepNoTexto: '', limpo: [rua, numero, cidade, uf].filter(Boolean).join(', ') };
+  const lido = { rua, numero, bairro, cidade, uf, cepNoTexto: '', limpo: [rua, numero, cidade, uf].filter(Boolean).join(', ') };
   estado.clienteDigitado = B.soNumeros(elCliente.value);
   estado.lido = lido;
   ocupado(true);
@@ -188,7 +191,7 @@ async function resolver(lugar, { numero, ruaDigitada, geracao, voar = true }) {
   const lido = estado.lido;
   const cidade = lugar.cidade || lido.cidade;
   const uf = lugar.uf || lido.uf;
-  const r = await B.cepDoLugar({ ruas: [lugar.soCidade ? '' : lugar.rua, ruaDigitada], numero, bairro: lugar.bairro || lido.bairro, cidade, uf });
+  const r = await B.cepDoLugar({ ruas: [lugar.soCidade ? '' : lugar.rua, ruaDigitada], numero, bairro: [lido.bairro, lugar.bairro], cidade, uf });
   if (geracao !== estado.geracao) return;
   // achou a rua nos Correios mas o mapa só achou a cidade: leva o alfinete para a rua
   if (r.melhor && lugar.soCidade) {
