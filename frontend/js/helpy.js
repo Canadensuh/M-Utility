@@ -507,7 +507,7 @@ class Helpy {
   }
 
   /** Expressões do rosto (classe no .helpy-avatar). */
-  static HUMORES = ['feliz', 'pensando', 'comemorando', 'acenando', 'alerta', 'surpreso', 'piscando', 'desconfiado', 'faminto', 'triste', 'sonolento', 'dormindo', 'apaixonado'];
+  static HUMORES = ['feliz', 'pensando', 'comemorando', 'acenando', 'alerta', 'surpreso', 'piscando', 'desconfiado', 'faminto', 'triste', 'sonolento', 'dormindo', 'apaixonado', 'procurando'];
 
   /**
    * SKINS (estilos) do Helpy, escolhidas nas configurações da mesinha.
@@ -836,6 +836,8 @@ class Helpy {
             <g class="ch ch-flores"><path class="chx-folha" d="M28 30q-6-6-1-11q6 4 1 11zM92 30q6-6 1-11q-6 4-1 11zM39 22q-3-7 3-10q3 6-3 10zM81 22q3-7-3-10q-3 6 3 10z"/><path class="chx-tiara-verde" d="M24 31q36-20 72 0"/><g class="chx-flor chx-flor-rosa"><circle cx="32" cy="26" r="4"/><circle cx="88" cy="26" r="4"/></g><g class="chx-flor chx-flor-amarela"><circle cx="46" cy="19.5" r="4.3"/><circle cx="74" cy="19.5" r="4.3"/></g><g class="chx-flor chx-flor-lilas"><circle cx="60" cy="17" r="5"/></g><g class="chx-miolo"><circle cx="32" cy="26" r="1.5"/><circle cx="88" cy="26" r="1.5"/><circle cx="46" cy="19.5" r="1.6"/><circle cx="74" cy="19.5" r="1.6"/><circle cx="60" cy="17" r="1.8"/></g></g>
             <!-- laço da menina: por cima de qualquer roupa (gorro, boné, chapéu), na cor do Helpy -->
             <g class="hg-fem hg-laco"><path d="M88 27l-10-7.5v14zM88 27l10-7.5v14z"/><circle cx="88" cy="27" r="3.4"/></g>
+            <!-- procurando: a lupa na mão esquerda (lado do mapa), na frente do olho aberto -->
+            <g class="helpy-lupa"><path class="hl-cabo" d="M37.5 61.5L29.5 77"/><circle class="hl-lente" cx="44" cy="52" r="11"/><path class="hl-brilho" d="M37.5 47.5q2.6-4.3 7.5-4.8"/></g>
             <g class="helpy-garrafa-mao"><rect class="hg-vidro" x="98" y="61" width="12" height="21" rx="3.5"/><rect class="hg-agua" x="99.5" y="68" width="9" height="12.5" rx="2.5"/><rect class="hg-tampa" x="100.5" y="56" width="7" height="6" rx="1.6"/></g>
           </g>
           <g class="helpy-zzz"><text x="92" y="30">z</text><text x="100" y="20">z</text><text x="108" y="8">Z</text></g>

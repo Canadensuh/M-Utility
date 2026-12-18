@@ -3019,6 +3019,17 @@ async function avisarCicloEPasta() {
     history.replaceState(null, '', location.pathname);
     abrirVolume(Number(pedido[2]));
     if (pedido[1] === 'editar') alternarEdicao(true);
+  } else if (location.hash === '#novo-cep' && !SUPORTE) {
+    // vindo do Localizador de CEP (Criar ticket de CEP): o Inserir volume já com o tipo CEP e a nota com o CEP certo
+    history.replaceState(null, '', location.pathname);
+    let doCep = null;
+    try { doCep = JSON.parse(sessionStorage.getItem('mutility-ticket-cep') || 'null'); sessionStorage.removeItem('mutility-ticket-cep'); } catch { /* sem a nota */ }
+    irPara('mesa', 'dir', { falar: false });
+    estado = novoEstado();
+    estado.tipo = 'cep';
+    if (doCep?.nota) estado.nota = String(doCep.nota).slice(0, 1000);
+    aplicarRegras();
+    irPara(proximaDepois('tipo'));
   } else {
     irPara('mesa');
   }

@@ -28,9 +28,9 @@ const VAZIO = '-----‑---';
 
 /* ---------- Mapa ---------- */
 const BRASIL = [[-33.8, -74], [5.3, -34.8]];
-const mapa = L.map('cepMapa', { zoomControl: true, attributionControl: true, minZoom: 4, worldCopyJump: true });
+// os créditos do OpenStreetMap/Esri (obrigatórios) ficam na barra de cima, não no canto do mapa
+const mapa = L.map('cepMapa', { zoomControl: true, attributionControl: false, minZoom: 4, worldCopyJump: true });
 mapa.fitBounds(BRASIL);
-mapa.attributionControl.setPrefix('');
 const CAMADAS = {
   mapa: L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
     maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>',
@@ -38,6 +38,10 @@ const CAMADAS = {
   satelite: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
     maxZoom: 19, maxNativeZoom: 18, attribution: 'Imagens © Esri',
   }),
+};
+const CREDITOS = {
+  mapa: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>',
+  satelite: 'Imagens © <a href="https://www.esri.com" target="_blank" rel="noopener">Esri</a>',
 };
 let camada = 'mapa';
 CAMADAS.mapa.addTo(mapa);
@@ -47,6 +51,7 @@ document.querySelectorAll('[data-camada]').forEach((b) => b.addEventListener('cl
   camada = b.dataset.camada;
   CAMADAS[camada].addTo(mapa);
   document.querySelectorAll('[data-camada]').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.camada === camada)));
+  document.getElementById('cepCreditos').innerHTML = CREDITOS[camada];
 }));
 
 const pino = (tipo) => L.divIcon({ className: `cep-pino cep-pino-${tipo}`, html: '<span><i></i></span>', iconSize: [34, 46], iconAnchor: [17, 44], tooltipAnchor: [0, -40] });
@@ -89,7 +94,7 @@ function placar({ certo = '', cliente = '', status = '' } = {}) {
 }
 
 async function copiar(cep) {
-  const txt = B.formatarCep(cep);
+  const txt = B.soNumeros(cep);   // sem o traço: 06709340
   try { await navigator.clipboard.writeText(txt); } catch {
     const t = document.createElement('textarea'); t.value = txt; document.body.appendChild(t); t.select();
     try { document.execCommand('copy'); } catch { /* */ } t.remove();
@@ -116,8 +121,8 @@ const FICHA = `
     <div class="cep-ficha-linha cep-ficha-cidade">${visor('cidade', 'Cidade', 'maxlength="60" placeholder="Extrema"')}${visor('uf', 'UF', 'maxlength="2" placeholder="MG"')}</div>
     ${visor('cliente', 'CEP do cliente', 'maxlength="9" inputmode="numeric" placeholder="00000-000"')}
     <div class="cep-ficha-acoes">
-      <button type="button" class="btn" data-limpar>Limpar</button>
       <button type="submit" class="btn btn-primary">${ic('pino')} Localizar</button>
+      <button type="button" class="btn" data-limpar>${ic('x')} Limpar</button>
     </div>
   </form>`;
 const mascara = {
@@ -162,7 +167,30 @@ async function abrirFicha({ texto = 'Qual é o endereço do cliente? 🗺️', h
 }
 document.querySelector('[data-abrir-ficha]').addEventListener('click', () => abrirFicha());
 /** As falas de resultado: sempre com o botão de voltar para a ficha. */
-const EDITAR = { rotulo: '✏️ Editar endereço', fn: () => abrirFicha() };
+const EDITAR = { rotulo: `${ic('caneta')} Editar endereço`, fn: () => abrirFicha() };
+/** Com o CEP certo na mão: copiar (só os números) e abrir o ticket de CEP no Controle NC. */
+const podeTicket = () => !!usuario && Sessao.podeAbrir(usuario, 'controle-nc.html');
+function acoesDoCep(cep, endereco = '') {
+  // copiar não encerra a conversa: os botões do balão voltam a funcionar (dá para criar o ticket depois)
+  const reativar = () => helpy.feed.querySelectorAll('.helpy-acao').forEach((b) => { b.disabled = false; b.classList.remove('escolhida'); });
+  const acoes = [{ rotulo: `${ic('copiar')} Copiar CEP`, fn: () => { copiar(cep); reativar(); } }];
+  if (podeTicket()) acoes.push({ rotulo: `${ic('ticket')} Criar ticket de CEP`, fn: () => criarTicket(cep, endereco) });
+  return acoes;
+}
+/** Vai para o Controle NC já no Inserir volume do tipo CEP, com a nota preenchida (o CEP certo e o do cliente). */
+function criarTicket(cep, endereco) {
+  const partes = [`CEP correto: ${B.soNumeros(cep)}`];
+  if (estado.clienteDigitado && estado.clienteDigitado !== B.soNumeros(cep)) partes.push(`CEP do cliente: ${estado.clienteDigitado}`);
+  if (endereco) partes.push(endereco);
+  try { sessionStorage.setItem('mutility-ticket-cep', JSON.stringify({ nota: partes.join(' · ') })); } catch { /* sem a nota */ }
+  location.href = 'controle-nc.html#novo-cep';
+}
+/** O endereço em texto, para a nota do ticket. */
+const enderecoTexto = (certo, numero) => [
+  `${certo.logradouro || ficha.rua}${numero ? `, ${numero}` : ''}`,
+  certo.bairro || ficha.bairro,
+  `${certo.localidade || ficha.cidade}${(certo.uf || ficha.uf) ? `/${certo.uf || ficha.uf}` : ''}`,
+].filter(Boolean).join(' - ');
 let falouEm = 0;
 const fala = (html, o = {}) => { falouEm = Date.now(); return helpy.dizer(html, { ...o, acoes: [...(o.acoes || []), EDITAR] }); };
 
@@ -191,7 +219,7 @@ async function buscar(form = null) {
   estado.lido = lido;
   ocupado(true);
   helpy.calar();
-  helpy.dizer('Deixa comigo, tô procurando no mapa 🔎', { humor: 'pensando', atraso: 100, som: false });
+  helpy.dizer('Deixa comigo, tô procurando no mapa 🔎', { humor: 'procurando', atraso: 100, som: false });
   try {
     const lugar = await B.noMapa(lido);
     if (geracao !== estado.geracao) return;
@@ -201,7 +229,7 @@ async function buscar(form = null) {
     if (geracao !== estado.geracao) return;
     console.warn('Localizador de CEP:', err);
     helpy.calar();
-    fala('Ih, não consegui falar com o mapa agora 😕 Confere a internet e tenta de novo?', { humor: 'triste', acoes: [{ rotulo: '🔁 Tentar de novo', fn: () => buscar() }] });
+    fala('Ih, não consegui falar com o mapa agora 😕 Confere a internet e tenta de novo?', { humor: 'triste', acoes: [{ rotulo: `${ic('atualizar')} Tentar de novo`, fn: () => buscar() }] });
   } finally {
     if (geracao === estado.geracao) ocupado(false);
   }
@@ -246,6 +274,7 @@ async function refazerNoPonto(lat, lon) {
   const geracao = ++estado.geracao;
   ocupado(true);
   helpy.calar();
+  helpy.humor('procurando');
   try {
     const lugar = await B.doPonto(lat, lon);
     if (geracao !== estado.geracao) return;
@@ -305,7 +334,7 @@ async function mostrarResultado({ certo, opcoes = [], semNumero = false, lugar, 
       placar({ certo: info.cep, cliente, status: 'certo' });
       porAlfinete(lugar, B.formatarCep(info.cep));
       fala(`<p>${esc(info.localidade)}/${esc(info.uf)} tem um CEP só pra cidade toda 🏘️</p><p>O do cliente, <b>${esc(B.formatarCep(info.cep))}</b>, tá certo ✅</p>`,
-        { humor: 'feliz', acoes: [{ rotulo: '📋 Copiar CEP', fn: () => copiar(info.cep) }] });
+        { humor: 'feliz', acoes: acoesDoCep(info.cep, enderecoTexto(info, '')) });
       return;
     }
     placar({ certo: doMapa, cliente, status: info === null || !doMapa ? '' : soN(info?.cep) === doMapa ? 'certo' : 'errado' });
@@ -315,19 +344,19 @@ async function mostrarResultado({ certo, opcoes = [], semNumero = false, lugar, 
     }
     fala(`<p>Achei o lugar no mapa 📍 mas não achei essa rua no cadastro dos Correios 🤔</p>
       ${doMapa ? `<p>Pelo mapa, o CEP daqui é <b>${B.formatarCep(doMapa)}</b>. Confere antes de usar, tá? 😉</p>` : '<p>Pode ser rua nova, ou cidade de CEP único. Arrasta o alfinete pra casa certa que eu tento de novo 👆</p>'}`,
-    { humor: 'desconfiado', acoes: doMapa ? [{ rotulo: '📋 Copiar CEP', fn: () => copiar(doMapa) }] : [] });
+    { humor: 'desconfiado', acoes: doMapa ? acoesDoCep(doMapa, enderecoTexto({}, numero)) : [] });
     return;
   }
 
   if (lugar) porAlfinete(lugar, B.formatarCep(certo.cep));
   const onde = `${esc(certo.logradouro)}${numero ? `, ${esc(numero)}` : ''}`;
   const trechoTxt = B.faixa(certo.complemento).todo ? '' : ` (${esc(B.trecho(certo.complemento))})`;
-  const copiarAcao = { rotulo: '📋 Copiar CEP', fn: () => copiar(certo.cep) };
+  const acoesCerto = acoesDoCep(certo.cep, enderecoTexto(certo, numero));
   const cepTxt = `<b>${esc(B.formatarCep(certo.cep))}</b>`;
 
   if (!cliente || info === undefined) {
     placar({ certo: certo.cep, cliente });
-    fala(`<p>Achei! 📍 O CEP da <b>${onde}</b> é ${cepTxt}${trechoTxt} 📮</p>`, { humor: 'comemorando', acoes: [copiarAcao] });
+    fala(`<p>Achei! 📍 O CEP da <b>${onde}</b> é ${cepTxt}${trechoTxt} 📮</p>`, { humor: 'comemorando', acoes: acoesCerto });
     return;
   }
 
@@ -336,22 +365,22 @@ async function mostrarResultado({ certo, opcoes = [], semNumero = false, lugar, 
   if (cmp.tipo === 'certo') {
     placar({ certo: certo.cep, cliente, status: 'certo' });
     fala(`<p>O CEP do cliente tá certinho ✅ ${cepTxt} é mesmo da <b>${onde}</b>${trechoTxt} 📍</p>
-      <p>Se o motorista não achou, deve ser o número ou o complemento 🤔</p>`, { humor: 'feliz', acoes: [copiarAcao] });
+      <p>Se o motorista não achou, deve ser o número ou o complemento 🤔</p>`, { humor: 'feliz', acoes: acoesCerto });
     return;
   }
   placar({ certo: certo.cep, cliente, status: 'errado' });
   const final = `<p>O certo é ${cepTxt} 📮</p>`;
   if (cmp.tipo === 'formato') {
-    fala(`<p>O CEP do cliente nem tem 8 números 😅</p>${final}`, { humor: 'piscando', acoes: [copiarAcao] });
+    fala(`<p>O CEP do cliente nem tem 8 números 😅</p>${final}`, { humor: 'piscando', acoes: acoesCerto });
     return;
   }
   if (cmp.tipo === 'nao-existe') {
-    fala(`<p>Esse CEP ${cliTxt} nem existe 😅</p>${final}`, { humor: 'surpreso', acoes: [copiarAcao] });
+    fala(`<p>Esse CEP ${cliTxt} nem existe 😅</p>${final}`, { humor: 'surpreso', acoes: acoesCerto });
     return;
   }
   if (cmp.tipo === 'mesma-rua') {
     fala(`<p>Quase! 😅 O ${cliTxt} é da mesma rua, mas do trecho <b>${esc(B.trecho(cmp.info.complemento))}</b>.</p>
-      <p>${numero ? `Pro número ${esc(numero)} o certo é` : 'O certo é'} ${cepTxt} 📮</p>`, { humor: 'piscando', acoes: [copiarAcao] });
+      <p>${numero ? `Pro número ${esc(numero)} o certo é` : 'O certo é'} ${cepTxt} 📮</p>`, { humor: 'piscando', acoes: acoesCerto });
     return;
   }
   // de outro lugar: mostra no mapa onde ele cai
@@ -366,7 +395,7 @@ async function mostrarResultado({ certo, opcoes = [], semNumero = false, lugar, 
   const desc = cmp.tipo === 'outra-cidade' ? `é de <b>${esc(cmp.info.localidade)}/${esc(cmp.info.uf)}</b>, outra cidade 🤯`
     : cmp.tipo === 'geral' ? `é o CEP geral de <b>${esc(cmp.info.localidade)}</b>, não de uma rua 🏙️`
       : `é da <b>${enderecoCurto(cmp.info)}</b>`;
-  fala(`<p>O CEP ${cliTxt} ${desc}${dist} 😬</p>${final}`, { humor: 'alerta', acoes: [copiarAcao] });
+  fala(`<p>O CEP ${cliTxt} ${desc}${dist} 😬</p>${final}`, { humor: 'alerta', acoes: acoesCerto });
 }
 const soN = (s) => B.soNumeros(s);
 

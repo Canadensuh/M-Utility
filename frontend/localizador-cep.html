@@ -44,13 +44,26 @@
         <h2 id="tituloTampo"><i class="ic ic-pino" aria-hidden="true"></i> Localizador de CEP</h2>
       </header>
       <div class="tampo cep-tampo" id="tampo">
-        <div class="cep-mapa-moldura">
-          <div class="cep-mapa" id="cepMapa"></div>
-          <button type="button" class="btn cep-abrir-ficha" data-abrir-ficha><i class="ic ic-caneta" aria-hidden="true"></i> Endereço</button>
+        <div class="cep-barra">
+          <button type="button" class="btn" data-abrir-ficha><i class="ic ic-caneta" aria-hidden="true"></i> Endereço</button>
+          <span class="cep-creditos" id="cepCreditos">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a></span>
           <div class="cep-camadas" role="group" aria-label="Tipo de mapa">
             <button type="button" class="btn" data-camada="mapa" aria-pressed="true">Mapa</button>
             <button type="button" class="btn" data-camada="satelite" aria-pressed="false">Satélite</button>
           </div>
+        </div>
+        <div class="cep-mapa-moldura">
+          <div class="cep-mapa" id="cepMapa"></div>
+          <!-- rosa dos ventos no canto de baixo -->
+          <svg class="cep-rosa" viewBox="0 0 64 64" aria-hidden="true">
+            <circle cx="32" cy="32" r="29" class="cep-rosa-fundo"/>
+            <circle cx="32" cy="32" r="22" class="cep-rosa-aro"/>
+            <path d="M32 6l5 26h-10z" class="cep-rosa-norte"/>
+            <path d="M32 58l-5-26h10z" class="cep-rosa-sul"/>
+            <path d="M6 32l26-4v8zM58 32l-26 4v-8z" class="cep-rosa-lado"/>
+            <circle cx="32" cy="32" r="3.2" class="cep-rosa-centro"/>
+            <text x="32" y="5" class="cep-rosa-n">N</text>
+          </svg>
         </div>
       </div>
     </section>
@@ -58,12 +71,12 @@
     <aside class="lateral">
       <div class="score cep-score" id="cepScore">
         <span class="score-titulo">CEP</span>
-        <button type="button" class="score-item score-destaque cep-certo" id="cepCerto" title="Copiar" disabled>
-          <span class="score-valor" id="cepCertoValor">-----&#8209;---</span><span class="score-rotulo">correto</span>
-        </button>
         <div class="score-item cep-do-cliente" id="cepDoCliente">
           <span class="score-valor" id="cepClienteValor">-----&#8209;---</span><span class="score-rotulo" id="cepClienteRotulo">do cliente</span>
         </div>
+        <button type="button" class="score-item score-destaque cep-certo" id="cepCerto" title="Copiar" disabled>
+          <span class="score-valor" id="cepCertoValor">-----&#8209;---</span><span class="score-rotulo">correto</span>
+        </button>
       </div>
 
       <div class="helpy-mesa" id="helpyRaiz">

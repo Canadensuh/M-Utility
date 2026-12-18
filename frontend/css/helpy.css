@@ -199,6 +199,23 @@ body.com-carregando { overflow: hidden; }
 .helpy-avatar.piscando .helpy-boca { d: path("M51 61q10 7 18 -2"); }
 .helpy-avatar.piscando .helpy-bochecha { opacity: .9; }
 
+/* procurando: fecha um olho, segura a lupa na frente do outro e olha para a esquerda (o mapa) */
+.helpy-lupa { opacity: 0; transition: opacity .2s; }
+.hl-lente { fill: rgba(205, 232, 255, .38); stroke: #23291B; stroke-width: 3.2; }
+.hl-cabo { fill: none; stroke: #6B4A2B; stroke-width: 4.6; stroke-linecap: round; }
+.hl-brilho { fill: none; stroke: rgba(255, 255, 255, .9); stroke-width: 1.8; stroke-linecap: round; }
+.helpy-avatar.procurando .helpy-lupa { opacity: 1; animation: hl-procura 1.8s ease-in-out infinite; }
+.helpy-avatar.procurando .helpy-braco-esq { d: path("M32 96q-6.5-8-2.5-19"); animation: hl-procura 1.8s ease-in-out infinite; }
+.helpy-avatar.procurando .helpy-olhos { transform: translate(-4px, 1px); transition: transform .3s; }
+.helpy-avatar.procurando .helpy-olho { animation: none; }
+.helpy-avatar.procurando .helpy-olho:first-child:not(:last-child) { transform: scale(1.3); }
+.helpy-avatar.procurando .helpy-olho:last-child:not(:first-child) { transform: scaleY(.12); }
+.helpy-avatar.procurando .helpy-boca { d: path("M52 62q7.5 3.5 15 -1.5"); }
+.helpy-avatar.procurando .mo-brilho { display: none; }
+.skin-mini .helpy-lupa { display: none !important; }
+@keyframes hl-procura { 0%, 100% { translate: 0 0; } 25% { translate: -1.6px -1.2px; } 50% { translate: -2.6px .4px; } 75% { translate: -1px 1.4px; } }
+@media (prefers-reduced-motion: reduce) { .helpy-avatar.procurando .helpy-lupa, .helpy-avatar.procurando .helpy-braco-esq { animation: none; } }
+
 /* desconfiado: olhos apertados olhando de lado, boca torta e gota de suor */
 .helpy-avatar.desconfiado .helpy-olho { animation: none; transform: scaleY(.45); }
 .helpy-avatar.desconfiado .helpy-olhos { transform: translate(-5px, 1px); transition: transform .3s; }

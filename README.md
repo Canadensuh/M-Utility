@@ -284,7 +284,9 @@ Fica no grupo **Utilitários** do menu lateral (`localizador-cep.html`), para o 
    - **está certo**.
 3. Sem o número da casa, quando a rua tem vários CEPs, o Helpy mostra os trechos para escolher.
 4. Se o alfinete não estiver na casa certa, arraste-o: o CEP é refeito para o novo ponto.
-5. **Mapa | Satélite** troca a imagem do mapa. Clique no CEP correto, na lateral, para copiar.
+5. Em cima do mapa: **Endereço** (reabre a ficha) e **Mapa | Satélite**. Os créditos do OpenStreetMap/Esri ficam nessa barra.
+6. **Copiar CEP** (no balão ou clicando no CEP correto da lateral) copia só os números (`06709340`).
+7. **Criar ticket de CEP** abre o Controle NC já no Inserir volume do tipo CEP, com a nota preenchida (CEP correto, CEP do cliente e endereço). Só aparece para quem vê o Controle NC.
 
 De onde vêm os dados (grátis, sem chave):
 - **Mapa e busca do endereço**: OpenStreetMap (Nominatim). Desenho do mapa com o Leaflet, guardado em `vendor/leaflet/`. Satélite: Esri.
