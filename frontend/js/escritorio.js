@@ -3,7 +3,8 @@
    - Helpy em foco: ao dar uma dica, a tela escurece e desfoca,
      com um círculo nítido em volta do balão e do Helpy (3 s).
    - Botões na mesinha: configurações, reorganizar e filtro (se a página passar
-     reorganizar / filtrar) e cabide (skins);
+     reorganizar / filtrar), cabide (skins) e o controle (Fliperama: js/fliperama.js,
+     baixado só no primeiro clique);
      as opções aparecem no balão do Helpy. Dois cliques no Helpy: ICS com PIN.
    Precisa no HTML: #focoVeu, #helpyFeed, .escritorio,
    #botaoConfig, #painelConfig e #configFoco.
@@ -93,6 +94,7 @@ const Escritorio = {
 
   const SVG_FILTRO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h18l-7 8.5V19l-4 2v-8.5z"/></svg>';
   const SVG_REORGANIZAR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v16M3.5 7.5 7 4l3.5 3.5"/><path d="M17 20V4M13.5 16.5 17 20l3.5-3.5"/></svg>';
+  const SVG_CONTROLE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.5 7h9a5 5 0 0 1 4.9 4l.9 4.6a2.6 2.6 0 0 1-4.6 2.1L16 15.5H8l-1.7 2.2a2.6 2.6 0 0 1-4.6-2.1l.9-4.6a5 5 0 0 1 4.9-4z"/><path d="M7.5 10v3M6 11.5h3"/><circle cx="15.5" cy="10.5" r=".6" fill="currentColor"/><circle cx="17.5" cy="12.5" r=".6" fill="currentColor"/></svg>';
   const SVG_CABIDE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 6.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6"/><path d="M12 11 2.8 17.2A1 1 0 0 0 3.4 19h17.2a1 1 0 0 0 .6-1.8z"/></svg>';
   if (elBotaoConfig && mesa && !mesa.querySelector('#botaoCabide')) {
     // o filtro só aparece onde a página tem o que filtrar (a Minha Mesa do Controle NC)
@@ -100,9 +102,11 @@ const Escritorio = {
       ...(reorganizar ? [`<button type="button" class="btn-config btn-mesinha btn-reorganizar" id="botaoReorganizar" aria-label="Reorganizar a mesa" title="Reorganizar a mesa">${SVG_REORGANIZAR}</button>`] : []),
       ...(filtrar ? [`<button type="button" class="btn-config btn-mesinha btn-filtro" id="botaoFiltro" aria-label="Filtrar por tipo de NC" title="Filtrar por tipo de NC">${SVG_FILTRO}</button>`] : []),
       `<button type="button" class="btn-config btn-mesinha btn-cabide" id="botaoCabide" aria-label="Vestiário do Helpy" title="Vestiário do Helpy">${SVG_CABIDE}</button>`,
+      `<button type="button" class="btn-config btn-mesinha btn-fliperama" id="botaoFliperama" aria-label="Fliperama do Helpy" title="Fliperama do Helpy">${SVG_CONTROLE}</button>`,
     ];
     elBotaoConfig.insertAdjacentHTML('afterend', botoes.join(''));
-    mesa.querySelectorAll('.btn-mesinha').forEach((b, i) => { b.style.left = `${12 + i * 38}px`; });
+    // o passo entre os botões encolhe na mesinha estreita (css/helpy.css: --mesinha-passo)
+    mesa.querySelectorAll('.btn-mesinha').forEach((b, i) => { b.style.left = `calc(12px + ${i} * var(--mesinha-passo, 38px))`; });
   }
 
   /**
@@ -194,6 +198,7 @@ const Escritorio = {
   /** Abre o Vestiário (opções: a aba e uma garrafa já na prévia, como quando vem do Desafio da Água). */
   function abrirVestiario({ aba: abaInicial = 'modelo', garrafa = '' } = {}) {
     if (!window.Helpy?.SKINS || document.querySelector('.hloja')) return;
+    window.Fliperama?.fechar?.();
     calar();
     const p = Helpy.perfil();
     const salvo = { skin: Helpy.skinAtual(), genero: p.genero, cor: p.cor, nome: p.nome === 'Helpy BOT' ? '' : p.nome, ...Helpy.visualAtual(), cenario: Helpy.cenarioEscolhido() };
@@ -472,6 +477,30 @@ const Escritorio = {
   mesa?.querySelector('#botaoReorganizar')?.addEventListener('click', (e) => { e.stopPropagation(); reorganizar(); });
   mesa?.querySelector('#botaoFiltro')?.addEventListener('click', (e) => { e.stopPropagation(); filtrar(); });
   mesa?.querySelector('#botaoCabide')?.addEventListener('click', (e) => { e.stopPropagation(); abrirVestiario(); });
+
+  // ---------- Controle: o Fliperama do Helpy (o js e o css só baixam no primeiro clique) ----------
+  let baixandoFliperama = null;
+  function baixarFliperama() {
+    if (window.Fliperama) return Promise.resolve();
+    if (baixandoFliperama) return baixandoFliperama;
+    const carregar = (tag, attrs) => new Promise((ok, erro) => {
+      const n = Object.assign(document.createElement(tag), attrs);
+      n.onload = ok; n.onerror = erro;
+      document.head.appendChild(n);
+    });
+    baixandoFliperama = Promise.all([
+      carregar('link', { rel: 'stylesheet', href: 'css/fliperama.css' }),
+      carregar('script', { src: 'js/fliperama.js' }),
+    ]).catch((e) => { baixandoFliperama = null; throw e; });
+    return baixandoFliperama;
+  }
+  mesa?.querySelector('#botaoFliperama')?.addEventListener('click', async (e) => {
+    e.stopPropagation();
+    if (window.Fliperama?.aberto?.()) { Fliperama.fechar(); return; }
+    document.querySelector('.hloja .hloja-fechar')?.click();
+    try { await baixarFliperama(); } catch { falar('Ops, não consegui abrir o Fliperama agora 😕 Tenta de novo daqui a pouco!', { humor: 'triste' }); return; }
+    setTimeout(() => Fliperama.abrir(), document.querySelector('.hloja') ? 260 : 0);
+  });
   Escritorio.abrirVestiario = abrirVestiario;   // o Desafio da Água troca a garrafa por aqui
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') soltarFoco(); });
 

@@ -312,7 +312,7 @@ const Banco = (() => {
     return conta;
   }
   const publico = (c) => ({
-    id: c.id, nome: c.nome, email: c.email, perfil: c.perfil, ativo: c.ativo, foto: c.foto || '', criado_em: c.criado_em, helpy: c.helpy || null, agua: c.agua || null, aguaAdmin: c.aguaAdmin || null,
+    id: c.id, nome: c.nome, email: c.email, perfil: c.perfil, ativo: c.ativo, foto: c.foto || '', criado_em: c.criado_em, helpy: c.helpy || null, agua: c.agua || null, jogos: c.jogos || null, aguaAdmin: c.aguaAdmin || null,
     ...(c.perfil === 'suporte' ? { clientes: [...(c.clientes || [])] } : c.perfil !== 'admin' && Array.isArray(c.clientes) ? { clientes: [...c.clientes] } : {}),
     ...(Array.isArray(c.funcoes) && c.funcoes.length ? { funcoes: [...c.funcoes] } : {}),
     ...(c.perfil !== 'admin' && Array.isArray(c.paginas) ? { paginas: [...c.paginas] } : {}),
@@ -594,6 +594,26 @@ const Banco = (() => {
         feitos: (Array.isArray(feitos) ? feitos : []).map(String).filter((id) => /^[a-z0-9]{6,40}$/.test(id)).slice(-40),
       };
       return { ...conta.agua };
+    },
+    /**
+     * Fliperama do Helpy: os recordes do mês (rec) e de sempre (sempre) de cada jogo, no crachá
+     * (vai para o banco online, assim o ranking mostra todo mundo). Só números; sem auditoria.
+     */
+    salvarJogos(db, token, { mes = '', rec = {}, sempre = {} } = {}) {
+      const conta = contaDoToken(db, token);
+      const JOGOS = ['esteira', 'torre', 'entregador', 'bugs'];
+      const num = (x) => Math.max(0, Math.min(9999999, Math.round(Number(x) || 0)));
+      const limpo = (o) => Object.fromEntries(JOGOS.map((j) => [j, num(o && typeof o === 'object' ? o[j] : 0)]));
+      conta.jogos = { mes: /^\d{4}-\d{2}$/.test(String(mes)) ? String(mes) : '', rec: limpo(rec), sempre: limpo(sempre), em: agora() };
+      return { ...conta.jogos };
+    },
+    /** O ranking do Fliperama: as contas ativas, com os recordes e o Helpy de cada um. */
+    rankingJogos(db, token) {
+      contaDoToken(db, token);
+      return db.contas.filter((c) => c.ativo).map((c) => ({
+        id: c.id, nome: c.nome, perfil: c.perfil, jogos: c.jogos || null,
+        helpy: { ...(c.helpy || {}), visual: { ...(c.helpy?.visual || {}), skin: c.helpy?.visual?.skin || (c.perfil === 'suporte' || /^(totalguest|crossetr)@/i.test(c.email || '') ? 'total' : 'padrao') } },
+      }));
     },
     /** O ranking da água: as contas ativas, com o placar da semana (o banco online só manda as que a pessoa pode ver). */
     rankingAgua(db, token) {
@@ -1221,14 +1241,14 @@ const Banco = (() => {
     },
   };
 
-  const SO_LEITURA = new Set(['eu', 'icsDaConta', 'volumes', 'volume', 'clientes', 'emailsCadastro', 'auditoria', 'listarContas', 'proximoId', 'ciclo', 'backupCiclo', 'exportar', 'login', 'registrarAcao', 'emailDoUsuario', 'etiquetas', 'pinEtiqueta', 'lembretes', 'rankingAgua']);
+  const SO_LEITURA = new Set(['eu', 'icsDaConta', 'volumes', 'volume', 'clientes', 'emailsCadastro', 'auditoria', 'listarContas', 'proximoId', 'ciclo', 'backupCiclo', 'exportar', 'login', 'registrarAcao', 'emailDoUsuario', 'etiquetas', 'pinEtiqueta', 'lembretes', 'rankingAgua', 'rankingJogos']);
   // estas só leem de verdade; login e registrarAcao gravam a auditoria (que também sobe para o banco online)
   const LEITURA_PURA = new Set([...SO_LEITURA].filter((r) => !['login', 'registrarAcao'].includes(r)));
 
   /* O crachá de SUPORTE (pessoa de fora do setor) só acompanha: estas são as ÚNICAS rotas que ele usa.
      Qualquer outra (editar, inserir, excluir, mexer em pacote, imprimir…) é recusada aqui, antes de tudo.
      (No banco online quem garante isso é o Supabase: veja supabase/seguranca.sql.) */
-  const ROTAS_DO_SUPORTE = new Set(['login', 'loginConfiado', 'emailDoUsuario', 'eu', 'salvarHelpy', 'salvarAgua', 'rankingAgua', 'trocarSenha',
+  const ROTAS_DO_SUPORTE = new Set(['login', 'loginConfiado', 'emailDoUsuario', 'eu', 'salvarHelpy', 'salvarAgua', 'rankingAgua', 'salvarJogos', 'rankingJogos', 'trocarSenha',
     'volumes', 'volume', 'clientes', 'ciclo', 'registrarAcao',
     // os lembretes são da própria pessoa (no suporte, ficam só neste computador)
     'lembretes', 'salvarLembrete', 'avisarLembrete', 'concluirLembrete', 'excluirLembrete']);
@@ -1282,6 +1302,9 @@ const API = {
   /** Desafio da Água: o placar da semana (vai para o ranking) e o ranking de todo mundo. */
   salvarAgua(placar) { return Banco.chamar('salvarAgua', placar); },
   rankingAgua() { return Banco.chamar('rankingAgua'); },
+  /** Fliperama do Helpy: os recordes (vão para o ranking) e o ranking de todo mundo. */
+  salvarJogos(placar) { return Banco.chamar('salvarJogos', placar); },
+  rankingJogos() { return Banco.chamar('rankingJogos'); },
   /** Administrador: liga/desliga o Desafio da Água de um crachá e ajusta XP / MC. */
   aguaAdmin(id, dados) { return Banco.chamar('aguaAdmin', { id, ...dados }); },
   /** Com o banco online, a senha de verdade é a do Supabase: troca lá e aqui (aqui só o hash). */

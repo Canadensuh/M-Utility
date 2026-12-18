@@ -995,6 +995,15 @@ body.com-carregando { overflow: hidden; }
 .btn-mesinha.btn-filtro:hover svg { animation: mesinha-filtro .6s ease-in-out; }
 .btn-mesinha.btn-cabide svg { transform-origin: 50% 20%; }
 .btn-mesinha.btn-cabide:hover svg { animation: mesinha-cabide .7s ease-in-out; }
+/* cinco botões (com reorganizar e filtro) na mesinha estreita: menores e mais juntos, para a lixeira não cobrir o controle */
+@media (max-width: 1250px) {
+  .escritorio:has(#botaoFiltro) { --mesinha-passo: 31px; }
+  .escritorio:has(#botaoFiltro) .btn-mesinha { width: 28px; height: 28px; }
+  .escritorio:has(#botaoFiltro) .btn-mesinha svg { width: 16px; height: 16px; }
+}
+.btn-mesinha.btn-fliperama svg { transform-origin: 50% 60%; }
+.btn-mesinha.btn-fliperama:hover svg { transform: none; animation: mesinha-controle .6s ease-in-out; }
+@keyframes mesinha-controle { 25% { transform: rotate(-12deg); } 55% { transform: rotate(10deg); } 80% { transform: rotate(-4deg); } }
 @keyframes mesinha-filtro { 40% { transform: translateY(2px) scaleY(.86); } 70% { transform: translateY(-1px); } }
 @keyframes mesinha-cabide { 25% { transform: rotate(-14deg); } 60% { transform: rotate(10deg); } 85% { transform: rotate(-4deg); } }
 

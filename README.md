@@ -164,7 +164,7 @@ As duas telas têm o mesmo **guia em 3 passos**: **1) Confira os tickets** (desm
 
 ### Mesinha do Helpy
 
-Configurações · **Reorganizar** · Filtro · Cabide. No **Reorganizar**, o Helpy pergunta como arrumar a mesa e os
+Configurações · **Reorganizar** · Filtro · Cabide · **Controle** (Fliperama). No **Reorganizar**, o Helpy pergunta como arrumar a mesa e os
 tickets deslizam para as casas novas (a Tabela segue a mesma ordem): #ID mais novo/mais velho primeiro, há mais
 tempo na mesa primeiro, data mais recente primeiro, por cliente, por tipo de NC, tickets em cima e pacotes embaixo
 (ou o contrário). No **Cabide**, as abas são só os ícones (Roupa, Gênero, Cor, Nome) e o balão cabe entre o SCORE e
@@ -293,6 +293,23 @@ De onde vêm os dados (grátis, sem chave):
 - **CEP oficial**: ViaCEP (base dos Correios). Pesquisa a rua na cidade e escolhe o CEP pela faixa de números.
 - O Nominatim aceita no máximo 1 busca por segundo: as buscas entram numa fila (`js/cep-busca.js`).
 
+## Fliperama do Helpy
+
+O **controle** na mesinha do Helpy (em todas as telas com o escritório) abre o Fliperama por cima da mesa, como o
+Vestiário. O personagem é o Helpy de quem está jogando (cor, modelo e skin).
+
+| Jogo | Controle | Placar |
+|---|---|---|
+| Esteira Maluca | ← / → (ou clique no lado): cada caixa vai para a rampa da UF dela; a partir de 15 as rampas trocam de lado | caixas |
+| Torre de Pallet | Espaço (ou clique) solta a caixa do guindaste; o que passa da pilha cai; 3 encaixes perfeitos seguidos aumentam a caixa | caixas |
+| Helpy Entregador | Espaço / ↑ (ou clique) pula cones, caixas e buracos; cada pacote vale +25 | metros |
+| Caça-Bugs | ← / → (ou o mouse): café e água +1, pacote +3, café dourado deixa tudo devagar; 3 bugs e acabou | pontos |
+
+- **Ranking do mês**, igual ao do Desafio da Água: o recorde de cada jogo vai no crachá (`conta.jogos`, rotas
+  `salvarJogos` / `rankingJogos`) e a tela mostra o pódio e a lista com o Helpy de cada um. Também guarda o recorde de sempre.
+- Esc pausa (e fecha fora da partida); a partida pausa sozinha se a janela perde o foco.
+- `js/fliperama.js` e `css/fliperama.css` só baixam no primeiro clique no controle (não pesam nas outras telas).
+
 ## Ciclo do mês e arquivos
 
 Os dados de cada mês viram dois arquivos na pasta escolhida pelo administrador (de preferência uma
@@ -415,6 +432,7 @@ M-Utility/
         ├── planilha.js      # colunas do histórico / CSV / relatório do mês
         ├── arquivos.js      # arquivos do mês na pasta, fechar e restaurar o ciclo
         ├── demo.js          # volumes de exemplo (comando "demo")
+        ├── fliperama.js     # o Fliperama do Helpy (4 jogos + ranking), baixado só ao abrir
         └── …                # sessão, menu, Helpy, telas de administração
 ```
 
