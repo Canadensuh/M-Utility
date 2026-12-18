@@ -19,7 +19,10 @@ Escritorio.montar();
 const apelido = () => esc(Helpy.apelido(usuario?.nome));
 
 const elForm = document.getElementById('cepForm');
-const elEndereco = document.getElementById('cepEndereco');
+const elRua = document.getElementById('cepRua');
+const elNumero = document.getElementById('cepNumero');
+const elCidade = document.getElementById('cepCidade');
+const elUf = document.getElementById('cepUf');
 const elCliente = document.getElementById('cepCliente');
 const elBuscar = document.getElementById('cepBuscar');
 const elCerto = document.getElementById('cepCerto');
@@ -108,7 +111,21 @@ elCliente.addEventListener('input', () => {
   const d = B.soNumeros(elCliente.value).slice(0, 8);
   elCliente.value = d.length > 5 ? `${d.slice(0, 5)}-${d.slice(5)}` : d;
 });
-elEndereco.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); if (!B.soNumeros(elCliente.value)) elCliente.focus(); else elForm.requestSubmit(); } });
+elNumero.addEventListener('input', () => { elNumero.value = elNumero.value.replace(/[^\dA-Za-z]/g, ''); });
+elUf.addEventListener('input', () => { elUf.value = elUf.value.replace(/[^A-Za-z]/g, '').toUpperCase(); });
+// colou o endereço inteiro na Rua ("Rua X, 123, Cidade - UF, 00000-000"): separa nos campos
+elRua.addEventListener('paste', (e) => {
+  const txt = e.clipboardData?.getData('text') || '';
+  if (!/[,;]|\s-\s/.test(txt)) return;
+  const l = B.lerEndereco(txt);
+  if (!l.rua || (!l.cidade && !l.numero)) return;
+  e.preventDefault();
+  elRua.value = l.rua;
+  if (l.numero) elNumero.value = l.numero;
+  if (l.cidade) elCidade.value = l.cidade;
+  if (l.uf) elUf.value = l.uf;
+  if (l.cepNoTexto) elCliente.value = B.formatarCep(l.cepNoTexto);
+});
 elForm.addEventListener('submit', (e) => { e.preventDefault(); buscar(); });
 
 function ocupado(sim) {
@@ -119,11 +136,15 @@ const enderecoCurto = (e) => `${esc(e.logradouro || '')}${e.bairro ? `, ${esc(e.
 const km = (d) => (d < 1 ? `${Math.round(d * 1000)} m` : `${d.toFixed(d < 10 ? 1 : 0).replace('.', ',')} km`);
 
 async function buscar() {
-  const texto = elEndereco.value.trim();
-  if (!texto) { elEndereco.focus(); helpy.dizer('Digita o endereço do cliente aqui em cima 👆', { humor: 'piscando', atraso: 150 }); return; }
+  const rua = elRua.value.trim().replace(/\s+/g, ' ');
+  const cidade = elCidade.value.trim().replace(/\s+/g, ' ');
+  const uf = elUf.value.trim().toUpperCase();
+  const numero = elNumero.value.replace(/\D/g, '');
+  if (!rua) { elRua.focus(); helpy.dizer('Falta a <b>rua</b> 👆', { humor: 'piscando', atraso: 150 }); return; }
+  if (!cidade) { elCidade.focus(); helpy.dizer('Falta a <b>cidade</b> 👆', { humor: 'piscando', atraso: 150 }); return; }
+  if (uf && !B.UFS[uf]) { elUf.focus(); helpy.dizer(`<b>${esc(uf)}</b> não é um estado 🤔 Ex.: SP, MG, RJ`, { humor: 'desconfiado', atraso: 150 }); return; }
   const geracao = ++estado.geracao;
-  const lido = B.lerEndereco(texto);
-  if (!B.soNumeros(elCliente.value) && lido.cepNoTexto) elCliente.value = B.formatarCep(lido.cepNoTexto);
+  const lido = { rua, numero, bairro: '', cidade, uf, cepNoTexto: '', limpo: [rua, numero, cidade, uf].filter(Boolean).join(', ') };
   estado.clienteDigitado = B.soNumeros(elCliente.value);
   estado.lido = lido;
   ocupado(true);
@@ -155,7 +176,7 @@ async function semLugar(lido) {
   }
   helpy.calar();
   placar({ cliente: estado.clienteDigitado });
-  helpy.dizer(`<p>Não achei esse endereço 😕</p><p>Confere o nome da rua e da cidade? Escreve assim: <b>Rua tal, 123, Cidade - UF</b></p>`, { humor: 'desconfiado', som: 'confuso' });
+  helpy.dizer(`<p>Não achei esse endereço 😕</p><p>Confere o nome da rua e da cidade? 🧐</p>`, { humor: 'desconfiado', som: 'confuso' });
 }
 
 /** Achou o lugar no mapa: põe o alfinete e descobre o CEP dos Correios. */
@@ -313,5 +334,5 @@ if (usuario) {
   placar();
   helpy.dizer(`<p>${helpy.oi(apelido())}</p><p>Me passa o endereço e o CEP que o cliente colocou que eu acho o certo 🗺️</p>`, { humor: 'acenando' });
   helpy.viver({ nome: apelido(), id: usuario.id, podeFalar: () => !document.activeElement?.matches?.('input') });
-  setTimeout(() => { elEndereco.focus(); mapa.invalidateSize(); }, 300);
+  setTimeout(() => { elRua.focus(); mapa.invalidateSize(); }, 300);
 }

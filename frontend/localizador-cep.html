@@ -45,15 +45,30 @@
       </header>
       <div class="tampo cep-tampo" id="tampo">
         <form class="cep-busca" id="cepForm" autocomplete="off">
-          <label class="nc-leitor cep-visor cep-visor-end">
+          <label class="nc-leitor cep-visor cep-visor-rua">
             <span class="nc-leitor-luz" aria-hidden="true"></span>
-            <span class="visor-rotulo">Endereço</span>
-            <input id="cepEndereco" class="nc-leitor-input" type="text" maxlength="200" spellcheck="false" placeholder="Rua, número, cidade - UF" />
+            <span class="visor-rotulo">Rua</span>
+            <input id="cepRua" class="nc-leitor-input" type="text" spellcheck="false" maxlength="120" placeholder="Rua das Flores" />
+          </label>
+          <label class="nc-leitor cep-visor cep-visor-numero">
+            <span class="nc-leitor-luz" aria-hidden="true"></span>
+            <span class="visor-rotulo">Número</span>
+            <input id="cepNumero" class="nc-leitor-input" type="text" spellcheck="false" maxlength="8" inputmode="numeric" placeholder="123" />
+          </label>
+          <label class="nc-leitor cep-visor cep-visor-cidade">
+            <span class="nc-leitor-luz" aria-hidden="true"></span>
+            <span class="visor-rotulo">Cidade</span>
+            <input id="cepCidade" class="nc-leitor-input" type="text" spellcheck="false" maxlength="60" placeholder="Extrema" />
+          </label>
+          <label class="nc-leitor cep-visor cep-visor-uf">
+            <span class="nc-leitor-luz" aria-hidden="true"></span>
+            <span class="visor-rotulo">UF</span>
+            <input id="cepUf" class="nc-leitor-input" type="text" spellcheck="false" maxlength="2" placeholder="MG" />
           </label>
           <label class="nc-leitor cep-visor cep-visor-cep">
             <span class="nc-leitor-luz" aria-hidden="true"></span>
             <span class="visor-rotulo">CEP do cliente</span>
-            <input id="cepCliente" class="nc-leitor-input" type="text" inputmode="numeric" maxlength="9" spellcheck="false" placeholder="00000-000" />
+            <input id="cepCliente" class="nc-leitor-input" type="text" spellcheck="false" maxlength="9" inputmode="numeric" placeholder="00000-000" />
           </label>
           <button type="submit" class="btn btn-primary cep-buscar" id="cepBuscar"><i class="ic ic-pino" aria-hidden="true"></i> Localizar</button>
         </form>

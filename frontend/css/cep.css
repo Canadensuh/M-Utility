@@ -10,16 +10,21 @@
 .cep-tampo { gap: 1rem; }
 
 /* ---------- Visores ---------- */
-.cep-busca { display: grid; grid-template-columns: minmax(0, 1fr) 220px auto; gap: .8rem; align-items: stretch; }
-.cep-busca .nc-leitor { margin: 0; padding: .75rem 1rem .8rem; }
-.cep-visor-cep .nc-leitor-input { letter-spacing: .12em; }
-.cep-buscar { align-self: stretch; min-width: 150px; font-size: 1rem; }
+.cep-busca {
+  display: grid; gap: .7rem; align-items: stretch;
+  grid-template-columns: minmax(0, 2fr) minmax(92px, .55fr) minmax(0, 1.3fr) 64px minmax(150px, 1.1fr) auto;
+}
+.cep-busca .nc-leitor { margin: 0; padding: .65rem .8rem .7rem; min-width: 0; }
+.cep-busca .nc-leitor-input { font-size: clamp(.95rem, 1.25vw, 1.15rem); }
+.cep-visor-uf .nc-leitor-input { text-transform: uppercase; }
+.cep-visor-cep .nc-leitor-input { letter-spacing: .1em; }
+.cep-buscar { align-self: stretch; min-width: 132px; font-size: 1rem; }
 .cep-tampo.buscando .cep-buscar { opacity: .75; cursor: progress; }
 .cep-tampo.buscando .nc-leitor-luz { animation-duration: .8s; }
 
 /* ---------- Mapa ---------- */
 .cep-mapa-moldura {
-  position: relative; flex: 1; min-height: 320px;
+  position: relative; z-index: 0; isolation: isolate; flex: 1; min-height: 320px;   /* as camadas do mapa ficam aqui dentro: o menu lateral passa por cima */
   border-radius: 16px; outline: 2.5px solid var(--tinta); box-shadow: 6px 6px 0 var(--sombra);
   background: #E9E4D2; overflow: hidden;
 }
@@ -64,8 +69,8 @@
 .cep-dica-cliente { background: #F8D9CF; }
 
 /* ---------- Placar do CEP ---------- */
-.cep-score { grid-template-columns: 1fr 1fr; }
-.cep-score .score-valor { font-size: 1.3rem; letter-spacing: .02em; }
+.tela-cep .cep-score { grid-template-columns: 1fr 1fr; }
+.cep-score .score-valor { font-size: clamp(.9rem, 1.45vw, 1.3rem); letter-spacing: .02em; white-space: nowrap; }
 .cep-certo { font: inherit; border: 0; cursor: default; }
 .cep-certo.tem { cursor: pointer; transition: transform .15s; }
 .cep-certo.tem:hover { transform: translateY(-2px); box-shadow: inset 0 0 0 1px rgba(166, 240, 138, .45); }
@@ -76,15 +81,24 @@
 .cep-do-cliente.st-errado .score-rotulo { color: #F2A08C; }
 .cep-do-cliente.st-certo .score-rotulo { color: #A6F08A; }
 
-@media (max-width: 1100px) {
-  .cep-busca { grid-template-columns: minmax(0, 1fr) 180px; }
-  .cep-buscar { grid-column: 1 / -1; min-height: 44px; }
+/* tela média: Rua e Número em cima; Cidade, UF, CEP e a tecla embaixo */
+@media (max-width: 1250px) {
+  .cep-busca { grid-template-columns: minmax(0, 1.4fr) 64px minmax(150px, 1fr) auto; }
+  .cep-visor-rua { grid-column: 1 / 4; }
+  .cep-visor-numero { grid-column: 4 / 5; }
 }
 @media (max-width: 640px) {
-  .cep-busca { grid-template-columns: 1fr; }
+  .cep-busca { grid-template-columns: minmax(0, 1fr) 90px; }
+  .cep-visor-rua, .cep-visor-numero { grid-column: auto; }
+  .cep-visor-cep, .cep-buscar { grid-column: 1 / -1; }
+  .cep-buscar { min-height: 44px; }
   .cep-mapa-moldura { min-height: 380px; }
 }
 
 /* Helpy com os trechos da rua (4 ou mais botões): botões mais baixos, numa linha só */
 .tela-cep .helpy-acoes.helpy-acoes-coluna:has(> :nth-child(4)) { grid-template-columns: minmax(0, 18rem); gap: .3rem; }
 .tela-cep .helpy-acoes-coluna:has(> :nth-child(4)) .helpy-acao { min-height: 0; padding-block: .3rem; font-size: .8rem; white-space: nowrap; }
+@media (max-width: 1250px) {
+  .tela-cep .cep-score { grid-template-columns: 1fr; }
+  .cep-score .score-valor { font-size: 1.15rem; }
+}
