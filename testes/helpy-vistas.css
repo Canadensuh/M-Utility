@@ -1,0 +1,160 @@
+/* =========================================================
+   helpy-vistas.css — o Helpy de corpo inteiro (helpy-vistas.js)
+   As cores das roupas e dos chapéus vêm do css/helpy.css do M-Utility.
+   ========================================================= */
+
+.hv { --passo: .52s; --luz: #A6F08A; --primary: #9FCB62; }
+.hv svg { display: block; width: 100%; overflow: visible; }
+:where(.hv svg *) { transform-box: view-box; }
+:where(.hv .pc *) { transform-box: fill-box; transform-origin: center; }   /* as peças do Vestiário */
+.hv [data-v] { display: none; }
+.hv[data-vista="frente"] [data-v="frente"], .hv[data-vista="costas"] [data-v="costas"],
+.hv[data-vista="esquerda"] [data-v="esquerda"], .hv[data-vista="direita"] [data-v="direita"] { display: inline; }
+
+/* ---------- cores e traços ---------- */
+.hv-traco { stroke: #23291B; stroke-width: 2; stroke-linejoin: round; }
+.hv-contorno { fill: none; stroke: #23291B; stroke-width: 2; }
+.hv-tronco { fill: var(--hp-tronco); }
+.hv-logo { fill: none; stroke: var(--hp-1); stroke-width: 31; stroke-linecap: round; }
+.hv-sombreado { fill: rgba(20, 24, 15, .2); }
+.hv-escuro { fill: #23291B; }
+.hv-metal { fill: #B8B8AC; }
+.hv-risco { fill: none; stroke: #23291B; stroke-width: 2.4; stroke-linecap: round; opacity: .5; }
+.hv-led { fill: #A6F08A; animation: helpy-luz 1.8s ease-in-out -.9s infinite; }
+.hv-braco, .hv-perna { fill: none; stroke: #23291B; stroke-width: 7; stroke-linecap: round; }
+.hv-perna { stroke-width: 7.5; }
+.hv-manga, .hv-calca { fill: none; stroke-width: 4; stroke-linecap: round; }
+.hv-manga { stroke-linecap: butt; }
+.hv-pe { fill: var(--pe, var(--hp-tronco)); stroke: #23291B; stroke-width: 2.4; stroke-linejoin: round; }
+.hv-sola { fill: rgba(20, 24, 15, .3); }
+.hv-longe { filter: brightness(.7); }
+.hv-visor { fill: #10140C; }
+.hv-reflexo { fill: none; stroke: rgba(255, 255, 255, .16); stroke-width: 3; stroke-linecap: round; }
+.hv-sombra { fill: rgba(0, 0, 0, .28); transform-origin: 60px 126px; }
+.hv-rubor { opacity: 0; transition: opacity .3s; }
+.hv[data-reacao="raiva"] .hv-rubor { opacity: 1; }
+
+/* ---------- o rosto ---------- */
+.hv .helpy-olho:not(.mo-traco, .mo-olho-rosa) { fill: var(--luz); }
+.hv .helpy-olho.mo-traco, .hv .helpy-boca { stroke: var(--luz); }
+.hv .helpy-olho { filter: drop-shadow(0 0 2px var(--luz)); }
+.hv .helpy-olho.mo-olho-rosa { filter: drop-shadow(0 0 3px rgba(255, 141, 184, .9)); }
+.hv .helpy-olho.apagado { filter: none; opacity: .8; animation: none; }
+.hv.m-boca-batom .helpy-boca { stroke: #FF6FA3; }
+.hv[data-reacao]:not([data-reacao=""]) .helpy-olho { animation: none; }
+.hv-boca { fill: none; stroke: var(--luz); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.hv-boca.aberta { fill: #4A1512; stroke-width: 2.4; }
+.hv.m-boca-batom .hv-boca { stroke: #FF6FA3; }
+.hv-lingua { fill: #F0787A; }
+.hv-dentes { fill: none; stroke: var(--luz); stroke-width: 1.8; }
+.hv-espiral { fill: none; stroke: var(--luz); stroke-width: 2.4; stroke-linecap: round; animation: hv-gira 1.4s linear infinite; }
+.hv-gota { fill: #7FC4E8; stroke: #23291B; stroke-width: 1; }
+.hv-rio { fill: none; stroke: #6FC3F0; stroke-width: 6.5; stroke-dasharray: 7 2; animation: hv-rio .35s linear infinite; }
+.hv .helpy-bochecha.corado { opacity: .95; transform: scale(1.35); fill: #FF7D8E; }
+.hv .helpy-bochecha.muito { transform: scale(2); }
+.hv .pulsa { animation: hv-pulsa .6s ease-in-out infinite !important; }
+.hv-gota.pinga { animation: hv-pinga 1.1s ease-in infinite; }
+.hv-gota.voa-e { animation: hv-voa-e .9s ease-out infinite; } .hv-gota.voa-d { animation: hv-voa-d .9s ease-out -.45s infinite; }
+@keyframes hv-gira { to { transform: rotate(360deg); } }
+@keyframes hv-rio { to { stroke-dashoffset: -9; } }
+@keyframes hv-pulsa { 50% { transform: scale(1.22); } }
+@keyframes hv-pinga { 0% { transform: translateY(-2px) scale(.4); opacity: 0; } 30% { opacity: 1; } 100% { transform: translateY(11px); opacity: 0; } }
+@keyframes hv-voa-e { 0% { transform: scale(.5); opacity: 1; } 100% { transform: translate(-13px, 12px); opacity: 0; } }
+@keyframes hv-voa-d { 0% { transform: scale(.5); opacity: 1; } 100% { transform: translate(13px, 12px); opacity: 0; } }
+
+/* em volta da cabeça */
+.hv-solta { fill: #FF6FA3; stroke: #23291B; stroke-width: 1.6; animation: hv-solta 1.6s ease-out infinite; }
+.hv-solta.s1 { animation-delay: -.6s; } .hv-solta.s2 { animation-delay: -1.1s; }
+@keyframes hv-solta { 0% { transform: translateY(12px) scale(.3); opacity: 0; } 35% { opacity: 1; } 100% { transform: translateY(-13px) scale(1.1); opacity: 0; } }
+.hv-ideia circle { fill: #FFF8EE; stroke: #23291B; stroke-width: 1.6; animation: hv-ideia 1.8s ease-in-out infinite; }
+.hv-ideia circle:nth-child(2) { animation-delay: .25s; } .hv-ideia circle:nth-child(3) { animation-delay: .5s; }
+@keyframes hv-ideia { 0%, 100% { transform: scale(.7); opacity: .5; } 40% { transform: scale(1.08); opacity: 1; } }
+.hv-fumaca { fill: #FFF8EE; stroke: #23291B; stroke-width: 1.4; animation: hv-fumaca-e .8s ease-out infinite; }
+.hv-fumaca.d { animation-name: hv-fumaca-d; }
+@keyframes hv-fumaca-e { 0% { transform: translate(8px, 4px) scale(.3); opacity: 0; } 30% { opacity: 1; } 100% { transform: translate(-9px, -9px) scale(1.15); opacity: 0; } }
+@keyframes hv-fumaca-d { 0% { transform: translate(-8px, 4px) scale(.3); opacity: 0; } 30% { opacity: 1; } 100% { transform: translate(9px, -9px) scale(1.15); opacity: 0; } }
+.hv-estrelas path { fill: #FFE07A; stroke: #23291B; stroke-width: 1.4; animation: hv-orbita 1.8s linear infinite; }
+.hv-estrelas .s1 { animation-delay: -.6s; } .hv-estrelas .s2 { animation-delay: -1.2s; }
+@keyframes hv-orbita {
+  0%, 100% { transform: translate(-38px, 0) scale(.8); } 25% { transform: translate(0, 8px) scale(1.1); }
+  50% { transform: translate(38px, 0) scale(.8); } 75% { transform: translate(0, -7px) scale(.55); }
+}
+
+/* ---------- parado ---------- */
+.hv-cima { transform-origin: 60px 108px; animation: hv-respira 3s ease-in-out infinite; }
+.hv-haste { transform-origin: 60px 24px; }
+.hv-cabeca { transform-origin: 60px 84px; transition: transform .35s; }
+@keyframes hv-respira { 50% { transform: translateY(1.4px) scaleY(.985); } }
+.hv-balanca, .hv-ombro { transition: transform .2s; }
+.hv-balanca.a { transform-origin: 34px 94px; } .hv-balanca.b { transform-origin: 86px 94px; }
+.hv-quadril { transform-origin: 60px 106px; } .hv-ombro { transform-origin: 59px 93px; }
+.hv-ombro.a { transform: rotate(6deg); } .hv-ombro.b { transform: rotate(-10deg); }
+
+/* ---------- andando: um passo de cada pé por ciclo ---------- */
+.hv.anda .hv-cima { animation: hv-sobe calc(var(--passo) / 2) ease-in-out infinite; }
+.hv.anda .hv-sombra { animation: hv-sombra calc(var(--passo) / 2) ease-in-out infinite; }
+@keyframes hv-sobe { 0%, 100% { transform: translateY(1.5px); } 50% { transform: translateY(-3.5px); } }
+@keyframes hv-sombra { 50% { transform: scaleX(.86); } }
+/* de frente e de costas: ginga e levanta um pé de cada vez */
+.hv-gingado { transform-origin: 60px 118px; }
+.hv.anda .hv-gingado { animation: hv-ginga var(--passo) ease-in-out infinite; }
+.hv.anda .hv-pisa { animation: hv-pisa var(--passo) ease-in-out infinite; }
+.hv.anda .hv-pisa.b { animation-delay: calc(var(--passo) / -2); }
+.hv.anda .hv-balanca.a { animation: hv-braco-a var(--passo) ease-in-out infinite; }
+.hv.anda .hv-balanca.b { animation: hv-braco-b var(--passo) ease-in-out infinite; }
+@keyframes hv-ginga { 0%, 100% { transform: rotate(-2.2deg); } 50% { transform: rotate(2.2deg); } }
+@keyframes hv-pisa { 0%, 50%, 100% { transform: translateY(0); } 25% { transform: translateY(-8px); } }
+@keyframes hv-braco-a { 0%, 50%, 100% { transform: rotate(4deg); } 25% { transform: rotate(-6deg); } 75% { transform: rotate(20deg) scaleY(.82); } }
+@keyframes hv-braco-b { 0%, 50%, 100% { transform: rotate(-4deg); } 75% { transform: rotate(6deg); } 25% { transform: rotate(-20deg) scaleY(.82); } }
+/* de lado: pernas e braços em tesoura */
+.hv.anda .hv-quadril { animation: hv-perna var(--passo) ease-in-out infinite; }
+.hv.anda .hv-ombro { animation: hv-ombro var(--passo) ease-in-out infinite; }
+.hv.anda :is(.hv-quadril, .hv-ombro).b { animation-delay: calc(var(--passo) / -2); }
+.hv-inclina { transform-origin: 60px 118px; transition: transform .15s; }
+.hv.anda .hv-inclina { transform: rotate(4deg); }
+.hv.anda .hv-inclina .hv-haste { animation: hv-haste calc(var(--passo) / 2) ease-in-out infinite; }
+@keyframes hv-perna { 0%, 100% { transform: rotate(-30deg); } 25% { transform: rotate(0) translateY(0); } 50% { transform: rotate(30deg); } 75% { transform: rotate(0) translateY(-7px); } }
+@keyframes hv-ombro { 0%, 100% { transform: rotate(36deg); } 50% { transform: rotate(-36deg); } }
+@keyframes hv-haste { 0%, 100% { transform: rotate(-9deg); } 50% { transform: rotate(-3deg); } }
+
+/* ---------- sentado e dormindo ---------- */
+.hv-no-chao { display: none; }
+.hv-postura { transition: transform .22s cubic-bezier(.3, 1.5, .6, 1); }
+.hv:not([data-pose=""]) .hv-no-chao { display: inline; }
+.hv:not([data-pose=""]) .hv-em-pe { display: none; }
+.hv:not([data-pose=""]) .hv-postura { transform: translateY(14px); }
+.hv:not([data-pose=""]) .hv-sombra { transform: scaleX(1.25); }
+.hv:not([data-pose=""]) .hv-ombro.a { transform: rotate(-42deg); }
+.hv:not([data-pose=""]) .hv-ombro.b { transform: rotate(-56deg); }
+.hv:not([data-pose=""]) .hv-balanca.a { transform: rotate(-9deg); }
+.hv:not([data-pose=""]) .hv-balanca.b { transform: rotate(9deg); }
+.hv[data-pose="dormindo"] .hv-cima { animation-duration: 4.6s; }
+.hv[data-pose="dormindo"] .hv-cabeca { animation: hv-cochila 4.6s ease-in-out infinite; }
+.hv[data-pose="dormindo"] :is([data-v="esquerda"], [data-v="direita"]) .hv-cabeca { animation-name: hv-cochila-lado; }
+.hv[data-pose="dormindo"] .helpy-luz { animation: none; fill: #6A6A58; }
+@keyframes hv-cochila { 0%, 100% { transform: translateY(1px) rotate(5deg); } 50% { transform: translateY(4px) rotate(8deg); } }
+@keyframes hv-cochila-lado { 0%, 100% { transform: translateY(1px) rotate(8deg); } 50% { transform: translateY(3px) rotate(13deg); } }
+.hv-zzz { display: none; }
+.hv[data-pose="dormindo"] .hv-zzz { display: inline; }
+.hv-zzz text { font: 900 15px/1 system-ui, sans-serif; fill: #FFF8EE; stroke: #23291B; stroke-width: 3px; paint-order: stroke; opacity: 0; animation: hv-zzz 3s ease-in infinite; }
+.hv-zzz text:nth-child(2) { animation-delay: 1s; } .hv-zzz text:nth-child(3) { animation-delay: 2s; }
+@keyframes hv-zzz { 0% { opacity: 0; transform: translateY(8px); } 30%, 70% { opacity: 1; } 100% { opacity: 0; transform: translateY(-10px); } }
+
+/* ---------- o corpo acompanha a reação ---------- */
+.hv-reage { transform-origin: 60px 118px; }
+.hv[data-reacao="alegre"] .hv-reage { animation: hv-pulinho .5s ease-in-out infinite; }
+.hv[data-reacao="rindo"] .hv-reage { animation: hv-gargalha .28s ease-in-out infinite; }
+.hv[data-reacao="chorando"] .hv-reage { animation: hv-gargalha .4s ease-in-out infinite; }
+.hv[data-reacao="raiva"] .hv-reage { animation: hv-treme .12s linear infinite; }
+.hv[data-reacao="tonto"] .hv-reage { animation: hv-tonteia 1.6s ease-in-out infinite; }
+.hv[data-reacao="surpreso"] .hv-reage { animation: hv-susto .45s ease-out 1; }
+.hv:is([data-reacao="alegre"], [data-reacao="surpreso"], [data-reacao="apaixonado"]):not(.anda) .hv-balanca.a { animation: hv-viva-a .5s ease-in-out infinite; }
+.hv:is([data-reacao="alegre"], [data-reacao="surpreso"], [data-reacao="apaixonado"]):not(.anda) .hv-balanca.b { animation: hv-viva-b .5s ease-in-out infinite; }
+.hv:is([data-reacao="alegre"], [data-reacao="surpreso"], [data-reacao="apaixonado"]):not(.anda) .hv-ombro { transform: rotate(-100deg); }
+@keyframes hv-viva-a { 0%, 100% { transform: rotate(72deg); } 50% { transform: rotate(94deg); } }
+@keyframes hv-viva-b { 0%, 100% { transform: rotate(-72deg); } 50% { transform: rotate(-94deg); } }
+@keyframes hv-pulinho { 50% { transform: translateY(-5px); } }
+@keyframes hv-gargalha { 50% { transform: translateY(1.6px) scaleY(.97); } }
+@keyframes hv-treme { 25% { transform: translateX(-1.1px); } 75% { transform: translateX(1.1px); } }
+@keyframes hv-tonteia { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg); } }
+@keyframes hv-susto { 30% { transform: translateY(-11px); } }
