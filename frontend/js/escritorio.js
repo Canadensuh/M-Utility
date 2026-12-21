@@ -490,7 +490,9 @@ const Escritorio = {
     });
     baixandoFliperama = Promise.all([
       carregar('link', { rel: 'stylesheet', href: 'css/fliperama.css' }),
-      carregar('script', { src: 'js/fliperama.js' }),
+      carregar('script', { src: 'js/fliperama-jogos.js', async: false }),
+      carregar('script', { src: 'js/fliperama-salao.js', async: false }),
+      carregar('script', { src: 'js/fliperama.js', async: false }),
     ]).catch((e) => { baixandoFliperama = null; throw e; });
     return baixandoFliperama;
   }

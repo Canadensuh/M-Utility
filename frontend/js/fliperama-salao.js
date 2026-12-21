@@ -1,0 +1,500 @@
+/* =========================================================
+   fliperama-salao.js — o salão do Fliperama do Helpy
+   Um salão de jogos visto de cima, com o Helpy de cada pessoa que está ali agora:
+   - Anda com W A S D ou as setas; E interage (joga na máquina, senta no sofá, abre o ranking).
+   - Tempo real pela Nuvem.sala (só repassa mensagens, não grava nada): posição, sofá,
+     quem está jogando, chat e desafios.
+   - Para não encher a rede, cada um avisa quando MUDA de direção; os outros
+     computadores continuam o movimento sozinhos.
+   Uso (js/fliperama.js): const salao = FlipSalao.criar({ ... }); salao.entrar(); salao.montar(el);
+   ========================================================= */
+
+const FlipSalao = (() => {
+  const L = 1900;            // o tamanho do salão
+  const A = 1160;
+  const PAREDE = 260;
+  const VEL = 340;
+  const TINTA = '#23291B';
+  const SALA = 'mutility-flip-salao';
+  const TAM = 112;           // o tamanho do Helpy
+
+  const MAQUINAS = [{ id: 'ritmo', x: 270 }, { id: 'torre', x: 545 }, { id: 'entregador', x: 820 }, { id: 'subida', x: 1095 }].map((m) => ({ ...m, y: 372 }));
+  const RANKING = { x: 1620, y: 300 };
+
+  /** Lugares para sentar: x, y do Helpy · z (na frente do encosto) · onde ele fica quando levanta. */
+  const LUGARES = [
+    ...[1535, 1620, 1705].map((x) => ({ x, y: 624, z: 626, sx: x, sy: 672 })),
+    ...[848, 938].map((y) => ({ x: 1446, y, z: y, sx: 1532, sy: y + 6 })),
+    ...[848, 938].map((y) => ({ x: 1794, y, z: y, sx: 1708, sy: y + 6 })),
+    { x: 1540, y: 1072, z: 1074, sx: 1540, sy: 1112 }, { x: 1700, y: 1072, z: 1074, sx: 1700, sy: 1112 },
+    ...[232, 322].map((x) => ({ x, y: 1000, z: 1002, sx: x, sy: 1050 })),
+  ].map((l, i) => ({ ...l, id: i }));
+
+  // onde não dá para pisar (x, y, largura, altura), pela altura dos pés
+  const PAREDES = [
+    ...MAQUINAS.map((m) => [m.x - 78, 250, 156, 122]),
+    [32, 250, 124, 116],                       // máquina de lanche
+    [1336, 250, 28, 312],                      // a meia parede da sala
+    [1470, 560, 300, 78],                      // sofá do fundo
+    [1376, 742, 118, 224], [1746, 742, 118, 224],   // sofás dos lados
+    [1580, 846, 80, 46],                      // mesinha
+    [1494, 1034, 92, 40], [1654, 1034, 92, 40],   // pufes
+    [172, 938, 210, 76],                       // sofá da entrada
+    [430, 640, 290, 120],                      // mesa de hóquei
+    [925, 660, 150, 90],                       // garra
+    [1220, 280, 70, 50], [1390, 280, 60, 50], [1800, 280, 60, 50], [40, 1080, 70, 50],   // plantas
+  ];
+  const livre = (x, y) => x > 40 && x < L - 40 && y > 292 && y < A - 26 && !PAREDES.some(([px, py, pw, ph]) => x > px - 24 && x < px + pw + 24 && y > py && y < py + ph + 10);
+
+  const EMOJIS = ['😀', '😂', '🤣', '😅', '😍', '🥰', '😎', '🤩', '🤔', '😴', '😭', '😡', '🤯', '🥳', '😱', '🙈', '👍', '👎', '👏', '🙏', '💪', '👋', '🤝', '✌️', '❤️', '🔥', '⭐', '🎉', '🏆', '🎮', '🎵', '☕', '💧', '🍕', '📦', '🚚', '🤖', '👀', '💤', '💯'];
+  const SO_EMOJI = /^(?:\p{Extended_Pictographic}|\p{Emoji_Component}|\s){1,12}$/u;
+
+  // ---------- o desenho do salão ----------
+  const traco = (l = 4) => `stroke="${TINTA}" stroke-width="${l}" stroke-linejoin="round" stroke-linecap="round"`;
+  function fundo() {
+    const luzes = Array.from({ length: 24 }, (_, i) => { const x = 30 + i * 56; return `<circle class="sal-luz l${i % 4}" cx="${x}" cy="${16 + Math.sin(i * 1.3) * 6}" r="7" fill="${['#F0A640', '#5B9BE0', '#6FBF52', '#E5645E'][i % 4]}" ${traco(2.5)}/>`; }).join('');
+    let tapete = '';
+    for (let i = 0; i < 90; i++) {
+      const x = 40 + (((i * 0.6180339887) % 1) * 1260); const y = 300 + (((i * 0.7548776662) % 1) * 820); const cor = ['#F0A640', '#5B9BE0', '#6FBF52', '#E5645E', '#C58CF0'][i % 5];
+      tapete += i % 3 === 0 ? `<circle cx="${x}" cy="${y}" r="7" fill="none" stroke="${cor}" stroke-width="4"/>` : i % 3 === 1 ? `<path d="M${x} ${y}l11 -13 11 13z" fill="${cor}"/>` : `<path d="M${x} ${y}q8 -11 16 0t16 0" fill="none" stroke="${cor}" stroke-width="4" stroke-linecap="round"/>`;
+    }
+    let tabuas = '';
+    for (let y = PAREDE; y < A; y += 46) tabuas += `<path d="M1350 ${y}H${L}M${1450 + ((y * 7) % 300)} ${y}v46M${1700 + ((y * 3) % 160)} ${y}v46" stroke="rgba(60,30,10,.22)" stroke-width="3"/>`;
+    return `<svg class="sal-fundo" viewBox="0 0 ${L} ${A}" width="${L}" height="${A}" aria-hidden="true">
+      <defs><linearGradient id="salParede" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2A1E47"/><stop offset="1" stop-color="#4B3170"/></linearGradient>
+      <linearGradient id="salParede2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5D7450"/><stop offset="1" stop-color="#7E9A6A"/></linearGradient></defs>
+      <rect width="1350" height="${A}" y="${PAREDE}" fill="#2B2545"/><g opacity=".34">${tapete}</g>
+      <rect x="1350" y="${PAREDE}" width="${L - 1350}" height="${A - PAREDE}" fill="#B98A5C"/>${tabuas}
+      <rect width="1350" height="${PAREDE}" fill="url(#salParede)"/><rect x="1350" width="${L - 1350}" height="${PAREDE}" fill="url(#salParede2)"/>
+      <path d="M0 ${PAREDE - 26}h1350" stroke="#E5645E" stroke-width="7" opacity=".8"/><path d="M0 ${PAREDE - 13}h1350" stroke="#5B9BE0" stroke-width="5" opacity=".8"/>
+      <path d="M1350 ${PAREDE - 18}H${L}" stroke="#F4EBD5" stroke-width="12"/>
+      <path d="M0 ${PAREDE}H${L}" ${traco(6)}/>
+      <path d="M0 14Q340 34 680 14T1350 14" fill="none" ${traco(3)}/>${luzes}
+      <g transform="translate(682 74)"><rect x="-190" y="-34" width="380" height="68" rx="20" fill="#1B1430" ${traco(5)}/><rect x="-180" y="-25" width="360" height="50" rx="14" fill="none" stroke="#F0A640" stroke-width="4" class="sal-neon"/><text y="13" text-anchor="middle" class="sal-neon sal-placa">FLIPERAMA</text></g>
+      <g transform="translate(1424 60)"><rect width="84" height="112" rx="5" fill="#FFF8EE" ${traco()}/><rect x="9" y="9" width="66" height="66" fill="#5B9BE0"/><path d="M42 18l8 17 18 2-13 12 4 18-17-9-17 9 4-18-13-12 18-2z" fill="#FFE07A" ${traco(2.5)}/><path d="M16 88h52M24 98h36" stroke="${TINTA}" stroke-width="4"/></g>
+      <g transform="translate(1756 50)"><rect width="104" height="122" rx="8" fill="#8FD0F2" ${traco(6)}/><path d="M0 84q26-30 52-8t52-10v56H0z" fill="#6FA24A"/><circle cx="76" cy="30" r="13" fill="#FFE07A"/><path d="M52 0v122M0 61h104" ${traco(5)}/></g>
+      <ellipse cx="1620" cy="868" rx="208" ry="152" fill="#A5473F" ${traco()}/><ellipse cx="1620" cy="868" rx="176" ry="124" fill="none" stroke="#F2D27A" stroke-width="7"/><ellipse cx="1620" cy="868" rx="140" ry="95" fill="#C4625A"/>
+      <g transform="translate(662 1096)"><rect x="-120" y="-22" width="240" height="62" rx="12" fill="#3C4334" ${traco()}/><path d="M-100 -4h200M-100 12h200" stroke="#5D674F" stroke-width="5" stroke-dasharray="14 9"/></g>
+      <path d="M0 ${A - 4}H${L}M4 ${PAREDE}V${A}M${L - 4} ${PAREDE}V${A}" ${traco(9)}/>
+    </svg>`;
+  }
+  /** Um móvel: fica na frente ou atrás dos Helpys conforme a base (y). */
+  const movel = (x, base, w, h, svg, z = base, extra = '') => `<svg class="sal-movel ${extra}" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" style="left:${x - w / 2}px;top:${base - h}px;z-index:${Math.round(z)}" aria-hidden="true">${svg}</svg>`;
+  function maquina(j, arte) {
+    const nome = j.nome.replace(/[!,]/g, '').toUpperCase();
+    return `<ellipse cx="80" cy="250" rx="76" ry="9" fill="rgba(0,0,0,.35)"/>
+      <path d="M14 42h132v96l10 26v84H4v-84l10-26z" fill="${j.cor}" ${traco(5)}/>
+      <path d="M14 42h14v96l-10 26v84H4v-84l10-26z" fill="rgba(0,0,0,.2)"/><path d="M132 42h14v96l10 26v84h-14v-84l-10-26z" fill="rgba(0,0,0,.2)"/>
+      <rect x="6" y="6" width="148" height="38" rx="9" fill="#FFF3C4" ${traco(5)}/><rect x="12" y="12" width="136" height="26" rx="5" fill="${j.cor}"/>
+      <text x="80" y="30" text-anchor="middle" class="sal-letreiro" ${nome.length > 13 ? 'textLength="126" lengthAdjust="spacingAndGlyphs"' : ''}>${nome}</text>
+      <rect x="24" y="50" width="112" height="82" rx="8" fill="#12180D" ${traco(4)}/><svg x="29" y="55" width="102" height="72" viewBox="0 0 120 80" preserveAspectRatio="xMidYMid slice">${arte}</svg>
+      <path d="M32 58l34 0-26 64h-8z" fill="rgba(255,255,255,.12)"/>
+      <path d="M12 140h136l10 26H2z" fill="#3C4334" ${traco(4)}/>
+      <path d="M42 158v-15" ${traco(5)}/><circle cx="42" cy="141" r="8" fill="#E5645E" ${traco(3)}/>
+      ${['#F0A640', '#5B9BE0', '#6FBF52'].map((c, i) => `<ellipse cx="${90 + i * 19}" cy="${155 - (i % 2) * 5}" rx="7" ry="5" fill="${c}" ${traco(2.5)}/>`).join('')}
+      <rect x="54" y="184" width="52" height="44" rx="5" fill="#2D3227" ${traco(3.5)}/><path d="M68 197v12M92 197v12" stroke="#F2C14E" stroke-width="4" stroke-linecap="round"/><rect x="66" y="216" width="28" height="6" rx="2" fill="#6B7560"/>`;
+  }
+  const planta = `<ellipse cx="45" cy="112" rx="34" ry="8" fill="rgba(0,0,0,.25)"/><path d="M45 78Q10 66 6 28q32 6 39 44Q40 26 62 4q17 30-8 68 6-30 34-32-4 30-43 38z" fill="#5E9C45" ${traco(3.5)}/><path d="M22 74h46l-6 38H28z" fill="#C97F52" ${traco()}/><path d="M19 70h52v12H19z" fill="#D9956A" ${traco()}/>`;
+  const sofa = (w, cor) => `<rect x="4" y="6" width="${w - 8}" height="92" rx="24" fill="${cor}" ${traco()}/><path d="M${w / 2} 14v50" stroke="rgba(0,0,0,.18)" stroke-width="4"/><rect x="26" y="58" width="${w - 52}" height="40" rx="10" fill="#fff" fill-opacity=".22" ${traco(3)}/>`;
+  const frente = (w, cor) => `<rect x="24" y="8" width="${w - 48}" height="30" rx="7" fill="${cor}" ${traco()}/><rect x="3" y="-26" width="34" height="64" rx="14" fill="${cor}" ${traco()}/><rect x="${w - 37}" y="-26" width="34" height="64" rx="14" fill="${cor}" ${traco()}/><path d="M34 14h${w - 68}" stroke="rgba(255,255,255,.3)" stroke-width="5" stroke-linecap="round"/>`;
+  const sofaLado = (esp) => `<g ${esp ? 'transform="translate(120 0) scale(-1 1)"' : ''}><rect x="4" y="4" width="112" height="236" rx="22" fill="#4F86C6" ${traco()}/><rect x="42" y="34" width="68" height="84" rx="12" fill="#7FAEDF" ${traco(3)}/><rect x="42" y="122" width="68" height="84" rx="12" fill="#7FAEDF" ${traco(3)}/></g>`;
+  function moveis(jogos, artes) {
+    const de = (id) => jogos.find((j) => j.id === id);
+    return [
+      ...MAQUINAS.map((m) => movel(m.x, m.y + 6, 160, 262, maquina(de(m.id), artes[m.id]), m.y, 'sal-maquina')),
+      // máquina de lanche
+      movel(94, 370, 128, 236, `<ellipse cx="64" cy="228" rx="60" ry="8" fill="rgba(0,0,0,.35)"/><rect x="5" y="5" width="118" height="222" rx="12" fill="#D9534F" ${traco(5)}/><rect x="15" y="18" width="70" height="146" rx="6" fill="#DDF0F7" ${traco(3.5)}/>${[0, 1, 2, 3].map((l) => `<path d="M16 ${52 + l * 34}h68" ${traco(3)}/>${[0, 1, 2].map((c) => `<rect x="${21 + c * 21}" y="${32 + l * 34}" width="15" height="19" rx="3" fill="${['#F2C14E', '#5E9C45', '#4F86C6', '#E39B3B', '#8A63C9'][(l * 2 + c) % 5]}" ${traco(2)}/>`).join('')}`).join('')}<rect x="93" y="40" width="21" height="32" rx="4" fill="#23291B"/><path d="M97 52h13M97 61h13" stroke="#9FE870" stroke-width="3"/><rect x="22" y="178" width="56" height="26" rx="5" fill="#23291B"/>`),
+      // a meia parede entre o salão e a sala
+      movel(1350, 566, 34, 330, `<rect x="3" y="3" width="28" height="324" rx="4" fill="#8A6038" ${traco(5)}/><rect x="3" y="3" width="28" height="270" rx="4" fill="#A8794A" ${traco(4)}/><path d="M11 20v236" stroke="rgba(255,255,255,.25)" stroke-width="5" stroke-linecap="round"/>`),
+      // o quadro do ranking
+      movel(1620, 214, 214, 176, `<rect x="5" y="5" width="204" height="166" rx="12" fill="#8A6038" ${traco(5)}/><rect x="17" y="17" width="180" height="142" rx="6" fill="#2E3A22" ${traco(3)}/><path d="M89 34h36v18a18 18 0 0 1-36 0zM89 38H77q0 18 14 20M125 38h12q0 18-14 20M107 70v10M95 84h24" fill="#F2C14E" ${traco(3.5)}/><rect x="80" y="104" width="54" height="55" fill="#F2C14E" ${traco(3)}/><rect x="28" y="122" width="52" height="37" fill="#C9D5CC" ${traco(3)}/><rect x="134" y="132" width="52" height="27" fill="#E0A078" ${traco(3)}/><text x="107" y="142" class="sal-num">1</text><text x="54" y="150" class="sal-num">2</text><text x="160" y="154" class="sal-num">3</text>`, 262),
+      // a sala: sofá do fundo, dos lados, mesinha e pufes
+      movel(1620, 640, 300, 104, sofa(300, '#5E9C45'), 600), movel(1620, 646, 300, 40, frente(300, '#5E9C45'), 640, 'sal-frente'),
+      movel(1435, 974, 120, 244, sofaLado(false), 743), movel(1805, 974, 120, 244, sofaLado(true), 743),
+      movel(1620, 900, 144, 78, `<g transform="scale(.8)"><ellipse cx="90" cy="86" rx="80" ry="8" fill="rgba(0,0,0,.25)"/><path d="M26 50v32M154 50v32" ${traco(9)}/><rect x="5" y="14" width="170" height="46" rx="20" fill="#C98B5A" ${traco()}/><path d="M22 26h136" stroke="rgba(255,255,255,.3)" stroke-width="5" stroke-linecap="round"/><rect x="40" y="16" width="20" height="20" rx="4" fill="#FFF8EE" ${traco(3)}/><path d="M60 21q9 5 0 10" fill="none" ${traco(3)}/><path d="M104 20h38l6 20h-50z" fill="#5B9BE0" ${traco(3)}/></g>`),
+      ...[[1540, '#E39B3B'], [1700, '#8A63C9']].map(([x, cor]) => movel(x, 1080, 112, 70, `<ellipse cx="56" cy="60" rx="52" ry="8" fill="rgba(0,0,0,.25)"/><path d="M6 46q2-38 50-38t50 38q0 18-50 18T6 46z" fill="${cor}" ${traco()}/><ellipse cx="56" cy="30" rx="34" ry="13" fill="rgba(0,0,0,.14)"/>`, 1034)),
+      // sofá da entrada
+      movel(277, 1016, 210, 104, sofa(210, '#E39B3B'), 960), movel(277, 1022, 210, 40, frente(210, '#E39B3B'), 1016, 'sal-frente'),
+      // mesa de hóquei de ar
+      movel(575, 770, 300, 168, `<ellipse cx="150" cy="156" rx="140" ry="10" fill="rgba(0,0,0,.3)"/><path d="M32 100v52M268 100v52" ${traco(16)}/><rect x="5" y="30" width="290" height="96" rx="18" fill="#4F86C6" ${traco(5)}/><rect x="5" y="8" width="290" height="96" rx="18" fill="#3A6AA6" ${traco(5)}/><rect x="18" y="19" width="264" height="74" rx="10" fill="#F4FAFF" ${traco(3)}/><path d="M150 19v74" stroke="#E5645E" stroke-width="4"/><circle cx="150" cy="56" r="17" fill="none" stroke="#5B9BE0" stroke-width="4"/><circle cx="60" cy="56" r="13" fill="#E5645E" ${traco(3)}/><circle cx="238" cy="46" r="13" fill="#6FBF52" ${traco(3)}/><circle class="sal-disco" cx="120" cy="66" r="8" fill="#23291B"/>`),
+      // a máquina de garra
+      movel(1000, 758, 156, 246, `<ellipse cx="78" cy="238" rx="72" ry="8" fill="rgba(0,0,0,.35)"/><rect x="6" y="6" width="144" height="230" rx="12" fill="#C58CF0" ${traco(5)}/><rect x="17" y="36" width="122" height="112" rx="6" fill="#E8F6FC" ${traco()}/><path d="M18 128q30-20 60-6t60-6v32H18z" fill="#F2D27A"/>${[[36, 124, '#E5645E'], [62, 132, '#5B9BE0'], [90, 126, '#6FBF52'], [118, 132, '#F0A640']].map(([x, y, c]) => `<circle cx="${x}" cy="${y}" r="13" fill="${c}" ${traco(3)}/><circle cx="${x - 4}" cy="${y - 2}" r="2" fill="${TINTA}"/><circle cx="${x + 4}" cy="${y - 2}" r="2" fill="${TINTA}"/>`).join('')}<g class="sal-garra"><path d="M78 38v30M78 68l-13 10v11M78 68l13 10v11" fill="none" ${traco(4)}/></g><text x="78" y="28" text-anchor="middle" class="sal-letreiro">PELÚCIAS</text><path d="M12 154h132v24H12z" fill="#3C4334" ${traco()}/><path d="M44 166v-13" ${traco(5)}/><circle cx="44" cy="152" r="7" fill="#E5645E" ${traco(3)}/><circle cx="104" cy="166" r="7" fill="#9FE870" ${traco(3)}/><rect x="28" y="192" width="44" height="30" rx="5" fill="#23291B"/>`),
+      ...[[1254, 336], [1420, 336], [1830, 336], [74, 1136]].map(([x, y]) => movel(x, y, 90, 122, planta)),
+    ].join('');
+  }
+
+  // =========================================================
+  function criar(dep) {
+    const { esc, icone, som, artes, jogos } = dep;
+    const sid = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
+    const eu = { sid, x: 662 + Math.random() * 120 - 60, y: 980 + Math.random() * 50, dx: 0, dy: 0, sentado: -1, jogo: '', espera: '' };
+    const gente = new Map();   // sid → pessoa
+    let presentes = new Set();
+    const ignorados = new Set();   // eu mesmo, em outra aba
+    let conversa = [];         // { nome, txt, eu, sistema }
+    let rede = null;
+    let estadoRede = 'ligando';
+    let raiz = null;           // onde está montado
+    let mundo = null;
+    let quadro = 0;
+    let ultimo = 0;
+    let limpeza = 0;
+    let ultimoEnvio = 0;
+    let ultimoChat = 0;
+    let perto = null;
+    const teclas = new Set();
+    const figuras = new Map(); // sid → { corpo, rotulo }
+    let desafio = null;        // o que eu mandei: { mid, sid, jogo }
+    let convite = null;        // o que chegou: { mid, sid, jogo }
+
+    // ---------- rede ----------
+    const estado = () => ({ x: Math.round(eu.x), y: Math.round(eu.y), dx: eu.dx, dy: eu.dy, s: eu.sentado, j: eu.jogo, w: eu.espera });
+    const enviar = (msg) => rede?.enviar({ ...msg, de: sid });
+    function avisar() { ultimoEnvio = performance.now(); enviar({ t: 'pos', ...estado() }); }
+    const apresentar = (responde) => enviar({ t: 'oi', eu: dep.eu(), ...estado(), r: responde ? 1 : 0 });
+    const texto = (v, n) => String(v ?? '').slice(0, n);
+    const jogoValido = (id) => (jogos.some((j) => j.id === id) ? id : '');
+
+    /** O que chega de fora sempre passa por aqui (nada vai para a tela sem conferir). */
+    function limpo(p) {
+      const h = p?.helpy && typeof p.helpy === 'object' ? p.helpy : {};
+      return { uid: Number(p?.uid) || 0, nome: texto(p?.nome, 24) || 'Alguém', helpy: { nome: texto(h.nome, 24), genero: h.genero === 'f' ? 'f' : 'm', cor: texto(h.cor, 24), skin: texto(h.skin, 24), visual: h.visual && typeof h.visual === 'object' ? h.visual : {} } };
+    }
+    function mover(p, d) {
+      const num = (v, a, b, padrao) => (Number.isFinite(v) ? Math.max(a, Math.min(b, v)) : padrao);
+      const x = num(d.x, 0, L, p.x); const y = num(d.y, 0, A, p.y);
+      // a correção é suave (se estava longe, vai direto)
+      const longe = p.x === undefined || Math.hypot(p.x - x, p.y - y) > 260;
+      p.ex = longe ? 0 : (p.x + (p.ex || 0)) - x; p.ey = longe ? 0 : (p.y + (p.ey || 0)) - y;
+      p.x = x; p.y = y;
+      p.dx = num(d.dx, -1, 1, 0); p.dy = num(d.dy, -1, 1, 0);
+      p.sentado = LUGARES[d.s] ? d.s : -1;
+      p.jogo = jogoValido(d.j); p.espera = jogoValido(d.w);
+      p.visto = performance.now();
+    }
+    function receber(d) {
+      const de = texto(d.de, 40);
+      if (!de || de === sid || ignorados.has(de)) return;
+      if (d.t === 'oi') {
+        const novo = !gente.has(de);
+        const p = gente.get(de) || { sid: de };
+        Object.assign(p, limpo(d.eu));
+        mover(p, d);
+        if (p.uid && p.uid === dep.eu().uid) { ignorados.add(de); return; }
+        // a pessoa recarregou a tela: a figura antiga sai
+        for (const [k, q] of gente) if (k !== de && q.uid && q.uid === p.uid) tirar(k, true);
+        gente.set(de, p);
+        figuras.get(de)?.corpo.remove(); figuras.get(de)?.rotulo.remove(); figuras.delete(de);
+        if (novo) { registrar({ sistema: true, txt: `${nomeDe(p)} entrou` }); if (raiz) som.chat(); }
+        if (d.r) apresentar(false);
+        pintarGente(); dep.aoMudar();
+        return;
+      }
+      const p = gente.get(de);
+      if (!p) { if (d.t === 'pos' || d.t === 'chat') enviar({ t: 'quem', para: de }); return; }
+      p.visto = performance.now();
+      if (d.t === 'pos') { const antes = p.jogo + p.espera; mover(p, d); if (antes !== p.jogo + p.espera) { pintarGente(); dep.aoMudar(); } }
+      else if (d.t === 'chat') {
+        const txt = texto(d.txt, 160).trim();
+        if (!txt || performance.now() - (p.falou || 0) < 250) return;
+        p.falou = performance.now();
+        dizer(p, txt); registrar({ nome: nomeDe(p), txt }); if (raiz) som.chat();
+      } else if (d.t === 'tchau') tirar(de);
+      else if (d.para !== sid) { /* não é para mim */ }
+      else if (d.t === 'quem') apresentar(false);
+      else if (d.t === 'convite') chegouConvite(p, d);
+      else if (d.t === 'sim' && desafio?.mid === d.mid) { const j = desafio.jogo; desafio = null; dep.aoDuelo({ mid: d.mid, jogo: j, rival: p }); }
+      else if (d.t === 'nao' && desafio?.mid === d.mid) { desafio = null; dep.toast(`${esc(nomeDe(p))} não pode agora`, 'x'); dep.aoMudar(); }
+      else if (d.t === 'cancela' && convite?.mid === d.mid) { convite = null; pintarConvite(); }
+    }
+    function tirar(k, quieto) {
+      const p = gente.get(k);
+      if (!p) return;
+      gente.delete(k);
+      figuras.get(k)?.corpo.remove(); figuras.get(k)?.rotulo.remove(); figuras.delete(k);
+      if (!quieto) registrar({ sistema: true, txt: `${nomeDe(p)} saiu` });
+      if (desafio?.sid === k) desafio = null;
+      if (convite?.sid === k) { convite = null; pintarConvite(); }
+      pintarGente(); dep.aoMudar();
+    }
+    const nomeDe = (p) => (p.helpy?.nome ? `${p.helpy.nome} · ${p.nome}` : p.nome);
+
+    // ---------- desafios ----------
+    function desafiar(quem, jogo) {
+      const p = gente.get(quem);
+      if (!p || p.jogo) return;
+      if (desafio) cancelar();
+      desafio = { mid: `${sid.slice(-6)}${Date.now().toString(36)}`, sid: quem, jogo };
+      const { mid } = desafio;
+      enviar({ t: 'convite', para: quem, mid, jogo });
+      setTimeout(() => { if (desafio?.mid === mid) { cancelar(); dep.toast(`${esc(nomeDe(p))} não respondeu`, 'relogio'); dep.aoMudar(); } }, 25000);
+      dep.aoMudar();
+    }
+    function cancelar() { if (!desafio) return; enviar({ t: 'cancela', para: desafio.sid, mid: desafio.mid }); desafio = null; }
+    function chegouConvite(p, d) {
+      const jogo = jogoValido(d.jogo);
+      const mid = texto(d.mid, 40);
+      if (!jogo || !/^[a-z0-9]{6,40}$/.test(mid)) return;
+      if (dep.ocupado()) { enviar({ t: 'nao', para: p.sid, mid }); return; }
+      // os dois se desafiaram ao mesmo tempo: vale o menor código
+      if (desafio?.sid === p.sid) { if (desafio.mid < mid) return; desafio = null; aceitar({ mid, sid: p.sid, jogo }); return; }
+      if (eu.espera === jogo) { aceitar({ mid, sid: p.sid, jogo }); return; }
+      if (convite) enviar({ t: 'nao', para: convite.sid, mid: convite.mid });
+      convite = { mid, sid: p.sid, jogo };
+      som.poder();
+      pintarConvite();
+      setTimeout(() => { if (convite?.mid === mid) { convite = null; pintarConvite(); } }, 24000);
+    }
+    function aceitar(c) {
+      const p = gente.get(c.sid);
+      convite = null; pintarConvite();
+      if (!p) return;
+      cancelar();
+      enviar({ t: 'sim', para: c.sid, mid: c.mid });
+      dep.aoDuelo({ mid: c.mid, jogo: c.jogo, rival: p });
+    }
+    function pintarConvite() {
+      const caixa = dep.avisos();
+      caixa?.querySelector('.flip-convite')?.remove();
+      const p = convite && gente.get(convite.sid);
+      if (!caixa || !p) return;
+      const j = jogos.find((x) => x.id === convite.jogo);
+      const n = document.createElement('div');
+      n.className = 'flip-convite';
+      n.innerHTML = `${dep.avatar(p)}<span><b>${esc(nomeDe(p))}</b><small style="--jc:${j.cor}">${esc(j.nome)}</small></span>
+        <button type="button" class="btn btn-primary btn-sm" data-convite="sim">${icone('check')} Aceitar</button><button type="button" class="btn key--red key--icon btn-sm" data-convite="nao" aria-label="Recusar" title="Recusar">${icone('x')}</button>`;
+      n.addEventListener('click', (e) => {
+        const b = e.target.closest('[data-convite]');
+        if (!b || !convite) return;
+        if (b.dataset.convite === 'sim') aceitar(convite);
+        else { enviar({ t: 'nao', para: convite.sid, mid: convite.mid }); convite = null; pintarConvite(); }
+      });
+      caixa.append(n);
+    }
+
+    // ---------- chat ----------
+    function registrar(m) { conversa.push(m); if (conversa.length > 80) conversa = conversa.slice(-80); pintarConversa(m); }
+    function falar(txt) {
+      const t = texto(txt, 160).trim();
+      if (!t || performance.now() - ultimoChat < 500) return false;
+      ultimoChat = performance.now();
+      enviar({ t: 'chat', txt: t });
+      dizer(eu, t); registrar({ nome: 'Você', txt: t, eu: true });
+      return true;
+    }
+    function dizer(p, txt) { p.fala = { txt, ate: performance.now() + 4200 + txt.length * 45, novo: true }; }
+    const linha = (m) => (m.sistema ? `<li class="sistema">${esc(m.txt)}</li>` : `<li class="${m.eu ? 'eu' : ''}"><b>${esc(m.nome)}</b><span class="${SO_EMOJI.test(m.txt) ? 'grande' : ''}">${esc(m.txt)}</span></li>`);
+    function pintarConversa(nova) {
+      const ul = raiz?.querySelector('.sal-conversa');
+      if (!ul) return;
+      if (nova) { ul.insertAdjacentHTML('beforeend', linha(nova)); while (ul.children.length > 80) ul.firstElementChild.remove(); } else ul.innerHTML = conversa.map(linha).join('');
+      ul.scrollTop = ul.scrollHeight;
+    }
+    function pintarGente() {
+      const el = raiz?.querySelector('.sal-gente');
+      if (!el) return;
+      const todos = [{ ...dep.eu(), eu: true, jogo: '' }, ...gente.values()];
+      raiz.querySelector('.sal-quantos').textContent = todos.length;
+      const w = raiz.querySelector('.sal-rede');
+      w.innerHTML = icone(estadoRede === 'ligada' ? 'wifi' : 'wifi-off');
+      w.dataset.estado = estadoRede;
+      w.title = estadoRede === 'ligada' ? 'Ao vivo' : estadoRede === 'ligando' ? 'Conectando…' : 'Sem conexão';
+      el.innerHTML = todos.map((p) => { const j = jogos.find((x) => x.id === (p.jogo || p.espera)); return `<li class="${p.eu ? 'eu' : ''}">${dep.avatar(p)}<span><b>${esc(p.eu ? 'Você' : nomeDe(p))}</b>${j ? `<small style="--jc:${j.cor}">${icone(p.jogo ? 'play' : 'relogio')} ${esc(j.nome)}</small>` : ''}</span></li>`; }).join('');
+    }
+
+    // ---------- as figuras ----------
+    function figura(p) {
+      let f = figuras.get(p.sid);
+      if (f) return f;
+      const quem = p === eu ? dep.eu() : p;
+      const corpo = document.createElement('div');
+      corpo.className = `sal-p ${p === eu ? 'eu' : ''}`;
+      corpo.innerHTML = `<div class="sal-p-in">${dep.avatar(quem)}</div>`;
+      const rotulo = document.createElement('div');
+      rotulo.className = 'sal-rotulo';
+      rotulo.innerHTML = `<div class="sal-fala" hidden></div><span class="sal-nome ${p === eu ? 'eu' : ''}">${esc(p === eu ? 'Você' : nomeDe(p))}</span>`;
+      mundo.append(corpo, rotulo);
+      f = { corpo, rotulo, fala: rotulo.querySelector('.sal-fala'), nome: rotulo.querySelector('.sal-nome') };
+      figuras.set(p.sid, f);
+      return f;
+    }
+    function andar(p, dt) {
+      const m = Math.hypot(p.dx, p.dy);
+      if (!m || p.sentado >= 0) return;
+      const nx = p.x + (p.dx / m) * VEL * dt; const ny = p.y + (p.dy / m) * VEL * dt;
+      if (livre(nx, p.y)) p.x = nx;
+      if (livre(p.x, ny)) p.y = ny;
+    }
+    function desenhar(p) {
+      const f = figura(p);
+      const l = LUGARES[p.sentado];
+      const x = l ? l.x : p.x + (p.ex || 0); const y = l ? l.y : p.y + (p.ey || 0);
+      const anda = !l && (p.dx || p.dy);
+      f.corpo.style.transform = `translate(${x}px, ${y}px)`;
+      f.corpo.style.zIndex = Math.round(l ? l.z : y);
+      f.corpo.classList.toggle('anda', !!anda);
+      f.corpo.classList.toggle('sentado', !!l);
+      f.corpo.dataset.lado = p.dx > 0 ? 'd' : p.dx < 0 ? 'e' : '';
+      f.rotulo.style.transform = `translate(${x}px, ${y - TAM - 2}px)`;
+      f.rotulo.style.zIndex = 5000 + Math.round(y);
+      f.corpo.classList.toggle('jogando', !!p.jogo);
+      if (p.fala?.novo) { p.fala.novo = false; f.fala.textContent = p.fala.txt; f.fala.classList.toggle('grande', SO_EMOJI.test(p.fala.txt)); f.fala.hidden = false; f.fala.style.animation = 'none'; void f.fala.offsetWidth; f.fala.style.animation = ''; }
+      if (p.fala && performance.now() > p.fala.ate) { p.fala = null; f.fala.hidden = true; }
+    }
+
+    // ---------- interagir ----------
+    function acharPerto() {
+      if (eu.sentado >= 0) return { tipo: 'levantar', x: LUGARES[eu.sentado].x, y: LUGARES[eu.sentado].y - TAM - 54, rotulo: 'Levantar' };
+      const opcoes = MAQUINAS.map((m) => ({ tipo: 'jogo', id: m.id, dist: Math.hypot(eu.x - m.x, (eu.y - 415) * 1.1), raio: 100, x: m.x, y: m.y - 282, rotulo: jogos.find((j) => j.id === m.id).nome }));
+      opcoes.push({ tipo: 'ranking', dist: Math.hypot(eu.x - RANKING.x, eu.y - RANKING.y), raio: 120, x: RANKING.x, y: 34, rotulo: 'Ranking' });
+      const ocupados = new Set([...gente.values()].map((p) => p.sentado));
+      LUGARES.forEach((l) => { if (!ocupados.has(l.id)) opcoes.push({ tipo: 'sentar', id: l.id, dist: Math.hypot(eu.x - l.sx, eu.y - l.sy), raio: 74, x: l.x, y: l.y - 74, rotulo: 'Sentar' }); });
+      return opcoes.filter((o) => o.dist < o.raio).sort((a, b) => a.dist - b.dist)[0] || null;
+    }
+    function interagir() {
+      const p = perto;
+      if (!p) return;
+      if (p.tipo === 'levantar') { const l = LUGARES[eu.sentado]; eu.sentado = -1; eu.x = l.sx; eu.y = l.sy; avisar(); }
+      else if (p.tipo === 'sentar') { eu.sentado = p.id; eu.dx = 0; eu.dy = 0; eu.x = LUGARES[p.id].sx; eu.y = LUGARES[p.id].sy; som.baque(); avisar(); }
+      else if (p.tipo === 'jogo') { parar(); dep.aoMaquina(p.id); } else if (p.tipo === 'ranking') { parar(); dep.aoRanking(); }
+    }
+    const DIRECAO = { KeyW: [0, -1], ArrowUp: [0, -1], KeyS: [0, 1], ArrowDown: [0, 1], KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0] };
+    function rumo() {
+      let dx = 0; let dy = 0;
+      teclas.forEach((k) => { dx += DIRECAO[k][0]; dy += DIRECAO[k][1]; });
+      dx = Math.sign(dx); dy = Math.sign(dy);
+      if (dx === eu.dx && dy === eu.dy) return;
+      if ((dx || dy) && eu.sentado >= 0) { const l = LUGARES[eu.sentado]; eu.sentado = -1; eu.x = l.sx; eu.y = l.sy; }
+      eu.dx = dx; eu.dy = dy;
+      avisar();
+    }
+    function parar() { teclas.clear(); rumo(); }
+    /** Devolve true quando a tecla era do salão. */
+    function tecla(e, solto) {
+      if (DIRECAO[e.code]) { if (solto) teclas.delete(e.code); else teclas.add(e.code); rumo(); return true; }
+      if (solto) return false;
+      if (e.code === 'KeyE') { if (!e.repeat) interagir(); return true; }
+      if (e.key === 'Enter') { parar(); raiz?.querySelector('.sal-campo')?.focus(); return true; }
+      return false;
+    }
+
+    // ---------- o laço ----------
+    function laco(agora) {
+      if (!raiz) return;
+      const dt = Math.min(0.1, (agora - ultimo) / 1000);
+      ultimo = agora;
+      andar(eu, dt);
+      if ((eu.dx || eu.dy) && agora - ultimoEnvio > 1000) avisar();
+      gente.forEach((p) => {
+        if ((p.dx || p.dy) && agora - p.visto > 2600) { p.dx = 0; p.dy = 0; }   // parou de avisar
+        andar(p, dt);
+        const f = Math.max(0, 1 - dt * 9); p.ex = (p.ex || 0) * f; p.ey = (p.ey || 0) * f;
+        desenhar(p);
+      });
+      desenhar(eu);
+      // a câmera acompanha
+      const v = raiz.querySelector('.sal-visao');
+      const w = v.clientWidth; const h = v.clientHeight;
+      const s = Math.max(0.62, Math.min(1.25, h / 700));
+      const l = LUGARES[eu.sentado] || eu;
+      const cx = L * s < w ? (L * s - w) / 2 : Math.max(0, Math.min(L * s - w, l.x * s - w / 2));
+      const cy = A * s < h ? (A * s - h) / 2 : Math.max(0, Math.min(A * s - h, (l.y - 60) * s - h / 2));
+      mundo.style.transform = `translate3d(${-cx}px, ${-cy}px, 0) scale(${s})`;
+      const novo = acharPerto();
+      const dica = mundo.querySelector('.sal-dica');
+      if (novo?.tipo !== perto?.tipo || novo?.id !== perto?.id) { dica.hidden = !novo; if (novo) dica.innerHTML = `<kbd>E</kbd> ${esc(novo.rotulo)}`; }
+      perto = novo;
+      if (novo) dica.style.transform = `translate(${novo.x}px, ${novo.y}px) translate(-50%, 0)`;
+      quadro = requestAnimationFrame(laco);
+    }
+
+    // ---------- entrar, montar, sair ----------
+    function entrar() {
+      rede = window.Nuvem?.sala?.(SALA, {
+        chave: sid,
+        aoReceber: receber,
+        aoPresenca(lista) { presentes = new Set(lista.map((p) => texto(p?.sid, 40))); },
+        aoEstado(e) { estadoRede = e; if (e === 'ligada') apresentar(true); pintarGente(); pintarCampo(); },
+      }) || null;
+      if (!rede) estadoRede = 'fora';
+      rede?.presenca({ sid });
+      // quem sumiu sem dar tchau (fechou o navegador)
+      limpeza = setInterval(() => { const t = performance.now(); gente.forEach((p, k) => { if (!presentes.has(k) && t - p.visto > 10000) tirar(k); }); }, 3000);
+      window.addEventListener('pagehide', tchau);
+    }
+    const tchau = () => enviar({ t: 'tchau' });
+    function sair() {
+      desmontar(); cancelar(); tchau();
+      clearInterval(limpeza);
+      window.removeEventListener('pagehide', tchau);
+      const r = rede; rede = null;
+      setTimeout(() => r?.sair(), 250);   // dá tempo de o tchau sair
+      gente.clear();
+    }
+    function pintarCampo() {
+      const c = raiz?.querySelector('.sal-campo');
+      if (!c) return;
+      const fora = estadoRede === 'fora';
+      c.disabled = fora; c.placeholder = fora ? 'Sem conexão' : 'Mensagem';
+    }
+    function montar(el) {
+      raiz = el;
+      raiz.innerHTML = `<div class="sal">
+        <div class="sal-visao"><div class="sal-mundo" style="width:${L}px;height:${A}px">${fundo()}${moveis(jogos, artes)}<button type="button" class="sal-dica" tabindex="-1" hidden></button></div></div>
+        <aside class="sal-lado">
+          <header class="sal-cab">${icone('equipe')} No salão <b class="sal-quantos">1</b><span class="sal-rede"></span></header>
+          <ul class="sal-gente"></ul>
+          <ol class="sal-conversa" aria-live="polite"></ol>
+          <div class="sal-emojis" hidden>${EMOJIS.map((e) => `<button type="button" data-emoji="${e}">${e}</button>`).join('')}</div>
+          <form class="sal-form"><button type="button" class="btn key--icon btn-sm" data-sal="emojis" aria-label="Emojis" title="Emojis">${icone('sorriso')}</button>
+            <input class="sal-campo" type="text" maxlength="160" autocomplete="off" aria-label="Mensagem" data-livre />
+            <button type="submit" class="btn btn-primary key--icon btn-sm" aria-label="Enviar" title="Enviar">${icone('enviar')}</button></form>
+        </aside></div>`;
+      mundo = raiz.querySelector('.sal-mundo');
+      figuras.clear();
+      perto = null;
+      const campo = raiz.querySelector('.sal-campo');
+      const emojis = raiz.querySelector('.sal-emojis');
+      raiz.querySelector('.sal-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        if (!campo.value.trim()) { campo.blur(); return; }
+        if (falar(campo.value)) { campo.value = ''; emojis.hidden = true; campo.blur(); }
+      });
+      campo.addEventListener('focus', parar);
+      raiz.querySelector('[data-sal="emojis"]').addEventListener('click', (e) => { emojis.hidden = !emojis.hidden; e.currentTarget.blur(); });
+      emojis.addEventListener('click', (e) => {
+        const b = e.target.closest('[data-emoji]');
+        if (!b || campo.disabled) return;
+        campo.setRangeText(b.dataset.emoji, campo.selectionStart, campo.selectionEnd, 'end');
+        campo.focus();
+      });
+      raiz.querySelector('.sal-dica').addEventListener('click', (e) => { e.currentTarget.blur(); interagir(); });
+      pintarGente(); pintarConversa(); pintarCampo();
+      ultimo = performance.now();
+      cancelAnimationFrame(quadro);
+      quadro = requestAnimationFrame(laco);
+    }
+    function desmontar() {
+      if (!raiz) return;
+      parar();
+      cancelAnimationFrame(quadro);
+      raiz = null; mundo = null;
+      figuras.clear();
+    }
+
+    return {
+      sid, entrar, sair, montar, desmontar, tecla, parar, desafiar, nomeDe,
+      gente: () => [...gente.values()],
+      desafio: () => desafio,
+      cancelar() { cancelar(); dep.aoMudar(); },
+      situacao(s) { Object.assign(eu, s); avisar(); },
+      espera: () => eu.espera,
+      ligada: () => estadoRede === 'ligada',
+      eu,
+    };
+  }
+
+  return { criar };
+})();
+
+window.FlipSalao = FlipSalao;

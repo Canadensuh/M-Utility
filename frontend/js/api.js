@@ -601,7 +601,7 @@ const Banco = (() => {
      */
     salvarJogos(db, token, { mes = '', rec = {}, sempre = {} } = {}) {
       const conta = contaDoToken(db, token);
-      const JOGOS = ['esteira', 'torre', 'entregador', 'bugs'];
+      const JOGOS = ['ritmo', 'torre', 'entregador', 'subida'];
       const num = (x) => Math.max(0, Math.min(9999999, Math.round(Number(x) || 0)));
       const limpo = (o) => Object.fromEntries(JOGOS.map((j) => [j, num(o && typeof o === 'object' ? o[j] : 0)]));
       conta.jogos = { mes: /^\d{4}-\d{2}$/.test(String(mes)) ? String(mes) : '', rec: limpo(rec), sempre: limpo(sempre), em: agora() };

@@ -9,6 +9,7 @@
      com a cópia local e envia o que ficou pendente quando voltar.
    - Ao vivo (Realtime): o que outro computador grava chega em segundos
      e a tela se atualiza sozinha.
+   - Salas ao vivo (Nuvem.sala): só repassam mensagens, sem gravar (o Fliperama).
    - Login: cada crachá entra com o próprio e-mail e senha do Supabase
      (Authentication › Users). Sem esse login, o banco não abre.
    - #IDs sem repetir: a numeração é reservada no banco (mutility_proximo).
@@ -441,6 +442,49 @@ const Nuvem = (() => {
       .subscribe((estado) => { if (estado === 'SUBSCRIBED') puxar().then((m) => { if (m) atualizarTela(); }).catch(() => {}); });
   }
 
+  // ---------- salas ao vivo (o Fliperama do Helpy) ----------
+  /**
+   * Uma sala que só REPASSA mensagens entre quem está nela (posição, chat, jogadas): nada é gravado
+   * nas tabelas. Primeiro tenta a sala privada (só quem tem crachá no banco: supabase/fliperama.sql);
+   * se o SQL ainda não rodou, o banco recusa e a sala abre no canal comum.
+   * aoReceber(msg) · aoPresenca([quem está]) · aoEstado('ligada' | 'caiu' | 'fora')
+   */
+  const K_SALA = 'mutility-nuvem-sala-comum';
+  function sala(nome, { chave, aoReceber, aoPresenca, aoEstado } = {}) {
+    if (!ligado()) { setTimeout(() => aoEstado?.('fora'), 0); return null; }
+    let atual = null;
+    let fechada = false;
+    let presenca = null;
+    let privada = true;
+    try { privada = sessionStorage.getItem(K_SALA) !== 'sim'; } catch { /* sem storage */ }
+    async function abrir() {
+      if (privada) { try { await cliente.realtime.setAuth(); } catch { /* segue com o login que já tem */ } }
+      if (fechada) return;
+      const este = cliente.channel(nome, { config: { private: privada, broadcast: { self: false }, presence: { key: String(chave) } } });
+      atual = este;
+      este
+        .on('broadcast', { event: 'm' }, ({ payload }) => { if (atual === este && payload && typeof payload === 'object') aoReceber?.(payload); })
+        .on('presence', { event: 'sync' }, () => { if (atual === este) aoPresenca?.(Object.values(este.presenceState()).map((l) => l[l.length - 1])); })
+        .subscribe((estado, erro) => {
+          if (fechada || atual !== este) return;
+          if (estado === 'SUBSCRIBED') { if (presenca) este.track(presenca).catch?.(() => {}); aoEstado?.('ligada'); return; }
+          if (estado === 'CHANNEL_ERROR' && privada && /unauthorized|permission/i.test(String(erro?.message || ''))) {
+            privada = false; atual = null;
+            try { sessionStorage.setItem(K_SALA, 'sim'); } catch { /* sem storage */ }
+            Promise.resolve(cliente.removeChannel(este)).catch(() => {}).then(abrir);
+            return;
+          }
+          aoEstado?.('caiu');   // a biblioteca tenta de novo sozinha
+        });
+    }
+    abrir();
+    return {
+      enviar(msg) { if (atual?.state === 'joined') atual.send({ type: 'broadcast', event: 'm', payload: msg }).catch?.(() => {}); },
+      presenca(dados) { presenca = dados; if (atual?.state === 'joined') atual.track(dados).catch?.(() => {}); },
+      sair() { fechada = true; if (atual) Promise.resolve(cliente.removeChannel(atual)).catch(() => {}); atual = null; },
+    };
+  }
+
   // ---------- login ----------
   async function entrar(email, senha) {
     if (!cliente) return { erro: 'offline' };
@@ -535,7 +579,7 @@ const Nuvem = (() => {
   }
 
   const api = {
-    configurado: !!cliente, ligado, acesso, soLeitura, iniciar, entrar, sincronizar, trocarSenha, lote,
+    configurado: !!cliente, ligado, acesso, soLeitura, iniciar, entrar, sincronizar, trocarSenha, lote, sala,
     antesDeGravar, depoisDeGravar, enviarAnexo, baixarAnexo, apagarAnexos,
   };
   window.Nuvem = api;

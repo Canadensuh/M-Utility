@@ -95,6 +95,8 @@ Editor** e clique em **Run**. Ele:
    (a auditoria dele sobe pela função `mutility_auditar`, com o e-mail do login);
 4. apaga as regras antigas dessas tabelas (uma regra "todo logado pode tudo" liberaria o suporte).
 
+**Uma vez, para o chat do Fliperama ficar privado**: rode também `supabase/fliperama.sql` (depois do `seguranca.sql`).
+
 Antes de rodar, confira os e-mails em **Authentication › Users**. Para liberar um crachá novo:
 `insert into public.mutility_acessos values ('email@mutility.com.br', 'equipe');` (ou `'suporte'`).
 Para tirar o acesso de alguém: `delete from public.mutility_acessos where email = '...';`.
@@ -295,20 +297,26 @@ De onde vêm os dados (grátis, sem chave):
 
 ## Fliperama do Helpy
 
-O **controle** na mesinha do Helpy (em todas as telas com o escritório) abre o Fliperama por cima da mesa, como o
-Vestiário. O personagem é o Helpy de quem está jogando (cor, modelo e skin).
+O **controle** na mesinha do Helpy (em todas as telas com o escritório) abre o **salão** por cima da mesa. Cada pessoa
+aparece com o próprio Helpy (cor, modelo e skin), em tempo real.
 
-| Jogo | Controle | Placar |
-|---|---|---|
-| Esteira Maluca | ← / → (ou clique no lado): cada caixa vai para a rampa da UF dela; a partir de 15 as rampas trocam de lado | caixas |
-| Torre de Pallet | Espaço (ou clique) solta a caixa do guindaste; o que passa da pilha cai; 3 encaixes perfeitos seguidos aumentam a caixa | caixas |
-| Helpy Entregador | Espaço / ↑ (ou clique) pula cones, caixas e buracos; cada pacote vale +25 | metros |
-| Caça-Bugs | ← / → (ou o mouse): café e água +1, pacote +3, café dourado deixa tudo devagar; 3 bugs e acabou | pontos |
+- **Andar**: WASD ou setas. **E**: jogar na máquina, sentar no sofá ou pufe, abrir o quadro do ranking.
+- **Chat**: Enter para escrever, com emojis; a fala também sai num balão em cima do Helpy.
+- **Esc** pausa, volta e fecha. A partida solo pausa sozinha se a janela perde o foco.
 
-- **Ranking do mês**, igual ao do Desafio da Água: o recorde de cada jogo vai no crachá (`conta.jogos`, rotas
-  `salvarJogos` / `rankingJogos`) e a tela mostra o pódio e a lista com o Helpy de cada um. Também guarda o recorde de sempre.
-- Esc pausa (e fecha fora da partida); a partida pausa sozinha se a janela perde o foco.
-- `js/fliperama.js` e `css/fliperama.css` só baixam no primeiro clique no controle (não pesam nas outras telas).
+| Máquina | Controle | Modos | Placar |
+|---|---|---|---|
+| Esteira Maluca (música) | setas ou WASD no tempo da batida; perfeitas e combos enchem o fôlego, erros esvaziam | CPU ou duelo | segundos |
+| Torre de Pallet | Espaço (ou clique) solta a caixa; o que passa da pilha cai | solo ou duelo | caixas |
+| Helpy Entregador | ↑/W pula, ↓/S abaixa; cidade, floresta, praia, deserto e serra, de dia e de noite; pacote +25 | solo | metros |
+| Sobe, Helpy! | ←/→ ou A/D; da terra até a lua. As MUTI Coins são só visuais | solo | metros |
+
+- **Ranking do mês**: o recorde de cada jogo vai no crachá (`conta.jogos`, rotas `salvarJogos` / `rankingJogos`), e
+  também o de sempre. **Duelo não conta** no ranking.
+- **Tempo real**: Supabase Realtime (`Nuvem.sala`). Posição, chat e duelo só passam de uma tela para a outra: nada é
+  gravado no banco. Rode `supabase/fliperama.sql` para a sala ficar **só para quem tem acesso**; sem ele, o salão
+  funciona num canal comum, que qualquer um com a chave pública do site consegue escutar.
+- Os arquivos só baixam no primeiro clique no controle (não pesam nas outras telas).
 
 ## Ciclo do mês e arquivos
 
@@ -432,7 +440,8 @@ M-Utility/
         ├── planilha.js      # colunas do histórico / CSV / relatório do mês
         ├── arquivos.js      # arquivos do mês na pasta, fechar e restaurar o ciclo
         ├── demo.js          # volumes de exemplo (comando "demo")
-        ├── fliperama.js     # o Fliperama do Helpy (4 jogos + ranking), baixado só ao abrir
+        ├── fliperama.js     # o Fliperama do Helpy: telas, placar, ranking e duelos (baixado só ao abrir)
+        ├── fliperama-salao.js · fliperama-jogos.js  # o salão com chat e os 4 jogos
         └── …                # sessão, menu, Helpy, telas de administração
 ```
 
