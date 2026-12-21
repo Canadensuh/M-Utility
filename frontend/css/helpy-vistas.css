@@ -183,7 +183,9 @@
 .hv[data-reacao="procurando"] .hv-balanca.a, .helpy-avatar.com-garrafa .hv-balanca.b { visibility: hidden; }
 .hv-lupa { animation: hv-procura 1.8s ease-in-out infinite; }
 @keyframes hv-procura { 0%, 100% { transform: translate(0, 0); } 25% { transform: translate(-1.6px, -1.2px); } 50% { transform: translate(-2.6px, .4px); } 75% { transform: translate(-1px, 1.4px); } }
-.hv-garrafa { display: none; }
+.hv-garrafa, .hv-segura { display: none; }
+.helpy-avatar.com-item .hv-segura { display: inline; }
+.helpy-avatar.com-item :is([data-v="frente"] .hv-balanca.b, [data-v="costas"] .hv-balanca.a, .hv-ombro.a) { visibility: hidden; }
 .helpy-avatar.com-garrafa .hv-garrafa { display: inline; }
 .hv-garrafa-mao { transform-origin: 104px 80px; animation: hv-garrafa 1.4s ease-in-out infinite; }
 @keyframes hv-garrafa { 50% { transform: rotate(-8deg) translateY(-2px); } }

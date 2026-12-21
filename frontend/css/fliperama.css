@@ -286,7 +286,6 @@
 .sal-p.digita .sal-p-in { animation: esc-digita 1.4s ease-in-out infinite; transform-origin: 50% 100%; }
 @keyframes esc-digita { 25% { transform: rotate(-2deg); } 50% { transform: translateY(2px); } 75% { transform: rotate(2deg); } }
 
-.sal-item { position: absolute; right: -2px; bottom: 6px; width: 42px; height: 42px; overflow: visible; }
 
 /* a sacada */
 .sal-movel.esc-vista { overflow: hidden; }

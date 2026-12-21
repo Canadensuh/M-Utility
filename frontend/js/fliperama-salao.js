@@ -14,6 +14,7 @@
 const FlipSalao = (() => {
   const ESC = window.AmbEscritorio;   // a sala do escritório (js/ambiente-escritorio.js)
   const L = ESC.X1;          // o tamanho do ambiente
+  const L0 = 420;            // onde ele começa: a parede da esquerda (para o salão de jogos crescer, é só diminuir)
   const SALA = ESC.X0;       // onde a sala dos sofás acaba e o escritório começa
   const A = 1160;
   const PAREDE = 260;
@@ -23,7 +24,7 @@ const FlipSalao = (() => {
   const LIMITE_CHAT = 100;
   const TAM = 112;           // o tamanho do Helpy
 
-  const MAQUINAS = [{ id: 'ritmo', x: 270 }, { id: 'torre', x: 545 }, { id: 'entregador', x: 820 }, { id: 'subida', x: 1095 }].map((m) => ({ ...m, y: 372 }));
+  const MAQUINAS = [{ id: 'ritmo', x: 668 }, { id: 'torre', x: 850 }, { id: 'entregador', x: 1032 }, { id: 'subida', x: 1214 }].map((m) => ({ ...m, y: 372 }));
   const RANKING = { x: 1620, y: 300 };
 
   /** Lugares para sentar: x, y do Helpy · z (na frente do encosto) · onde ele fica quando levanta. */
@@ -32,7 +33,7 @@ const FlipSalao = (() => {
     ...[848, 938].map((y) => ({ x: 1446, y, z: y, sx: 1532, sy: y + 6, vista: 'direita' })),
     ...[848, 938].map((y) => ({ x: 1794, y, z: y, sx: 1708, sy: y + 6, vista: 'esquerda' })),
     { x: 1540, y: 1072, z: 1074, sx: 1540, sy: 1112 }, { x: 1700, y: 1072, z: 1074, sx: 1700, sy: 1112 },
-    ...[232, 322].map((x) => ({ x, y: 984, z: 1002, sx: x, sy: 1050 })),
+    ...[555, 645].map((x) => ({ x, y: 984, z: 1002, sx: x, sy: 1050 })),
     ...ESC.LUGARES,                            // as cadeiras dos computadores (pc)
   ].map((l, i) => ({ ...l, id: i }));
 
@@ -40,18 +41,18 @@ const FlipSalao = (() => {
   const PAREDES = [
     ...ESC.PAREDES,
     ...MAQUINAS.map((m) => [m.x - 78, 250, 156, 122]),
-    [32, 250, 124, 116],                       // máquina de lanche
+    [L0 + 32, 250, 124, 116],                       // máquina de lanche
     [1336, 250, 28, 312],                      // a meia parede da sala
     [1470, 560, 300, 78],                      // sofá do fundo
     [1376, 742, 118, 224], [1746, 742, 118, 224],   // sofás dos lados
     [1580, 846, 80, 46],                      // mesinha
     [1494, 1034, 92, 40], [1654, 1034, 92, 40],   // pufes
-    [172, 938, 210, 76],                       // sofá da entrada
-    [430, 640, 290, 120],                      // mesa de hóquei
-    [925, 660, 150, 90],                       // garra
-    [1220, 280, 70, 50], [1390, 280, 60, 50], [1800, 280, 60, 50], [40, 1080, 70, 50],   // plantas
+    [495, 938, 210, 76],                       // sofá da entrada
+    [515, 640, 290, 120],                      // mesa de hóquei
+    [1055, 660, 150, 90],                       // garra
+    [1256, 1080, 70, 50], [1390, 280, 60, 50], [1800, 280, 60, 50], [442, 1080, 70, 50],   // plantas
   ];
-  const livre = (x, y) => x > 40 && x < L - 40 && y > 292 && y < A - 26 && !PAREDES.some(([px, py, pw, ph]) => x > px - 24 && x < px + pw + 24 && y > py && y < py + ph + 10);
+  const livre = (x, y) => x > L0 + 40 && x < L - 40 && y > 292 && y < A - 26 && !PAREDES.some(([px, py, pw, ph]) => x > px - 24 && x < px + pw + 24 && y > py && y < py + ph + 10);
 
   const EMOJIS = ['😀', '😂', '🤣', '😅', '😍', '🥰', '😎', '🤩', '🤔', '😴', '😭', '😡', '🤯', '🥳', '😱', '🙈', '👍', '👎', '👏', '🙏', '💪', '👋', '🤝', '✌️', '❤️', '🔥', '⭐', '🎉', '🏆', '🎮', '🎵', '☕', '💧', '🍕', '📦', '🚚', '🤖', '👀', '💤', '💯'];
   const SO_EMOJI = /^(?=.*\p{Extended_Pictographic})(?:\p{Extended_Pictographic}|\p{Emoji_Component}|\s){1,12}$/u;
@@ -68,10 +69,10 @@ const FlipSalao = (() => {
   // ---------- o desenho do salão ----------
   const traco = (l = 4) => `stroke="${TINTA}" stroke-width="${l}" stroke-linejoin="round" stroke-linecap="round"`;
   function fundo() {
-    const luzes = Array.from({ length: 24 }, (_, i) => { const x = 30 + i * 56; return `<circle class="sal-luz l${i % 4}" cx="${x}" cy="${16 + Math.sin(i * 1.3) * 6}" r="7" fill="${['#F0A640', '#5B9BE0', '#6FBF52', '#E5645E'][i % 4]}" ${traco(2.5)}/>`; }).join('');
+    const luzes = Array.from({ length: 17 }, (_, i) => { const x = L0 + 18 + i * 56; return `<circle class="sal-luz l${i % 4}" cx="${x}" cy="${16 + Math.sin(i * 1.3) * 6}" r="7" fill="${['#F0A640', '#5B9BE0', '#6FBF52', '#E5645E'][i % 4]}" ${traco(2.5)}/>`; }).join('');
     let tapete = '';
-    for (let i = 0; i < 90; i++) {
-      const x = 40 + (((i * 0.6180339887) % 1) * 1260); const y = 300 + (((i * 0.7548776662) % 1) * 820); const cor = ['#F0A640', '#5B9BE0', '#6FBF52', '#E5645E', '#C58CF0'][i % 5];
+    for (let i = 0; i < 62; i++) {
+      const x = L0 + 40 + (((i * 0.6180339887) % 1) * 840); const y = 300 + (((i * 0.7548776662) % 1) * 820); const cor = ['#F0A640', '#5B9BE0', '#6FBF52', '#E5645E', '#C58CF0'][i % 5];
       tapete += i % 3 === 0 ? `<circle cx="${x}" cy="${y}" r="7" fill="none" stroke="${cor}" stroke-width="4"/>` : i % 3 === 1 ? `<path d="M${x} ${y}l11 -13 11 13z" fill="${cor}"/>` : `<path d="M${x} ${y}q8 -11 16 0t16 0" fill="none" stroke="${cor}" stroke-width="4" stroke-linecap="round"/>`;
     }
     let tabuas = '';
@@ -79,19 +80,19 @@ const FlipSalao = (() => {
     return `<svg class="sal-fundo" viewBox="0 0 ${L} ${A}" width="${L}" height="${A}" aria-hidden="true">
       <defs><linearGradient id="salParede" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2A1E47"/><stop offset="1" stop-color="#4B3170"/></linearGradient>
       <linearGradient id="salParede2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5D7450"/><stop offset="1" stop-color="#7E9A6A"/></linearGradient></defs>
-      <rect width="1350" height="${A}" y="${PAREDE}" fill="#2B2545"/><g opacity=".34">${tapete}</g>
+      <rect x="${L0}" width="${1350 - L0}" height="${A}" y="${PAREDE}" fill="#2B2545"/><g opacity=".34">${tapete}</g>
       <rect x="1350" y="${PAREDE}" width="${SALA - 1350}" height="${A - PAREDE}" fill="#B98A5C"/>${tabuas}
-      <rect width="1350" height="${PAREDE}" fill="url(#salParede)"/><rect x="1350" width="${SALA - 1350}" height="${PAREDE}" fill="url(#salParede2)"/>${ESC.fundo(A, PAREDE)}
-      <path d="M0 ${PAREDE - 26}h1350" stroke="#E5645E" stroke-width="7" opacity=".8"/><path d="M0 ${PAREDE - 13}h1350" stroke="#5B9BE0" stroke-width="5" opacity=".8"/>
+      <rect x="${L0}" width="${1350 - L0}" height="${PAREDE}" fill="url(#salParede)"/><rect x="1350" width="${SALA - 1350}" height="${PAREDE}" fill="url(#salParede2)"/>${ESC.fundo(A, PAREDE)}
+      <path d="M${L0} ${PAREDE - 26}H1350" stroke="#E5645E" stroke-width="7" opacity=".8"/><path d="M${L0} ${PAREDE - 13}H1350" stroke="#5B9BE0" stroke-width="5" opacity=".8"/>
       <path d="M1350 ${PAREDE - 18}H${SALA}" stroke="#F4EBD5" stroke-width="12"/>
-      <path d="M0 ${PAREDE}H${L}" ${traco(6)}/>
-      <path d="M0 14Q340 34 680 14T1350 14" fill="none" ${traco(3)}/>${luzes}
-      <g transform="translate(682 74)"><rect x="-130" y="-34" width="260" height="68" rx="20" fill="#1B1430" ${traco(5)}/><rect x="-120" y="-25" width="240" height="50" rx="14" fill="none" stroke="#F0A640" stroke-width="4" class="sal-neon"/><text y="13" text-anchor="middle" class="sal-neon sal-placa">JOGOS</text></g>
+      <path d="M${L0} ${PAREDE}H${L}" ${traco(6)}/>
+      <path d="M${L0} 14q232 20 465 0t465 0" fill="none" ${traco(3)}/>${luzes}
+      <g transform="translate(885 74)"><rect x="-130" y="-34" width="260" height="68" rx="20" fill="#1B1430" ${traco(5)}/><rect x="-120" y="-25" width="240" height="50" rx="14" fill="none" stroke="#F0A640" stroke-width="4" class="sal-neon"/><text y="13" text-anchor="middle" class="sal-neon sal-placa">JOGOS</text></g>
       <g transform="translate(1424 60)"><rect width="84" height="112" rx="5" fill="#FFF8EE" ${traco()}/><rect x="9" y="9" width="66" height="66" fill="#5B9BE0"/><path d="M42 18l8 17 18 2-13 12 4 18-17-9-17 9 4-18-13-12 18-2z" fill="#FFE07A" ${traco(2.5)}/><path d="M16 88h52M24 98h36" stroke="${TINTA}" stroke-width="4"/></g>
       <g transform="translate(1756 50)"><rect width="104" height="122" rx="8" fill="#8FD0F2" ${traco(6)}/><path d="M0 84q26-30 52-8t52-10v56H0z" fill="#6FA24A"/><circle cx="76" cy="30" r="13" fill="#FFE07A"/><path d="M52 0v122M0 61h104" ${traco(5)}/></g>
       <ellipse cx="1620" cy="868" rx="208" ry="152" fill="#A5473F" ${traco()}/><ellipse cx="1620" cy="868" rx="176" ry="124" fill="none" stroke="#F2D27A" stroke-width="7"/><ellipse cx="1620" cy="868" rx="140" ry="95" fill="#C4625A"/>
-      <g transform="translate(662 1096)"><rect x="-120" y="-22" width="240" height="62" rx="12" fill="#3C4334" ${traco()}/><path d="M-100 -4h200M-100 12h200" stroke="#5D674F" stroke-width="5" stroke-dasharray="14 9"/></g>
-      <path d="M0 ${A - 4}H${L}M4 ${PAREDE}V${A}M${L - 4} ${PAREDE}V${A}" ${traco(9)}/>
+      <g transform="translate(885 1096)"><rect x="-120" y="-22" width="240" height="62" rx="12" fill="#3C4334" ${traco()}/><path d="M-100 -4h200M-100 12h200" stroke="#5D674F" stroke-width="5" stroke-dasharray="14 9"/></g>
+      <path d="M${L0} ${A - 4}H${L}M${L0 + 4} 0V${A}M${L - 4} ${PAREDE}V${A}" ${traco(9)}/>
     </svg>`;
   }
   /** Um móvel: fica na frente ou atrás dos Helpys conforme a base (y). */
@@ -119,7 +120,7 @@ const FlipSalao = (() => {
     return [
       ...MAQUINAS.map((m) => movel(m.x, m.y + 6, 160, 262, maquina(de(m.id), artes[m.id]), m.y, 'sal-maquina')),
       // máquina de lanche
-      movel(94, 370, 128, 236, `<ellipse cx="64" cy="228" rx="60" ry="8" fill="rgba(0,0,0,.35)"/><rect x="5" y="5" width="118" height="222" rx="12" fill="#D9534F" ${traco(5)}/><rect x="15" y="18" width="70" height="146" rx="6" fill="#DDF0F7" ${traco(3.5)}/>${[0, 1, 2, 3].map((l) => `<path d="M16 ${52 + l * 34}h68" ${traco(3)}/>${[0, 1, 2].map((c) => `<rect x="${21 + c * 21}" y="${32 + l * 34}" width="15" height="19" rx="3" fill="${['#F2C14E', '#5E9C45', '#4F86C6', '#E39B3B', '#8A63C9'][(l * 2 + c) % 5]}" ${traco(2)}/>`).join('')}`).join('')}<rect x="93" y="40" width="21" height="32" rx="4" fill="#23291B"/><path d="M97 52h13M97 61h13" stroke="#9FE870" stroke-width="3"/><rect x="22" y="178" width="56" height="26" rx="5" fill="#23291B"/>`),
+      movel(L0 + 94, 370, 128, 236, `<ellipse cx="64" cy="228" rx="60" ry="8" fill="rgba(0,0,0,.35)"/><rect x="5" y="5" width="118" height="222" rx="12" fill="#D9534F" ${traco(5)}/><rect x="15" y="18" width="70" height="146" rx="6" fill="#DDF0F7" ${traco(3.5)}/>${[0, 1, 2, 3].map((l) => `<path d="M16 ${52 + l * 34}h68" ${traco(3)}/>${[0, 1, 2].map((c) => `<rect x="${21 + c * 21}" y="${32 + l * 34}" width="15" height="19" rx="3" fill="${['#F2C14E', '#5E9C45', '#4F86C6', '#E39B3B', '#8A63C9'][(l * 2 + c) % 5]}" ${traco(2)}/>`).join('')}`).join('')}<rect x="93" y="40" width="21" height="32" rx="4" fill="#23291B"/><path d="M97 52h13M97 61h13" stroke="#9FE870" stroke-width="3"/><rect x="22" y="178" width="56" height="26" rx="5" fill="#23291B"/>`),
       // a meia parede entre o salão e a sala
       movel(1350, 566, 34, 330, `<rect x="3" y="3" width="28" height="324" rx="4" fill="#8A6038" ${traco(5)}/><rect x="3" y="3" width="28" height="270" rx="4" fill="#A8794A" ${traco(4)}/><path d="M11 20v236" stroke="rgba(255,255,255,.25)" stroke-width="5" stroke-linecap="round"/>`),
       // o quadro do ranking
@@ -130,13 +131,13 @@ const FlipSalao = (() => {
       movel(1620, 900, 144, 78, `<g transform="scale(.8)"><ellipse cx="90" cy="86" rx="80" ry="8" fill="rgba(0,0,0,.25)"/><path d="M26 50v32M154 50v32" ${traco(9)}/><rect x="5" y="14" width="170" height="46" rx="20" fill="#C98B5A" ${traco()}/><path d="M22 26h136" stroke="rgba(255,255,255,.3)" stroke-width="5" stroke-linecap="round"/><rect x="40" y="16" width="20" height="20" rx="4" fill="#FFF8EE" ${traco(3)}/><path d="M60 21q9 5 0 10" fill="none" ${traco(3)}/><path d="M104 20h38l6 20h-50z" fill="#5B9BE0" ${traco(3)}/></g>`),
       ...[[1540, '#E39B3B'], [1700, '#8A63C9']].map(([x, cor]) => movel(x, 1080, 112, 70, `<ellipse cx="56" cy="60" rx="52" ry="8" fill="rgba(0,0,0,.25)"/><path d="M6 46q2-38 50-38t50 38q0 18-50 18T6 46z" fill="${cor}" ${traco()}/><ellipse cx="56" cy="30" rx="34" ry="13" fill="rgba(0,0,0,.14)"/>`, 1034)),
       // sofá da entrada
-      movel(277, 1016, 210, 104, sofa(210, '#E39B3B'), 960), movel(277, 1022, 210, 40, frente(210, '#E39B3B'), 1016, 'sal-frente'),
+      movel(600, 1016, 210, 104, sofa(210, '#E39B3B'), 960), movel(600, 1022, 210, 40, frente(210, '#E39B3B'), 1016, 'sal-frente'),
       // mesa de hóquei de ar
-      movel(575, 770, 300, 168, `<ellipse cx="150" cy="156" rx="140" ry="10" fill="rgba(0,0,0,.3)"/><path d="M32 100v52M268 100v52" ${traco(16)}/><rect x="5" y="30" width="290" height="96" rx="18" fill="#4F86C6" ${traco(5)}/><rect x="5" y="8" width="290" height="96" rx="18" fill="#3A6AA6" ${traco(5)}/><rect x="18" y="19" width="264" height="74" rx="10" fill="#F4FAFF" ${traco(3)}/><path d="M150 19v74" stroke="#E5645E" stroke-width="4"/><circle cx="150" cy="56" r="17" fill="none" stroke="#5B9BE0" stroke-width="4"/><circle cx="60" cy="56" r="13" fill="#E5645E" ${traco(3)}/><circle cx="238" cy="46" r="13" fill="#6FBF52" ${traco(3)}/><circle class="sal-disco" cx="120" cy="66" r="8" fill="#23291B"/>`),
+      movel(660, 770, 300, 168, `<ellipse cx="150" cy="156" rx="140" ry="10" fill="rgba(0,0,0,.3)"/><path d="M32 100v52M268 100v52" ${traco(16)}/><rect x="5" y="30" width="290" height="96" rx="18" fill="#4F86C6" ${traco(5)}/><rect x="5" y="8" width="290" height="96" rx="18" fill="#3A6AA6" ${traco(5)}/><rect x="18" y="19" width="264" height="74" rx="10" fill="#F4FAFF" ${traco(3)}/><path d="M150 19v74" stroke="#E5645E" stroke-width="4"/><circle cx="150" cy="56" r="17" fill="none" stroke="#5B9BE0" stroke-width="4"/><circle cx="60" cy="56" r="13" fill="#E5645E" ${traco(3)}/><circle cx="238" cy="46" r="13" fill="#6FBF52" ${traco(3)}/><circle class="sal-disco" cx="120" cy="66" r="8" fill="#23291B"/>`),
       // a máquina de garra
-      movel(1000, 758, 156, 246, `<ellipse cx="78" cy="238" rx="72" ry="8" fill="rgba(0,0,0,.35)"/><rect x="6" y="6" width="144" height="230" rx="12" fill="#C58CF0" ${traco(5)}/><rect x="17" y="36" width="122" height="112" rx="6" fill="#E8F6FC" ${traco()}/><path d="M18 128q30-20 60-6t60-6v32H18z" fill="#F2D27A"/>${[[36, 124, '#E5645E'], [62, 132, '#5B9BE0'], [90, 126, '#6FBF52'], [118, 132, '#F0A640']].map(([x, y, c]) => `<circle cx="${x}" cy="${y}" r="13" fill="${c}" ${traco(3)}/><circle cx="${x - 4}" cy="${y - 2}" r="2" fill="${TINTA}"/><circle cx="${x + 4}" cy="${y - 2}" r="2" fill="${TINTA}"/>`).join('')}<g class="sal-garra"><path d="M78 38v30M78 68l-13 10v11M78 68l13 10v11" fill="none" ${traco(4)}/></g><text x="78" y="28" text-anchor="middle" class="sal-letreiro">PELÚCIAS</text><path d="M12 154h132v24H12z" fill="#3C4334" ${traco()}/><path d="M44 166v-13" ${traco(5)}/><circle cx="44" cy="152" r="7" fill="#E5645E" ${traco(3)}/><circle cx="104" cy="166" r="7" fill="#9FE870" ${traco(3)}/><rect x="28" y="192" width="44" height="30" rx="5" fill="#23291B"/>`),
+      movel(1130, 758, 156, 246, `<ellipse cx="78" cy="238" rx="72" ry="8" fill="rgba(0,0,0,.35)"/><rect x="6" y="6" width="144" height="230" rx="12" fill="#C58CF0" ${traco(5)}/><rect x="17" y="36" width="122" height="112" rx="6" fill="#E8F6FC" ${traco()}/><path d="M18 128q30-20 60-6t60-6v32H18z" fill="#F2D27A"/>${[[36, 124, '#E5645E'], [62, 132, '#5B9BE0'], [90, 126, '#6FBF52'], [118, 132, '#F0A640']].map(([x, y, c]) => `<circle cx="${x}" cy="${y}" r="13" fill="${c}" ${traco(3)}/><circle cx="${x - 4}" cy="${y - 2}" r="2" fill="${TINTA}"/><circle cx="${x + 4}" cy="${y - 2}" r="2" fill="${TINTA}"/>`).join('')}<g class="sal-garra"><path d="M78 38v30M78 68l-13 10v11M78 68l13 10v11" fill="none" ${traco(4)}/></g><text x="78" y="28" text-anchor="middle" class="sal-letreiro">PELÚCIAS</text><path d="M12 154h132v24H12z" fill="#3C4334" ${traco()}/><path d="M44 166v-13" ${traco(5)}/><circle cx="44" cy="152" r="7" fill="#E5645E" ${traco(3)}/><circle cx="104" cy="166" r="7" fill="#9FE870" ${traco(3)}/><rect x="28" y="192" width="44" height="30" rx="5" fill="#23291B"/>`),
       ESC.moveis(movel),
-      ...[[1254, 336], [1420, 336], [1830, 336], [74, 1136]].map(([x, y]) => movel(x, y, 90, 122, planta)),
+      ...[[1290, 1136], [1420, 336], [1830, 336], [476, 1136]].map(([x, y]) => movel(x, y, 90, 122, planta)),
     ].join('');
   }
 
@@ -145,7 +146,7 @@ const FlipSalao = (() => {
     const { esc, icone, som, artes, jogos } = dep;
     const sid = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
     const meu = dep.eu();
-    const eu = { sid, uid: meu.uid, x: 662 + Math.random() * 120 - 60, y: 980 + Math.random() * 50, dx: 0, dy: 0, sentado: -1, jogo: '', espera: '', item: '' };
+    const eu = { sid, uid: meu.uid, x: 885 + Math.random() * 120 - 60, y: 980 + Math.random() * 50, dx: 0, dy: 0, sentado: -1, jogo: '', espera: '', item: '' };
     const gente = new Map();   // sid → pessoa
     let presentes = new Set();
     const ignorados = new Set();   // eu mesmo, em outra aba
@@ -219,8 +220,8 @@ const FlipSalao = (() => {
         const conta = contas.find((c) => c.id === d.uid);
         if (!conta && contas.length > 1) return;   // crachá suspenso ou apagado
         const p = { sid: `u${d.uid}`, fora: true, em: String(d.em || ''), ...limpo({ ...d, helpy: conta?.helpy || d.helpy, perfil: conta?.perfil || d.perfil }) };
-        const l = LUGARES[d.s];
-        mover(p, { x: l ? l.sx : Number.isFinite(d.x) ? d.x : 662, y: l ? l.sy : Number.isFinite(d.y) ? d.y : 1000, s: d.s });
+        const l = LUGARES[d.s] || (livre(d.x, d.y) ? null : { sx: 780 + (d.uid % 5) * 60, sy: 1040 });   // onde parou não existe mais: na entrada
+        mover(p, { x: l ? l.sx : d.x, y: l ? l.sy : d.y, s: d.s });
         gente.set(p.sid, p);
       });
       if (g) {
@@ -271,7 +272,7 @@ const FlipSalao = (() => {
     const cracha = (p) => `<i class="sal-cracha" title="${Sessao.ROTULOS[p.perfil] || ''}">${icone(Avatar.ICONES[p.perfil] || Avatar.ICONES.usuario)}</i>`;   // o tipo de crachá, ao lado do nick
     function mover(p, d) {
       const num = (v, a, b, padrao) => (Number.isFinite(v) ? Math.max(a, Math.min(b, v)) : padrao);
-      const x = num(d.x, 0, L, p.x); const y = num(d.y, 0, A, p.y);
+      const x = num(d.x, L0 + 41, L, p.x); const y = num(d.y, 0, A, p.y);
       // a correção é suave (se estava longe, vai direto)
       const longe = p.x === undefined || Math.hypot(p.x - x, p.y - y) > 260;
       p.ex = longe ? 0 : (p.x + (p.ex || 0)) - x; p.ey = longe ? 0 : (p.y + (p.ey || 0)) - y;
@@ -458,7 +459,7 @@ const FlipSalao = (() => {
       const quem = p === eu ? dep.eu() : p;
       const corpo = document.createElement('div');
       corpo.className = `sal-p ${p === eu ? 'eu' : ''}`;
-      corpo.innerHTML = `<div class="sal-p-in">${dep.desenho(quem, 'feliz', true)}<svg class="sal-item" viewBox="0 0 44 44" aria-hidden="true"></svg></div>`;
+      corpo.innerHTML = `<div class="sal-p-in">${dep.desenho(quem, 'feliz', true)}</div>`;
       const rotulo = document.createElement('div');
       rotulo.className = 'sal-rotulo';
       rotulo.innerHTML = `<div class="sal-fala" hidden></div><span class="sal-nome ${p === eu ? 'eu' : ''} ${p.fora ? 'fora' : ''}">${cracha(quem)}${esc(nomeDe(quem))}</span>`;
@@ -506,7 +507,7 @@ const FlipSalao = (() => {
       f.rotulo.style.transform = `translate(${x}px, ${y - TAM - 2}px)`;
       f.rotulo.style.zIndex = 5000 + Math.round(y);
       f.corpo.classList.toggle('jogando', !!p.jogo);
-      if ((f.item || '') !== (p.item || '')) { f.item = p.item; f.corpo.querySelector('.sal-item').innerHTML = comida(p.item)?.svg || ''; }
+      if ((f.item || '') !== (p.item || '')) { f.item = p.item; f.bot.segurar(comida(p.item)?.svg); }
       if (p.fala?.item && p.fala.item !== p.item) { p.fala = null; f.fala.hidden = true; }
       if (!p.fala && p.item) p.fala = { txt: comida(p.item).emoji, ate: Infinity, novo: true, item: p.item };   // com o lanche na mão, o emoji fica em cima da cabeça
       if (p.fala?.novo) { p.fala.novo = false; f.fala.textContent = p.fala.txt; f.fala.classList.toggle('grande', SO_EMOJI.test(p.fala.txt)); f.fala.hidden = false; f.fala.style.animation = 'none'; void f.fala.offsetWidth; f.fala.style.animation = ''; }
@@ -593,7 +594,7 @@ const FlipSalao = (() => {
       const w = v.clientWidth; const h = v.clientHeight;
       const l = LUGARES[eu.sentado] || eu;
       const s = Math.max(0.62, Math.min(1.25, h / 700));
-      const cx = L * s < w ? (L * s - w) / 2 : Math.max(0, Math.min(L * s - w, l.x * s - w / 2));
+      const cx = L * s < w ? (L * s - w) / 2 : Math.max(L0 * s, Math.min(L * s - w, l.x * s - w / 2));
       const cy = A * s < h ? (A * s - h) / 2 : Math.max(0, Math.min(A * s - h, (l.y - 60) * s - h / 2));
       mundo.style.transform = `translate3d(${-cx}px, ${-cy}px, 0) scale(${s})`;
       const r = roda();

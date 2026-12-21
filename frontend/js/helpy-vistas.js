@@ -106,6 +106,9 @@ const HelpyVistas = (() => {
   /** A garrafa na mão (o convite do Desafio da Água). */
   const GARRAFA = '<g class="hv-garrafa-mao"><rect class="hg-vidro" x="98" y="61" width="12" height="21" rx="3.5"/><rect class="hg-agua" x="99.5" y="68" width="9" height="12.5" rx="2.5"/><rect class="hg-tampa" x="100.5" y="56" width="7" height="6" rx="1.5"/></g>';
 
+  /** O que ele segura (café, cookie…): a mão fica por cima; (x, y) = a mão. O desenho entra em [data-item] (44 x 44). */
+  const mao = (braco, x, y) => `<g class="hv-segura">${braco}<g transform="translate(${x - 13} ${y - 21}) scale(.6)" data-item></g><circle class="hv-escuro" cx="${x}" cy="${y}" r="3.8"/></g>`;
+
   // ---------- montar ----------
   let nDesenho = 0;
   const normalizar = (h) => ({
@@ -176,7 +179,7 @@ const HelpyVistas = (() => {
       const passo = (l, x) => `<g class="hv-pisa ${l}">${perna(`M${x} 106v12`)}${pe(x)}</g>`;
       const solas = costas ? '' : [36, 84].map((x) => `<ellipse class="hv-pe" cx="${x}" cy="121" rx="8.5" ry="8"/><ellipse class="hv-sola" cx="${x}" cy="121.5" rx="4.8" ry="4.6"/>`).join('');
       return `<g class="hv-gingado"><g class="hv-em-pe">${passo('a', 48)}${passo('b', 72)}</g>
-        <g class="hv-reage"><g class="hv-postura"><g class="hv-cima"><g class="hv-balanca a">${braco('M33 94q-11 3-11 15')}</g><g class="hv-balanca b">${braco('M87 94q11 3 11 15')}</g>${saia}${tronco}${costas ? atras(r, true) : ''}${cabeca}${costas ? '' : `<g class="hv-garrafa">${braco('M88 96q12-2 16-14')}${GARRAFA}</g>`}</g></g></g>
+        <g class="hv-reage"><g class="hv-postura"><g class="hv-cima">${costas ? mao(braco('M33 95q-11 1-17-9'), 15, 84) : ''}<g class="hv-balanca a">${braco('M33 94q-11 3-11 15')}</g><g class="hv-balanca b">${braco('M87 94q11 3 11 15')}</g>${saia}${tronco}${costas ? atras(r, true) : ''}${cabeca}${costas ? '' : `<g class="hv-garrafa">${braco('M88 96q12-2 16-14')}${GARRAFA}</g>${mao(braco('M87 95q11 1 17-9'), 105, 84)}`}</g></g></g>
         <g class="hv-no-chao">${solas}</g></g>`;
     }
     const pe = '<path class="hv-pe" d="M52 126q-1-10 8-10 11 1 13 10z"/>';
@@ -186,7 +189,7 @@ const HelpyVistas = (() => {
     return `<g class="hv-inclina"><g class="hv-em-pe hv-longe"><g class="hv-quadril b">${perna('M60 106v12')}${pe}</g></g><g class="hv-no-chao hv-longe"><g transform="translate(5 -3)">${sentada}</g></g>
       <g class="hv-reage hv-longe"><g class="hv-postura"><g class="hv-cima"><g class="hv-ombro b">${bracoLado}</g></g></g></g>
       <g class="hv-em-pe"><g class="hv-quadril a">${perna('M60 106v12')}${pe}</g></g><g class="hv-no-chao">${sentada}</g>
-      <g class="hv-reage"><g class="hv-postura"><g class="hv-cima">${atras(r, false)}${saia}${tronco}${gola}<g class="hv-ombro a">${bracoLado}</g>${cabeca}</g></g></g></g>`;
+      <g class="hv-reage"><g class="hv-postura"><g class="hv-cima">${atras(r, false)}${saia}${tronco}${gola}<g class="hv-ombro a">${bracoLado}</g>${cabeca}${mao(braco('M59 94q8 11 25 4'), 86, 97)}</g></g></g></g>`;
   }
 
   function svg(h, vistas) {
@@ -234,6 +237,11 @@ const HelpyVistas = (() => {
       queueMicrotask(() => { this._fila = false; this._atualizar(); });
     }
 
+    /** Põe algo na mão dele (um desenho de 44 x 44) ou, vazio, tira. */
+    segurar(desenho = '') { this._item = desenho; this._porItem(); this.classList.toggle('com-item', !!desenho); }
+
+    _porItem() { this.querySelectorAll('[data-item]').forEach((g) => { g.innerHTML = this._item || ''; }); }
+
     _atualizar() {
       const c = this.classList;
       const tem = (comeco) => [...c].find((x) => x.startsWith(comeco))?.slice(comeco.length);
@@ -245,6 +253,7 @@ const HelpyVistas = (() => {
         this.insertAdjacentHTML('afterbegin', svg(h, this.dataset.quatro === undefined ? ['frente'] : VISTAS));
         this._montado = desenho;
         this._cara = '';
+        this._porItem();
         if (!this.dataset.vista) this.dataset.vista = 'frente';
       }
       const pose = c.contains('dormindo') ? 'dormindo' : c.contains('sonolento') || c.contains('sentado') ? 'sentado' : '';
