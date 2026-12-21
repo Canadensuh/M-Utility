@@ -135,6 +135,28 @@ const Banco = (() => {
     if (mudou) salvar(db);
   }
 
+  /**
+   * 21/12/2026: Controle de NF, Localizador de CEP e Crossdocking liberados para a Rafaela, a Manu e a Fran
+   * (somados ao que o crachá já vê). Uma vez só: depois vale o que o administrador marcar em Crachás.
+   * Quem chama é o js/nuvem.js, logo depois de receber o banco online: assim o crachá mexido é sempre o mais novo.
+   */
+  const LIBERADAS = ['controle-nf.html', 'localizador-cep.html', 'crossdocking.html'];
+  function liberarModulos(db) {
+    db.migracoes = Array.isArray(db.migracoes) ? db.migracoes : [];
+    let mudou = false;
+    for (const { email } of [CONTA_RAFAELA, CONTA_MANU, CONTA_FRAN]) {
+      const conta = db.contas.find((c) => chaveEmail(c.email) === email);
+      if (!conta || conta.perfil !== 'usuario' || db.migracoes.includes(`modulos-2026-12-${conta.id}`)) continue;
+      const vistas = new Set([...Sessao.paginas(conta), ...LIBERADAS]);
+      const marcadas = Sessao.PAGINAS.filter((p) => vistas.has(p.href));
+      conta.paginas = marcadas.map((p) => p.href);
+      conta.funcoes = [...new Set(marcadas.map((p) => p.funcao))];
+      db.migracoes.push(`modulos-2026-12-${conta.id}`);
+      mudou = true;
+    }
+    return mudou;
+  }
+
   /** 25/11/2026 (2ª): a conta da Rafaela passa a ser "Rafaela S.B" (rafaelasb@). Uma vez só. */
   function migrarRafaela(db) {
     db.migracoes = Array.isArray(db.migracoes) ? db.migracoes : [];
@@ -1307,7 +1329,7 @@ const Banco = (() => {
     }
   }
 
-  return { chamar, CHAVE, ler, salvar };
+  return { chamar, CHAVE, ler, salvar, liberarModulos };
 })();
 
 /** Hash da senha para o login sem internet (SHA-256; a senha em texto nunca fica guardada). */

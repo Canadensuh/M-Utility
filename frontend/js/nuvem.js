@@ -266,10 +266,11 @@ const Nuvem = (() => {
       linhas.push(...data);
       if (data.length < 1000) break;
     }
-    if (!linhas.length) { if (!cursor) gravar(K_CURSOR, new Date(0).toISOString()); return false; }
+    if (!linhas.length) { const db = Banco.ler(); if (cursor && Banco.liberarModulos(db)) { Banco.salvar(db); return true; } if (!cursor) gravar(K_CURSOR, new Date(0).toISOString()); return false; }
     const db = Banco.ler();
     garantirUids(db);
-    const mudou = aplicar(db, linhas);
+    const chegou = aplicar(db, linhas);
+    const mudou = Banco.liberarModulos(db) || chegou;
     Banco.salvar(db);
     // volta 5 s: uma gravação que terminou junto com a leitura não fica para trás
     const maior = new Date(linhas[linhas.length - 1].atualizado_em).getTime() - 5000;

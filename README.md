@@ -166,7 +166,7 @@ As duas telas têm o mesmo **guia em 3 passos**: **1) Confira os tickets** (desm
 
 ### Mesinha do Helpy
 
-Configurações · **Reorganizar** · Filtro · Cabide · **Cubo** (Ambiente Virtual). No **Reorganizar**, o Helpy pergunta como arrumar a mesa e os
+Configurações · **Reorganizar** · Filtro · Cabide · **Controle** (Ambiente Virtual). No **Reorganizar**, o Helpy pergunta como arrumar a mesa e os
 tickets deslizam para as casas novas (a Tabela segue a mesma ordem): #ID mais novo/mais velho primeiro, há mais
 tempo na mesa primeiro, data mais recente primeiro, por cliente, por tipo de NC, tickets em cima e pacotes embaixo
 (ou o contrário). No **Cabide**, as abas são só os ícones (Roupa, Gênero, Cor, Nome) e o balão cabe entre o SCORE e
@@ -297,11 +297,15 @@ De onde vêm os dados (grátis, sem chave):
 
 ## Ambiente Virtual
 
-O **cubo** na mesinha do Helpy (em todas as telas com o escritório) abre o Ambiente Virtual por cima da mesa: a sala de
+É o segundo item do menu, para todos os crachás (`ambiente-virtual.html`; sair leva para a Página inicial). O **controle** na
+mesinha do Helpy (em todas as telas com o escritório) abre o mesmo ambiente por cima da mesa: a sala de
 **jogos**, a sala dos **sofás** e, à direita, o **escritório**. Os Helpys moram ali: quem fecha a tela ou vai para outro
-módulo continua onde parou (nome cinza = não está com o ambiente aberto). Em cima da cabeça aparece só o nick do Helpy.
+módulo continua onde parou (nome cinza = não está com o ambiente aberto). Em cima da cabeça aparece o nick do Helpy, com o
+ícone do crachá (coroa = administrador, fone = suporte, bonequinho = colaborador).
 
 - **Andar**: WASD ou setas. **E**: jogar, sentar, usar o computador, abrir um módulo, pegar um lanche, ver o ranking.
+- **Emotes**: segurar **R** abre a roda (`EMOTES` em `js/fliperama-salao.js`); o clique mostra o emoji num balão, para todo mundo,
+  sem ir para o chat.
 - **Chat**: Enter para escrever, com emojis; a fala também sai num balão. Ficam guardadas as **últimas 100 mensagens**
   (a 101ª apaga a mais antiga do banco), com a hora de cada uma e uma linha separando os dias.
 - **Escritório**: 4 computadores (`DONOS_DOS_COMPUTADORES` em `js/api.js`), com o nome do Helpy do dono. Sentado, **E** pede o
@@ -310,7 +314,7 @@ módulo continua onde parou (nome cinza = não está com o ambiente aberto). Em 
 - **Móveis que abrem módulos** (`PONTOS` em `js/ambiente-escritorio.js`, só se o crachá tem acesso): impressora → Crossdocking,
   gráfico → Estatísticas, notas em PDF → Controle de NF, mapa → Localizador de CEP, bebedouro → Desafio da Água.
 - **Café e cookie**: **E** pega (fica na mão, com o emoji em cima da cabeça) e **E** de novo toma ou come.
-- **Sacada**: a porta à direita do escritório, com a vista da cidade e duas cadeiras.
+- **Sacada**: o deck pequeno à direita do escritório (`DECK`), com duas cadeiras viradas para a vista da cidade.
 - **Esc** pausa, volta e fecha. A partida solo pausa sozinha se a janela perde o foco.
 
 | Máquina | Controle | Modos | Placar |
@@ -325,7 +329,7 @@ módulo continua onde parou (nome cinza = não está com o ambiente aberto). Em 
 - **Tempo real**: Supabase Realtime (`Nuvem.sala`). O lugar de cada Helpy e o chat ficam em `mutility_registros` (coleções
   `ambiente` e `ambiente-chat`, `Nuvem.ambiente`), fora da cópia local do app. Rode `supabase/fliperama.sql` para a sala ficar
   **só para quem tem acesso**; sem ele, ela funciona num canal comum, que qualquer um com a chave pública do site consegue escutar.
-- Os arquivos só baixam no primeiro clique no cubo (não pesam nas outras telas).
+- Os arquivos só baixam no primeiro clique no controle ou na página do Ambiente Virtual (não pesam nas outras telas).
 
 ## Ciclo do mês e arquivos
 

@@ -1,5 +1,5 @@
 /* =========================================================
-   fliperama.js — o AMBIENTE VIRTUAL (botão do cubo na mesinha)
+   fliperama.js — o AMBIENTE VIRTUAL (botão do controle na mesinha e o 2º item do menu)
    Abre as salas por cima da mesa (js/fliperama-salao.js), com o Helpy de cada pessoa, chat,
    sofás, quatro máquinas de jogo e o escritório com os computadores. Este arquivo cuida do resto:
    - o computador: pede o PIN de 4 dígitos do dono e abre a Página inicial (quem entra continua
@@ -10,7 +10,7 @@
      (Nuvem.sala, só repassa mensagens) e cada computador julga só o próprio jogador;
    - o RANKING do mês (como o do Desafio da Água): o recorde de cada jogo jogado sozinho
      vai no crachá (conta.jogos).
-   Os jogos ficam em js/fliperama-jogos.js. Tudo só baixa no primeiro clique no cubo.
+   Os jogos ficam em js/fliperama-jogos.js. Tudo só baixa no primeiro clique no controle.
    Uso: Fliperama.abrir();
    ========================================================= */
 
@@ -27,7 +27,7 @@ const Fliperama = (() => {
   const mesAtual = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; };
   const falar = (html, op) => { try { if (typeof helpy !== 'undefined') helpy.dizer(html, op); } catch { /* sem Helpy */ } };
 
-  const SVG_AMBIENTE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5 20.5 7v10L12 21.5 3.5 17V7z"/><path d="M12 12v9.5M12 12l8.5-5M12 12 3.5 7"/></svg>';
+  const SVG_AMBIENTE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.5 7h9a5 5 0 0 1 4.9 4l.9 4.6a2.6 2.6 0 0 1-4.6 2.1L16 15.5H8l-1.7 2.2a2.6 2.6 0 0 1-4.6-2.1l.9-4.6a5 5 0 0 1 4.9-4z"/><path d="M7.5 10v3M6 11.5h3"/><circle cx="15.5" cy="10.5" r=".6" fill="currentColor"/><circle cx="17.5" cy="12.5" r=".6" fill="currentColor"/></svg>';
   const SVG_MICROFONE = '<svg class="flip-mic" viewBox="0 0 40 60" aria-hidden="true"><path d="M20 24l6 30" stroke="#23291B" stroke-width="10" stroke-linecap="round"/><path d="M20 24l6 30" stroke="#5B6350" stroke-width="5" stroke-linecap="round"/><circle cx="18" cy="14" r="11" fill="#C9D0C2" stroke="#23291B" stroke-width="3"/><path d="M9 11h18M9 17h18M14 5v18M22 5v18" stroke="#23291B" stroke-width="1.4" opacity=".55"/></svg>';
 
   // ---------- os recordes (este computador + o crachá) ----------
@@ -125,7 +125,7 @@ const Fliperama = (() => {
   let relogioRanking = null;
   let relogioEscondido = null;
 
-  const identidade = () => { const u = usuario(); return { sid: salao?.sid || '', uid: u?.id || 0, nome: primeiro(u?.nome) || 'Você', helpy: meuHelpy() }; };
+  const identidade = () => { const u = usuario(); return { sid: salao?.sid || '', uid: u?.id || 0, nome: primeiro(u?.nome) || 'Você', perfil: u?.perfil || 'usuario', helpy: meuHelpy() }; };
   /** O nick do Helpy de alguém; na plaquinha do computador, quem ainda não deu um nick aparece com o primeiro nome. */
   const nickDe = (m) => (m.id === usuario()?.id ? usuario()?.helpy?.nome : ranking.find((p) => p.id === m.id)?.helpy?.nome) || primeiro(m.nome);
   const corpoEl = () => el?.querySelector('.flip-corpo');
@@ -193,6 +193,11 @@ const Fliperama = (() => {
     setTimeout(() => { sai.remove(); p?.classList.remove('com-fliperama'); }, 220);
     document.getElementById('botaoFliperama')?.focus();
   }
+
+  /** O X e o Esc: na página do menu (ambiente-virtual.html), sair é ir para a Página inicial. */
+  const naPagina = () => document.body.classList.contains('tela-ambiente');
+  let indo = false;            // já está trocando de página
+  function sair() { if (naPagina()) irPara(Sessao.INICIO); else fechar(); }
 
   function mostrarVista(v) {
     vista = v;
@@ -297,7 +302,7 @@ const Fliperama = (() => {
   function irPara(pagina) {
     const jaEstou = (location.pathname.split('/').pop() || '') === pagina;
     fechar();
-    if (!jaEstou) location.href = pagina;
+    if (!jaEstou) { indo = true; location.href = pagina; }
   }
   /** Vale o que o crachá vê: a mesma lista do trilho e da Página inicial. */
   function abrirModulo(pagina, nome) {
@@ -308,6 +313,7 @@ const Fliperama = (() => {
     const agua = typeof helpy !== 'undefined' ? helpy.agua : null;
     if (agua?.abrirTela) { fechar(); setTimeout(() => agua.abrirTela(), 260); return; }
     if (agua || Helpy.serio?.()) { toast('O Desafio da Água está desligado no seu crachá', 'gota'); return; }
+    indo = true;
     location.href = `${Sessao.INICIO}#agua`;   // esta página não carrega o jogo
   }
 
@@ -739,7 +745,7 @@ const Fliperama = (() => {
 
   // ---------- cliques e teclas ----------
   const ACOES = {
-    fechar, comecar, continuar, revanche: () => revanche(),
+    fechar: () => sair(), comecar, continuar, revanche: () => revanche(),
     voltar: () => irSalao(),
     ranking: () => abrirRanking(partida?.id || ficha || abaRanking),
     'fechar-ficha': () => fecharFicha(),
@@ -776,7 +782,7 @@ const Fliperama = (() => {
       else if (partida?.duelo && partida.estado === 'jogando') { if (partida.aviso.hidden) mostrarAviso('desistir'); else ACOES['continuar-duelo'](); }
       else if (partida?.estado === 'jogando') pausar();
       else if (vista !== 'salao') irSalao();
-      else fechar();
+      else sair();
       return;
     }
     if (vista === 'salao' && computador) {
@@ -807,7 +813,7 @@ const Fliperama = (() => {
     pausar();
   }
 
-  return { abrir, fechar, JOGOS, aberto: () => !!el };
+  return { abrir, fechar, sair, JOGOS, aberto: () => !!el, indo: () => indo };
 })();
 
 window.Fliperama = Fliperama;

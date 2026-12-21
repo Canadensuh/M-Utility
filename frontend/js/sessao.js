@@ -81,7 +81,7 @@ const Sessao = {
     return f ? f.includes(funcao) : funcao === 'nc';
   },
   /** Crachá que só usa o Crossdocking (CROSS ETR). */
-  soCross(usuario) { return !!usuario && usuario.perfil !== 'admin' && this.usa(usuario, 'crossdocking') && !this.usa(usuario, 'nc'); },
+  soCross(usuario) { return !!usuario && usuario.perfil !== 'admin' && this.usa(usuario, 'crossdocking') && !['nc', 'nf', 'awb', 'cep'].some((f) => this.usa(usuario, f)); },
 
   /* ---------- Páginas que cada crachá vê ----------
      O administrador escolhe em Crachás › engrenagem › Páginas que vê (campo "paginas" da conta).

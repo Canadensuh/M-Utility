@@ -18,6 +18,7 @@ Escritorio.montar();
 
 /** A cor de cada módulo (o quadradinho do ícone). */
 const CORES = {
+  'ambiente-virtual.html': '#6B4FA0',
   'controle-nc.html': '#5E7A2E', 'historico.html': '#8A6A2E', 'emails.html': '#3F6FA8', 'estatisticas.html': '#7A4FA8',
   'localizador-awb.html': '#2F8A7A', 'controle-nf.html': '#B5542E', 'crossdocking.html': '#A8842E', 'localizador-cep.html': '#2E6FA8', 'lembretes.html': '#C4452C',
   'clientes.html': '#4E6B8A', 'criar-conta.html': '#6B5530', 'localizar.html': '#3E7A4E', 'console.html': '#2B3322', 'auditoria.html': '#7A3B5E',
@@ -74,6 +75,7 @@ function desenhar() {
       </div>
       <div class="pi-resumo">${resumo()}</div>
     </header>
+    <div class="pi-grade pi-topo">${cartao(Navegacao.AMBIENTE, i++)}</div>
     ${grupos.map((g) => `
       <section class="pi-grupo" aria-label="${esc(g.titulo)}">
         <h4>${esc(g.titulo)}</h4>

@@ -8,6 +8,8 @@
 const Navegacao = {
   // a casinha: a primeira tela depois do login, com todos os módulos
   INICIO: { href: 'pagina-inicial.html', ic: 'casa', rotulo: 'Página inicial', desc: 'Todos os módulos' },
+  // o segundo item, para todos os crachás: a sala dos Helpys (js/fliperama.js) numa página só dela
+  AMBIENTE: { href: 'ambiente-virtual.html', ic: 'controle', rotulo: 'Ambiente Virtual', desc: 'Jogos, chat e escritório' },
   COMUNS: [
     { href: 'controle-nc.html', ic: 'pacote', rotulo: 'Controle NC', desc: 'Volumes no setor NC' },
     { href: 'historico.html', ic: 'arquivo', rotulo: 'Histórico de Tickets', desc: 'Entradas e saídas' },
@@ -92,6 +94,7 @@ const Navegacao = {
       <a href="${Sessao.destino(usuario)}" class="trilho-marca" title="M-Utility — página inicial"><img src="assets/logo.png" alt="" /><span class="trilho-rotulo">M-<b>Utility</b></span></a>
       <ul>
         ${this._item(this.INICIO, atual)}
+        ${this._item(this.AMBIENTE, atual)}
         ${this.modulos(usuario).map((g) => `<li class="trilho-sep" role="separator"><span class="trilho-rotulo">${g.titulo}</span></li>
         ${g.itens.map((i) => this._item(i, atual)).join('')}`).join('')}
       </ul>

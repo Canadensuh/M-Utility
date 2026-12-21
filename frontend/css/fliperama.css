@@ -252,6 +252,8 @@
 .sal-p[data-lado="d"] .sal-p-in { transform: rotate(5deg); }
 .sal-p[data-lado="e"] .sal-p-in { transform: rotate(-5deg); }
 .sal-p.sentado .helpy-sombra { display: none; }
+.sal-p.olha-d .helpy-olhos, .sal-p.olha-d .helpy-boca { transform: translate(8px, 0); }
+.sal-p.olha-d .helpy-visor { transform: translate(5px, 0); }
 .sal-rotulo { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; }
 .sal-nome { flex: none; padding: .1rem .55rem; border-radius: 9px; background: rgba(18, 14, 30, .78); color: #FFF8EE; font: 700 14px/1.35 system-ui, sans-serif; white-space: nowrap; }
 .sal-nome.eu { background: #5E9C45; }
@@ -269,6 +271,21 @@
 }
 .sal-dica kbd { display: grid; place-items: center; width: 28px; height: 28px; border: 2px solid #23291B; border-radius: 8px; background: #FFF8EE; font: 900 16px/1 system-ui, sans-serif; box-shadow: 0 2px 0 #23291B; }
 
+.sal-cracha { display: inline-flex; vertical-align: -.14em; margin-right: .28rem; font-size: 1em; }
+.sal-cracha .ic { width: 1.05em; height: 1.05em; }
+.sal-gente .sal-cracha { color: #8A6A2E; }
+
+/* a roda de emotes (segurar R) */
+.sal-roda { position: absolute; left: 0; top: 0; z-index: 20; width: 0; height: 0; }
+.sal-roda::before { content: ''; position: absolute; left: -122px; top: -122px; width: 244px; height: 244px; border: 3px solid #23291B; border-radius: 50%; background: radial-gradient(circle, transparent 57px, rgba(20, 16, 31, .74) 58px); box-shadow: 0 5px 0 rgba(14, 19, 10, .7); animation: sal-roda .16s ease-out; }
+@keyframes sal-roda { from { transform: scale(.6); opacity: 0; } }
+.sal-roda button {
+  position: absolute; left: -27px; top: -27px; width: 54px; height: 54px; padding: 0; display: grid; place-items: center;
+  border: 3px solid #23291B; border-radius: 50%; background: #FFF8EE; font-size: 27px; line-height: 1; cursor: pointer; box-shadow: 0 3px 0 #23291B;
+  transform: rotate(var(--a)) translateY(-90px) rotate(calc(-1 * var(--a))); transition: scale .1s, background .1s;
+}
+.sal-roda button:hover { scale: 1.18; background: #FFE58A; }
+
 .sal-nome.fora { background: rgba(60, 60, 66, .7); color: #D8D3C6; }
 .sal-p.digita .flip-helpy { animation: esc-digita 1.4s ease-in-out infinite; transform-origin: 50% 100%; }
 @keyframes esc-digita { 25% { transform: rotate(-2deg); } 50% { transform: translateY(2px); } 75% { transform: rotate(2deg); } }
@@ -283,7 +300,10 @@
 @keyframes esc-nuvem { from { transform: translateX(-46px); } to { transform: translateX(70px); } }
 .esc-voa { animation: esc-voa 17s linear infinite; }
 .esc-voa.v2 { animation-delay: .7s; } .esc-voa.v3 { animation-delay: 1.3s; } .esc-voa.v4 { animation-duration: 25s; animation-delay: -9s; } .esc-voa.v5 { animation-duration: 25s; animation-delay: -8.2s; }
-@keyframes esc-voa { 0% { transform: translate(0, 0); } 30% { transform: translate(250px, -26px); } 60% { transform: translate(500px, 12px); } 100% { transform: translate(840px, -20px); } }
+@keyframes esc-voa { 0% { transform: translate(0, 0); } 30% { transform: translate(330px, -26px); } 60% { transform: translate(660px, 12px); } 100% { transform: translate(1100px, -20px); } }
+.esc-carro { animation: esc-carro 13s linear infinite; }
+.esc-carro.c2 { animation-duration: 17s; animation-delay: -8s; } .esc-carro.c3 { animation-duration: 11s; animation-delay: -4s; } .esc-carro.c4 { animation-duration: 15s; animation-delay: -12s; }
+@keyframes esc-carro { to { transform: translateX(1240px); } }
 .esc-asa { animation: esc-asa .55s ease-in-out infinite alternate; }
 @keyframes esc-asa { from { transform: scaleY(1); } to { transform: scaleY(-.45); } }
 .esc-vento { opacity: .75; stroke-dasharray: 26 150; stroke-dashoffset: 34; animation: esc-vento 5.5s ease-in infinite; }
@@ -381,5 +401,5 @@
   .flip-podio { min-height: 200px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .flip, .flip-aviso-caixa, .flip-selo, .flip-coroa, .flip-contagem, .sal-neon, .sal-luz, .sal-disco, .sal-garra, .sal-maquina [class^="arte-"], .esc-ponteiro, .esc-raios, .esc-nuvem, .esc-voa, .esc-asa, .esc-vento, .esc-folha, .esc-brisa, .esc-vapor, .esc-papel, .esc-bolha, .sal-p.digita .flip-helpy { animation: none; transition: none; }
+  .flip, .flip-aviso-caixa, .flip-selo, .flip-coroa, .flip-contagem, .sal-neon, .sal-luz, .sal-disco, .sal-garra, .sal-maquina [class^="arte-"], .esc-ponteiro, .esc-raios, .esc-nuvem, .esc-voa, .esc-carro, .esc-asa, .esc-vento, .esc-folha, .esc-brisa, .esc-vapor, .esc-papel, .esc-bolha, .sal-p.digita .flip-helpy { animation: none; transition: none; }
 }
