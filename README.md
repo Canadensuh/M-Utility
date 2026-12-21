@@ -301,12 +301,16 @@ O **cubo** na mesinha do Helpy (em todas as telas com o escritório) abre o Ambi
 **jogos**, a sala dos **sofás** e, à direita, o **escritório**. Os Helpys moram ali: quem fecha a tela ou vai para outro
 módulo continua onde parou (nome cinza = não está com o ambiente aberto). Em cima da cabeça aparece só o nick do Helpy.
 
-- **Andar**: WASD ou setas. **E**: jogar, sentar, usar o computador, pegar café, abrir o quadro do ranking.
+- **Andar**: WASD ou setas. **E**: jogar, sentar, usar o computador, abrir um módulo, pegar um lanche, ver o ranking.
 - **Chat**: Enter para escrever, com emojis; a fala também sai num balão. Ficam guardadas as **últimas 100 mensagens**
-  (a 101ª apaga a mais antiga do banco).
+  (a 101ª apaga a mais antiga do banco), com a hora de cada uma e uma linha separando os dias.
 - **Escritório**: 4 computadores (`DONOS_DOS_COMPUTADORES` em `js/api.js`), com o nome do Helpy do dono. Sentado, **E** pede o
   **PIN de 4 dígitos** e abre a Página inicial. Quem entra continua com o **próprio crachá**: usar o computador de um
   administrador não libera os módulos dele. A chave no teclado troca o PIN do próprio computador (campo `pin_pc` do crachá).
+- **Móveis que abrem módulos** (`PONTOS` em `js/ambiente-escritorio.js`, só se o crachá tem acesso): impressora → Crossdocking,
+  gráfico → Estatísticas, notas em PDF → Controle de NF, mapa → Localizador de CEP, bebedouro → Desafio da Água.
+- **Café e cookie**: **E** pega (fica na mão, com o emoji em cima da cabeça) e **E** de novo toma ou come.
+- **Sacada**: a porta à direita do escritório, com a vista da cidade e duas cadeiras.
 - **Esc** pausa, volta e fecha. A partida solo pausa sozinha se a janela perde o foco.
 
 | Máquina | Controle | Modos | Placar |
@@ -447,7 +451,7 @@ M-Utility/
         ├── demo.js          # volumes de exemplo (comando "demo")
         ├── fliperama.js     # o Ambiente Virtual: telas, PIN, placar, ranking e duelos (baixado só ao abrir)
         ├── fliperama-salao.js · fliperama-jogos.js  # o salão com chat e os 4 jogos
-        ├── ambiente-escritorio.js  # o desenho da sala do escritório
+        ├── ambiente-escritorio.js  # o desenho do escritório e da sacada
         └── …                # sessão, menu, Helpy, telas de administração
 ```
 

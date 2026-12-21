@@ -2,7 +2,8 @@
    fliperama-salao.js — as salas do Ambiente Virtual (jogos, sofás e escritório)
    Um lugar visto de cima, onde os Helpys MORAM: quem fecha a tela ou abre outro módulo
    continua onde parou (Nuvem.ambiente guarda o lugar de cada um e as últimas 100 mensagens).
-   - Anda com W A S D ou as setas; E interage (joga, senta, usa o computador, abre o ranking).
+   - Anda com W A S D ou as setas; E interage (joga, senta, usa o computador, abre um módulo,
+     pega um café ou um cookie e depois toma ou come).
    - Tempo real pela Nuvem.sala (só repassa mensagens): posição, sofá, quem está jogando,
      chat e desafios. "fora" = a pessoa não está com o ambiente aberto agora.
    - Para não encher a rede, cada um avisa quando MUDA de direção; os outros
@@ -53,7 +54,7 @@ const FlipSalao = (() => {
   const livre = (x, y) => x > 40 && x < L - 40 && y > 292 && y < A - 26 && !PAREDES.some(([px, py, pw, ph]) => x > px - 24 && x < px + pw + 24 && y > py && y < py + ph + 10);
 
   const EMOJIS = ['😀', '😂', '🤣', '😅', '😍', '🥰', '😎', '🤩', '🤔', '😴', '😭', '😡', '🤯', '🥳', '😱', '🙈', '👍', '👎', '👏', '🙏', '💪', '👋', '🤝', '✌️', '❤️', '🔥', '⭐', '🎉', '🏆', '🎮', '🎵', '☕', '💧', '🍕', '📦', '🚚', '🤖', '👀', '💤', '💯'];
-  const SO_EMOJI = /^(?:\p{Extended_Pictographic}|\p{Emoji_Component}|\s){1,12}$/u;
+  const SO_EMOJI = /^(?=.*\p{Extended_Pictographic})(?:\p{Extended_Pictographic}|\p{Emoji_Component}|\s){1,12}$/u;
 
   // ---------- o desenho do salão ----------
   const traco = (l = 4) => `stroke="${TINTA}" stroke-width="${l}" stroke-linejoin="round" stroke-linecap="round"`;
@@ -135,7 +136,7 @@ const FlipSalao = (() => {
     const { esc, icone, som, artes, jogos } = dep;
     const sid = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
     const meu = dep.eu();
-    const eu = { sid, uid: meu.uid, x: 662 + Math.random() * 120 - 60, y: 980 + Math.random() * 50, dx: 0, dy: 0, sentado: -1, jogo: '', espera: '' };
+    const eu = { sid, uid: meu.uid, x: 662 + Math.random() * 120 - 60, y: 980 + Math.random() * 50, dx: 0, dy: 0, sentado: -1, jogo: '', espera: '', item: '' };
     const gente = new Map();   // sid → pessoa
     let presentes = new Set();
     const ignorados = new Set();   // eu mesmo, em outra aba
@@ -161,7 +162,8 @@ const FlipSalao = (() => {
     let convite = null;        // o que chegou: { mid, sid, jogo }
 
     // ---------- rede ----------
-    const estado = () => ({ x: Math.round(eu.x), y: Math.round(eu.y), dx: eu.dx, dy: eu.dy, s: eu.sentado, j: eu.jogo, w: eu.espera });
+    const estado = () => ({ x: Math.round(eu.x), y: Math.round(eu.y), dx: eu.dx, dy: eu.dy, s: eu.sentado, j: eu.jogo, w: eu.espera, i: eu.item });
+    const comida = (id) => (Object.hasOwn(ESC.COMIDAS, id) ? ESC.COMIDAS[id] : null);
     const enviar = (msg) => rede?.enviar({ ...msg, de: sid });
     function avisar() {
       ultimoEnvio = performance.now(); enviar({ t: 'pos', ...estado() });
@@ -214,7 +216,7 @@ const FlipSalao = (() => {
       });
       if (g) {
         const novas = conversa.filter((m) => !g.chat.some((x) => x.id === m.id));
-        conversa = [...g.chat.map((m) => ({ id: texto(m.id, 40), uid: Number(m.uid) || 0, nome: texto(m.nome, 24) || 'Helpy BOT', txt: texto(m.txt, 160) })).filter((m) => m.txt), ...novas].slice(-LIMITE_CHAT);
+        conversa = [...g.chat.map((m) => ({ id: texto(m.id, 40), uid: Number(m.uid) || 0, nome: texto(m.nome, 24) || 'Helpy BOT', txt: texto(m.txt, 160), em: texto(m.em, 30) })).filter((m) => m.txt), ...novas].slice(-LIMITE_CHAT);
         pintarConversa();
       }
       pintarGente(); pintarPlacas(); dep.aoMudar();
@@ -226,7 +228,7 @@ const FlipSalao = (() => {
       if (!p || p.fora) return;
       if (!p.uid) { tirar(k); return; }
       tirar(k, true);
-      Object.assign(p, { sid: `u${p.uid}`, fora: true, dx: 0, dy: 0, ex: 0, ey: 0, jogo: '', espera: '', fala: null, em: new Date().toISOString() });
+      Object.assign(p, { sid: `u${p.uid}`, fora: true, dx: 0, dy: 0, ex: 0, ey: 0, jogo: '', espera: '', item: '', fala: null, em: new Date().toISOString() });
       gente.set(p.sid, p);
       registrar({ sistema: true, txt: `${nomeDe(p)} saiu da tela` });
       pintarGente(); dep.aoMudar();
@@ -267,6 +269,7 @@ const FlipSalao = (() => {
       p.dx = num(d.dx, -1, 1, 0); p.dy = num(d.dy, -1, 1, 0);
       p.sentado = LUGARES[d.s] ? d.s : -1;
       p.jogo = jogoValido(d.j); p.espera = jogoValido(d.w);
+      p.item = comida(d.i) ? d.i : '';
       p.visto = performance.now();
     }
     function receber(d) {
@@ -298,8 +301,8 @@ const FlipSalao = (() => {
         p.falou = performance.now();
         const id = texto(d.id, 40);
         if (id && conversa.some((m) => m.id === id)) return;
-        dizer(p, txt); registrar({ id, uid: p.uid, nome: nomeDe(p), txt }); if (raiz) som.chat();
-      } else if (d.t === 'cafe') dizer(p, '☕');
+        dizer(p, txt); registrar({ id, uid: p.uid, nome: nomeDe(p), txt, em: new Date().toISOString() }); if (raiz) som.chat();
+      } else if (d.t === 'acao') { if (comida(d.a)) { p.item = ''; dizer(p, comida(d.a).fala); } }
       else if (d.t === 'tchau') ausentar(de);
       else if (d.para !== sid) { /* não é para mim */ }
       else if (d.t === 'quem') apresentar(false);
@@ -374,24 +377,43 @@ const FlipSalao = (() => {
     }
 
     // ---------- chat ----------
-    function registrar(m) { conversa.push(m); if (conversa.length > LIMITE_CHAT) conversa = conversa.slice(-LIMITE_CHAT); pintarConversa(m); }
+    function registrar(m) { conversa.push({ em: new Date().toISOString(), ...m }); if (conversa.length > LIMITE_CHAT) conversa = conversa.slice(-LIMITE_CHAT); pintarConversa(); }
     function falar(txt) {
       const t = texto(txt, 160).trim();
       if (!t || performance.now() - ultimoChat < 500) return false;
       ultimoChat = performance.now();
       const id = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
       const nome = nomeDe(dep.eu());
+      const em = new Date().toISOString();
       enviar({ t: 'chat', id, txt: t });
-      window.Nuvem?.ambiente?.falar(id, { uid: meu.uid, nome, txt: t, em: new Date().toISOString() });
-      dizer(eu, t); registrar({ id, uid: meu.uid, nome, txt: t });
+      window.Nuvem?.ambiente?.falar(id, { uid: meu.uid, nome, txt: t, em });
+      dizer(eu, t); registrar({ id, uid: meu.uid, nome, txt: t, em });
       return true;
     }
     function dizer(p, txt) { p.fala = { txt, ate: performance.now() + 4200 + txt.length * 45, novo: true }; }
-    const linha = (m) => (m.sistema ? `<li class="sistema">${esc(m.txt)}</li>` : `<li class="${m.uid === meu.uid ? 'eu' : ''}"><b>${esc(m.nome)}</b><span class="${SO_EMOJI.test(m.txt) ? 'grande' : ''}">${esc(m.txt)}</span></li>`);
-    function pintarConversa(nova) {
+    const linha = (m) => (m.sistema ? `<li class="sistema">${esc(m.txt)}</li>` : `<li class="${m.uid === meu.uid ? 'eu' : ''}"><b>${esc(m.nome)}</b><span class="${SO_EMOJI.test(m.txt) ? 'grande' : ''}">${esc(m.txt)}</span>${horaDe(m.em) ? `<time>${horaDe(m.em)}</time>` : ''}</li>`);
+    const dataDe = (em) => { const d = new Date(em || NaN); return Number.isNaN(+d) ? null : d; };
+    const horaDe = (em) => dataDe(em)?.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) || '';
+    function nomeDoDia(d) {
+      const dias = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(d).setHours(0, 0, 0, 0)) / 86400000);
+      return dias === 0 ? 'Hoje' : dias === 1 ? 'Ontem' : d.toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: '2-digit' });
+    }
+    /** As mensagens, com uma linha cortando quando o dia muda. */
+    function htmlConversa() {
+      const hoje = new Date().toDateString();
+      let dia = null;
+      return conversa.map((m) => {
+        const d = dataDe(m.em);
+        const este = d?.toDateString() || dia;
+        const corte = d && este !== dia && (dia !== null || este !== hoje) ? `<li class="dia"><span>${nomeDoDia(d)}</span></li>` : '';
+        dia = este;
+        return corte + linha(m);
+      }).join('');
+    }
+    function pintarConversa() {
       const ul = raiz?.querySelector('.sal-conversa');
       if (!ul) return;
-      if (nova) { ul.insertAdjacentHTML('beforeend', linha(nova)); while (ul.children.length > LIMITE_CHAT) ul.firstElementChild.remove(); } else ul.innerHTML = conversa.map(linha).join('');
+      ul.innerHTML = htmlConversa();
       ul.scrollTop = ul.scrollHeight;
     }
     function pintarGente() {
@@ -413,7 +435,7 @@ const FlipSalao = (() => {
       const quem = p === eu ? dep.eu() : p;
       const corpo = document.createElement('div');
       corpo.className = `sal-p ${p === eu ? 'eu' : ''}`;
-      corpo.innerHTML = `<div class="sal-p-in">${dep.avatar(quem)}</div>`;
+      corpo.innerHTML = `<div class="sal-p-in">${dep.avatar(quem)}<svg class="sal-item" viewBox="0 0 44 44" aria-hidden="true"></svg></div>`;
       const rotulo = document.createElement('div');
       rotulo.className = 'sal-rotulo';
       rotulo.innerHTML = `<div class="sal-fala" hidden></div><span class="sal-nome ${p === eu ? 'eu' : ''} ${p.fora ? 'fora' : ''}">${esc(nomeDe(quem))}</span>`;
@@ -443,27 +465,36 @@ const FlipSalao = (() => {
       f.rotulo.style.transform = `translate(${x}px, ${y - TAM - 2}px)`;
       f.rotulo.style.zIndex = 5000 + Math.round(y);
       f.corpo.classList.toggle('jogando', !!p.jogo);
+      if ((f.item || '') !== (p.item || '')) { f.item = p.item; f.corpo.querySelector('.sal-item').innerHTML = comida(p.item)?.svg || ''; }
+      if (p.fala?.item && p.fala.item !== p.item) { p.fala = null; f.fala.hidden = true; }
+      if (!p.fala && p.item) p.fala = { txt: comida(p.item).emoji, ate: Infinity, novo: true, item: p.item };   // com o lanche na mão, o emoji fica em cima da cabeça
       if (p.fala?.novo) { p.fala.novo = false; f.fala.textContent = p.fala.txt; f.fala.classList.toggle('grande', SO_EMOJI.test(p.fala.txt)); f.fala.hidden = false; f.fala.style.animation = 'none'; void f.fala.offsetWidth; f.fala.style.animation = ''; }
       if (p.fala && performance.now() > p.fala.ate) { p.fala = null; f.fala.hidden = true; }
     }
 
     // ---------- interagir ----------
     function acharPerto() {
+      const l0 = LUGARES[eu.sentado] || eu;
+      const lanche = eu.item ? { tipo: 'consumir', id: eu.item, x: l0.x, y: l0.y - TAM - 142, rotulo: comida(eu.item).usar } : null;
+      if (lanche && eu.sentado >= 0) return lanche;
       if (eu.sentado >= 0 && LUGARES[eu.sentado].pc >= 0) { const l = LUGARES[eu.sentado]; return { tipo: 'pc', id: l.pc, x: l.x, y: l.y - TAM - 76, rotulo: 'Usar computador' }; }
       if (eu.sentado >= 0) return { tipo: 'levantar', x: LUGARES[eu.sentado].x, y: LUGARES[eu.sentado].y - TAM - 54, rotulo: 'Levantar' };
       const opcoes = MAQUINAS.map((m) => ({ tipo: 'jogo', id: m.id, dist: Math.hypot(eu.x - m.x, (eu.y - 415) * 1.1), raio: 100, x: m.x, y: m.y - 282, rotulo: jogos.find((j) => j.id === m.id).nome }));
       opcoes.push({ tipo: 'ranking', dist: Math.hypot(eu.x - RANKING.x, eu.y - RANKING.y), raio: 120, x: RANKING.x, y: 34, rotulo: 'Ranking' });
-      opcoes.push({ tipo: 'cafe', dist: Math.hypot(eu.x - ESC.CAFE.x, eu.y - ESC.CAFE.y), raio: 70, x: ESC.CAFE.x, y: 150, rotulo: 'Café' });
+      ESC.PONTOS.forEach((p) => { if (!(lanche && p.tipo === 'pegar')) opcoes.push({ tipo: p.tipo, id: p.id, dist: Math.hypot(Math.max(0, Math.abs(eu.x - p.x) - (p.larg || 0)), eu.y - p.y), raio: p.raio, x: p.x, y: p.topo, rotulo: p.rotulo }); });
       const ocupados = new Set(naTela().map((p) => p.sentado));
-      LUGARES.forEach((l) => { if (!ocupados.has(l.id)) opcoes.push({ tipo: 'sentar', id: l.id, dist: Math.hypot(eu.x - l.sx, eu.y - l.sy), raio: 74, x: l.x, y: l.y - 74, rotulo: 'Sentar' }); });
-      return opcoes.filter((o) => o.dist < o.raio).sort((a, b) => a.dist - b.dist)[0] || null;
+      LUGARES.forEach((l) => { if (!ocupados.has(l.id)) opcoes.push({ tipo: 'sentar', id: l.id, dist: Math.hypot(eu.x - l.sx, eu.y - l.sy), raio: l.raio || 74, x: l.x, y: l.y - 74, rotulo: 'Sentar' }); });
+      return opcoes.filter((o) => o.dist < o.raio).sort((a, b) => a.dist - b.dist)[0] || lanche;
     }
     function interagir() {
       const p = perto;
       if (!p) return;
       mexi = true;
       if (p.tipo === 'pc') { parar(); dep.aoComputador(p.id); return; }
-      if (p.tipo === 'cafe') { parar(); dizer(eu, '☕'); enviar({ t: 'cafe' }); som.pulo(); return; }
+      if (p.tipo === 'pegar') { eu.item = p.id; eu.fala = null; som.pulo(); avisar(); return; }
+      if (p.tipo === 'consumir') { eu.item = ''; dizer(eu, comida(p.id).fala); enviar({ t: 'acao', a: p.id }); som.baque(); return; }
+      if (p.tipo === 'modulo') { parar(); dep.aoModulo(p.id, p.rotulo); return; }
+      if (p.tipo === 'agua') { parar(); dep.aoAgua(); return; }
       if (p.tipo === 'levantar') { const l = LUGARES[eu.sentado]; eu.sentado = -1; eu.x = l.sx; eu.y = l.sy; avisar(); }
       else if (p.tipo === 'sentar') { eu.sentado = p.id; eu.dx = 0; eu.dy = 0; eu.x = LUGARES[p.id].sx; eu.y = LUGARES[p.id].sy; som.baque(); avisar(); }
       else if (p.tipo === 'jogo') { parar(); dep.aoMaquina(p.id); } else if (p.tipo === 'ranking') { parar(); dep.aoRanking(); }
@@ -508,10 +539,11 @@ const FlipSalao = (() => {
       // a câmera acompanha
       const v = raiz.querySelector('.sal-visao');
       const w = v.clientWidth; const h = v.clientHeight;
-      const s = Math.max(0.62, Math.min(1.25, h / 700));
       const l = LUGARES[eu.sentado] || eu;
+      const la = Math.max(0, Math.min(1, (l.x - ESC.SACADA) / 160));   // na sacada, abre e sobe para mostrar a vista
+      const s = Math.max(0.62, Math.min(1.25, h / 700)) * (1 - 0.2 * la);
       const cx = L * s < w ? (L * s - w) / 2 : Math.max(0, Math.min(L * s - w, l.x * s - w / 2));
-      const cy = A * s < h ? (A * s - h) / 2 : Math.max(0, Math.min(A * s - h, (l.y - 60) * s - h / 2));
+      const cy = A * s < h ? (A * s - h) / 2 : Math.max(0, Math.min(A * s - h, (l.y - 60 - 225 * la) * s - h / 2));
       mundo.style.transform = `translate3d(${-cx}px, ${-cy}px, 0) scale(${s})`;
       const novo = acharPerto();
       const dica = mundo.querySelector('.sal-dica');

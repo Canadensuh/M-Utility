@@ -4,6 +4,7 @@
    sofás, quatro máquinas de jogo e o escritório com os computadores. Este arquivo cuida do resto:
    - o computador: pede o PIN de 4 dígitos do dono e abre a Página inicial (quem entra continua
      com o próprio crachá, então só vê os módulos dele);
+   - os móveis que abrem um módulo (só se o crachá tem acesso) e o bebedouro (Desafio da Água);
    - a ficha da máquina (jogar sozinho ou chamar alguém), a partida e o fim de jogo;
    - os DUELOS ao vivo (Esteira Maluca e Torre de Pallet): cada duelo tem a sala dele
      (Nuvem.sala, só repassa mensagens) e cada computador julga só o próprio jogador;
@@ -165,6 +166,7 @@ const Fliperama = (() => {
       avisos: () => el?.querySelector('.flip-avisos'),
       ocupado: () => vista === 'jogo',
       contas: carregarContas, mesas: () => mesas, nick: nickDe,
+      aoModulo: abrirModulo, aoAgua: abrirAgua,
       aoComputador: abrirComputador, aoMaquina: abrirFicha, aoRanking: () => abrirRanking(), aoDuelo: abrirDuelo,
       aoMudar: () => { if (ficha) pintarFicha(); },
     });
@@ -287,11 +289,26 @@ const Fliperama = (() => {
     el.querySelector('.esc-pc-tela').innerHTML = `<div class="esc-ligando"><img src="assets/logo.png" alt="" /><b>M-Utility</b><i></i></div>`;
     setTimeout(() => {
       if (computador !== c) return;
-      const inicio = Sessao.INICIO;
-      const jaEstou = (location.pathname.split('/').pop() || '') === inicio;
-      fechar();
-      if (!jaEstou) location.href = inicio;
+      irPara(Sessao.INICIO);
     }, 1100);
+  }
+
+  // ---------- os móveis que levam para um módulo ----------
+  function irPara(pagina) {
+    const jaEstou = (location.pathname.split('/').pop() || '') === pagina;
+    fechar();
+    if (!jaEstou) location.href = pagina;
+  }
+  /** Vale o que o crachá vê: a mesma lista do trilho e da Página inicial. */
+  function abrirModulo(pagina, nome) {
+    const pode = Navegacao.modulos(usuario()).some((g) => g.itens.some((i) => i.href === pagina));
+    if (pode) irPara(pagina); else toast(`Seu crachá não tem acesso: ${esc(nome)}`, 'cadeado');
+  }
+  function abrirAgua() {
+    const agua = typeof helpy !== 'undefined' ? helpy.agua : null;
+    if (agua?.abrirTela) { fechar(); setTimeout(() => agua.abrirTela(), 260); return; }
+    if (agua || Helpy.serio?.()) { toast('O Desafio da Água está desligado no seu crachá', 'gota'); return; }
+    location.href = `${Sessao.INICIO}#agua`;   // esta página não carrega o jogo
   }
 
   // ---------- a ficha da máquina ----------

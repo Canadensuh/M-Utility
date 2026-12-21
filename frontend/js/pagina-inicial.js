@@ -96,6 +96,10 @@ async function iniciar() {
   const r = await API.lembretes();
   lembretes = r.ok ? r.dados : [];
   desenhar();
+  if (location.hash === '#agua') {   // veio do bebedouro do Ambiente Virtual
+    history.replaceState(null, '', location.pathname);
+    if (helpy.agua?.abrirTela) { helpy.agua.abrirTela(); return; }
+  }
   helpy.dizer(`<p>${helpy.oi(apelido)}</p><p>Essa é a sua <strong>Página inicial</strong> 🏠 Todos os módulos estão aqui, é só clicar!</p>`, { humor: 'acenando' });
 }
 
