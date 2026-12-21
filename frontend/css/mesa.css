@@ -335,8 +335,8 @@
   background: #C4452C; border: 2px solid var(--tinta);
 }
 .escritorio .helpy-avatar {
-  position: absolute; left: 22px; bottom: 44px; z-index: 1;
-  width: 112px; height: 112px;
+  position: absolute; left: 22px; bottom: 29px; z-index: 1;   /* em pé atrás do tampo */
+  width: 112px; height: 127px;
 }
 .escritorio-mesinha {               /* tampo de madeira da mesinha */
   position: absolute; left: 0; right: 0; bottom: 0; z-index: 2;

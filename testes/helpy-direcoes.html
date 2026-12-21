@@ -6,7 +6,7 @@
 <title>Teste — Helpy do Ambiente Virtual</title>
 <link rel="icon" type="image/png" href="../frontend/assets/logo.png" />
 <link rel="stylesheet" href="../frontend/css/helpy.css" />
-<link rel="stylesheet" href="helpy-vistas.css" />
+<link rel="stylesheet" href="../frontend/css/helpy-vistas.css" />
 <style>
   * { box-sizing: border-box; }
   html, body { height: 100%; margin: 0; }
@@ -69,9 +69,10 @@
     <div class="armario" id="armario"></div>
   </aside>
 
+<script>window.HELPY_BASE = "../frontend/";</script>
 <script src="../frontend/js/helpy.js"></script>
-<script src="helpy-roupas.js"></script>
-<script src="helpy-vistas.js"></script>
+<script src="../frontend/js/helpy-roupas.js"></script>
+<script src="../frontend/js/helpy-vistas.js"></script>
 <script>
 const $ = (s) => document.querySelector(s);
 const sala = $('#sala');

@@ -28,11 +28,11 @@ const FlipSalao = (() => {
 
   /** Lugares para sentar: x, y do Helpy · z (na frente do encosto) · onde ele fica quando levanta. */
   const LUGARES = [
-    ...[1535, 1620, 1705].map((x) => ({ x, y: 624, z: 626, sx: x, sy: 672 })),
-    ...[848, 938].map((y) => ({ x: 1446, y, z: y, sx: 1532, sy: y + 6 })),
-    ...[848, 938].map((y) => ({ x: 1794, y, z: y, sx: 1708, sy: y + 6 })),
+    ...[1535, 1620, 1705].map((x) => ({ x, y: 608, z: 626, sx: x, sy: 672 })),
+    ...[848, 938].map((y) => ({ x: 1446, y, z: y, sx: 1532, sy: y + 6, vista: 'direita' })),
+    ...[848, 938].map((y) => ({ x: 1794, y, z: y, sx: 1708, sy: y + 6, vista: 'esquerda' })),
     { x: 1540, y: 1072, z: 1074, sx: 1540, sy: 1112 }, { x: 1700, y: 1072, z: 1074, sx: 1700, sy: 1112 },
-    ...[232, 322].map((x) => ({ x, y: 1000, z: 1002, sx: x, sy: 1050 })),
+    ...[232, 322].map((x) => ({ x, y: 984, z: 1002, sx: x, sy: 1050 })),
     ...ESC.LUGARES,                            // as cadeiras dos computadores (pc)
   ].map((l, i) => ({ ...l, id: i }));
 
@@ -58,9 +58,12 @@ const FlipSalao = (() => {
 
   /** A roda do R: o emoji sai num balão e o Helpy faz a cara (nada disso vai para o chat). */
   const EMOTES = [
-    { e: '👋', nome: 'Oi', humor: 'acenando' }, { e: '😂', nome: 'Rindo', humor: 'comemorando' }, { e: '❤️', nome: 'Amei', humor: 'apaixonado' }, { e: '😱', nome: 'Susto', humor: 'surpreso' },
-    { e: '🎉', nome: 'Festa', humor: 'comemorando' }, { e: '😴', nome: 'Sono', humor: 'dormindo' }, { e: '😭', nome: 'Triste', humor: 'triste' }, { e: '👍', nome: 'Joinha', humor: 'piscando' },
+    { e: '👋', nome: 'Oi', humor: 'acenando' }, { e: '😄', nome: 'Feliz', humor: 'alegre' }, { e: '😂', nome: 'Rindo', humor: 'rindo' }, { e: '😍', nome: 'Amei', humor: 'apaixonado' },
+    { e: '😉', nome: 'Piscadinha', humor: 'piscando' }, { e: '😜', nome: 'Língua', humor: 'lingua' }, { e: '😳', nome: 'Vergonha', humor: 'vergonha' }, { e: '🤔', nome: 'Pensando', humor: 'pensando' },
+    { e: '😱', nome: 'Susto', humor: 'surpreso' }, { e: '😢', nome: 'Triste', humor: 'triste' }, { e: '😡', nome: 'Raiva', humor: 'raiva' }, { e: '😵', nome: 'Tonto', humor: 'tonto' },
   ];
+  /** Parado (sem tecla nem mouse): senta com sono e depois dorme. */
+  const SONO = [60000, 90000];
 
   // ---------- o desenho do salão ----------
   const traco = (l = 4) => `stroke="${TINTA}" stroke-width="${l}" stroke-linejoin="round" stroke-linecap="round"`;
@@ -168,7 +171,7 @@ const FlipSalao = (() => {
     let convite = null;        // o que chegou: { mid, sid, jogo }
 
     // ---------- rede ----------
-    const estado = () => ({ x: Math.round(eu.x), y: Math.round(eu.y), dx: eu.dx, dy: eu.dy, s: eu.sentado, j: eu.jogo, w: eu.espera, i: eu.item });
+    const estado = () => ({ x: Math.round(eu.x), y: Math.round(eu.y), dx: eu.dx, dy: eu.dy, s: eu.sentado, j: eu.jogo, w: eu.espera, i: eu.item, z: eu.sono || 0 });
     const comida = (id) => (Object.hasOwn(ESC.COMIDAS, id) ? ESC.COMIDAS[id] : null);
     const enviar = (msg) => rede?.enviar({ ...msg, de: sid });
     function avisar() {
@@ -277,6 +280,7 @@ const FlipSalao = (() => {
       p.sentado = LUGARES[d.s] ? d.s : -1;
       p.jogo = jogoValido(d.j); p.espera = jogoValido(d.w);
       p.item = comida(d.i) ? d.i : '';
+      p.sono = d.z === 1 || d.z === 2 ? d.z : 0;
       p.visto = performance.now();
     }
     function receber(d) {
@@ -454,12 +458,12 @@ const FlipSalao = (() => {
       const quem = p === eu ? dep.eu() : p;
       const corpo = document.createElement('div');
       corpo.className = `sal-p ${p === eu ? 'eu' : ''}`;
-      corpo.innerHTML = `<div class="sal-p-in">${dep.avatar(quem)}<svg class="sal-item" viewBox="0 0 44 44" aria-hidden="true"></svg></div>`;
+      corpo.innerHTML = `<div class="sal-p-in">${dep.desenho(quem, 'feliz', true)}<svg class="sal-item" viewBox="0 0 44 44" aria-hidden="true"></svg></div>`;
       const rotulo = document.createElement('div');
       rotulo.className = 'sal-rotulo';
       rotulo.innerHTML = `<div class="sal-fala" hidden></div><span class="sal-nome ${p === eu ? 'eu' : ''} ${p.fora ? 'fora' : ''}">${cracha(quem)}${esc(nomeDe(quem))}</span>`;
       mundo.append(corpo, rotulo);
-      f = { corpo, rotulo, fala: rotulo.querySelector('.sal-fala'), nome: rotulo.querySelector('.sal-nome') };
+      f = { corpo, rotulo, bot: corpo.querySelector('.helpy-avatar'), fala: rotulo.querySelector('.sal-fala'), nome: rotulo.querySelector('.sal-nome') };
       figuras.set(p.sid, f);
       return f;
     }
@@ -470,6 +474,21 @@ const FlipSalao = (() => {
       if (livre(nx, p.y)) p.x = nx;
       if (livre(p.x, ny)) p.y = ny;
     }
+    /** Para onde ele olha: a última direção apertada; parado, fica como estava. */
+    function vistaDe(p, l) {
+      const [ax, ay] = [p.vx || 0, p.vy || 0];
+      p.vx = p.dx; p.vy = p.dy;
+      if (l) { p.vista = 'frente'; return l.vista || 'frente'; }
+      const deLado = (p.dx && p.dx !== ax) || !p.dy ? true : (p.dy !== ay ? false : p.eixo);
+      if (p.dx || p.dy) { p.eixo = !!p.dx && deLado; p.vista = p.eixo ? (p.dx > 0 ? 'direita' : 'esquerda') : (p.dy > 0 ? 'frente' : 'costas'); }
+      return p.vista || 'frente';
+    }
+    /** Só mexe no boneco quando algo mudou. */
+    function vestir(f, novo) {
+      if (f.vista !== novo.vista) { f.vista = novo.vista; f.bot.dataset.vista = novo.vista; }
+      ['anda', 'sentado', 'afk'].forEach((c) => { if (!!f[c] !== novo[c]) { f[c] = novo[c]; f.bot.classList.toggle(c, novo[c]); } });
+      if (f.humor !== novo.humor) { f.humor = novo.humor; f.bot.classList.remove(...Helpy.HUMORES); f.bot.classList.add(novo.humor); }
+    }
     function desenhar(p) {
       const f = figura(p);
       const l = donos.get(p.sentado) === p ? LUGARES[p.sentado] : null;
@@ -477,13 +496,13 @@ const FlipSalao = (() => {
       const anda = !l && (p.dx || p.dy);
       f.corpo.style.transform = `translate(${x}px, ${y}px)`;
       f.corpo.style.zIndex = Math.round(l ? l.z : y);
-      f.corpo.classList.toggle('anda', !!anda);
       f.corpo.classList.toggle('sentado', !!l);
       f.corpo.classList.toggle('digita', l?.pc >= 0);
-      f.corpo.classList.toggle('olha-d', l?.lado === 'd');
       const humor = p.humor && performance.now() < p.humor.ate ? p.humor.nome : '';
-      if ((f.humor || '') !== humor) { const a = f.corpo.querySelector('.helpy-avatar'); a?.classList.remove(...Helpy.HUMORES); a?.classList.add(humor || 'feliz'); f.humor = humor; }
-      f.corpo.dataset.lado = p.dx > 0 ? 'd' : p.dx < 0 ? 'e' : '';
+      const sono = anda || p.jogo ? 0 : p.sono || 0;
+      let vista = vistaDe(p, l);
+      if (vista === 'costas' && !anda && (humor || sono)) vista = p.vista = 'frente';   // de costas ninguém vê a cara dele
+      vestir(f, { vista, anda: !!anda, sentado: !!l, afk: sono > 0, humor: humor || ['feliz', 'sonolento', 'dormindo'][sono] });
       f.rotulo.style.transform = `translate(${x}px, ${y - TAM - 2}px)`;
       f.rotulo.style.zIndex = 5000 + Math.round(y);
       f.corpo.classList.toggle('jogando', !!p.jogo);
@@ -532,6 +551,15 @@ const FlipSalao = (() => {
       eu.dx = dx; eu.dy = dy;
       avisar();
     }
+    // ---------- parado muito tempo: senta e dorme (os outros também veem) ----------
+    let ultimoGesto = performance.now();
+    function gesto() { ultimoGesto = performance.now(); if (eu.sono) { eu.sono = 0; avisar(); } }
+    function verSono(agora) {
+      const t = eu.jogo || eu.dx || eu.dy ? 0 : agora - ultimoGesto;
+      const sono = t > SONO[1] ? 2 : t > SONO[0] ? 1 : 0;
+      if (sono > (eu.sono || 0)) { eu.sono = sono; abrirRoda(false); avisar(); }
+    }
+    const GESTOS = ['keydown', 'pointerdown', 'pointermove', 'wheel'];
     function parar() { abrirRoda(false); teclas.clear(); rumo(); }
     /** Devolve true quando a tecla era do salão. */
     function tecla(e, solto) {
@@ -549,6 +577,7 @@ const FlipSalao = (() => {
       const dt = Math.min(0.1, (agora - ultimo) / 1000);
       ultimo = agora;
       andar(eu, dt);
+      verSono(agora);
       if ((eu.dx || eu.dy) && agora - ultimoEnvio > 1000) avisar();
       verDonos();
       mundo.querySelectorAll('.esc-monitor').forEach((m) => { const i = LUGARES.findIndex((l) => l.pc === +m.dataset.monitor); m.classList.toggle('ligado', donos.has(i)); });
@@ -568,7 +597,7 @@ const FlipSalao = (() => {
       const cy = A * s < h ? (A * s - h) / 2 : Math.max(0, Math.min(A * s - h, (l.y - 60) * s - h / 2));
       mundo.style.transform = `translate3d(${-cx}px, ${-cy}px, 0) scale(${s})`;
       const r = roda();
-      if (!r.hidden) { const m = 128; r.style.transform = `translate(${Math.max(m, Math.min(w - m, l.x * s - cx))}px, ${Math.max(m, Math.min(h - m, (l.y - 58) * s - cy))}px)`; }
+      if (!r.hidden) { const m = 192; r.style.transform = `translate(${Math.max(m, Math.min(w - m, l.x * s - cx))}px, ${Math.max(m, Math.min(h - m, (l.y - 58) * s - cy))}px)`; }
       const novo = acharPerto();
       const dica = mundo.querySelector('.sal-dica');
       if (novo?.tipo !== perto?.tipo || novo?.id !== perto?.id) { dica.hidden = !novo; if (novo) dica.innerHTML = `<kbd>E</kbd> ${esc(novo.rotulo)}`; }
@@ -611,7 +640,7 @@ const FlipSalao = (() => {
       raiz = el;
       raiz.innerHTML = `<div class="sal">
         <div class="sal-visao"><div class="sal-mundo" style="width:${L}px;height:${A}px">${fundo()}${moveis(jogos, artes)}<button type="button" class="sal-dica" tabindex="-1" hidden></button></div>
-          <div class="sal-roda" role="menu" aria-label="Emotes" hidden>${EMOTES.map((m, i) => `<button type="button" role="menuitem" tabindex="-1" data-emote="${i}" style="--a:${i * 45}deg" aria-label="${m.nome}" title="${m.nome}">${m.e}</button>`).join('')}</div></div>
+          <div class="sal-roda" role="menu" aria-label="Emotes" hidden>${EMOTES.map((m, i) => `<button type="button" role="menuitem" tabindex="-1" data-emote="${i}" style="--a:${i * 360 / EMOTES.length}deg" aria-label="${m.nome}" title="${m.nome}"><span class="skin-mini">${dep.desenho(dep.eu(), m.humor)}</span></button>`).join('')}</div></div>
         <aside class="sal-lado">
           <header class="sal-cab">${icone('equipe')} No ambiente <b class="sal-quantos">1</b><span class="sal-rede"></span></header>
           <ul class="sal-gente"></ul>
@@ -643,12 +672,15 @@ const FlipSalao = (() => {
       raiz.querySelector('.sal-dica').addEventListener('click', (e) => { e.currentTarget.blur(); interagir(); });
       pintarGente(); pintarConversa(); pintarCampo(); pintarPlacas();
       ultimo = performance.now();
+      gesto();
+      GESTOS.forEach((g) => window.addEventListener(g, gesto, { capture: true, passive: true }));
       cancelAnimationFrame(quadro);
       quadro = requestAnimationFrame(laco);
     }
     function desmontar() {
       if (!raiz) return;
       parar();
+      GESTOS.forEach((g) => window.removeEventListener(g, gesto, { capture: true }));
       cancelAnimationFrame(quadro);
       raiz = null; mundo = null;
       figuras.clear();

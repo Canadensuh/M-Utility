@@ -5,7 +5,7 @@
    ========================================================= */
 
 const HelpyRoupas = (() => {
-  const BASE = '../frontend/';
+  const BASE = window.HELPY_BASE || '';
   const estrela = (x, y, r) => Helpy.estrela(x, y, r);
   const linha = (d, cor, l = 2) => `<path d="${d}" fill="none" stroke="${cor}" stroke-width="${l}" stroke-linecap="round" stroke-linejoin="round"/>`;
   const forma = (d, cor, l = 1.4) => `<path d="${d}" fill="${cor}" stroke="#23291B" stroke-width="${l}" stroke-linejoin="round"/>`;

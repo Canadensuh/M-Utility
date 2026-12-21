@@ -507,7 +507,8 @@ class Helpy {
   }
 
   /** Expressões do rosto (classe no .helpy-avatar). */
-  static HUMORES = ['feliz', 'pensando', 'comemorando', 'acenando', 'alerta', 'surpreso', 'piscando', 'desconfiado', 'faminto', 'triste', 'sonolento', 'dormindo', 'apaixonado', 'procurando'];
+  static HUMORES = ['feliz', 'pensando', 'comemorando', 'acenando', 'alerta', 'surpreso', 'piscando', 'desconfiado', 'faminto', 'triste', 'sonolento', 'dormindo', 'apaixonado', 'procurando',
+    'alegre', 'rindo', 'lingua', 'vergonha', 'raiva', 'tonto'];
 
   /**
    * SKINS (estilos) do Helpy, escolhidas nas configurações da mesinha.
@@ -609,25 +610,23 @@ class Helpy {
     });
   }
 
-  /** SVG do robô. Humores via classe no wrapper: veja Helpy.HUMORES. */
-  static avatar(classe = '', { genero = Helpy.perfil().genero, cor = Helpy.perfil().cor, skin = Helpy.skinAtual(), modelo = Helpy.visualAtual() } = {}) {
+  /**
+   * O Helpy: um <helpy-bot> de corpo inteiro (js/helpy-vistas.js), desenhado pelas classes dele:
+   * roupa (skin-x), modelo (m-…-x), gênero e o humor (veja Helpy.HUMORES). Trocou a classe, ele se redesenha.
+   * quatro: com costas e lados (o Ambiente Virtual); sem isso, só a frente.
+   */
+  static avatar(classe = '', { genero = Helpy.perfil().genero, cor = Helpy.perfil().cor, skin = Helpy.skinAtual(), modelo = Helpy.visualAtual(), quatro = false } = {}) {
     // a classe skin-x fica por último (as miniaturas trocam ela)
-    // cada Helpy tem o seu degradê (id único): assim cada um pode ter uma cor
-    Helpy._nAvatar = (Helpy._nAvatar || 0) + 1;
-    const grad = `helpyCabeca${Helpy._nAvatar}`;
+    return `
+      <helpy-bot class="helpy-avatar hv ${classe} genero-${genero === 'f' ? 'f' : 'm'} ${Helpy.classesModelo(modelo)} skin-${skin}" style="${Helpy.estiloCor(cor)}" data-cor="${Helpy.cor(cor).id}" ${quatro ? 'data-quatro' : ''} aria-hidden="true"><span class="helpy-afk">AFK</span></helpy-bot>`;
+  }
+
+  /** As peças de frente (Vestiário), todas juntas: o js/helpy-vistas.js pega daqui a que precisa. */
+  static pecas() {
     const e = Helpy.estrela;
     const h = Helpy.coracao;
     const tronco = 'M40 88h40a10 10 0 0 1 10 10v10H30v-10a10 10 0 0 1 10-10z';
-    return `
-      <div class="helpy-avatar ${classe} genero-${genero === 'f' ? 'f' : 'm'} ${Helpy.classesModelo(modelo)} skin-${skin}" style="${Helpy.estiloCor(cor)}" data-cor="${Helpy.cor(cor).id}" aria-hidden="true">
-        <svg viewBox="0 0 120 120" class="helpy-svg">
-          <defs>
-            <linearGradient id="${grad}" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" class="hp-grad-1"/><stop offset="1" class="hp-grad-2"/>
-            </linearGradient>
-          </defs>
-          <ellipse class="helpy-sombra" cx="60" cy="116" rx="26" ry="4"/>
-          <g class="helpy-corpo">
+    return `<svg>
             <!-- antenas (Vestiário · Modelo): só aparece a escolhida -->
             <g class="mo-ant mo-ant-classica"><line class="helpy-antena" x1="60" y1="24" x2="60" y2="12"/><circle class="helpy-luz" cx="60" cy="9" r="5"/></g>
             <g class="mo-ant mo-ant-dupla"><path class="helpy-antena" d="M47 24l-6-12M73 24l6-12"/><circle class="helpy-luz" cx="40" cy="9.5" r="4.2"/><circle class="helpy-luz" cx="80" cy="9.5" r="4.2"/></g>
@@ -645,13 +644,11 @@ class Helpy {
             <g class="mo-orel mo-orel-asas"><path class="mo-asa mo-asa-esq" d="M22 50q-14-12-19 1q5-1 8 1q-6 2-7 7q9 0 18-5z"/><path class="mo-asa mo-asa-dir" d="M98 50q14-12 19 1q-5-1-8 1q6 2 7 7q-9 0-18-5z"/><path class="mo-asa-pena" d="M17 50q-5-3-9-1M17 55q-5 0-8 2M103 50q5-3 9-1M103 55q5 0 8 2"/></g>
             <g class="mo-orel mo-orel-engrenagem"><circle class="mo-engrenagem mo-engrenagem-esq" cx="16" cy="54" r="7.4"/><circle class="mo-engrenagem mo-engrenagem-dir" cx="104" cy="54" r="7.4"/><circle class="mo-engrenagem-miolo" cx="16" cy="54" r="2.6"/><circle class="mo-engrenagem-miolo" cx="104" cy="54" r="2.6"/></g>
             <g class="mo-cab mo-cab-gato"><path class="mo-gato-orelha" d="M23 40l3-27 21 12z"/><path class="mo-gato-orelha" d="M97 40l-3-27-21 12z"/><path class="mo-gato-dentro" d="M28 31l1.6-12.5 9.6 5.8z"/><path class="mo-gato-dentro" d="M92 31l-1.6-12.5-9.6 5.8z"/></g>
-            <rect class="helpy-cabeca" x="20" y="22" width="80" height="62" rx="24" fill="url(#${grad})"/>
             <g class="mo-cab mo-cab-retro"><circle cx="28" cy="30" r="2"/><circle cx="92" cy="30" r="2"/><circle cx="28" cy="76" r="2"/><circle cx="92" cy="76" r="2"/></g>
             <g class="mo-cab mo-cab-blindada"><path class="mo-blind-risco" d="M21 31h78M21 76h78"/><circle cx="25.5" cy="26.5" r="1.9"/><circle cx="94.5" cy="26.5" r="1.9"/><circle cx="25.5" cy="80" r="1.9"/><circle cx="94.5" cy="80" r="1.9"/><circle cx="60" cy="26.5" r="1.9"/></g>
             <g class="mo-cab mo-cab-cupula"><path class="mo-cupula" d="M29 27q0-24 31-24t31 24z"/><path class="mo-cupula-brilho" d="M38 19q3-9 13-11"/></g>
             <g class="mo-cab mo-cab-tv"><circle cx="93" cy="77" r="2.4"/><circle cx="86.5" cy="77" r="2.4"/></g>
-            <rect class="helpy-visor" x="31" y="35" width="58" height="35" rx="15"/>
-            <!-- olhos: cada modelo tem o seu par (os humores mexem em .helpy-olho de qualquer um) -->
+            <!-- olhos: cada modelo tem o seu par -->
             <g class="helpy-olhos mo-olho mo-olho-redondos">
               <ellipse class="helpy-olho" cx="48" cy="51" rx="5.5" ry="6.5"/>
               <ellipse class="helpy-olho" cx="72" cy="51" rx="5.5" ry="6.5"/>
@@ -664,25 +661,12 @@ class Helpy {
             <g class="helpy-olhos mo-olho mo-olho-coracao"><path class="helpy-olho mo-olho-rosa" d="${h(48, 51, 6.2)}"/><path class="helpy-olho mo-olho-rosa" d="${h(72, 51, 6.2)}"/></g>
             <g class="helpy-olhos mo-olho mo-olho-ciclope"><rect class="helpy-olho" x="39" y="46" width="42" height="10" rx="5"/></g>
             <g class="helpy-olhos mo-olho mo-olho-pixel"><rect class="helpy-olho" x="43" y="46" width="10" height="10" rx="1.2"/><rect class="helpy-olho" x="67" y="46" width="10" height="10" rx="1.2"/></g>
-            <path class="helpy-boca" d="M51 61q9 6.5 18 0"/>
-            <ellipse class="helpy-lingua" cx="60" cy="66" rx="3.6" ry="2.6"/>
             <!-- bocas (enfeites em volta do sorriso) -->
             <rect class="mo-boca mo-boca-dentinho mo-dente" x="57.2" y="63.2" width="5.6" height="4.2" rx="1"/>
             <path class="mo-boca mo-boca-bigode mo-bigode" d="M60 59.5c-3-3.4-8.5-3.6-11.5-.4c-1.3 1.4-3 1.6-4.5.6c1 3.6 5.2 4.6 8.4 3.3c3-1.2 5.3-1.6 7.6-1.6s4.6.4 7.6 1.6c3.2 1.3 7.4.3 8.4-3.3c-1.5 1-3.2.8-4.5-.6c-3-3.2-8.5-3-11.5.4z"/>
             <path class="mo-boca mo-boca-barbicha mo-barba" d="M53.5 69.5q6.5 5 13 0q-1.2 7.4-6.5 10.4q-5.3-3-6.5-10.4z"/>
             <g class="mo-boca mo-boca-grade"><rect class="mo-grade" x="48.5" y="59.5" width="23" height="9" rx="2.4"/><path class="mo-grade-risco" d="M54.3 59.5v9M60 59.5v9M65.7 59.5v9"/></g>
             <path class="mo-boca mo-boca-vampiro mo-dente" d="M53.6 63.2l1.8 4.6 1.8-4.2zM62.8 63.6l1.8 4.2 1.8-4.6z"/>
-            <path class="helpy-gota" d="M95 30q-4 6 0 8.5q4-2.5 0-8.5z"/>
-            <circle class="helpy-bochecha" cx="38" cy="63" r="3"/>
-            <circle class="helpy-bochecha" cx="82" cy="63" r="3"/>
-            <path class="helpy-tronco" d="${tronco}"/>
-            <circle class="helpy-botao" cx="60" cy="99" r="3.5"/>
-            <path class="helpy-braco helpy-braco-esq" d="M32 96q-12 2-14 12"/>
-            <path class="helpy-braco helpy-braco-dir" d="M88 96q12-2 16-14"/>
-            <!-- feminina: cílios (o laço vem depois das roupas: fica sempre por cima dos chapéus) -->
-            <g class="hg-fem">
-              <path class="hg-cilios" d="M43.6 45.6l-3.2-2.4M46.2 44.5l-1.6-3.1M49.4 44.3l.1-3.3M76.4 45.6l3.2-2.4M73.8 44.5l1.6-3.1M70.6 44.3l-.1-3.3"/>
-            </g>
             <!-- skins: acessórios (só aparece o da skin escolhida) -->
             <g class="sk sk-terno"><path class="sk-paleto" d="${tronco}"/><path class="sk-camisa" d="M51 88h18l-9 15z"/><path class="sk-lapela" d="M51 88l7 13-9-4zM69 88l-7 13 9-4z"/><path class="sk-gravata" d="M54 89.5l6 3.2 6-3.2v6.4l-6-3.2-6 3.2z"/><circle class="sk-botao-terno" cx="60" cy="104" r="1.6"/></g>
             <g class="sk sk-copa"><path class="sk-camisa-copa" d="${tronco}"/><path class="sk-gola" d="M50 88q10 9 20 0"/><text class="sk-numero" x="60" y="106" text-anchor="middle">10</text></g>
@@ -834,16 +818,7 @@ class Helpy {
             <g class="ch ch-coelho"><path class="chx-tiara" d="M27 31q33-21 66 0"/><ellipse class="chx-orelha" cx="46" cy="13" rx="7.5" ry="15" transform="rotate(-14)"/><ellipse class="chx-orelha-dentro" cx="46" cy="14" rx="3.6" ry="10" transform="rotate(-14)"/><ellipse class="chx-orelha" cx="74" cy="13" rx="7.5" ry="15" transform="rotate(14)"/><ellipse class="chx-orelha-dentro" cx="74" cy="14" rx="3.6" ry="10" transform="rotate(14)"/></g>
             <g class="ch ch-marinheiro"><path class="chx-marinheiro" d="M31 29q1-17 29-17t29 17z"/><rect class="chx-marinheiro" x="25" y="25" width="70" height="8" rx="4"/><path class="chx-marinheiro-fita" d="M33 23.5q27-5 54 0"/><path class="chx-ancora" d="M60 15v8M57 17h6M56 21q4 3 8 0"/></g>
             <g class="ch ch-flores"><path class="chx-folha" d="M28 30q-6-6-1-11q6 4 1 11zM92 30q6-6 1-11q-6 4-1 11zM39 22q-3-7 3-10q3 6-3 10zM81 22q3-7-3-10q-3 6 3 10z"/><path class="chx-tiara-verde" d="M24 31q36-20 72 0"/><g class="chx-flor chx-flor-rosa"><circle cx="32" cy="26" r="4"/><circle cx="88" cy="26" r="4"/></g><g class="chx-flor chx-flor-amarela"><circle cx="46" cy="19.5" r="4.3"/><circle cx="74" cy="19.5" r="4.3"/></g><g class="chx-flor chx-flor-lilas"><circle cx="60" cy="17" r="5"/></g><g class="chx-miolo"><circle cx="32" cy="26" r="1.5"/><circle cx="88" cy="26" r="1.5"/><circle cx="46" cy="19.5" r="1.6"/><circle cx="74" cy="19.5" r="1.6"/><circle cx="60" cy="17" r="1.8"/></g></g>
-            <!-- laço da menina: por cima de qualquer roupa (gorro, boné, chapéu), na cor do Helpy -->
-            <g class="hg-fem hg-laco"><path d="M88 27l-10-7.5v14zM88 27l10-7.5v14z"/><circle cx="88" cy="27" r="3.4"/></g>
-            <!-- procurando: a lupa na mão esquerda (lado do mapa), na frente do olho aberto -->
-            <g class="helpy-lupa"><path class="hl-cabo" d="M37.5 61.5L29.5 77"/><circle class="hl-lente" cx="44" cy="52" r="11"/><path class="hl-brilho" d="M37.5 47.5q2.6-4.3 7.5-4.8"/></g>
-            <g class="helpy-garrafa-mao"><rect class="hg-vidro" x="98" y="61" width="12" height="21" rx="3.5"/><rect class="hg-agua" x="99.5" y="68" width="9" height="12.5" rx="2.5"/><rect class="hg-tampa" x="100.5" y="56" width="7" height="6" rx="1.6"/></g>
-          </g>
-          <g class="helpy-zzz"><text x="92" y="30">z</text><text x="100" y="20">z</text><text x="108" y="8">Z</text></g>
-        </svg>
-        <span class="helpy-afk">AFK</span>
-      </div>`;
+          </svg>`;
   }
 
   /**

@@ -1,6 +1,6 @@
 /* =========================================================
    helpy-vistas.css — o Helpy de corpo inteiro (helpy-vistas.js)
-   As cores das roupas e dos chapéus vêm do css/helpy.css do M-Utility.
+   As cores das roupas, dos chapéus e das peças ficam no css/helpy.css.
    ========================================================= */
 
 .hv { --passo: .52s; --luz: #A6F08A; --primary: #9FCB62; }
@@ -49,18 +49,13 @@
 .hv-dentes { fill: none; stroke: var(--luz); stroke-width: 1.8; }
 .hv-espiral { fill: none; stroke: var(--luz); stroke-width: 2.4; stroke-linecap: round; animation: hv-gira 1.4s linear infinite; }
 .hv-gota { fill: #7FC4E8; stroke: #23291B; stroke-width: 1; }
-.hv-rio { fill: none; stroke: #6FC3F0; stroke-width: 6.5; stroke-dasharray: 7 2; animation: hv-rio .35s linear infinite; }
 .hv .helpy-bochecha.corado { opacity: .95; transform: scale(1.35); fill: #FF7D8E; }
 .hv .helpy-bochecha.muito { transform: scale(2); }
 .hv .pulsa { animation: hv-pulsa .6s ease-in-out infinite !important; }
 .hv-gota.pinga { animation: hv-pinga 1.1s ease-in infinite; }
-.hv-gota.voa-e { animation: hv-voa-e .9s ease-out infinite; } .hv-gota.voa-d { animation: hv-voa-d .9s ease-out -.45s infinite; }
 @keyframes hv-gira { to { transform: rotate(360deg); } }
-@keyframes hv-rio { to { stroke-dashoffset: -9; } }
 @keyframes hv-pulsa { 50% { transform: scale(1.22); } }
 @keyframes hv-pinga { 0% { transform: translateY(-2px) scale(.4); opacity: 0; } 30% { opacity: 1; } 100% { transform: translateY(11px); opacity: 0; } }
-@keyframes hv-voa-e { 0% { transform: scale(.5); opacity: 1; } 100% { transform: translate(-13px, 12px); opacity: 0; } }
-@keyframes hv-voa-d { 0% { transform: scale(.5); opacity: 1; } 100% { transform: translate(13px, 12px); opacity: 0; } }
 
 /* em volta da cabeça */
 .hv-solta { fill: #FF6FA3; stroke: #23291B; stroke-width: 1.6; animation: hv-solta 1.6s ease-out infinite; }
@@ -144,7 +139,6 @@
 .hv-reage { transform-origin: 60px 118px; }
 .hv[data-reacao="alegre"] .hv-reage { animation: hv-pulinho .5s ease-in-out infinite; }
 .hv[data-reacao="rindo"] .hv-reage { animation: hv-gargalha .28s ease-in-out infinite; }
-.hv[data-reacao="chorando"] .hv-reage { animation: hv-gargalha .4s ease-in-out infinite; }
 .hv[data-reacao="raiva"] .hv-reage { animation: hv-treme .12s linear infinite; }
 .hv[data-reacao="tonto"] .hv-reage { animation: hv-tonteia 1.6s ease-in-out infinite; }
 .hv[data-reacao="surpreso"] .hv-reage { animation: hv-susto .45s ease-out 1; }
@@ -158,3 +152,42 @@
 @keyframes hv-treme { 25% { transform: translateX(-1.1px); } 75% { transform: translateX(1.1px); } }
 @keyframes hv-tonteia { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg); } }
 @keyframes hv-susto { 30% { transform: translateY(-11px); } }
+
+/* ---------- <helpy-bot>: os humores e o que ele segura (classes no .helpy-avatar) ---------- */
+.helpy-avatar.hv { display: block; }
+.helpy-avatar.hv .hv-svg { height: 100%; }
+.helpy-avatar.pensando .helpy-luz { animation-duration: .5s; }
+.helpy-avatar.alerta .helpy-luz { fill: var(--danger); animation-duration: .4s; }
+.helpy-avatar.triste .helpy-luz { fill: #7FC4E8; animation: none; }
+.helpy-avatar.carinho .helpy-luz { fill: #F08CB0; animation-duration: .6s; }
+.helpy-avatar.carinho .hv-reage { animation: hv-chamego .5s ease-in-out infinite; }
+@keyframes hv-chamego { 25% { transform: rotate(-4deg) translateY(-2px); } 75% { transform: rotate(4deg) translateY(-2px); } }
+.helpy-avatar.acenando:not(.anda) .hv-balanca.b { animation: hv-aceno .55s ease-in-out 5; }
+.helpy-avatar.acenando:not(.anda) .hv-ombro.a { animation: hv-aceno-lado .55s ease-in-out 5; }
+@keyframes hv-aceno { 0%, 100% { transform: rotate(-72deg); } 50% { transform: rotate(-108deg); } }
+@keyframes hv-aceno-lado { 0%, 100% { transform: rotate(-95deg); } 50% { transform: rotate(-130deg); } }
+.helpy-avatar.tchauzinho .hv-balanca.b { animation: hv-aceno .36s ease-in-out infinite; }
+.helpy-avatar.tchauzinho .hv-reage { animation: hv-danca 1s ease-in-out infinite; }
+.helpy-avatar.cantando .hv-reage { animation: hv-danca .5s ease-in-out infinite; }
+.helpy-avatar.cantando .hv-balanca.a { animation: hv-viva-a .5s ease-in-out infinite; }
+.helpy-avatar.cantando .hv-balanca.b { animation: hv-viva-b .5s ease-in-out infinite; }
+@keyframes hv-danca { 0%, 100% { transform: rotate(-3.5deg); } 50% { transform: rotate(3.5deg) translateY(-2px); } }
+.helpy-avatar.trabalhando .hv-balanca.a { animation: hv-digita-a .32s ease-in-out infinite; }
+.helpy-avatar.trabalhando .hv-balanca.b { animation: hv-digita-b .32s ease-in-out -.16s infinite; }
+.helpy-avatar.trabalhando .helpy-luz { animation-duration: .35s; }
+@keyframes hv-digita-a { 50% { transform: rotate(-26deg); } }
+@keyframes hv-digita-b { 50% { transform: rotate(26deg); } }
+.hv-lambe { animation: hv-lambe 1s ease-in-out infinite; }
+@keyframes hv-lambe { 0%, 100% { transform: translateX(-3px); } 50% { transform: translateX(3px); } }
+/* a lupa e a garrafa */
+.hv[data-reacao="procurando"] .hv-balanca.a, .helpy-avatar.com-garrafa .hv-balanca.b { visibility: hidden; }
+.hv-lupa { animation: hv-procura 1.8s ease-in-out infinite; }
+@keyframes hv-procura { 0%, 100% { transform: translate(0, 0); } 25% { transform: translate(-1.6px, -1.2px); } 50% { transform: translate(-2.6px, .4px); } 75% { transform: translate(-1px, 1.4px); } }
+.hv-garrafa { display: none; }
+.helpy-avatar.com-garrafa .hv-garrafa { display: inline; }
+.hv-garrafa-mao { transform-origin: 104px 80px; animation: hv-garrafa 1.4s ease-in-out infinite; }
+@keyframes hv-garrafa { 50% { transform: rotate(-8deg) translateY(-2px); } }
+/* na mesinha a festa dura pouco (a cara continua) */
+.escritorio .helpy-avatar:not(.carinho, .cantando, .tchauzinho) .hv-reage,
+.escritorio .helpy-avatar:not(.cantando, .tchauzinho, .trabalhando) .hv-balanca { animation-iteration-count: 6 !important; }
+@media (prefers-reduced-motion: reduce) { .hv-zzz text { opacity: 1; } }

@@ -23,8 +23,8 @@ const AmbEscritorio = (() => {
   // as cadeiras da sacada: uma em cima da outra, do lado da porta, viradas para a vista (y = o chão dela · sy = onde se levanta)
   const CADEIRAS = [{ x: 3212, y: 582, sy: 622, cor: '#5B9BE0' }, { x: 3212, y: 882, sy: 806, cor: '#E5645E' }];
   const LUGARES = [
-    ...MESAS.map((m) => ({ x: m.x + DX, y: m.y - 58, z: m.y - 1, sx: m.x + DX, sy: m.y - 118, raio: 84, pc: m.pc })),   // senta por trás da cadeira
-    ...CADEIRAS.map((c) => ({ x: c.x, y: c.y - 42, z: c.y - 8, sx: c.x, sy: c.sy, raio: 95, lado: 'd' })),
+    ...MESAS.map((m) => ({ x: m.x + DX, y: m.y - 73, z: m.y - 1, sx: m.x + DX, sy: m.y - 118, raio: 84, pc: m.pc })),   // senta por trás da cadeira
+    ...CADEIRAS.map((c) => ({ x: c.x, y: c.y - 50, z: c.y - 8, sx: c.x, sy: c.sy, raio: 95, vista: 'direita' })),
   ];
   const NOTAS = { x: 2996, y: 846 };
   const MAPA = { x: 2485, y: 1132 };

@@ -4,24 +4,15 @@
 
 /* ---------- Avatar ---------- */
 .helpy-avatar { width: 96px; height: 96px; flex: none; }
-.helpy-svg { width: 100%; height: 100%; overflow: visible; }
-.helpy-svg * { transform-box: fill-box; transform-origin: center; }
-.helpy-sombra { fill: rgba(0, 0, 0, .25); animation: helpy-sombra 3.2s ease-in-out infinite; }
-.helpy-corpo { animation: helpy-flutua 3.2s ease-in-out infinite; transform-box: view-box; transform-origin: 60px 60px; }
 .helpy-antena { stroke: #23291B; stroke-width: 3; stroke-linecap: round; }
 .helpy-luz { fill: #E8735C; animation: helpy-luz 1.8s ease-in-out infinite; }
 .helpy-orelha { fill: #23291B; }
-.helpy-visor { fill: #10140C; }
 .helpy-olho { fill: #A6F08A; animation: helpy-pisca 4.5s infinite; filter: drop-shadow(0 0 3px rgba(166, 240, 138, .9)); }
 .helpy-boca { fill: none; stroke: #A6F08A; stroke-width: 3; stroke-linecap: round; transition: d .3s; }
 .helpy-bochecha { fill: #E8735C; opacity: .55; }
 /* cor do Helpy (cabide · aba Cor): variáveis no style do .helpy-avatar (Helpy.estiloCor) */
 .hp-grad-1 { stop-color: var(--hp-1, #EAD27F); }
 .hp-grad-2 { stop-color: var(--hp-2, #C9A94A); }
-.helpy-tronco { fill: var(--hp-tronco, #6E8A3E); }
-.helpy-botao { fill: var(--primary); animation: helpy-luz 2.4s ease-in-out infinite; }
-.helpy-braco { fill: none; stroke: #23291B; stroke-width: 6; stroke-linecap: round; }
-.helpy-braco-dir { transform-origin: 0% 100%; }
 
 /* Gênero: a versão feminina tem cílios e um laço na cor do Helpy, sempre por cima das roupas */
 .hg-fem { display: none; }
@@ -30,24 +21,11 @@
 .hg-cilios { fill: none; stroke: #A6F08A; stroke-width: 1.7; stroke-linecap: round; filter: drop-shadow(0 0 2px rgba(166, 240, 138, .8)); }
 .hg-laco path { fill: var(--hp-laco, #E39A2E); stroke: #23291B; stroke-width: 1.6; stroke-linejoin: round; }
 .hg-laco circle { fill: var(--hp-laco-2, #B5761A); stroke: #23291B; stroke-width: 1.6; }
-/* com chapéu, gorro ou boné o laço sobe um pouquinho e fica preso em cima dele */
-.helpy-avatar.skin-total .hg-laco, .helpy-avatar:is(.m-ch-natal, .m-ch-junino, .m-ch-pirata, .m-ch-chef, .m-ch-mago, .m-ch-rei, .m-ch-policial, .m-ch-cartola, .m-ch-bone, .m-ch-cowboy, .m-ch-obra, .m-ch-festa, .m-ch-touca, .m-ch-boina, .m-ch-formatura, .m-ch-viking, .m-ch-coelho, .m-ch-marinheiro) .hg-laco { transform: translate(-2px, -4px); }
 .helpy-avatar.genero-f .helpy-bochecha { fill: #F08CB0; opacity: .8; }
 
-/* Humores */
-.helpy-avatar.pensando .helpy-olhos { transform: translate(4px, -3px); transition: transform .2s; }
-.helpy-avatar.pensando .helpy-luz { animation-duration: .5s; }
-.helpy-avatar.acenando .helpy-braco-dir { animation: helpy-aceno .5s ease-in-out 4; }
-.helpy-avatar.comemorando .helpy-corpo { animation: helpy-pulo .45s ease-in-out 4; }
-.helpy-avatar.comemorando .helpy-braco { animation: helpy-aceno .3s ease-in-out 6; }
-.helpy-avatar.alerta .helpy-luz { fill: var(--danger); animation-duration: .4s; }
-
-@keyframes helpy-flutua { 50% { transform: translateY(-5px); } }
 @keyframes helpy-sombra { 50% { transform: scaleX(.82); opacity: .6; } }
 @keyframes helpy-luz { 50% { fill: var(--primary); filter: drop-shadow(0 0 6px var(--primary)); } }
 @keyframes helpy-pisca { 0%, 94%, 100% { transform: scaleY(1); } 97% { transform: scaleY(.1); } }
-@keyframes helpy-aceno { 50% { transform: rotate(-28deg); } }
-@keyframes helpy-pulo { 50% { transform: translateY(-14px); } }
 
 /* ---------- Balões ---------- */
 .helpy-feed {
@@ -169,7 +147,7 @@ body.com-carregando { overflow: hidden; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .helpy-svg *, .helpy-msg, .toast { animation: none !important; }
+  .hv *, .helpy-msg, .toast { animation: none !important; }
 }
 
 /* Nome em toda fala e tickets um embaixo do outro */
@@ -183,112 +161,33 @@ body.com-carregando { overflow: hidden; }
    A boca muda de forma (d), os olhos encolhem, piscam ou crescem. */
 .helpy-avatar { position: relative; }
 .helpy-lingua { fill: #E8735C; opacity: 0; transition: opacity .2s; }
-.helpy-gota { fill: #7FC4E8; opacity: 0; }
-.helpy-zzz { opacity: 0; }
-.helpy-zzz text { font: 800 11px/1 system-ui, sans-serif; fill: var(--text, #23291B); opacity: 0; }
 .helpy-afk { position: absolute; top: 2px; left: -6px; padding: .05rem .4rem; border-radius: 6px; background: #23291B; color: #A6F08A; font: 800 .62rem/1.4 system-ui, sans-serif; letter-spacing: .08em; opacity: 0; transform: rotate(-8deg) scale(.6); transition: opacity .3s, transform .3s; pointer-events: none; }
 .helpy-olho { transition: transform .25s; }
 
-/* surpreso: olhos grandes e boca em "O" */
-.helpy-avatar.surpreso .helpy-olho { animation: none; transform: scale(1.3); }
-.helpy-avatar.surpreso .helpy-boca { d: path("M56 64a4 4.5 0 1 0 8 0a4 4.5 0 1 0 -8 0"); }
-.helpy-avatar.surpreso .helpy-corpo { animation: helpy-susto .5s ease-out 1, helpy-flutua 3.2s ease-in-out .5s infinite; }
-
-/* piscando: uma piscadela e um sorriso de canto */
-.helpy-avatar.piscando .helpy-olho:last-child { animation: none; transform: scaleY(.12); }
-.helpy-avatar.piscando .helpy-boca { d: path("M51 61q10 7 18 -2"); }
-.helpy-avatar.piscando .helpy-bochecha { opacity: .9; }
-
-/* procurando: fecha um olho, segura a lupa na frente do outro e olha para a esquerda (o mapa) */
-.helpy-lupa { opacity: 0; transition: opacity .2s; }
 .hl-lente { fill: rgba(205, 232, 255, .38); stroke: #23291B; stroke-width: 3.2; }
 .hl-cabo { fill: none; stroke: #6B4A2B; stroke-width: 4.6; stroke-linecap: round; }
 .hl-brilho { fill: none; stroke: rgba(255, 255, 255, .9); stroke-width: 1.8; stroke-linecap: round; }
-.helpy-avatar.procurando .helpy-lupa { opacity: 1; animation: hl-procura 1.8s ease-in-out infinite; }
-.helpy-avatar.procurando .helpy-braco-esq { d: path("M32 96q-6.5-8-2.5-19"); animation: hl-procura 1.8s ease-in-out infinite; }
-.helpy-avatar.procurando .helpy-olhos { transform: translate(-4px, 1px); transition: transform .3s; }
-.helpy-avatar.procurando .helpy-olho { animation: none; }
-.helpy-avatar.procurando .helpy-olho:first-child:not(:last-child) { transform: scale(1.3); }
-.helpy-avatar.procurando .helpy-olho:last-child:not(:first-child) { transform: scaleY(.12); }
-.helpy-avatar.procurando .helpy-boca { d: path("M52 62q7.5 3.5 15 -1.5"); }
-.helpy-avatar.procurando .mo-brilho { display: none; }
-.skin-mini .helpy-lupa { display: none !important; }
-@keyframes hl-procura { 0%, 100% { translate: 0 0; } 25% { translate: -1.6px -1.2px; } 50% { translate: -2.6px .4px; } 75% { translate: -1px 1.4px; } }
-@media (prefers-reduced-motion: reduce) { .helpy-avatar.procurando .helpy-lupa, .helpy-avatar.procurando .helpy-braco-esq { animation: none; } }
 
-/* desconfiado: olhos apertados olhando de lado, boca torta e gota de suor */
-.helpy-avatar.desconfiado .helpy-olho { animation: none; transform: scaleY(.45); }
-.helpy-avatar.desconfiado .helpy-olhos { transform: translate(-5px, 1px); transition: transform .3s; }
-.helpy-avatar.desconfiado .helpy-boca { d: path("M51 64q4.5 -3 9 0t9 0"); }
-.helpy-avatar.desconfiado .helpy-gota { opacity: 1; animation: helpy-gota 1.6s ease-in infinite; }
-
-/* faminto: boca aberta com a linguinha e bochechas coradas */
-.helpy-avatar.faminto .helpy-boca { d: path("M50 60q10 11 20 0z"); fill: #10140C; }
-.helpy-avatar.faminto .helpy-lingua { opacity: 1; animation: helpy-lambe 1s ease-in-out infinite; }
-.helpy-avatar.faminto .helpy-olho { animation: none; transform: scaleY(.55) translateY(-2px); }
-.helpy-avatar.faminto .helpy-bochecha { opacity: .95; }
-
-/* triste: boca para baixo e olhos caídos */
-.helpy-avatar.triste .helpy-boca { d: path("M51 65q9 -6 18 0"); }
-/* alerta (o alarme do lembrete, avisos): olhos bem abertos e boca aberta chamando "ei!" (nada de cara triste) */
-.helpy-avatar.alerta .helpy-boca { d: path("M51 60q9 9 18 0z"); fill: #10140C; }
-.helpy-avatar.alerta .helpy-olho { animation: none; transform: scale(1.12); }
-.helpy-avatar.triste .helpy-olho { transform: scaleY(.7) translateY(2px); }
-.helpy-avatar.triste .helpy-luz { fill: #7FC4E8; animation: none; }
-
-/* apaixonado/feliz demais: bochechas fortes e sorrisão */
-.helpy-avatar.apaixonado .helpy-boca, .helpy-avatar.comemorando .helpy-boca { d: path("M50 60q10 10 20 0"); }
-.helpy-avatar.apaixonado .helpy-bochecha { opacity: 1; }
-
-/* sonolento: pálpebras pesadas e bocejo */
-.helpy-avatar.sonolento .helpy-olho { animation: none; transform: scaleY(.3) translateY(3px); }
-.helpy-avatar.sonolento .helpy-boca { d: path("M55 64a5 4 0 1 0 10 0a5 4 0 1 0 -10 0"); animation: helpy-boceja 4s ease-in-out infinite; }
-.helpy-avatar.sonolento .helpy-corpo { animation-duration: 5s; }
-.helpy-avatar.sonolento .helpy-luz { animation-duration: 4s; }
-
-/* dormindo (AFK): olhos fechados, Zzz subindo e luz apagada */
-.helpy-avatar.dormindo .helpy-olho { animation: none; transform: scaleY(.08) translateY(4px); filter: none; }
-.helpy-avatar.dormindo .helpy-boca { d: path("M56 64q4 2.5 8 0"); }
-.helpy-avatar.dormindo .helpy-corpo { animation: helpy-respira 4.5s ease-in-out infinite; }
-.helpy-avatar.dormindo .helpy-luz { animation: none; fill: #5A5A4A; }
-.helpy-avatar.dormindo .helpy-botao { animation: none; opacity: .4; }
-.helpy-avatar.dormindo .helpy-zzz { opacity: 1; }
-.helpy-avatar.dormindo .helpy-zzz text { animation: helpy-zzz 3s ease-in infinite; }
-.helpy-avatar.dormindo .helpy-zzz text:nth-child(2) { animation-delay: 1s; }
-.helpy-avatar.dormindo .helpy-zzz text:nth-child(3) { animation-delay: 2s; }
 .helpy-avatar.afk .helpy-afk { opacity: 1; transform: rotate(-8deg) scale(1); }
 
-@keyframes helpy-susto { 30% { transform: translateY(-10px) scale(1.04); } }
 @keyframes helpy-gota { 0% { transform: translateY(-2px); opacity: 0; } 30% { opacity: 1; } 100% { transform: translateY(6px); opacity: 0; } }
-@keyframes helpy-lambe { 50% { transform: translateX(3px) scaleX(1.15); } }
-@keyframes helpy-boceja { 0%, 70%, 100% { transform: scale(1); } 80%, 90% { transform: scale(1.5, 1.8); } }
-@keyframes helpy-respira { 50% { transform: translateY(2px) scaleY(.98); } }
 @keyframes helpy-zzz { 0% { opacity: 0; transform: translate(0, 4px) scale(.6); } 25% { opacity: 1; } 100% { opacity: 0; transform: translate(8px, -14px) scale(1.2); } }
 
-@media (prefers-reduced-motion: reduce) {
-  .helpy-avatar .helpy-zzz text { animation: none !important; opacity: 1; }
-}
 
 /* ---------- Carinho: segurar o botão e passar o mouse em cima do Helpy ---------- */
 .helpy-avatar { cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; }
 .helpy-avatar.carinho { cursor: grabbing; }
-.helpy-avatar.carinho .helpy-olho { animation: none; transform: scaleY(.28) translateY(-2px); }
-.helpy-avatar.carinho .helpy-boca { d: path("M50 60q10 10 20 0"); }
-.helpy-avatar.carinho .helpy-bochecha { opacity: 1; transform: scale(1.5); }
-.helpy-avatar.carinho .helpy-corpo { animation: helpy-chamego .5s ease-in-out infinite; }
-.helpy-avatar.carinho .helpy-luz { fill: #F08CB0; animation-duration: .6s; }
 .helpy-coracao {
   position: absolute; z-index: 0; font-size: 1.15rem; line-height: 1; pointer-events: none;
   transform: translate(-50%, -50%); animation: helpy-coracao 1.25s ease-out forwards;
 }
-@keyframes helpy-chamego { 25% { transform: rotate(-4deg) translateY(-2px); } 75% { transform: rotate(4deg) translateY(-2px); } }
 @keyframes helpy-coracao {
   0% { opacity: 0; transform: translate(-50%, -50%) scale(.4); }
   20% { opacity: 1; transform: translate(-50%, -80%) scale(1.1); }
   100% { opacity: 0; transform: translate(calc(-50% + var(--desvio, 0px)), -260%) scale(.9); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .helpy-avatar.carinho .helpy-corpo, .helpy-coracao { animation: none !important; }
+  .helpy-coracao { animation: none !important; }
 }
 /* o Helpy fica na frente dos corações */
 .escritorio .helpy-avatar, .helpy-mesa .helpy-avatar { z-index: 2; }
@@ -302,13 +201,9 @@ body.com-carregando { overflow: hidden; }
    Desafio da Água
    ========================================================= */
 /* Helpy com a garrafa na mão (no convite do desafio) */
-.helpy-garrafa-mao { opacity: 0; transform-box: fill-box; transform-origin: 50% 50%; transform: translateY(6px) scale(.6); transition: opacity .25s, transform .3s cubic-bezier(.2, .9, .3, 1.5); }
 .hg-vidro { fill: rgba(220, 240, 255, .75); stroke: #23291B; stroke-width: 2; }
 .hg-agua { fill: #4FA8E0; }
 .hg-tampa { fill: #2F6FB3; stroke: #23291B; stroke-width: 1.5; }
-.helpy-avatar.com-garrafa .helpy-garrafa-mao { opacity: 1; transform: none; animation: hg-balanca 1.4s ease-in-out .3s infinite; }
-.helpy-avatar.com-garrafa .helpy-braco-dir { animation: helpy-aceno .7s ease-in-out 2; }
-@keyframes hg-balanca { 50% { transform: rotate(-8deg) translateY(-2px); } }
 
 /* A garrafa na mesinha (no lugar do café) */
 .garrafa-agua {
@@ -356,7 +251,7 @@ body.com-carregando { overflow: hidden; }
 @keyframes gfm-peixe { 50% { transform: translateX(-10px); } }
 
 @media (prefers-reduced-motion: reduce) { .gfm-onda, .gfm-bolha, .gfm-tw, .gfm-pisca, .gfm-neon, .gfm-peixe { animation: none !important; } .gfm-bolha { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .garrafa-onda, .garrafa-agua.glub, .helpy-avatar.com-garrafa .helpy-garrafa-mao { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .garrafa-onda, .garrafa-agua.glub { animation: none !important; } }
 
 /* =========================================================
    Desafio da Água: a TELA do jogo, no lugar da mesa
@@ -839,7 +734,7 @@ body.com-carregando { overflow: hidden; }
 .helpy-avatar.skin-natal .sk-natal, .helpy-avatar.skin-terno .sk-terno, .helpy-avatar.skin-verao .sk-verao,
 .helpy-avatar.skin-junino .sk-junino, .helpy-avatar.skin-copa .sk-copa, .helpy-avatar.skin-total .sk-total { display: inline; }
 /* Total Express: uniforme azul-escuro com mangas vermelhas, boné vermelho e a logo no peito */
-.helpy-avatar.skin-total .helpy-antena, .helpy-avatar.skin-total .helpy-luz, .helpy-avatar.skin-total .helpy-botao { display: none; }
+.helpy-avatar.skin-total .helpy-antena, .helpy-avatar.skin-total .helpy-luz { display: none; }
 .sk-total-camisa { fill: #182140; stroke: #23291B; stroke-width: 2; }
 .sk-total-manga { fill: #e11e25; }
 /* no boné vermelho a logo vermelha sumiria: ela vira branca (bordado), sem fundo */
@@ -861,16 +756,12 @@ body.com-carregando { overflow: hidden; }
 .sk-lapela { fill: #3A3B36; }
 .sk-gravata { fill: #C0392B; stroke: #23291B; stroke-width: 1.2; }
 .sk-botao-terno { fill: #8A8B84; }
-.helpy-avatar.skin-terno .helpy-botao { display: none; }
-.helpy-avatar.skin-terno .helpy-braco { stroke: #1D1E1A; }
 /* roupinhas de Natal, Verão e São João */
-.helpy-avatar:is(.skin-natal, .skin-junino) .helpy-botao, .helpy-avatar.genero-f.skin-verao .helpy-botao { display: none; }
 .sk-natal-casaco { fill: #D23A2C; stroke: #23291B; stroke-width: 2; }
 .sk-natal-pelo { fill: #FFFDF6; }
 .sk-natal-cinto { fill: #23291B; }
 .sk-natal-fivela { fill: #23291B; stroke: #F2C230; stroke-width: 1.8; }
 .sk-natal-gola { fill: none; stroke: #FFFDF6; stroke-width: 4.6; stroke-linecap: round; }
-.helpy-avatar.skin-natal .helpy-braco { stroke: #B52B20; }
 .sk-azevinho-folha { fill: #2E8B3E; }
 .sk-azevinho-bola { fill: #E5392B; stroke: #23291B; stroke-width: .6; }
 .sk-bermuda { fill: #2E8FD0; stroke: #23291B; stroke-width: 1.6; }
@@ -898,9 +789,8 @@ body.com-carregando { overflow: hidden; }
 .sk-camisa-copa { fill: #F2C230; stroke: #23291B; stroke-width: 2; }
 .sk-gola { fill: none; stroke: #2E8B3E; stroke-width: 3.5; stroke-linecap: round; }
 .sk-numero { font: 900 10px var(--font-display, sans-serif); fill: #2E8B3E; }
-.helpy-avatar.skin-copa .helpy-botao { display: none; }
 /* ao trocar de skin: ele gira e aparece com a roupa nova (poof!) */
-.helpy-avatar.trocando .helpy-svg { animation: helpy-troca .7s cubic-bezier(.3, 1.4, .5, 1); }
+.helpy-avatar.trocando .hv-svg { animation: helpy-troca .7s cubic-bezier(.3, 1.4, .5, 1); }
 @keyframes helpy-troca { 0% { transform: scale(1); } 35% { transform: scale(.3) rotate(-200deg); opacity: .2; } 70% { transform: scale(1.15) rotate(10deg); opacity: 1; } 100% { transform: none; } }
 .helpy-avatar.trocando::after {
   content: ''; position: absolute; inset: -10%; border-radius: 50%; pointer-events: none;
@@ -915,8 +805,8 @@ body.com-carregando { overflow: hidden; }
 .config-skins-grade { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; }
 .config-skin.btn { height: auto; min-height: 0; padding: .35rem .25rem .45rem; display: grid; justify-items: center; gap: .1rem; font-size: .72rem; --key-depth: 4px; }
 .config-skin .helpy-avatar { width: 46px; height: 46px; }
-.config-skin .helpy-avatar .helpy-corpo { animation: none; }
-.config-skin .helpy-zzz, .config-skin .helpy-afk { display: none; }
+.config-skin .helpy-avatar .hv-cima { animation: none; }
+.config-skin .hv-zzz, .config-skin .helpy-afk { display: none; }
 .btn.config-skin.ativo:not(.btn-ghost) { --k-top: #a6d68c; --k-top-2: #6fae55; --k-side: #2f6a28; --k-edge: #1f461a; --k-text: #10210c; }
 
 /* =========================================================
@@ -942,7 +832,7 @@ body.com-carregando { overflow: hidden; }
   background: #FFFCF2; color: #23291B; border: 2px solid #23291B; font: 800 .72rem var(--font-display); box-shadow: 2px 2px 0 rgba(0, 0, 0, .35);
 }
 .lixo-ticket .ic { width: .8rem; height: .8rem; }
-@media (prefers-reduced-motion: reduce) { .helpy-avatar.trocando .helpy-svg, .helpy-avatar.trocando::after, .lixeira-helpy.recebeu { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .helpy-avatar.trocando .hv-svg, .helpy-avatar.trocando::after, .lixeira-helpy.recebeu { animation: none !important; } }
 
 /* =========================================================
    Salinha do Helpy (v7): garrafa pequena perto dele, lixeira no
@@ -1031,7 +921,7 @@ body.com-carregando { overflow: hidden; }
 .skin-mini { display: inline-grid; place-items: center; width: 46px; height: 46px; flex-shrink: 0; pointer-events: none; }
 .skin-mini .helpy-avatar { width: 46px !important; height: 46px !important; position: static !important; margin: 0 !important; animation: none !important; transform: none !important; }
 .skin-mini .helpy-avatar *, .skin-mini .helpy-avatar *::before, .skin-mini .helpy-avatar *::after { animation-play-state: paused !important; }
-.skin-mini .helpy-zzz, .skin-mini .helpy-afk, .skin-mini .helpy-garrafa-mao { display: none !important; }
+.skin-mini .hv-zzz, .skin-mini .helpy-afk { display: none !important; }
 
 /* Cabide em abas: Roupa · Gênero · Cor · Nome, e o "Salvar alterações" sempre embaixo */
 .hcab { display: grid; gap: .6rem; margin-top: .5rem; }
@@ -1129,9 +1019,6 @@ body.com-carregando { overflow: hidden; }
    girando e o balão em cima dele mostra o progresso. */
 .carregando.carregando-helpy { background: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; animation: none; }
 .helpy-avatar.trabalhando { animation: helpy-trabalha .42s ease-in-out infinite; }
-.helpy-avatar.trabalhando .helpy-braco { animation: helpy-aceno .32s ease-in-out infinite; }
-.helpy-avatar.trabalhando .helpy-braco-dir { animation-delay: -.16s; }
-.helpy-avatar.trabalhando .helpy-luz { animation-duration: .35s; }
 .helpy-avatar.trabalhando::before, .helpy-avatar.trabalhando::after {
   content: ''; position: absolute; z-index: 3; pointer-events: none; border-radius: 50%;
   background: radial-gradient(circle, transparent 0 28%, var(--hp-tronco, #6E8A3E) 29% 52%, transparent 53%),
@@ -1302,13 +1189,6 @@ body.com-carregando { overflow: hidden; }
 .m-orel-radar .mo-orel-radar, .m-orel-luzes .mo-orel-luzes, .m-orel-asas .mo-orel-asas, .m-orel-engrenagem .mo-orel-engrenagem { display: inline; }
 
 /* cabeça: o mesmo retângulo, com cantos diferentes */
-.m-cab-quadrada .helpy-cabeca { rx: 10px; } .m-cab-quadrada .helpy-visor { rx: 7px; }
-.m-cab-bolha .helpy-cabeca { rx: 31px; } .m-cab-bolha .helpy-visor { rx: 17.5px; }
-.m-cab-tv .helpy-cabeca { rx: 5px; } .m-cab-tv .helpy-visor { rx: 10px; }
-.m-cab-retro .helpy-cabeca { rx: 14px; } .m-cab-retro .helpy-visor { rx: 4px; }
-.m-cab-gato .helpy-cabeca { rx: 26px; }
-.m-cab-blindada .helpy-cabeca { rx: 8px; } .m-cab-blindada .helpy-visor { rx: 9px; }
-.m-cab-cupula .helpy-cabeca { rx: 20px; }
 .mo-cab circle { fill: #23291B; opacity: .6; }
 .mo-gato-orelha { fill: var(--hp-2, #C9A94A); stroke: #23291B; stroke-width: 2.6; stroke-linejoin: round; }
 .mo-gato-dentro { fill: #F7A8C4; }
@@ -1321,7 +1201,6 @@ body.com-carregando { overflow: hidden; }
 .helpy-olho.mo-traco { fill: none; stroke: #A6F08A; stroke-width: 3.2; stroke-linecap: round; }
 .helpy-olho.mo-olho-rosa { fill: #FF8DB8; filter: drop-shadow(0 0 3px rgba(255, 141, 184, .9)); }
 .mo-brilho circle { fill: #F4FFF0; }
-.helpy-avatar:is(.dormindo, .sonolento, .carinho, .desconfiado, .faminto, .piscando) .mo-brilho { display: none; }
 
 /* antenas */
 .mo-ant path.helpy-antena { fill: none; stroke-linejoin: round; }
@@ -1368,12 +1247,11 @@ body.com-carregando { overflow: hidden; }
 .mo-dente { fill: #F4FFF0; }
 .mo-bigode { fill: #B7793A; stroke: #23291B; stroke-width: 1; }
 .m-boca-lingua .helpy-lingua { opacity: 1; }
-.helpy-avatar:is(.surpreso, .sonolento, .dormindo, .faminto, .cantando) .mo-boca:not(.mo-boca-bigode, .mo-boca-barbicha) { display: none; }
 /* batom: o sorriso fica rosado e mais cheinho */
 .m-boca-batom .helpy-boca { stroke: #FF6FA3; stroke-width: 4.2; }
 .mo-barba { fill: #8A5A2B; stroke: #23291B; stroke-width: 1; }
 /* grade robô: no lugar do sorriso (nas caras de boca aberta volta a boca normal) */
-.m-boca-grade:not(.surpreso, .sonolento, .dormindo, .faminto, .cantando) .helpy-boca, .m-boca-grade .helpy-lingua { display: none; }
+.m-boca-grade .helpy-boca, .m-boca-grade .helpy-lingua { display: none; }
 .mo-grade { fill: #10140C; stroke: #A6F08A; stroke-width: 1.6; }
 .mo-grade-risco { fill: none; stroke: #A6F08A; stroke-width: 1.4; }
 
@@ -1383,7 +1261,6 @@ body.com-carregando { overflow: hidden; }
 .helpy-avatar.skin-pirata .sk-pirata, .helpy-avatar.skin-chef .sk-chef, .helpy-avatar.skin-astro .sk-astro,
 .helpy-avatar.skin-mago .sk-mago, .helpy-avatar.skin-ninja .sk-ninja, .helpy-avatar.skin-rei .sk-rei,
 .helpy-avatar.skin-cientista .sk-cientista, .helpy-avatar.skin-halloween .sk-halloween { display: inline; }
-.helpy-avatar:is(.skin-pirata, .skin-chef, .skin-astro, .skin-mago, .skin-ninja, .skin-rei, .skin-cientista, .skin-halloween) .helpy-botao { display: none; }
 .helpy-avatar .sk :is(path, rect, ellipse, circle)[class$="-camisa"], .sk-chef-dolma, .sk-astro-traje, .sk-mago-manto, .sk-ninja-gi, .sk-rei-capa, .sk-jaleco, .sk-abobora { stroke: #23291B; stroke-width: 2; }
 /* Pirata */
 .sk-pirata-camisa { fill: #F4EFE2; }
@@ -1681,7 +1558,7 @@ body.com-carregando { overflow: hidden; }
 /* nas peças do rosto, o cartão aproxima a cabeça */
 .hloja-rosto .hloja-thumb .helpy-avatar { width: 100%; height: 100%; transform: scale(1.55) translateY(13%); }
 .hloja-rosto-orelhas .hloja-thumb .helpy-avatar, .hloja-rosto-antena .hloja-thumb .helpy-avatar { transform: scale(1.35) translateY(16%); }
-.hloja-thumb .helpy-avatar .helpy-corpo, .hloja-thumb .helpy-avatar .helpy-sombra { animation: none; }
+.hloja-thumb .helpy-avatar .hv-cima, .hloja-thumb .helpy-avatar .hv-sombra { animation: none; }
 .hloja-card-nome { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hloja-selo {
   position: absolute; top: -7px; right: -6px; z-index: 1;
@@ -1709,7 +1586,7 @@ body.com-carregando { overflow: hidden; }
 .hloja-cena .sala-enfeites { position: absolute; inset: 0; width: 100%; height: 100%; }
 .hloja-cena-helpy { position: absolute; left: 6%; bottom: 0; width: 42%; aspect-ratio: 1; }
 .hloja-cena-helpy .helpy-avatar { width: 100%; height: 100%; }
-.hloja-cena-helpy .helpy-avatar .helpy-corpo, .hloja-cena-helpy .helpy-avatar .helpy-sombra { animation: none; }
+.hloja-cena-helpy .helpy-avatar .hv-cima, .hloja-cena-helpy .helpy-avatar .hv-sombra { animation: none; }
 .hloja-aviso { margin: 0 0 .7rem; padding: .45rem .7rem; border: 2px dashed rgba(35, 41, 27, .3); border-radius: 10px; font-size: .85rem; color: #4A5238; }
 .hloja-amostra { position: absolute; left: .45rem; top: .45rem; width: 16px; height: 16px; border: 2px solid #23291B; border-radius: 50%; }
 .hloja-grade-garrafas .hloja-thumb { padding: .4rem 0; }
@@ -1774,23 +1651,14 @@ body.com-carregando { overflow: hidden; }
   15% { opacity: 1; transform: translate(-50%, -80%) scale(1); }
   100% { opacity: 0; transform: translate(calc(-50% + var(--desvio, 0px)), -380%) rotate(18deg) scale(.9); }
 }
-.helpy-avatar.cantando .helpy-corpo { animation: helpy-danca .5s ease-in-out infinite; }
-.helpy-avatar.cantando .helpy-braco { animation: helpy-aceno .5s ease-in-out infinite; }
-@keyframes helpy-danca { 0%, 100% { transform: rotate(-6deg) translateY(0); } 50% { transform: rotate(6deg) translateY(-6px); } }
 
-.helpy-avatar.tchauzinho .helpy-braco-dir { animation: helpy-tchau .32s ease-in-out infinite; }
-.helpy-avatar.tchauzinho .helpy-corpo { animation: helpy-balanca-tchau 1s ease-in-out infinite; }
-@keyframes helpy-tchau { 0%, 100% { transform: rotate(10deg); } 50% { transform: rotate(-38deg); } }
-@keyframes helpy-balanca-tchau { 50% { transform: rotate(-4deg) translateY(-3px); } }
 @media (prefers-reduced-motion: reduce) {
-  .helpy-nota-musical, .helpy-avatar.cantando .helpy-corpo, .helpy-avatar.cantando .helpy-braco,
-  .helpy-avatar.tchauzinho .helpy-braco-dir, .helpy-avatar.tchauzinho .helpy-corpo { animation: none !important; }
+  .helpy-nota-musical { animation: none !important; }
 }
 body.saindo-conta { cursor: progress; }
 
 /* Skin Policial (som: Wiu Wiu) */
 .helpy-avatar.skin-policial .sk-policial { display: inline; }
-.helpy-avatar.skin-policial .helpy-botao { display: none; }
 .sk-pol-farda { fill: #2B4A7E; stroke: #23291B; stroke-width: 2; }
 .sk-pol-gola { fill: none; stroke: #1B2F55; stroke-width: 2.4; stroke-linejoin: round; }
 .sk-pol-bolso { fill: #24406E; stroke: #1B2F55; stroke-width: 1.4; }
@@ -1835,10 +1703,6 @@ body.saindo-conta { cursor: progress; }
   .mo-flor, .mo-luz-orel, .mo-asa, .mo-engrenagem, .mo-radar-ponto { animation: none !important; }
 }
 
-/* cantando (três cliques): boca bem aberta e olhos fechadinhos, curtindo a música */
-.helpy-avatar.cantando .helpy-boca { d: path("M49 59q11 14 22 0z"); fill: #10140C; stroke-linejoin: round; }
-.helpy-avatar.cantando .helpy-olho { animation: none; transform: scaleY(.12) translateY(2px); filter: none; }
-.helpy-avatar.cantando .mo-brilho, .helpy-avatar.cantando .helpy-lingua { display: none; }
 /* o balão da cantoria: só as notinhas, grandes e no meio */
 .helpy-msg-musica { text-align: center; }
 .helpy-so-notas { margin: 0; font-size: 1.7rem; line-height: 1.2; letter-spacing: .15em; }

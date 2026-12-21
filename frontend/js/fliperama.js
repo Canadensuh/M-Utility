@@ -99,11 +99,11 @@ const Fliperama = (() => {
     return lista.map((p, i) => ({ ...p, pos: i + 1 }));
   }
   /** O desenho do Helpy de alguém (só entra o que existe nas listas do Vestiário). */
-  function desenhoDe(p, humor = 'feliz') {
+  function desenhoDe(p, humor = 'feliz', quatro = false) {
     const h = p.helpy || {};
     const skin = h.skin || h.visual?.skin;
     return Helpy.avatar(humor, {
-      genero: h.genero === 'f' ? 'f' : 'm', cor: h.cor || '', skin: Helpy.SKINS.some((x) => x.id === skin) ? skin : 'padrao', modelo: Helpy.visualValido(h.visual || {}),
+      genero: h.genero === 'f' ? 'f' : 'm', cor: h.cor || '', skin: Helpy.SKINS.some((x) => x.id === skin) ? skin : 'padrao', modelo: Helpy.visualValido(h.visual || {}), quatro,
     });
   }
   const avatarDe = (p, cls = '') => `<span class="flip-helpy ${cls}" title="${esc(p.nome || '')}">${desenhoDe(p)}</span>`;
@@ -162,7 +162,7 @@ const Fliperama = (() => {
     document.addEventListener('visibilitychange', aoSairDaJanela);
     window.addEventListener('blur', aoSairDaJanela);
     salao = window.FlipSalao.criar({
-      jogos: JOGOS, artes: ARTES, som: SOM, esc, icone, avatar: avatarDe, eu: identidade, toast,
+      jogos: JOGOS, artes: ARTES, som: SOM, esc, icone, avatar: avatarDe, desenho: desenhoDe, eu: identidade, toast,
       avisos: () => el?.querySelector('.flip-avisos'),
       ocupado: () => vista === 'jogo',
       contas: carregarContas, mesas: () => mesas, nick: nickDe,
@@ -410,13 +410,15 @@ const Fliperama = (() => {
   function criarAtor(tela, quem, extra = '') {
     const caixa = document.createElement('div');
     caixa.className = 'flip-heroi';
-    caixa.innerHTML = `<div class="flip-heroi-in">${desenhoDe(quem)}${extra}</div>`;
+    caixa.innerHTML = `<div class="flip-heroi-in">${desenhoDe(quem, 'feliz', true)}${extra}</div>`;
     tela.querySelector('.flip-aviso').before(caixa);
     const av = caixa.querySelector('.helpy-avatar');
-    const o = { x: W / 2, y: H - 10, tam: 120, inclina: 0, pula: 0, achata: 1, tremer: 0, humor: 'feliz', volta: 0 };
+    const o = { x: W / 2, y: H - 10, tam: 120, inclina: 0, pula: 0, achata: 1, tremer: 0, humor: 'feliz', volta: 0, vista: 'frente', anda: false };
     return {
       mudar(n) {
         if (n.humor && n.humor !== o.humor) { av.classList.remove(...Helpy.HUMORES); av.classList.add(n.humor); o.humor = n.humor; o.volta = n.humor === 'feliz' ? 0 : 0.9; }
+        if (n.vista && n.vista !== o.vista) { o.vista = n.vista; av.dataset.vista = n.vista; }
+        if (n.anda !== undefined && n.anda !== o.anda) { o.anda = n.anda; av.classList.toggle('anda', n.anda); }
         if (n.tremer) o.tremer = 0.4;
         ['x', 'y', 'tam', 'inclina', 'pula', 'achata'].forEach((k) => { if (n[k] !== undefined) o[k] = n[k]; });
       },

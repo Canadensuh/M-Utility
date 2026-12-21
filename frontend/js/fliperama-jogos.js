@@ -890,7 +890,7 @@ const FlipJogos = (() => {
     }
 
     return {
-      iniciar() { api.pontos(0); api.extra(0); api.heroi({ x: HX, y: CHAO + 4, tam: 118, humor: 'feliz' }); },
+      iniciar() { api.pontos(0); api.extra(0); api.heroi({ x: HX, y: CHAO + 4, tam: 118, humor: 'feliz', vista: 'direita', anda: true }); },
       tecla(k, solto) {
         if (k === 'ArrowDown' || k === 'KeyS') { abaixado = !solto; return; }
         if (!solto && !morreu && noChao && (k === 'ArrowUp' || k === 'KeyW' || k === 'Space')) { vy = -880; noChao = false; abaixado = false; SOM.pulo(); }
@@ -934,9 +934,8 @@ const FlipJogos = (() => {
           }
           api.pontos(pontos());
         }
-        const corre = Math.sin(distancia / 26);
         const anda = noChao && !morreu;
-        api.heroi({ y: CHAO + 4 - y, inclina: anda ? corre * 4 + 3 : -8, pula: anda && !abaixado ? Math.abs(corre) * 5 : 0, achata: abaixado ? 0.56 : 1 });
+        api.heroi({ y: CHAO + 4 - y, inclina: anda ? 0 : -8, achata: abaixado ? 0.56 : 1, anda, vista: morreu ? 'frente' : 'direita' });
         passarTextos(textos, dt);
       },
       desenhar(c) {

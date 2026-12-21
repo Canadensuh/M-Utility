@@ -232,9 +232,9 @@
 .helpy-papel .hp-ponta { fill: #F4D9A8; stroke: #23291B; stroke-width: 1.4; stroke-linejoin: round; }
 .helpy-papel .hp-corpo { fill: #E3C567; stroke: #23291B; stroke-width: 1.8; stroke-linejoin: round; }
 .helpy-papel .hp-borracha { fill: #DD917A; stroke: #23291B; stroke-width: 1.8; stroke-linejoin: round; }
-.helpy-avatar.escrevendo .helpy-olhos { transform: translate(1px, 4px); transition: transform .2s; }
-.helpy-avatar.escrevendo .helpy-braco, .helpy-avatar.escrevendo .helpy-garrafa-mao { opacity: 0; }
-.helpy-avatar.escrevendo .helpy-corpo { animation: hp-balanca .4s ease-in-out infinite alternate; }
+.helpy-avatar.escrevendo [data-rosto] { transform: translate(1px, 3px); transition: transform .2s; }
+.helpy-avatar.escrevendo :is(.hv-balanca, .hv-garrafa) { opacity: 0; }
+.helpy-avatar.escrevendo .hv-reage { animation: hp-balanca .4s ease-in-out infinite alternate; }
 @keyframes hp-entra { from { opacity: 0; transform: translateY(22px) scale(.6); } }
 @keyframes hp-balanca { from { transform: rotate(-1deg); } to { transform: rotate(1.2deg) translateY(1px); } }
 @keyframes hp-linha-2 { 0% { stroke-dashoffset: 100; } 24%, 100% { stroke-dashoffset: 0; } }
@@ -312,7 +312,7 @@
   .carta-cena { min-height: 300px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .helpy-papel *, .helpy-avatar.escrevendo .helpy-corpo, .helpy-cartinha, .carta-anexo { animation: none; }
+  .helpy-papel *, .helpy-avatar.escrevendo .hv-reage, .helpy-cartinha, .carta-anexo { animation: none; }
   .helpy-papel .hp-linha { stroke-dashoffset: 0; }
   .cx-carta, .arrasto-fantasma.cx-item .cx-carta { transition: none; animation: none; }
   .em-branco .carta-antes p:first-child::after, .carta-pena .ic { animation: none; }
