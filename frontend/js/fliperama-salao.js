@@ -1,21 +1,25 @@
 /* =========================================================
-   fliperama-salao.js — o salão do Fliperama do Helpy
-   Um salão de jogos visto de cima, com o Helpy de cada pessoa que está ali agora:
-   - Anda com W A S D ou as setas; E interage (joga na máquina, senta no sofá, abre o ranking).
-   - Tempo real pela Nuvem.sala (só repassa mensagens, não grava nada): posição, sofá,
-     quem está jogando, chat e desafios.
+   fliperama-salao.js — as salas do Ambiente Virtual (jogos, sofás e escritório)
+   Um lugar visto de cima, onde os Helpys MORAM: quem fecha a tela ou abre outro módulo
+   continua onde parou (Nuvem.ambiente guarda o lugar de cada um e as últimas 100 mensagens).
+   - Anda com W A S D ou as setas; E interage (joga, senta, usa o computador, abre o ranking).
+   - Tempo real pela Nuvem.sala (só repassa mensagens): posição, sofá, quem está jogando,
+     chat e desafios. "fora" = a pessoa não está com o ambiente aberto agora.
    - Para não encher a rede, cada um avisa quando MUDA de direção; os outros
      computadores continuam o movimento sozinhos.
    Uso (js/fliperama.js): const salao = FlipSalao.criar({ ... }); salao.entrar(); salao.montar(el);
    ========================================================= */
 
 const FlipSalao = (() => {
-  const L = 1900;            // o tamanho do salão
+  const ESC = window.AmbEscritorio;   // a sala do escritório (js/ambiente-escritorio.js)
+  const L = ESC.X1;          // o tamanho do ambiente
+  const SALA = ESC.X0;       // onde a sala dos sofás acaba e o escritório começa
   const A = 1160;
   const PAREDE = 260;
   const VEL = 340;
   const TINTA = '#23291B';
-  const SALA = 'mutility-flip-salao';
+  const CANAL = 'mutility-flip-salao';
+  const LIMITE_CHAT = 100;
   const TAM = 112;           // o tamanho do Helpy
 
   const MAQUINAS = [{ id: 'ritmo', x: 270 }, { id: 'torre', x: 545 }, { id: 'entregador', x: 820 }, { id: 'subida', x: 1095 }].map((m) => ({ ...m, y: 372 }));
@@ -28,10 +32,12 @@ const FlipSalao = (() => {
     ...[848, 938].map((y) => ({ x: 1794, y, z: y, sx: 1708, sy: y + 6 })),
     { x: 1540, y: 1072, z: 1074, sx: 1540, sy: 1112 }, { x: 1700, y: 1072, z: 1074, sx: 1700, sy: 1112 },
     ...[232, 322].map((x) => ({ x, y: 1000, z: 1002, sx: x, sy: 1050 })),
+    ...ESC.LUGARES,                            // as cadeiras dos computadores (pc)
   ].map((l, i) => ({ ...l, id: i }));
 
   // onde não dá para pisar (x, y, largura, altura), pela altura dos pés
   const PAREDES = [
+    ...ESC.PAREDES,
     ...MAQUINAS.map((m) => [m.x - 78, 250, 156, 122]),
     [32, 250, 124, 116],                       // máquina de lanche
     [1336, 250, 28, 312],                      // a meia parede da sala
@@ -59,18 +65,18 @@ const FlipSalao = (() => {
       tapete += i % 3 === 0 ? `<circle cx="${x}" cy="${y}" r="7" fill="none" stroke="${cor}" stroke-width="4"/>` : i % 3 === 1 ? `<path d="M${x} ${y}l11 -13 11 13z" fill="${cor}"/>` : `<path d="M${x} ${y}q8 -11 16 0t16 0" fill="none" stroke="${cor}" stroke-width="4" stroke-linecap="round"/>`;
     }
     let tabuas = '';
-    for (let y = PAREDE; y < A; y += 46) tabuas += `<path d="M1350 ${y}H${L}M${1450 + ((y * 7) % 300)} ${y}v46M${1700 + ((y * 3) % 160)} ${y}v46" stroke="rgba(60,30,10,.22)" stroke-width="3"/>`;
+    for (let y = PAREDE; y < A; y += 46) tabuas += `<path d="M1350 ${y}H${SALA}M${1450 + ((y * 7) % 300)} ${y}v46M${1700 + ((y * 3) % 160)} ${y}v46" stroke="rgba(60,30,10,.22)" stroke-width="3"/>`;
     return `<svg class="sal-fundo" viewBox="0 0 ${L} ${A}" width="${L}" height="${A}" aria-hidden="true">
       <defs><linearGradient id="salParede" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2A1E47"/><stop offset="1" stop-color="#4B3170"/></linearGradient>
       <linearGradient id="salParede2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5D7450"/><stop offset="1" stop-color="#7E9A6A"/></linearGradient></defs>
       <rect width="1350" height="${A}" y="${PAREDE}" fill="#2B2545"/><g opacity=".34">${tapete}</g>
-      <rect x="1350" y="${PAREDE}" width="${L - 1350}" height="${A - PAREDE}" fill="#B98A5C"/>${tabuas}
-      <rect width="1350" height="${PAREDE}" fill="url(#salParede)"/><rect x="1350" width="${L - 1350}" height="${PAREDE}" fill="url(#salParede2)"/>
+      <rect x="1350" y="${PAREDE}" width="${SALA - 1350}" height="${A - PAREDE}" fill="#B98A5C"/>${tabuas}
+      <rect width="1350" height="${PAREDE}" fill="url(#salParede)"/><rect x="1350" width="${SALA - 1350}" height="${PAREDE}" fill="url(#salParede2)"/>${ESC.fundo(A, PAREDE)}
       <path d="M0 ${PAREDE - 26}h1350" stroke="#E5645E" stroke-width="7" opacity=".8"/><path d="M0 ${PAREDE - 13}h1350" stroke="#5B9BE0" stroke-width="5" opacity=".8"/>
-      <path d="M1350 ${PAREDE - 18}H${L}" stroke="#F4EBD5" stroke-width="12"/>
+      <path d="M1350 ${PAREDE - 18}H${SALA}" stroke="#F4EBD5" stroke-width="12"/>
       <path d="M0 ${PAREDE}H${L}" ${traco(6)}/>
       <path d="M0 14Q340 34 680 14T1350 14" fill="none" ${traco(3)}/>${luzes}
-      <g transform="translate(682 74)"><rect x="-190" y="-34" width="380" height="68" rx="20" fill="#1B1430" ${traco(5)}/><rect x="-180" y="-25" width="360" height="50" rx="14" fill="none" stroke="#F0A640" stroke-width="4" class="sal-neon"/><text y="13" text-anchor="middle" class="sal-neon sal-placa">FLIPERAMA</text></g>
+      <g transform="translate(682 74)"><rect x="-130" y="-34" width="260" height="68" rx="20" fill="#1B1430" ${traco(5)}/><rect x="-120" y="-25" width="240" height="50" rx="14" fill="none" stroke="#F0A640" stroke-width="4" class="sal-neon"/><text y="13" text-anchor="middle" class="sal-neon sal-placa">JOGOS</text></g>
       <g transform="translate(1424 60)"><rect width="84" height="112" rx="5" fill="#FFF8EE" ${traco()}/><rect x="9" y="9" width="66" height="66" fill="#5B9BE0"/><path d="M42 18l8 17 18 2-13 12 4 18-17-9-17 9 4-18-13-12 18-2z" fill="#FFE07A" ${traco(2.5)}/><path d="M16 88h52M24 98h36" stroke="${TINTA}" stroke-width="4"/></g>
       <g transform="translate(1756 50)"><rect width="104" height="122" rx="8" fill="#8FD0F2" ${traco(6)}/><path d="M0 84q26-30 52-8t52-10v56H0z" fill="#6FA24A"/><circle cx="76" cy="30" r="13" fill="#FFE07A"/><path d="M52 0v122M0 61h104" ${traco(5)}/></g>
       <ellipse cx="1620" cy="868" rx="208" ry="152" fill="#A5473F" ${traco()}/><ellipse cx="1620" cy="868" rx="176" ry="124" fill="none" stroke="#F2D27A" stroke-width="7"/><ellipse cx="1620" cy="868" rx="140" ry="95" fill="#C4625A"/>
@@ -119,6 +125,7 @@ const FlipSalao = (() => {
       movel(575, 770, 300, 168, `<ellipse cx="150" cy="156" rx="140" ry="10" fill="rgba(0,0,0,.3)"/><path d="M32 100v52M268 100v52" ${traco(16)}/><rect x="5" y="30" width="290" height="96" rx="18" fill="#4F86C6" ${traco(5)}/><rect x="5" y="8" width="290" height="96" rx="18" fill="#3A6AA6" ${traco(5)}/><rect x="18" y="19" width="264" height="74" rx="10" fill="#F4FAFF" ${traco(3)}/><path d="M150 19v74" stroke="#E5645E" stroke-width="4"/><circle cx="150" cy="56" r="17" fill="none" stroke="#5B9BE0" stroke-width="4"/><circle cx="60" cy="56" r="13" fill="#E5645E" ${traco(3)}/><circle cx="238" cy="46" r="13" fill="#6FBF52" ${traco(3)}/><circle class="sal-disco" cx="120" cy="66" r="8" fill="#23291B"/>`),
       // a máquina de garra
       movel(1000, 758, 156, 246, `<ellipse cx="78" cy="238" rx="72" ry="8" fill="rgba(0,0,0,.35)"/><rect x="6" y="6" width="144" height="230" rx="12" fill="#C58CF0" ${traco(5)}/><rect x="17" y="36" width="122" height="112" rx="6" fill="#E8F6FC" ${traco()}/><path d="M18 128q30-20 60-6t60-6v32H18z" fill="#F2D27A"/>${[[36, 124, '#E5645E'], [62, 132, '#5B9BE0'], [90, 126, '#6FBF52'], [118, 132, '#F0A640']].map(([x, y, c]) => `<circle cx="${x}" cy="${y}" r="13" fill="${c}" ${traco(3)}/><circle cx="${x - 4}" cy="${y - 2}" r="2" fill="${TINTA}"/><circle cx="${x + 4}" cy="${y - 2}" r="2" fill="${TINTA}"/>`).join('')}<g class="sal-garra"><path d="M78 38v30M78 68l-13 10v11M78 68l13 10v11" fill="none" ${traco(4)}/></g><text x="78" y="28" text-anchor="middle" class="sal-letreiro">PELÚCIAS</text><path d="M12 154h132v24H12z" fill="#3C4334" ${traco()}/><path d="M44 166v-13" ${traco(5)}/><circle cx="44" cy="152" r="7" fill="#E5645E" ${traco(3)}/><circle cx="104" cy="166" r="7" fill="#9FE870" ${traco(3)}/><rect x="28" y="192" width="44" height="30" rx="5" fill="#23291B"/>`),
+      ESC.moveis(movel),
       ...[[1254, 336], [1420, 336], [1830, 336], [74, 1136]].map(([x, y]) => movel(x, y, 90, 122, planta)),
     ].join('');
   }
@@ -127,11 +134,17 @@ const FlipSalao = (() => {
   function criar(dep) {
     const { esc, icone, som, artes, jogos } = dep;
     const sid = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
-    const eu = { sid, x: 662 + Math.random() * 120 - 60, y: 980 + Math.random() * 50, dx: 0, dy: 0, sentado: -1, jogo: '', espera: '' };
+    const meu = dep.eu();
+    const eu = { sid, uid: meu.uid, x: 662 + Math.random() * 120 - 60, y: 980 + Math.random() * 50, dx: 0, dy: 0, sentado: -1, jogo: '', espera: '' };
     const gente = new Map();   // sid → pessoa
     let presentes = new Set();
     const ignorados = new Set();   // eu mesmo, em outra aba
-    let conversa = [];         // { nome, txt, eu, sistema }
+    let conversa = [];         // { id, uid, nome, txt, sistema }
+    let lembrado = false;      // já sei onde eu tinha ficado (antes disso não guarda nada)
+    let mexi = false;          // já andei ou sentei depois de entrar
+    let guardado = '';         // o último lugar que foi para o banco
+    let esperaGuardar = 0;
+    let donos = new Map();     // cadeira → quem está sentado nela
     let rede = null;
     let estadoRede = 'ligando';
     let raiz = null;           // onde está montado
@@ -150,8 +163,92 @@ const FlipSalao = (() => {
     // ---------- rede ----------
     const estado = () => ({ x: Math.round(eu.x), y: Math.round(eu.y), dx: eu.dx, dy: eu.dy, s: eu.sentado, j: eu.jogo, w: eu.espera });
     const enviar = (msg) => rede?.enviar({ ...msg, de: sid });
-    function avisar() { ultimoEnvio = performance.now(); enviar({ t: 'pos', ...estado() }); }
-    const apresentar = (responde) => enviar({ t: 'oi', eu: dep.eu(), ...estado(), r: responde ? 1 : 0 });
+    function avisar() {
+      ultimoEnvio = performance.now(); enviar({ t: 'pos', ...estado() });
+      clearTimeout(esperaGuardar);
+      if (!eu.dx && !eu.dy) esperaGuardar = setTimeout(guardarLugar, 700);
+    }
+
+    // ---------- o lugar de cada um fica guardado ----------
+    const K_LUGAR = `mutility-ambiente-lugar-${meu.uid || 'local'}`;
+    function guardarLugar() {
+      clearTimeout(esperaGuardar);
+      if (!lembrado && !mexi) return;
+      const { nome, helpy } = dep.eu();
+      const dados = { nome, helpy, x: Math.round(eu.x), y: Math.round(eu.y), s: eu.sentado };
+      const agora = JSON.stringify(dados);
+      if (agora === guardado) return;
+      guardado = agora;
+      dados.em = new Date().toISOString();
+      try { localStorage.setItem(K_LUGAR, JSON.stringify(dados)); } catch { /* sem storage */ }
+      window.Nuvem?.ambiente?.guardar(meu.uid, dados);
+    }
+    /** Volta para onde eu estava (só se ainda dá para pisar ali). */
+    function voltarAoLugar(d) {
+      if (!d || !Number.isFinite(d.x) || !Number.isFinite(d.y)) return;
+      eu.sentado = LUGARES[d.s] ? d.s : -1;
+      if (eu.sentado >= 0) { eu.x = LUGARES[d.s].sx; eu.y = LUGARES[d.s].sy; } else if (livre(d.x, d.y)) { eu.x = d.x; eu.y = d.y; }
+    }
+    async function lembrar() {
+      let daqui = null;
+      try { daqui = JSON.parse(localStorage.getItem(K_LUGAR) || 'null'); } catch { /* sem storage */ }
+      voltarAoLugar(daqui);
+      const [g, contas] = await Promise.all([window.Nuvem?.ambiente?.ler?.(), dep.contas()]);
+      if (!vivo) return;
+      const minha = g?.gente.find((p) => p.uid === meu.uid);
+      if (minha && !mexi && String(minha.em || '') > String(daqui?.em || '')) { voltarAoLugar(minha); avisar(); }
+      if (!minha && !daqui && !mexi) { const i = dep.mesas().findIndex((m) => m?.id === meu.uid); if (i >= 0) { voltarAoLugar({ x: 0, y: 0, s: LUGARES.findIndex((l) => l.pc === i) }); avisar(); } }
+      lembrado = true;
+      guardarLugar();
+      // quem já esteve aqui fica onde parou; os donos dos computadores começam na mesa deles
+      const ficam = (g?.gente || []).filter((p) => p.uid && p.uid !== meu.uid);
+      dep.mesas().forEach((m, i) => { if (m && m.id !== meu.uid && !ficam.some((p) => p.uid === m.id)) ficam.push({ uid: m.id, nome: m.nome, s: LUGARES.findIndex((l) => l.pc === i), em: '' }); });
+      ficam.forEach((d) => {
+        if ([...gente.values()].some((p) => p.uid === d.uid)) return;
+        const conta = contas.find((c) => c.id === d.uid);
+        if (!conta && contas.length > 1) return;   // crachá suspenso ou apagado
+        const p = { sid: `u${d.uid}`, fora: true, em: String(d.em || ''), ...limpo({ ...d, helpy: conta?.helpy || d.helpy }) };
+        const l = LUGARES[d.s];
+        mover(p, { x: l ? l.sx : Number.isFinite(d.x) ? d.x : 662, y: l ? l.sy : Number.isFinite(d.y) ? d.y : 1000, s: d.s });
+        gente.set(p.sid, p);
+      });
+      if (g) {
+        const novas = conversa.filter((m) => !g.chat.some((x) => x.id === m.id));
+        conversa = [...g.chat.map((m) => ({ id: texto(m.id, 40), uid: Number(m.uid) || 0, nome: texto(m.nome, 24) || 'Helpy BOT', txt: texto(m.txt, 160) })).filter((m) => m.txt), ...novas].slice(-LIMITE_CHAT);
+        pintarConversa();
+      }
+      pintarGente(); pintarPlacas(); dep.aoMudar();
+    }
+    let vivo = true;
+    /** Fechou a tela: o Helpy fica parado onde está. */
+    function ausentar(k) {
+      const p = gente.get(k);
+      if (!p || p.fora) return;
+      if (!p.uid) { tirar(k); return; }
+      tirar(k, true);
+      Object.assign(p, { sid: `u${p.uid}`, fora: true, dx: 0, dy: 0, ex: 0, ey: 0, jogo: '', espera: '', fala: null, em: new Date().toISOString() });
+      gente.set(p.sid, p);
+      registrar({ sistema: true, txt: `${nomeDe(p)} saiu da tela` });
+      pintarGente(); dep.aoMudar();
+    }
+    const naTela = () => [...gente.values()].filter((p) => !p.fora);
+    /** Uma cadeira é de quem está na tela; quem está fora só fica nela se ninguém quiser usar. */
+    function verDonos() {
+      donos = new Map();
+      [...gente.values()].filter((p) => p.sentado >= 0).sort((a, b) => (a.fora ? 1 : 0) - (b.fora ? 1 : 0) || String(b.em || '').localeCompare(String(a.em || ''))).forEach((p) => { if (!donos.has(p.sentado)) donos.set(p.sentado, p); });
+      if (eu.sentado >= 0) donos.set(eu.sentado, eu);
+    }
+    function pintarPlacas() {
+      if (!mundo) return;
+      dep.mesas().forEach((m, i) => {
+        const t = mundo.querySelector(`.esc-nome[data-pc="${i}"]`);
+        if (!t) return;
+        const nome = m ? dep.nick(m) : `PC ${i + 1}`;
+        t.textContent = nome;
+        if (nome.length > 13) { t.setAttribute('textLength', '146'); t.setAttribute('lengthAdjust', 'spacingAndGlyphs'); } else t.removeAttribute('textLength');
+      });
+    }
+    const apresentar = (responde) => enviar({ t: 'oi', eu: dep.eu(), ...estado(), r: responde ? 1 : 0, r2: responde ? 0 : 1 });   // r2: já estava aqui
     const texto = (v, n) => String(v ?? '').slice(0, n);
     const jogoValido = (id) => (jogos.some((j) => j.id === id) ? id : '');
 
@@ -180,12 +277,13 @@ const FlipSalao = (() => {
         const p = gente.get(de) || { sid: de };
         Object.assign(p, limpo(d.eu));
         mover(p, d);
-        if (p.uid && p.uid === dep.eu().uid) { ignorados.add(de); return; }
+        if (p.uid && p.uid === meu.uid) { ignorados.add(de); return; }
+        if (!mexi && eu.sentado >= 0 && p.sentado === eu.sentado) { const l = LUGARES[eu.sentado]; eu.sentado = -1; eu.x = l.sx; eu.y = l.sy; avisar(); }   // sentaram no meu lugar enquanto eu estava fora
         // a pessoa recarregou a tela: a figura antiga sai
         for (const [k, q] of gente) if (k !== de && q.uid && q.uid === p.uid) tirar(k, true);
         gente.set(de, p);
         figuras.get(de)?.corpo.remove(); figuras.get(de)?.rotulo.remove(); figuras.delete(de);
-        if (novo) { registrar({ sistema: true, txt: `${nomeDe(p)} entrou` }); if (raiz) som.chat(); }
+        if (novo && !d.r2) { registrar({ sistema: true, txt: `${nomeDe(p)} entrou` }); if (raiz) som.chat(); }
         if (d.r) apresentar(false);
         pintarGente(); dep.aoMudar();
         return;
@@ -198,8 +296,11 @@ const FlipSalao = (() => {
         const txt = texto(d.txt, 160).trim();
         if (!txt || performance.now() - (p.falou || 0) < 250) return;
         p.falou = performance.now();
-        dizer(p, txt); registrar({ nome: nomeDe(p), txt }); if (raiz) som.chat();
-      } else if (d.t === 'tchau') tirar(de);
+        const id = texto(d.id, 40);
+        if (id && conversa.some((m) => m.id === id)) return;
+        dizer(p, txt); registrar({ id, uid: p.uid, nome: nomeDe(p), txt }); if (raiz) som.chat();
+      } else if (d.t === 'cafe') dizer(p, '☕');
+      else if (d.t === 'tchau') ausentar(de);
       else if (d.para !== sid) { /* não é para mim */ }
       else if (d.t === 'quem') apresentar(false);
       else if (d.t === 'convite') chegouConvite(p, d);
@@ -217,12 +318,12 @@ const FlipSalao = (() => {
       if (convite?.sid === k) { convite = null; pintarConvite(); }
       pintarGente(); dep.aoMudar();
     }
-    const nomeDe = (p) => (p.helpy?.nome ? `${p.helpy.nome} · ${p.nome}` : p.nome);
+    const nomeDe = (p) => p.helpy?.nome || 'Helpy BOT';   // só o nick do Helpy
 
     // ---------- desafios ----------
     function desafiar(quem, jogo) {
       const p = gente.get(quem);
-      if (!p || p.jogo) return;
+      if (!p || p.jogo || p.fora) return;
       if (desafio) cancelar();
       desafio = { mid: `${sid.slice(-6)}${Date.now().toString(36)}`, sid: quem, jogo };
       const { mid } = desafio;
@@ -273,33 +374,36 @@ const FlipSalao = (() => {
     }
 
     // ---------- chat ----------
-    function registrar(m) { conversa.push(m); if (conversa.length > 80) conversa = conversa.slice(-80); pintarConversa(m); }
+    function registrar(m) { conversa.push(m); if (conversa.length > LIMITE_CHAT) conversa = conversa.slice(-LIMITE_CHAT); pintarConversa(m); }
     function falar(txt) {
       const t = texto(txt, 160).trim();
       if (!t || performance.now() - ultimoChat < 500) return false;
       ultimoChat = performance.now();
-      enviar({ t: 'chat', txt: t });
-      dizer(eu, t); registrar({ nome: 'Você', txt: t, eu: true });
+      const id = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
+      const nome = nomeDe(dep.eu());
+      enviar({ t: 'chat', id, txt: t });
+      window.Nuvem?.ambiente?.falar(id, { uid: meu.uid, nome, txt: t, em: new Date().toISOString() });
+      dizer(eu, t); registrar({ id, uid: meu.uid, nome, txt: t });
       return true;
     }
     function dizer(p, txt) { p.fala = { txt, ate: performance.now() + 4200 + txt.length * 45, novo: true }; }
-    const linha = (m) => (m.sistema ? `<li class="sistema">${esc(m.txt)}</li>` : `<li class="${m.eu ? 'eu' : ''}"><b>${esc(m.nome)}</b><span class="${SO_EMOJI.test(m.txt) ? 'grande' : ''}">${esc(m.txt)}</span></li>`);
+    const linha = (m) => (m.sistema ? `<li class="sistema">${esc(m.txt)}</li>` : `<li class="${m.uid === meu.uid ? 'eu' : ''}"><b>${esc(m.nome)}</b><span class="${SO_EMOJI.test(m.txt) ? 'grande' : ''}">${esc(m.txt)}</span></li>`);
     function pintarConversa(nova) {
       const ul = raiz?.querySelector('.sal-conversa');
       if (!ul) return;
-      if (nova) { ul.insertAdjacentHTML('beforeend', linha(nova)); while (ul.children.length > 80) ul.firstElementChild.remove(); } else ul.innerHTML = conversa.map(linha).join('');
+      if (nova) { ul.insertAdjacentHTML('beforeend', linha(nova)); while (ul.children.length > LIMITE_CHAT) ul.firstElementChild.remove(); } else ul.innerHTML = conversa.map(linha).join('');
       ul.scrollTop = ul.scrollHeight;
     }
     function pintarGente() {
       const el = raiz?.querySelector('.sal-gente');
       if (!el) return;
-      const todos = [{ ...dep.eu(), eu: true, jogo: '' }, ...gente.values()];
-      raiz.querySelector('.sal-quantos').textContent = todos.length;
+      const todos = [{ ...dep.eu(), eu: true, jogo: '' }, ...[...gente.values()].sort((a, b) => (a.fora ? 1 : 0) - (b.fora ? 1 : 0))];
+      raiz.querySelector('.sal-quantos').textContent = todos.filter((p) => !p.fora).length;
       const w = raiz.querySelector('.sal-rede');
       w.innerHTML = icone(estadoRede === 'ligada' ? 'wifi' : 'wifi-off');
       w.dataset.estado = estadoRede;
       w.title = estadoRede === 'ligada' ? 'Ao vivo' : estadoRede === 'ligando' ? 'Conectando…' : 'Sem conexão';
-      el.innerHTML = todos.map((p) => { const j = jogos.find((x) => x.id === (p.jogo || p.espera)); return `<li class="${p.eu ? 'eu' : ''}">${dep.avatar(p)}<span><b>${esc(p.eu ? 'Você' : nomeDe(p))}</b>${j ? `<small style="--jc:${j.cor}">${icone(p.jogo ? 'play' : 'relogio')} ${esc(j.nome)}</small>` : ''}</span></li>`; }).join('');
+      el.innerHTML = todos.map((p) => { const j = jogos.find((x) => x.id === (p.jogo || p.espera)); return `<li class="${p.eu ? 'eu' : ''} ${p.fora ? 'fora' : ''}">${dep.avatar(p)}<span><b>${esc(nomeDe(p))}</b>${j ? `<small style="--jc:${j.cor}">${icone(p.jogo ? 'play' : 'relogio')} ${esc(j.nome)}</small>` : ''}</span></li>`; }).join('');
     }
 
     // ---------- as figuras ----------
@@ -312,7 +416,7 @@ const FlipSalao = (() => {
       corpo.innerHTML = `<div class="sal-p-in">${dep.avatar(quem)}</div>`;
       const rotulo = document.createElement('div');
       rotulo.className = 'sal-rotulo';
-      rotulo.innerHTML = `<div class="sal-fala" hidden></div><span class="sal-nome ${p === eu ? 'eu' : ''}">${esc(p === eu ? 'Você' : nomeDe(p))}</span>`;
+      rotulo.innerHTML = `<div class="sal-fala" hidden></div><span class="sal-nome ${p === eu ? 'eu' : ''} ${p.fora ? 'fora' : ''}">${esc(nomeDe(quem))}</span>`;
       mundo.append(corpo, rotulo);
       f = { corpo, rotulo, fala: rotulo.querySelector('.sal-fala'), nome: rotulo.querySelector('.sal-nome') };
       figuras.set(p.sid, f);
@@ -327,13 +431,14 @@ const FlipSalao = (() => {
     }
     function desenhar(p) {
       const f = figura(p);
-      const l = LUGARES[p.sentado];
+      const l = donos.get(p.sentado) === p ? LUGARES[p.sentado] : null;
       const x = l ? l.x : p.x + (p.ex || 0); const y = l ? l.y : p.y + (p.ey || 0);
       const anda = !l && (p.dx || p.dy);
       f.corpo.style.transform = `translate(${x}px, ${y}px)`;
       f.corpo.style.zIndex = Math.round(l ? l.z : y);
       f.corpo.classList.toggle('anda', !!anda);
       f.corpo.classList.toggle('sentado', !!l);
+      f.corpo.classList.toggle('digita', l?.pc >= 0);
       f.corpo.dataset.lado = p.dx > 0 ? 'd' : p.dx < 0 ? 'e' : '';
       f.rotulo.style.transform = `translate(${x}px, ${y - TAM - 2}px)`;
       f.rotulo.style.zIndex = 5000 + Math.round(y);
@@ -344,16 +449,21 @@ const FlipSalao = (() => {
 
     // ---------- interagir ----------
     function acharPerto() {
+      if (eu.sentado >= 0 && LUGARES[eu.sentado].pc >= 0) { const l = LUGARES[eu.sentado]; return { tipo: 'pc', id: l.pc, x: l.x, y: l.y - TAM - 76, rotulo: 'Usar computador' }; }
       if (eu.sentado >= 0) return { tipo: 'levantar', x: LUGARES[eu.sentado].x, y: LUGARES[eu.sentado].y - TAM - 54, rotulo: 'Levantar' };
       const opcoes = MAQUINAS.map((m) => ({ tipo: 'jogo', id: m.id, dist: Math.hypot(eu.x - m.x, (eu.y - 415) * 1.1), raio: 100, x: m.x, y: m.y - 282, rotulo: jogos.find((j) => j.id === m.id).nome }));
       opcoes.push({ tipo: 'ranking', dist: Math.hypot(eu.x - RANKING.x, eu.y - RANKING.y), raio: 120, x: RANKING.x, y: 34, rotulo: 'Ranking' });
-      const ocupados = new Set([...gente.values()].map((p) => p.sentado));
+      opcoes.push({ tipo: 'cafe', dist: Math.hypot(eu.x - ESC.CAFE.x, eu.y - ESC.CAFE.y), raio: 70, x: ESC.CAFE.x, y: 150, rotulo: 'Café' });
+      const ocupados = new Set(naTela().map((p) => p.sentado));
       LUGARES.forEach((l) => { if (!ocupados.has(l.id)) opcoes.push({ tipo: 'sentar', id: l.id, dist: Math.hypot(eu.x - l.sx, eu.y - l.sy), raio: 74, x: l.x, y: l.y - 74, rotulo: 'Sentar' }); });
       return opcoes.filter((o) => o.dist < o.raio).sort((a, b) => a.dist - b.dist)[0] || null;
     }
     function interagir() {
       const p = perto;
       if (!p) return;
+      mexi = true;
+      if (p.tipo === 'pc') { parar(); dep.aoComputador(p.id); return; }
+      if (p.tipo === 'cafe') { parar(); dizer(eu, '☕'); enviar({ t: 'cafe' }); som.pulo(); return; }
       if (p.tipo === 'levantar') { const l = LUGARES[eu.sentado]; eu.sentado = -1; eu.x = l.sx; eu.y = l.sy; avisar(); }
       else if (p.tipo === 'sentar') { eu.sentado = p.id; eu.dx = 0; eu.dy = 0; eu.x = LUGARES[p.id].sx; eu.y = LUGARES[p.id].sy; som.baque(); avisar(); }
       else if (p.tipo === 'jogo') { parar(); dep.aoMaquina(p.id); } else if (p.tipo === 'ranking') { parar(); dep.aoRanking(); }
@@ -364,6 +474,7 @@ const FlipSalao = (() => {
       teclas.forEach((k) => { dx += DIRECAO[k][0]; dy += DIRECAO[k][1]; });
       dx = Math.sign(dx); dy = Math.sign(dy);
       if (dx === eu.dx && dy === eu.dy) return;
+      if (dx || dy) mexi = true;
       if ((dx || dy) && eu.sentado >= 0) { const l = LUGARES[eu.sentado]; eu.sentado = -1; eu.x = l.sx; eu.y = l.sy; }
       eu.dx = dx; eu.dy = dy;
       avisar();
@@ -385,6 +496,8 @@ const FlipSalao = (() => {
       ultimo = agora;
       andar(eu, dt);
       if ((eu.dx || eu.dy) && agora - ultimoEnvio > 1000) avisar();
+      verDonos();
+      mundo.querySelectorAll('.esc-monitor').forEach((m) => { const i = LUGARES.findIndex((l) => l.pc === +m.dataset.monitor); m.classList.toggle('ligado', donos.has(i)); });
       gente.forEach((p) => {
         if ((p.dx || p.dy) && agora - p.visto > 2600) { p.dx = 0; p.dy = 0; }   // parou de avisar
         andar(p, dt);
@@ -410,7 +523,8 @@ const FlipSalao = (() => {
 
     // ---------- entrar, montar, sair ----------
     function entrar() {
-      rede = window.Nuvem?.sala?.(SALA, {
+      lembrar();
+      rede = window.Nuvem?.sala?.(CANAL, {
         chave: sid,
         aoReceber: receber,
         aoPresenca(lista) { presentes = new Set(lista.map((p) => texto(p?.sid, 40))); },
@@ -419,12 +533,12 @@ const FlipSalao = (() => {
       if (!rede) estadoRede = 'fora';
       rede?.presenca({ sid });
       // quem sumiu sem dar tchau (fechou o navegador)
-      limpeza = setInterval(() => { const t = performance.now(); gente.forEach((p, k) => { if (!presentes.has(k) && t - p.visto > 10000) tirar(k); }); }, 3000);
+      limpeza = setInterval(() => { const t = performance.now(); gente.forEach((p, k) => { if (!p.fora && !presentes.has(k) && t - p.visto > 10000) ausentar(k); }); }, 3000);
       window.addEventListener('pagehide', tchau);
     }
-    const tchau = () => enviar({ t: 'tchau' });
+    const tchau = () => { eu.dx = 0; eu.dy = 0; guardarLugar(); enviar({ t: 'pos', ...estado() }); enviar({ t: 'tchau' }); };
     function sair() {
-      desmontar(); cancelar(); tchau();
+      desmontar(); cancelar(); tchau(); vivo = false;
       clearInterval(limpeza);
       window.removeEventListener('pagehide', tchau);
       const r = rede; rede = null;
@@ -442,7 +556,7 @@ const FlipSalao = (() => {
       raiz.innerHTML = `<div class="sal">
         <div class="sal-visao"><div class="sal-mundo" style="width:${L}px;height:${A}px">${fundo()}${moveis(jogos, artes)}<button type="button" class="sal-dica" tabindex="-1" hidden></button></div></div>
         <aside class="sal-lado">
-          <header class="sal-cab">${icone('equipe')} No salão <b class="sal-quantos">1</b><span class="sal-rede"></span></header>
+          <header class="sal-cab">${icone('equipe')} No ambiente <b class="sal-quantos">1</b><span class="sal-rede"></span></header>
           <ul class="sal-gente"></ul>
           <ol class="sal-conversa" aria-live="polite"></ol>
           <div class="sal-emojis" hidden>${EMOJIS.map((e) => `<button type="button" data-emoji="${e}">${e}</button>`).join('')}</div>
@@ -469,7 +583,7 @@ const FlipSalao = (() => {
         campo.focus();
       });
       raiz.querySelector('.sal-dica').addEventListener('click', (e) => { e.currentTarget.blur(); interagir(); });
-      pintarGente(); pintarConversa(); pintarCampo();
+      pintarGente(); pintarConversa(); pintarCampo(); pintarPlacas();
       ultimo = performance.now();
       cancelAnimationFrame(quadro);
       quadro = requestAnimationFrame(laco);
@@ -484,7 +598,8 @@ const FlipSalao = (() => {
 
     return {
       sid, entrar, sair, montar, desmontar, tecla, parar, desafiar, nomeDe,
-      gente: () => [...gente.values()],
+      gente: naTela, pintarPlacas,
+      lugarDe: () => ({ x: eu.x, y: eu.y, s: eu.sentado }),
       desafio: () => desafio,
       cancelar() { cancelar(); dep.aoMudar(); },
       situacao(s) { Object.assign(eu, s); avisar(); },

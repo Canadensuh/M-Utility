@@ -17,6 +17,9 @@ const Banco = (() => {
   const MIN_SENHA = 4;
   // PIN da opção secreta do Helpy (duplo clique nele): mostra o usuário e a senha do ICS
   const PIN_ICS = '0109';
+  // PIN do computador do Ambiente Virtual, enquanto a pessoa não troca o dela (o administrador começa com o mesmo da opção secreta)
+  const PIN_COMPUTADOR = '1234';
+  const DONOS_DOS_COMPUTADORES = ['murilonb@mutility.com.br', 'rafaelasb@mutility.com.br', 'manoelass@mutility.com.br', 'francielyes@mutility.com.br'];
   // PIN para EDITAR o número da próxima etiqueta do Crossdocking (o padrão; o administrador troca no painel da aba Gerar etiqueta)
   const PIN_ETIQUETA = '0109';
   // Número da última etiqueta já impressa em cada base (a próxima é este + 1): etr9502482 é a primeira da ETR
@@ -615,6 +618,31 @@ const Banco = (() => {
         helpy: { ...(c.helpy || {}), visual: { ...(c.helpy?.visual || {}), skin: c.helpy?.visual?.skin || (c.perfil === 'suporte' || /^(totalguest|crossetr)@/i.test(c.email || '') ? 'total' : 'padrao') } },
       }));
     },
+    /** Os 4 computadores do Ambiente Virtual: de quem é cada um (null = o crachá não está neste computador). */
+    computadores(db, token) {
+      contaDoToken(db, token);
+      return DONOS_DOS_COMPUTADORES.map((email) => {
+        const c = db.contas.find((x) => x.ativo && chaveEmail(x.email) === email);
+        return c ? { id: c.id, nome: c.nome } : null;
+      });
+    },
+    /** Confere o PIN de um computador. Quem entra continua com o próprio crachá: só vê os módulos dele. */
+    entrarNoComputador(db, token, { dono, pin }) {
+      contaDoToken(db, token);
+      const c = db.contas.find((x) => x.id === Number(dono));
+      if (!c) throw naoAchou('Computador sem dono.');
+      if (String(pin || '') !== (c.pin_pc || (c.perfil === 'admin' ? PIN_ICS : PIN_COMPUTADOR))) throw new ErroBanco(403, 'PIN errado.');
+      return { ok: true };
+    },
+    /** Cada um troca só o PIN do próprio computador. */
+    trocarPinComputador(db, token, { pin }) {
+      const conta = contaDoToken(db, token);
+      const p = String(pin ?? '').trim();
+      if (!/^\d{4}$/.test(p)) throw invalido('O PIN precisa ter exatamente 4 números.');
+      conta.pin_pc = p;
+      registrar(db, conta, 'Trocou o PIN do computador');
+      return { ok: true };
+    },
     /** O ranking da água: as contas ativas, com o placar da semana (o banco online só manda as que a pessoa pode ver). */
     rankingAgua(db, token) {
       contaDoToken(db, token);
@@ -1212,7 +1240,7 @@ const Banco = (() => {
       const adm = contaDoToken(db, token); exigirAdmin(adm);
       registrar(db, adm, 'Exportou o banco (JSON)');
       const saida = copia(db);
-      saida.contas = saida.contas.map(({ senha, ics_senha, ...c }) => c);   // a cópia não leva senhas (nem a do ICS)
+      saida.contas = saida.contas.map(({ senha, ics_senha, pin_pc, ...c }) => c);   // a cópia não leva senhas (nem a do ICS)
       return saida;
     },
     importarVolumes(db, token, { volumes }) {
@@ -1241,14 +1269,14 @@ const Banco = (() => {
     },
   };
 
-  const SO_LEITURA = new Set(['eu', 'icsDaConta', 'volumes', 'volume', 'clientes', 'emailsCadastro', 'auditoria', 'listarContas', 'proximoId', 'ciclo', 'backupCiclo', 'exportar', 'login', 'registrarAcao', 'emailDoUsuario', 'etiquetas', 'pinEtiqueta', 'lembretes', 'rankingAgua', 'rankingJogos']);
+  const SO_LEITURA = new Set(['eu', 'icsDaConta', 'volumes', 'volume', 'clientes', 'emailsCadastro', 'auditoria', 'listarContas', 'proximoId', 'ciclo', 'backupCiclo', 'exportar', 'login', 'registrarAcao', 'emailDoUsuario', 'etiquetas', 'pinEtiqueta', 'lembretes', 'rankingAgua', 'rankingJogos', 'computadores', 'entrarNoComputador']);
   // estas só leem de verdade; login e registrarAcao gravam a auditoria (que também sobe para o banco online)
   const LEITURA_PURA = new Set([...SO_LEITURA].filter((r) => !['login', 'registrarAcao'].includes(r)));
 
   /* O crachá de SUPORTE (pessoa de fora do setor) só acompanha: estas são as ÚNICAS rotas que ele usa.
      Qualquer outra (editar, inserir, excluir, mexer em pacote, imprimir…) é recusada aqui, antes de tudo.
      (No banco online quem garante isso é o Supabase: veja supabase/seguranca.sql.) */
-  const ROTAS_DO_SUPORTE = new Set(['login', 'loginConfiado', 'emailDoUsuario', 'eu', 'salvarHelpy', 'salvarAgua', 'rankingAgua', 'salvarJogos', 'rankingJogos', 'trocarSenha',
+  const ROTAS_DO_SUPORTE = new Set(['login', 'loginConfiado', 'emailDoUsuario', 'eu', 'salvarHelpy', 'salvarAgua', 'rankingAgua', 'salvarJogos', 'rankingJogos', 'computadores', 'entrarNoComputador', 'trocarSenha',
     'volumes', 'volume', 'clientes', 'ciclo', 'registrarAcao',
     // os lembretes são da própria pessoa (no suporte, ficam só neste computador)
     'lembretes', 'salvarLembrete', 'avisarLembrete', 'concluirLembrete', 'excluirLembrete']);
@@ -1305,6 +1333,10 @@ const API = {
   /** Fliperama do Helpy: os recordes (vão para o ranking) e o ranking de todo mundo. */
   salvarJogos(placar) { return Banco.chamar('salvarJogos', placar); },
   rankingJogos() { return Banco.chamar('rankingJogos'); },
+  /** Ambiente Virtual: os computadores do escritório e o PIN de cada um. */
+  computadores() { return Banco.chamar('computadores'); },
+  entrarNoComputador(dono, pin) { return Banco.chamar('entrarNoComputador', { dono, pin }); },
+  trocarPinComputador(pin) { return Banco.chamar('trocarPinComputador', { pin }); },
   /** Administrador: liga/desliga o Desafio da Água de um crachá e ajusta XP / MC. */
   aguaAdmin(id, dados) { return Banco.chamar('aguaAdmin', { id, ...dados }); },
   /** Com o banco online, a senha de verdade é a do Supabase: troca lá e aqui (aqui só o hash). */

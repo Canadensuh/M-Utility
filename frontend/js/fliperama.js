@@ -1,13 +1,15 @@
 /* =========================================================
-   fliperama.js — o Fliperama do Helpy (botão do controle na mesinha)
-   Abre um SALÃO de jogos por cima da mesa (js/fliperama-salao.js), com o Helpy de cada
-   pessoa que está ali agora, chat, sofás e quatro máquinas. Este arquivo cuida do resto:
+   fliperama.js — o AMBIENTE VIRTUAL (botão do cubo na mesinha)
+   Abre as salas por cima da mesa (js/fliperama-salao.js), com o Helpy de cada pessoa, chat,
+   sofás, quatro máquinas de jogo e o escritório com os computadores. Este arquivo cuida do resto:
+   - o computador: pede o PIN de 4 dígitos do dono e abre a Página inicial (quem entra continua
+     com o próprio crachá, então só vê os módulos dele);
    - a ficha da máquina (jogar sozinho ou chamar alguém), a partida e o fim de jogo;
    - os DUELOS ao vivo (Esteira Maluca e Torre de Pallet): cada duelo tem a sala dele
      (Nuvem.sala, só repassa mensagens) e cada computador julga só o próprio jogador;
    - o RANKING do mês (como o do Desafio da Água): o recorde de cada jogo jogado sozinho
      vai no crachá (conta.jogos).
-   Os jogos ficam em js/fliperama-jogos.js. Tudo só baixa no primeiro clique no controle.
+   Os jogos ficam em js/fliperama-jogos.js. Tudo só baixa no primeiro clique no cubo.
    Uso: Fliperama.abrir();
    ========================================================= */
 
@@ -24,7 +26,7 @@ const Fliperama = (() => {
   const mesAtual = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; };
   const falar = (html, op) => { try { if (typeof helpy !== 'undefined') helpy.dizer(html, op); } catch { /* sem Helpy */ } };
 
-  const SVG_CONTROLE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.5 7h9a5 5 0 0 1 4.9 4l.9 4.6a2.6 2.6 0 0 1-4.6 2.1L16 15.5H8l-1.7 2.2a2.6 2.6 0 0 1-4.6-2.1l.9-4.6a5 5 0 0 1 4.9-4z"/><path d="M7.5 10v3M6 11.5h3"/><circle cx="15.5" cy="10.5" r=".6" fill="currentColor"/><circle cx="17.5" cy="12.5" r=".6" fill="currentColor"/></svg>';
+  const SVG_AMBIENTE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5 20.5 7v10L12 21.5 3.5 17V7z"/><path d="M12 12v9.5M12 12l8.5-5M12 12 3.5 7"/></svg>';
   const SVG_MICROFONE = '<svg class="flip-mic" viewBox="0 0 40 60" aria-hidden="true"><path d="M20 24l6 30" stroke="#23291B" stroke-width="10" stroke-linecap="round"/><path d="M20 24l6 30" stroke="#5B6350" stroke-width="5" stroke-linecap="round"/><circle cx="18" cy="14" r="11" fill="#C9D0C2" stroke="#23291B" stroke-width="3"/><path d="M9 11h18M9 17h18M14 5v18M22 5v18" stroke="#23291B" stroke-width="1.4" opacity=".55"/></svg>';
 
   // ---------- os recordes (este computador + o crachá) ----------
@@ -67,6 +69,11 @@ const Fliperama = (() => {
   // ---------- o ranking (o crachá de todo mundo) ----------
   let ranking = [];
   let rankingCarregado = false;
+  async function carregarContas() {
+    await carregarRanking();
+    try { const r = await API.computadores(); if (r?.ok) mesas = r.dados; } catch { /* sem banco: computadores sem dono */ }
+    return ranking;
+  }
   async function carregarRanking() {
     try {
       const r = await API.rankingJogos();
@@ -78,6 +85,7 @@ const Fliperama = (() => {
       }
     } catch { /* sem banco: só você */ }
     if (vista === 'ranking') pintarRanking();
+    salao?.pintarPlacas();
   }
   const meuHelpy = () => ({ ...Helpy.perfil(), nome: usuario()?.helpy?.nome || '', visual: Helpy.visualAtual(), skin: Helpy.skinAtual() });
   function linhasRanking(jogo) {
@@ -108,6 +116,8 @@ const Fliperama = (() => {
   let salao = null;
   let vista = 'salao';         // salao | jogo | ranking
   let ficha = '';              // a máquina aberta no salão
+  let computador = null;       // o computador aberto: { i, dono, meu, modo, digitos, novo }
+  let mesas = [null, null, null, null];   // de quem é cada computador
   let abaRanking = JOGOS[0].id;
   let partida = null;
   let quadro = 0;
@@ -115,6 +125,8 @@ const Fliperama = (() => {
   let relogioEscondido = null;
 
   const identidade = () => { const u = usuario(); return { sid: salao?.sid || '', uid: u?.id || 0, nome: primeiro(u?.nome) || 'Você', helpy: meuHelpy() }; };
+  /** O nick do Helpy de alguém; na plaquinha do computador, quem ainda não deu um nick aparece com o primeiro nome. */
+  const nickDe = (m) => (m.id === usuario()?.id ? usuario()?.helpy?.nome : ranking.find((p) => p.id === m.id)?.helpy?.nome) || primeiro(m.nome);
   const corpoEl = () => el?.querySelector('.flip-corpo');
 
   function abrir() {
@@ -128,14 +140,14 @@ const Fliperama = (() => {
     el = document.createElement('div');
     el.className = 'flip';
     el.setAttribute('role', 'dialog');
-    el.setAttribute('aria-label', 'Fliperama do Helpy');
+    el.setAttribute('aria-label', 'Ambiente Virtual');
     el.innerHTML = `
       <div class="flip-moldura">
         <header class="flip-topo">
-          <button type="button" class="btn key--icon flip-voltar" data-flip="voltar" aria-label="Voltar ao salão" title="Voltar ao salão">←</button>
-          <h2 class="flip-titulo"><span class="flip-placa">${SVG_CONTROLE}<span class="flip-placa-txt">Fliperama</span></span></h2>
+          <button type="button" class="btn key--icon flip-voltar" data-flip="voltar" aria-label="Voltar ao ambiente" title="Voltar ao ambiente">←</button>
+          <h2 class="flip-titulo"><span class="flip-placa">${SVG_AMBIENTE}<span class="flip-placa-txt">Ambiente Virtual</span></span></h2>
           <button type="button" class="btn flip-btn-ranking" data-flip="ranking">${icone('trofeu')} Ranking</button>
-          <button type="button" class="btn key--red key--icon flip-fechar" data-flip="fechar" aria-label="Fechar o fliperama" title="Fechar (Esc)">${icone('x')}</button>
+          <button type="button" class="btn key--red key--icon flip-fechar" data-flip="fechar" aria-label="Fechar o ambiente" title="Fechar (Esc)">${icone('x')}</button>
         </header>
         <div class="flip-corpo"></div>
         <div class="flip-avisos" aria-live="polite"></div>
@@ -152,12 +164,12 @@ const Fliperama = (() => {
       jogos: JOGOS, artes: ARTES, som: SOM, esc, icone, avatar: avatarDe, eu: identidade, toast,
       avisos: () => el?.querySelector('.flip-avisos'),
       ocupado: () => vista === 'jogo',
-      aoMaquina: abrirFicha, aoRanking: () => abrirRanking(), aoDuelo: abrirDuelo,
+      contas: carregarContas, mesas: () => mesas, nick: nickDe,
+      aoComputador: abrirComputador, aoMaquina: abrirFicha, aoRanking: () => abrirRanking(), aoDuelo: abrirDuelo,
       aoMudar: () => { if (ficha) pintarFicha(); },
     });
     salao.entrar();
     irSalao();
-    carregarRanking();
     relogioRanking = setInterval(carregarRanking, 30000);
     window.Helpy?.som?.('anuncio', { auto: true });
   }
@@ -166,7 +178,7 @@ const Fliperama = (() => {
     if (!el) return;
     pararPartida();
     salao.sair();
-    salao = null; ficha = '';
+    salao = null; ficha = ''; computador = null;
     clearInterval(relogioRanking);
     document.removeEventListener('keydown', aoTeclar, true);
     document.removeEventListener('keyup', aoSoltar, true);
@@ -188,7 +200,7 @@ const Fliperama = (() => {
   }
   function irSalao() {
     pararPartida();
-    ficha = '';
+    ficha = ''; computador = null;
     mostrarVista('salao');
     salao.situacao({ jogo: '', espera: '' });
     salao.montar(corpoEl());
@@ -201,6 +213,85 @@ const Fliperama = (() => {
     n.innerHTML = `${icone(ico)} ${html}`;
     caixa.append(n);
     setTimeout(() => n.remove(), 3500);
+  }
+
+  // ---------- o computador (PIN de 4 dígitos) ----------
+  function abrirComputador(i) {
+    const dono = mesas[i];
+    if (vista !== 'salao') return;
+    if (!dono) { toast('Esse computador ainda não tem dono', 'monitor'); return; }
+    computador = { i, dono, meu: dono.id === usuario()?.id, modo: 'entrar', digitos: '', novo: '' };
+    pintarComputador();
+  }
+  function fecharComputador() { computador = null; el?.querySelector('.esc-tela')?.remove(); }
+  const TITULO_PIN = { entrar: 'Digite o PIN', novo: 'Novo PIN', confirma: 'Repita o novo PIN' };
+  function pintarComputador() {
+    const c = computador;
+    if (!el || !c) return;
+    let caixa = el.querySelector('.esc-tela');
+    if (!caixa) { caixa = document.createElement('div'); caixa.className = 'flip-ficha esc-tela'; corpoEl().append(caixa); }
+    const pessoa = c.meu ? identidade() : { ...(ranking.find((p) => p.id === c.dono.id) || {}), nome: c.dono.nome };
+    caixa.innerHTML = `<div class="esc-pc"><div class="esc-pc-tela">
+      <button type="button" class="btn key--red key--icon btn-sm flip-ficha-x" data-flip="fechar-pc" aria-label="Fechar" title="Fechar (Esc)">${icone('x')}</button>
+      ${avatarDe(pessoa, 'grande')}<h3>${esc(nickDe(c.dono))}</h3>
+      <p class="esc-pin-titulo">${icone('cadeado')} <span>${TITULO_PIN[c.modo]}</span></p>
+      <div class="esc-pin" role="status" aria-label="PIN">${[0, 1, 2, 3].map(() => '<i></i>').join('')}</div>
+      <div class="esc-teclado">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => `<button type="button" class="btn" data-pin="${n}">${n}</button>`).join('')}
+        <button type="button" class="btn key--icon" data-pin="limpar" aria-label="Limpar" title="Limpar">${icone('x')}</button><button type="button" class="btn" data-pin="0">0</button>
+        ${c.meu ? `<button type="button" class="btn key--icon" data-flip="trocar-pin" aria-label="${c.modo === 'entrar' ? 'Trocar o PIN' : 'Voltar'}" title="${c.modo === 'entrar' ? 'Trocar o PIN' : 'Voltar'}">${c.modo === 'entrar' ? icone('chave') : '←'}</button>` : '<span></span>'}</div>
+    </div><span class="esc-pc-pe" aria-hidden="true"></span></div>`;
+    pintarDigitos();
+  }
+  const pintarDigitos = () => el?.querySelectorAll('.esc-pin i').forEach((n, i) => n.classList.toggle('cheio', i < (computador?.digitos.length || 0)));
+  function pinErrado(txt) {
+    if (!computador) return;
+    computador.digitos = '';
+    SOM.erro();
+    pintarDigitos();
+    const t = el.querySelector('.esc-pin-titulo span');
+    if (t) t.textContent = txt;
+    const p = el.querySelector('.esc-pin');
+    p?.classList.remove('errou'); void p?.offsetWidth; p?.classList.add('errou');
+  }
+  async function digitar(k) {
+    const c = computador;
+    if (!c || c.ocupado) return;
+    if (k === 'limpar') { c.digitos = ''; pintarDigitos(); return; }
+    if (k === 'apagar') { c.digitos = c.digitos.slice(0, -1); pintarDigitos(); return; }
+    if (c.digitos.length > 3) return;
+    c.digitos += k;
+    SOM.ponto();
+    pintarDigitos();
+    if (c.digitos.length < 4) return;
+    c.ocupado = true;
+    const pin = c.digitos;
+    let r = null;
+    if (c.modo === 'entrar') r = await API.entrarNoComputador(c.dono.id, pin);
+    else if (c.modo === 'confirma' && pin === c.novo) r = await API.trocarPinComputador(pin);
+    await new Promise((ok) => setTimeout(ok, 160));   // dá para ver o quarto número
+    if (computador !== c) return;
+    c.ocupado = false;
+    if (c.modo === 'novo') { Object.assign(c, { modo: 'confirma', novo: pin, digitos: '' }); pintarComputador(); return; }
+    if (c.modo === 'confirma') {
+      if (!r) { Object.assign(c, { modo: 'novo', novo: '', digitos: '' }); pintarComputador(); pinErrado('Não bateu. Novo PIN'); return; }
+      if (!r.ok) { pinErrado('Não deu para salvar'); return; }
+      Object.assign(c, { modo: 'entrar', novo: '', digitos: '' }); pintarComputador(); toast('PIN trocado', 'check'); return;
+    }
+    if (!r?.ok) { pinErrado(r?.status === 403 ? 'PIN errado' : 'Computador indisponível'); return; }
+    ligarComputador(c);
+  }
+  /** PIN certo: a tela acende e abre a Página inicial, com os módulos do crachá de quem entrou. */
+  function ligarComputador(c) {
+    c.ocupado = true;
+    SOM.poder();
+    el.querySelector('.esc-pc-tela').innerHTML = `<div class="esc-ligando"><img src="assets/logo.png" alt="" /><b>M-Utility</b><i></i></div>`;
+    setTimeout(() => {
+      if (computador !== c) return;
+      const inicio = Sessao.INICIO;
+      const jaEstou = (location.pathname.split('/').pop() || '') === inicio;
+      fechar();
+      if (!jaEstou) location.href = inicio;
+    }, 1100);
   }
 
   // ---------- a ficha da máquina ----------
@@ -235,7 +326,7 @@ const Fliperama = (() => {
       <h3>${esc(j.nome)}</h3>
       <div class="flip-ficha-info"><div class="flip-teclas">${j.teclas.map((t) => `<kbd>${t}</kbd>`).join('')}</div>
         <div class="flip-rec">${icone('trofeu')} <b>${num(placar.rec[j.id])}</b><small>${j.unidade}</small></div></div>
-      ${esperando ? `<div class="flip-rivais"><h4>${icone('equipe')} No salão agora</h4>${gente.length ? `<ul>${gente.map(linha).join('')}</ul>` : `<p>${icone('relogio')} Esperando alguém entrar…</p>`}</div>` : ''}
+      ${esperando ? `<div class="flip-rivais"><h4>${icone('equipe')} No ambiente agora</h4>${gente.length ? `<ul>${gente.map(linha).join('')}</ul>` : `<p>${icone('relogio')} Esperando alguém entrar…</p>`}</div>` : ''}
       <div class="flip-ficha-acoes">
         ${esperando ? `<button type="button" class="btn" data-flip="parar-espera">← Voltar</button>` : `
         <button type="button" class="btn btn-primary" data-flip="solo">${icone(j.cpu ? 'robo' : 'play')} ${esc(j.solo)}</button>
@@ -248,7 +339,7 @@ const Fliperama = (() => {
   function abrirRanking(id) {
     abaRanking = id || abaRanking;
     pararPartida();
-    if (vista === 'salao') { fecharFicha(); salao.desmontar(); }
+    if (vista === 'salao') { fecharFicha(); fecharComputador(); salao.desmontar(); }
     mostrarVista('ranking');
     salao.situacao({ jogo: '', espera: '' });
     pintarRanking();
@@ -327,7 +418,7 @@ const Fliperama = (() => {
   function montarPartida(id, duelo = null) {
     pararPartida(true);
     if (vista === 'salao') salao.desmontar();
-    ficha = '';
+    ficha = ''; computador = null;
     mostrarVista('jogo');
     salao.situacao({ jogo: id, espera: '' });
     const j = jogoDe(id);
@@ -411,13 +502,13 @@ const Fliperama = (() => {
       caixa(`${x.recorde ? `<span class="flip-selo">${icone('trofeu')} Novo recorde!</span>` : '<h3>Fim de jogo</h3>'}
         <div class="flip-final"><b>${num(x.pontos)}</b><small>${j.unidade}</small></div>
         <div class="flip-final-rec">${icone('trofeu')} Recorde do mês: <b>${num(placar.rec[partida.id])}</b></div>
-        <div class="flip-aviso-acoes">${botao('comecar', 'atualizar', 'Jogar de novo', 'btn-primary')}${botao('ranking', 'trofeu', 'Ranking')}${botao('voltar', 'entrada', 'Salão')}</div>`);
+        <div class="flip-aviso-acoes">${botao('comecar', 'atualizar', 'Jogar de novo', 'btn-primary')}${botao('ranking', 'trofeu', 'Ranking')}${botao('voltar', 'entrada', 'Ambiente')}</div>`);
     } else if (tipo === 'fim-duelo') {
       const titulo = { ganhou: `<span class="flip-selo">${icone('trofeu')} Você venceu!</span>`, perdeu: '<h3>Não foi dessa vez</h3>', empate: '<h3>Empate!</h3>', saiu: `<span class="flip-selo">${icone('trofeu')} Você venceu!</span>`, falhou: '<h3>Não conectou</h3>' }[x.res];
       const nome = esc(salao.nomeDe(partida.duelo.rival));
       const nota = x.res === 'saiu' ? `${nome} saiu do duelo` : x.res === 'falhou' ? `${nome} não respondeu` : '';
       caixa(`${titulo}${versus()}${nota ? `<p class="flip-espera">${nota}</p>` : ''}
-        <div class="flip-aviso-acoes">${nota ? '' : botao('revanche', 'atualizar', 'Revanche', 'btn-primary')}${botao('voltar', 'entrada', 'Salão')}</div>`);
+        <div class="flip-aviso-acoes">${nota ? '' : botao('revanche', 'atualizar', 'Revanche', 'btn-primary')}${botao('voltar', 'entrada', 'Ambiente')}</div>`);
     }
     a.querySelector('.btn-primary')?.focus({ preventScroll: true });
   }
@@ -617,7 +708,7 @@ const Fliperama = (() => {
     if (ganhei) window.Helpy?.som?.('celebracao', { auto: true }); else SOM.fim();
     mostrarAviso('fim-duelo', { res });
     if (duelo.elaQuer) revanche(false);
-    const nome = `<strong>${esc(primeiro(duelo.rival.nome))}</strong>`;
+    const nome = `<strong>${esc(salao.nomeDe(duelo.rival))}</strong>`;
     if (res === 'ganhou') falar(escolhe([`Ganhamos de ${nome}! 🏆🎉`, `Que duelo! 🔥 ${nome} vai querer revanche 😎`]), { humor: 'comemorando' });
     else if (res === 'perdeu') falar(escolhe([`${nome} levou essa 😅 Pede revanche!`, `Quase! 🙈 Na próxima a gente ganha de ${nome} 💪`]), { humor: 'piscando' });
   }
@@ -635,6 +726,8 @@ const Fliperama = (() => {
     voltar: () => irSalao(),
     ranking: () => abrirRanking(partida?.id || ficha || abaRanking),
     'fechar-ficha': () => fecharFicha(),
+    'fechar-pc': () => fecharComputador(),
+    'trocar-pin': () => { if (computador && !computador.ocupado) { Object.assign(computador, { modo: computador.modo === 'entrar' ? 'novo' : 'entrar', novo: '', digitos: '' }); pintarComputador(); } },
     solo: () => abrirSolo(ficha),
     esperar: () => { salao.situacao({ espera: ficha }); pintarFicha(); },
     'parar-espera': () => { salao.cancelar(); salao.situacao({ espera: '' }); pintarFicha(); },
@@ -646,6 +739,7 @@ const Fliperama = (() => {
     if (!b || !el || b.disabled) return;
     if (b.dataset.flip) ACOES[b.dataset.flip]?.();
     else if (b.dataset.flipDesafiar) salao.desafiar(b.dataset.flipDesafiar, ficha);
+    else if (b.dataset.pin) { digitar(b.dataset.pin); b.blur(); }
     else if (b.dataset.flipAba) { abaRanking = b.dataset.flipAba; pintarRanking(); }
   }
   const TECLAS_DO_JOGO = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space', 'KeyA', 'KeyS', 'KeyD', 'KeyW', 'Enter']);
@@ -660,11 +754,16 @@ const Fliperama = (() => {
     const engolir = () => { e.preventDefault(); e.stopPropagation(); };
     if (e.key === 'Escape') {
       engolir();
-      if (ficha) fecharFicha();
+      if (computador) fecharComputador();
+      else if (ficha) fecharFicha();
       else if (partida?.duelo && partida.estado === 'jogando') { if (partida.aviso.hidden) mostrarAviso('desistir'); else ACOES['continuar-duelo'](); }
       else if (partida?.estado === 'jogando') pausar();
       else if (vista !== 'salao') irSalao();
       else fechar();
+      return;
+    }
+    if (vista === 'salao' && computador) {
+      if (/^\d$/.test(e.key)) { engolir(); if (!e.repeat) digitar(e.key); } else if (e.key === 'Backspace') { engolir(); digitar('apagar'); }
       return;
     }
     if (vista === 'salao') { if (!ficha && salao.tecla(e, false)) engolir(); return; }

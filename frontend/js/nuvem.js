@@ -9,7 +9,9 @@
      com a cópia local e envia o que ficou pendente quando voltar.
    - Ao vivo (Realtime): o que outro computador grava chega em segundos
      e a tela se atualiza sozinha.
-   - Salas ao vivo (Nuvem.sala): só repassam mensagens, sem gravar (o Fliperama).
+   - Salas ao vivo (Nuvem.sala): só repassam mensagens, sem gravar (o Ambiente Virtual).
+   - Ambiente Virtual (Nuvem.ambiente): onde cada Helpy ficou e as últimas 100 mensagens do chat,
+     em linhas próprias (colecao "ambiente" e "ambiente-chat"), fora da cópia local do app.
    - Login: cada crachá entra com o próprio e-mail e senha do Supabase
      (Authentication › Users). Sem esse login, o banco não abre.
    - #IDs sem repetir: a numeração é reservada no banco (mutility_proximo).
@@ -257,7 +259,7 @@ const Nuvem = (() => {
     if (!cursor && !localStorage.getItem('mutility-backup-antes-da-nuvem')) backupAntesDaNuvem();
     const linhas = [];
     for (let de = 0; ; de += 1000) {
-      let q = cliente.from(TABELA).select('colecao,id,dados,apagado,atualizado_em').order('atualizado_em', { ascending: true }).range(de, de + 999);
+      let q = cliente.from(TABELA).select('colecao,id,dados,apagado,atualizado_em').not('colecao', 'like', 'ambiente%').order('atualizado_em', { ascending: true }).range(de, de + 999);
       if (cursor) q = q.gt('atualizado_em', cursor);
       const { data, error } = await q;
       if (error) throw error;
@@ -431,7 +433,7 @@ const Nuvem = (() => {
     if (canal || !ligado()) return;
     canal = cliente.channel('mutility-registros')
       .on('postgres_changes', { event: '*', schema: 'public', table: TABELA }, (p) => {
-        if (!p.new?.colecao) return;
+        if (!p.new?.colecao || p.new.colecao.startsWith('ambiente')) return;   // o Ambiente Virtual cuida das linhas dele
         // suporte: qualquer mudança faz baixar de novo o que ele pode ver (a cópia fica igual ao banco)
         if (soLeitura()) { puxar().then((m) => { if (m) atualizarTela(); }).catch(() => {}); return; }
         emFila(async () => {
@@ -442,7 +444,37 @@ const Nuvem = (() => {
       .subscribe((estado) => { if (estado === 'SUBSCRIBED') puxar().then((m) => { if (m) atualizarTela(); }).catch(() => {}); });
   }
 
-  // ---------- salas ao vivo (o Fliperama do Helpy) ----------
+  // ---------- o que o Ambiente Virtual guarda ----------
+  const LIMITE_CHAT = 100;
+  const ambiente = {
+    /** { gente: [onde cada um ficou], chat: [as últimas 100 mensagens, da mais antiga para a mais nova] } ou null. */
+    async ler() {
+      if (!ligado()) return null;
+      try {
+        const de = (colecao, n) => cliente.from(TABELA).select('id,dados').eq('colecao', colecao).eq('apagado', false).order('atualizado_em', { ascending: false }).limit(n);
+        const [g, c] = await comLimite(Promise.all([de('ambiente', 60), de('ambiente-chat', LIMITE_CHAT)]), 8000);
+        if (g.error || c.error) return null;
+        return { gente: g.data.map((l) => ({ ...l.dados, uid: Number(l.id) })), chat: c.data.map((l) => ({ ...l.dados, id: l.id })).reverse() };
+      } catch { return null; }
+    },
+    /** Onde o meu Helpy ficou (uma linha por pessoa). */
+    async guardar(uid, dados) {
+      if (!ligado() || !uid) return;
+      try { await cliente.from(TABELA).upsert({ colecao: 'ambiente', id: String(uid), dados, apagado: false }, { onConflict: 'colecao,id' }); } catch { /* fica neste computador */ }
+    },
+    /** Guarda a mensagem e apaga de vez as que passaram das 100 mais novas. */
+    async falar(id, dados) {
+      if (!ligado()) return;
+      try {
+        const { error } = await cliente.from(TABELA).upsert({ colecao: 'ambiente-chat', id, dados, apagado: false }, { onConflict: 'colecao,id' });
+        if (error || soLeitura()) return;
+        const { data } = await cliente.from(TABELA).select('id').eq('colecao', 'ambiente-chat').order('atualizado_em', { ascending: false }).range(LIMITE_CHAT, LIMITE_CHAT + 99);
+        if (data?.length) await cliente.from(TABELA).delete().eq('colecao', 'ambiente-chat').in('id', data.map((l) => l.id));
+      } catch { /* a mensagem já foi para quem está na sala */ }
+    },
+  };
+
+  // ---------- salas ao vivo (o Ambiente Virtual) ----------
   /**
    * Uma sala que só REPASSA mensagens entre quem está nela (posição, chat, jogadas): nada é gravado
    * nas tabelas. Primeiro tenta a sala privada (só quem tem crachá no banco: supabase/fliperama.sql);
@@ -579,7 +611,7 @@ const Nuvem = (() => {
   }
 
   const api = {
-    configurado: !!cliente, ligado, acesso, soLeitura, iniciar, entrar, sincronizar, trocarSenha, lote, sala,
+    configurado: !!cliente, ligado, acesso, soLeitura, iniciar, entrar, sincronizar, trocarSenha, lote, sala, ambiente,
     antesDeGravar, depoisDeGravar, enviarAnexo, baixarAnexo, apagarAnexos,
   };
   window.Nuvem = api;

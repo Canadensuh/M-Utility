@@ -95,7 +95,7 @@ Editor** e clique em **Run**. Ele:
    (a auditoria dele sobe pela função `mutility_auditar`, com o e-mail do login);
 4. apaga as regras antigas dessas tabelas (uma regra "todo logado pode tudo" liberaria o suporte).
 
-**Uma vez, para o chat do Fliperama ficar privado**: rode também `supabase/fliperama.sql` (depois do `seguranca.sql`).
+**Uma vez, para o Ambiente Virtual ficar privado**: rode também `supabase/fliperama.sql` (sempre depois do `seguranca.sql`).
 
 Antes de rodar, confira os e-mails em **Authentication › Users**. Para liberar um crachá novo:
 `insert into public.mutility_acessos values ('email@mutility.com.br', 'equipe');` (ou `'suporte'`).
@@ -166,7 +166,7 @@ As duas telas têm o mesmo **guia em 3 passos**: **1) Confira os tickets** (desm
 
 ### Mesinha do Helpy
 
-Configurações · **Reorganizar** · Filtro · Cabide · **Controle** (Fliperama). No **Reorganizar**, o Helpy pergunta como arrumar a mesa e os
+Configurações · **Reorganizar** · Filtro · Cabide · **Cubo** (Ambiente Virtual). No **Reorganizar**, o Helpy pergunta como arrumar a mesa e os
 tickets deslizam para as casas novas (a Tabela segue a mesma ordem): #ID mais novo/mais velho primeiro, há mais
 tempo na mesa primeiro, data mais recente primeiro, por cliente, por tipo de NC, tickets em cima e pacotes embaixo
 (ou o contrário). No **Cabide**, as abas são só os ícones (Roupa, Gênero, Cor, Nome) e o balão cabe entre o SCORE e
@@ -295,13 +295,18 @@ De onde vêm os dados (grátis, sem chave):
 - **CEP oficial**: ViaCEP (base dos Correios). Pesquisa a rua na cidade e escolhe o CEP pela faixa de números.
 - O Nominatim aceita no máximo 1 busca por segundo: as buscas entram numa fila (`js/cep-busca.js`).
 
-## Fliperama do Helpy
+## Ambiente Virtual
 
-O **controle** na mesinha do Helpy (em todas as telas com o escritório) abre o **salão** por cima da mesa. Cada pessoa
-aparece com o próprio Helpy (cor, modelo e skin), em tempo real.
+O **cubo** na mesinha do Helpy (em todas as telas com o escritório) abre o Ambiente Virtual por cima da mesa: a sala de
+**jogos**, a sala dos **sofás** e, à direita, o **escritório**. Os Helpys moram ali: quem fecha a tela ou vai para outro
+módulo continua onde parou (nome cinza = não está com o ambiente aberto). Em cima da cabeça aparece só o nick do Helpy.
 
-- **Andar**: WASD ou setas. **E**: jogar na máquina, sentar no sofá ou pufe, abrir o quadro do ranking.
-- **Chat**: Enter para escrever, com emojis; a fala também sai num balão em cima do Helpy.
+- **Andar**: WASD ou setas. **E**: jogar, sentar, usar o computador, pegar café, abrir o quadro do ranking.
+- **Chat**: Enter para escrever, com emojis; a fala também sai num balão. Ficam guardadas as **últimas 100 mensagens**
+  (a 101ª apaga a mais antiga do banco).
+- **Escritório**: 4 computadores (`DONOS_DOS_COMPUTADORES` em `js/api.js`), com o nome do Helpy do dono. Sentado, **E** pede o
+  **PIN de 4 dígitos** e abre a Página inicial. Quem entra continua com o **próprio crachá**: usar o computador de um
+  administrador não libera os módulos dele. A chave no teclado troca o PIN do próprio computador (campo `pin_pc` do crachá).
 - **Esc** pausa, volta e fecha. A partida solo pausa sozinha se a janela perde o foco.
 
 | Máquina | Controle | Modos | Placar |
@@ -313,10 +318,10 @@ aparece com o próprio Helpy (cor, modelo e skin), em tempo real.
 
 - **Ranking do mês**: o recorde de cada jogo vai no crachá (`conta.jogos`, rotas `salvarJogos` / `rankingJogos`), e
   também o de sempre. **Duelo não conta** no ranking.
-- **Tempo real**: Supabase Realtime (`Nuvem.sala`). Posição, chat e duelo só passam de uma tela para a outra: nada é
-  gravado no banco. Rode `supabase/fliperama.sql` para a sala ficar **só para quem tem acesso**; sem ele, o salão
-  funciona num canal comum, que qualquer um com a chave pública do site consegue escutar.
-- Os arquivos só baixam no primeiro clique no controle (não pesam nas outras telas).
+- **Tempo real**: Supabase Realtime (`Nuvem.sala`). O lugar de cada Helpy e o chat ficam em `mutility_registros` (coleções
+  `ambiente` e `ambiente-chat`, `Nuvem.ambiente`), fora da cópia local do app. Rode `supabase/fliperama.sql` para a sala ficar
+  **só para quem tem acesso**; sem ele, ela funciona num canal comum, que qualquer um com a chave pública do site consegue escutar.
+- Os arquivos só baixam no primeiro clique no cubo (não pesam nas outras telas).
 
 ## Ciclo do mês e arquivos
 
@@ -440,8 +445,9 @@ M-Utility/
         ├── planilha.js      # colunas do histórico / CSV / relatório do mês
         ├── arquivos.js      # arquivos do mês na pasta, fechar e restaurar o ciclo
         ├── demo.js          # volumes de exemplo (comando "demo")
-        ├── fliperama.js     # o Fliperama do Helpy: telas, placar, ranking e duelos (baixado só ao abrir)
+        ├── fliperama.js     # o Ambiente Virtual: telas, PIN, placar, ranking e duelos (baixado só ao abrir)
         ├── fliperama-salao.js · fliperama-jogos.js  # o salão com chat e os 4 jogos
+        ├── ambiente-escritorio.js  # o desenho da sala do escritório
         └── …                # sessão, menu, Helpy, telas de administração
 ```
 
