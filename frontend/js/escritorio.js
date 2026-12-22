@@ -102,7 +102,7 @@ const Escritorio = {
       ...(reorganizar ? [`<button type="button" class="btn-config btn-mesinha btn-reorganizar" id="botaoReorganizar" aria-label="Reorganizar a mesa" title="Reorganizar a mesa">${SVG_REORGANIZAR}</button>`] : []),
       ...(filtrar ? [`<button type="button" class="btn-config btn-mesinha btn-filtro" id="botaoFiltro" aria-label="Filtrar por tipo de NC" title="Filtrar por tipo de NC">${SVG_FILTRO}</button>`] : []),
       `<button type="button" class="btn-config btn-mesinha btn-cabide" id="botaoCabide" aria-label="Vestiário do Helpy" title="Vestiário do Helpy">${SVG_CABIDE}</button>`,
-      `<button type="button" class="btn-config btn-mesinha btn-fliperama" id="botaoFliperama" aria-label="Ambiente Virtual" title="Ambiente Virtual">${SVG_AMBIENTE}</button>`,
+      ...(window.Sessao?.semAmbiente?.(Sessao.usuario()) ? [] : [`<button type="button" class="btn-config btn-mesinha btn-fliperama" id="botaoFliperama" aria-label="Ambiente Virtual" title="Ambiente Virtual">${SVG_AMBIENTE}</button>`]),
     ];
     elBotaoConfig.insertAdjacentHTML('afterend', botoes.join(''));
     // o passo entre os botões encolhe na mesinha estreita (css/helpy.css: --mesinha-passo)

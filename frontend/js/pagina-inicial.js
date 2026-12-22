@@ -75,7 +75,7 @@ function desenhar() {
       </div>
       <div class="pi-resumo">${resumo()}</div>
     </header>
-    <div class="pi-grade pi-topo">${cartao(Navegacao.AMBIENTE, i++)}</div>
+    ${Sessao.semAmbiente(usuario) ? '' : `<div class="pi-grade pi-topo">${cartao(Navegacao.AMBIENTE, i++)}</div>`}
     ${grupos.map((g) => `
       <section class="pi-grupo" aria-label="${esc(g.titulo)}">
         <h4>${esc(g.titulo)}</h4>

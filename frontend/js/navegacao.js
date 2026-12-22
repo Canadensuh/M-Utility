@@ -94,7 +94,7 @@ const Navegacao = {
       <a href="${Sessao.destino(usuario)}" class="trilho-marca" title="M-Utility — página inicial"><img src="assets/logo.png" alt="" /><span class="trilho-rotulo">M-<b>Utility</b></span></a>
       <ul>
         ${this._item(this.INICIO, atual)}
-        ${this._item(this.AMBIENTE, atual)}
+        ${Sessao.semAmbiente(usuario) ? '' : this._item(this.AMBIENTE, atual)}
         ${this.modulos(usuario).map((g) => `<li class="trilho-sep" role="separator"><span class="trilho-rotulo">${g.titulo}</span></li>
         ${g.itens.map((i) => this._item(i, atual)).join('')}`).join('')}
       </ul>

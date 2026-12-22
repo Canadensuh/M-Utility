@@ -82,6 +82,8 @@ const Sessao = {
   },
   /** Crachá que só usa o Crossdocking (CROSS ETR). */
   soCross(usuario) { return !!usuario && usuario.perfil !== 'admin' && this.usa(usuario, 'crossdocking') && !['nc', 'nf', 'awb', 'cep'].some((f) => this.usa(usuario, f)); },
+  /** 22/12/2026: o CROSS ETR fica sem o Ambiente Virtual (sem o item do menu, o cartão, o controle da mesinha e a página). */
+  semAmbiente(usuario) { return !!usuario && usuario.perfil !== 'admin' && /^crossetr@/i.test(String(usuario.email || '')); },
 
   /* ---------- Páginas que cada crachá vê ----------
      O administrador escolhe em Crachás › engrenagem › Páginas que vê (campo "paginas" da conta).

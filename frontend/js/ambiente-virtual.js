@@ -4,7 +4,8 @@
    ou o Desafio da Água fecham. Sair (X ou Esc) leva para a Página inicial.
    ========================================================= */
 
-const usuario = Sessao.exigir(['usuario', 'admin', 'suporte'], { funcao: null });
+const usuario = Sessao.semAmbiente(Sessao.usuario()) ? (location.replace(Sessao.destino(Sessao.usuario())), null)
+  : Sessao.exigir(['usuario', 'admin', 'suporte'], { funcao: null });
 
 document.getElementById('helpyAvatar').outerHTML = Helpy.avatar('acenando');
 const helpy = new Helpy(document.getElementById('helpyRaiz'), document.getElementById('helpyFeed'), { balao: true });
