@@ -784,7 +784,7 @@ const Fliperama = (() => {
       else if (partida?.duelo && partida.estado === 'jogando') { if (partida.aviso.hidden) mostrarAviso('desistir'); else ACOES['continuar-duelo'](); }
       else if (partida?.estado === 'jogando') pausar();
       else if (vista !== 'salao') irSalao();
-      else sair();
+      else if (!salao.fecharPainel()) sair();
       return;
     }
     if (vista === 'salao' && computador) {

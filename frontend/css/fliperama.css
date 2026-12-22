@@ -261,7 +261,7 @@
 .sal-fala::after { content: ''; position: absolute; left: 50%; bottom: -9px; width: 12px; height: 12px; translate: -50% 0; rotate: 45deg; background: #FFF8EE; border: solid #23291B; border-width: 0 3px 3px 0; }
 .sal-fala.grande { font-size: 32px; padding: .25rem .7rem; }
 .sal-dica {
-  position: absolute; left: 0; top: 0; z-index: 9000; display: inline-flex; align-items: center; gap: .45rem; padding: .3rem .8rem .3rem .4rem; white-space: nowrap;
+  position: absolute; left: 0; top: 0; z-index: 20000; display: inline-flex; align-items: center; gap: .45rem; padding: .3rem .8rem .3rem .4rem; white-space: nowrap;
   border: 3px solid #23291B; border-radius: 14px; background: #FFE58A; color: #23291B; font: 800 17px/1 system-ui, sans-serif; cursor: pointer; box-shadow: 0 4px 0 #23291B;
 }
 .sal-dica kbd { display: grid; place-items: center; width: 28px; height: 28px; border: 2px solid #23291B; border-radius: 8px; background: #FFF8EE; font: 900 16px/1 system-ui, sans-serif; box-shadow: 0 2px 0 #23291B; }
@@ -395,6 +395,32 @@
   .flip-rank-corpo { grid-template-columns: minmax(0, 1fr); }
   .flip-podio { min-height: 200px; }
 }
+/* ---------- os andares (js/ambiente-andares.js) e o elevador ---------- */
+.sal-visao::after { content: ''; position: absolute; inset: 0; z-index: 30; background: #0E130A; opacity: 0; pointer-events: none; transition: opacity .3s ease; }
+.sal-visao.sal-viaja::after { opacity: 1; }
+.sal-elevador { position: absolute; left: 50%; bottom: 1rem; translate: -50% 0; z-index: 25; display: flex; flex-direction: column; gap: .45rem; padding: .6rem; border: 3px solid #0E130A; border-radius: 14px; background: #3C4334; box-shadow: 0 5px 0 #0E130A; }
+.sal-elevador[hidden] { display: none; }
+.sal-elevador .btn { justify-content: flex-start; min-width: 10.5rem; }
+.amb-porta { transition: transform .45s ease; }
+.amb-elevador.aberto .amb-porta { transform: translateX(var(--abre)); }
+.amb-rotulo { font: 900 14px/1 system-ui, sans-serif; fill: #23291B; letter-spacing: 1px; }
+.amb-rotulo.grande { font-size: 19px; }
+.amb-nc { font: 900 32px/1 system-ui, sans-serif; fill: #E5645E; letter-spacing: 2px; }
+.amb-festa { font: 900 40px/1 var(--font-display, system-ui); letter-spacing: 9px; fill: #FFD6E0; }
+.amb-neon { filter: drop-shadow(0 0 7px rgba(247, 120, 170, .9)); animation: sal-neon 3.8s linear infinite; }
+.amb-agua { animation: amb-agua 3.2s ease-in-out infinite alternate; } .amb-agua.a2 { animation-duration: 4.4s; animation-direction: alternate-reverse; }
+@keyframes amb-agua { from { transform: translateX(-10px); } to { transform: translateX(14px); } }
+.amb-boia { transform-box: fill-box; transform-origin: center; animation: amb-boia 3.4s ease-in-out infinite; } .amb-boia.b2 { animation-delay: -1.6s; }
+@keyframes amb-boia { 50% { transform: translate(8px, -6px) rotate(8deg); } }
+.amb-nota { opacity: 0; animation: amb-nota 2.4s ease-out infinite; } .amb-nota.n2 { animation-delay: .8s; } .amb-nota.n3 { animation-delay: 1.6s; }
+@keyframes amb-nota { 0% { transform: translate(0, 6px); opacity: 0; } 20% { opacity: 1; } 100% { transform: translate(14px, -46px); opacity: 0; } }
+.amb-balao { transform-box: fill-box; transform-origin: 50% 100%; animation: amb-balao 3.2s ease-in-out infinite; }
+@keyframes amb-balao { 50% { transform: rotate(5deg) translateY(-4px); } }
+.amb-carro { animation: amb-carro 11s linear infinite; }
+.amb-carro.k2 { animation-delay: -3.7s; } .amb-carro.k3 { animation-delay: -7.3s; }
+.amb-carro.k4, .amb-carro.k5, .amb-carro.k6 { animation-duration: 14s; } .amb-carro.k4 { animation-delay: -1s; } .amb-carro.k5 { animation-delay: -5.7s; } .amb-carro.k6 { animation-delay: -10.4s; }
+@keyframes amb-carro { to { transform: translateX(1700px); } }
+
 @media (prefers-reduced-motion: reduce) {
-  .flip, .flip-aviso-caixa, .flip-selo, .flip-coroa, .flip-contagem, .sal-neon, .sal-luz, .sal-disco, .sal-garra, .sal-maquina [class^="arte-"], .esc-ponteiro, .esc-raios, .esc-nuvem, .esc-voa, .esc-carro, .esc-asa, .esc-vento, .esc-folha, .esc-brisa, .esc-vapor, .esc-papel, .esc-bolha, .sal-p.digita .sal-p-in { animation: none; transition: none; }
+  .flip, .flip-aviso-caixa, .flip-selo, .flip-coroa, .flip-contagem, .sal-neon, .sal-luz, .sal-disco, .sal-garra, .sal-maquina [class^="arte-"], .esc-ponteiro, .esc-raios, .esc-nuvem, .esc-voa, .esc-carro, .esc-asa, .esc-vento, .esc-folha, .esc-brisa, .esc-vapor, .esc-papel, .esc-bolha, .sal-p.digita .sal-p-in, .amb-agua, .amb-boia, .amb-nota, .amb-balao, .amb-carro, .amb-neon, .amb-porta, .sal-visao::after { animation: none; transition: none; }
 }

@@ -2,7 +2,7 @@
    ambiente-escritorio.js — o ESCRITÓRIO e a SACADA do Ambiente Virtual
    À direita da sala dos sofás: 4 computadores (um de cada pessoa), café, cookies e os
    PONTOS que abrem um módulo (impressora, gráfico, notas, mapa) ou o Desafio da Água.
-   Depois do escritório fica a sacada: um deck pequeno encostado na porta, com a cidade em volta
+   No canto esquerdo fica o elevador (js/ambiente-andares.js). Depois do escritório fica a sacada: um deck pequeno encostado na porta, com a cidade em volta
    (em cima, à direita e embaixo é só paisagem). Aqui só tem o desenho e as medidas;
    quem anda, senta e usa o computador é o js/fliperama-salao.js.
    ========================================================= */
@@ -52,7 +52,7 @@ const AmbEscritorio = (() => {
     [2590, 250, 130, 104],                      // impressora
     [2756, 250, 236, 116],                      // bancada do café
     [3012, 250, 70, 116],                       // água
-    [1930, 280, 60, 50], [3024, 1070, 60, 60],  // plantas
+    [3024, 1070, 60, 60],                     // planta
     [NOTAS.x - 80, 756, 160, 78],               // mesinha das notas
     [MAPA.x - 206, 1056, 412, 80],              // mesa do mapa
     [SACADA - 14, 250, 28, 312], [SACADA - 14, 770, 28, 390],   // a porta de vidro da sacada
@@ -72,7 +72,7 @@ const AmbEscritorio = (() => {
       <rect x="${X0}" y="${PAREDE}" width="${w}" height="${A - PAREDE}" fill="#8FA3A8"/><g fill="#849A9F">${piso}</g>
       <rect x="${X0}" width="${w}" height="${PAREDE}" fill="url(#escParede)"/>
       <path d="M${X0} ${PAREDE - 18}H${SACADA}" stroke="#5F7378" stroke-width="12"/>
-      ${janela(1972, 164)}${janela(2788, 172)}
+      ${janela(2788, 172)}
       <g transform="translate(2470 52)"><rect x="-146" y="-30" width="292" height="58" rx="12" fill="#2E3A22" ${traco(5)}/><text y="11" text-anchor="middle" class="esc-placa">ESCRITÓRIO</text></g>
       <g transform="translate(2376 104)"><rect width="188" height="122" rx="6" fill="#FFFDF7" ${traco(5)}/><path d="M18 96V62h20v34M46 96V44h20v52M74 96V26h20v70" fill="none" stroke="#5E9C45" stroke-width="5"/><path d="M14 98h88" ${traco(3)}/><path d="M18 52l26-16 24 8 28-26" fill="none" stroke="#E5645E" stroke-width="4" stroke-linecap="round"/>${recado(116, 18, '#FFE07A', -4)}${recado(148, 22, '#F7A8B8', 5)}${recado(118, 54, '#9FE0F2', 3)}<path d="M118 94h54M118 104h34" stroke="#8B836B" stroke-width="4" stroke-linecap="round"/></g>
       <g transform="translate(2654 84)"><circle r="34" fill="#FFF8EE" ${traco(5)}/><path d="M0-25v6M0 19v6M-25 0h6M19 0h6" ${traco(3)}/><path d="M0 0v-17" ${traco(4)}/><path d="M0 0l13 8" ${traco(4)}/><path class="esc-ponteiro" d="M0 6v-28" stroke="#E5645E" stroke-width="2.5" stroke-linecap="round"/><circle r="4" fill="${TINTA}"/></g>
@@ -161,7 +161,7 @@ const AmbEscritorio = (() => {
         ${[[100, 70, '#E5645E'], [310, 42, '#5E9C45'], [236, 36, '#5B9BE0']].map(([x, y, c]) => `<path d="M${x} ${y}q-13-15-13-25a13 13 0 0 1 26 0q0 10-13 25z" fill="${c}" ${traco(3)}/><circle cx="${x}" cy="${y - 25}" r="4.5" fill="#fff"/>`).join('')}<path d="M362 74l20 18" ${traco(10)}/><circle cx="350" cy="62" r="17" fill="rgba(205,235,243,.75)" ${traco(5)}/>`),
       // caixas para despachar
       movel(2070, 1138, 126, 118, `<ellipse cx="63" cy="112" rx="60" ry="7" fill="rgba(0,0,0,.28)"/><rect x="5" y="54" width="70" height="56" rx="4" fill="#D9A56E" ${traco()}/><path d="M34 54h13v56H34z" fill="#F2D9A8"/><rect x="79" y="66" width="42" height="44" rx="4" fill="#C98B5A" ${traco()}/><path d="M94 66h11v14H94z" fill="#F2D9A8"/><rect x="22" y="10" width="54" height="44" rx="4" fill="#C98B5A" ${traco()}/><path d="M43 10h12v44H43z" fill="#F2D9A8"/><rect x="58" y="34" width="14" height="12" fill="#fff" ${traco(2)}/>`),
-      movel(1960, 336, 90, 122, planta), movel(3054, 1132, 90, 122, planta),
+      movel(3054, 1132, 90, 122, planta),
       // a sacada
       movel((SACADA + X1) / 2, ALTO, X1 - SACADA, ALTO, vista(), 1, 'esc-vista'),
       movel((SACADA + DECK.x) / 2 + 3, DECK.y1 + 82, DECK.x - SACADA + 34, DECK.y1 - DECK.y0 + 82, deck(), 2),

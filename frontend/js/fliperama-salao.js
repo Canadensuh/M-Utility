@@ -8,15 +8,17 @@
      chat e desafios. "fora" = a pessoa não está com o ambiente aberto agora.
    - Para não encher a rede, cada um avisa quando MUDA de direção; os outros
      computadores continuam o movimento sozinhos.
+   - Os outros cômodos (estoque, cobertura, térreo e o elevador) vêm do js/ambiente-andares.js.
    Uso (js/fliperama.js): const salao = FlipSalao.criar({ ... }); salao.entrar(); salao.montar(el);
    ========================================================= */
 
 const FlipSalao = (() => {
   const ESC = window.AmbEscritorio;   // a sala do escritório (js/ambiente-escritorio.js)
+  const AND = window.AmbAndares;      // estoque, cobertura e térreo (js/ambiente-andares.js)
   const L = ESC.X1;          // o tamanho do ambiente
   const L0 = 420;            // onde ele começa: a parede da esquerda (para o salão de jogos crescer, é só diminuir)
   const SALA = ESC.X0;       // onde a sala dos sofás acaba e o escritório começa
-  const A = 1160;
+  const A = 1160;             // a altura do andar do salão (o mapa inteiro tem AND.ALTURA)
   const PAREDE = 260;
   const VEL = 340;
   const TINTA = '#23291B';
@@ -35,11 +37,12 @@ const FlipSalao = (() => {
     { x: 1540, y: 1072, z: 1074, sx: 1540, sy: 1112 }, { x: 1700, y: 1072, z: 1074, sx: 1700, sy: 1112 },
     ...[555, 645].map((x) => ({ x, y: 984, z: 1002, sx: x, sy: 1050 })),
     ...ESC.LUGARES,                            // as cadeiras dos computadores (pc)
+    ...AND.LUGARES,                            // sempre no fim: o número de cada lugar fica guardado
   ].map((l, i) => ({ ...l, id: i }));
 
   // onde não dá para pisar (x, y, largura, altura), pela altura dos pés
   const PAREDES = [
-    ...ESC.PAREDES,
+    ...ESC.PAREDES, ...AND.PAREDES,
     ...MAQUINAS.map((m) => [m.x - 78, 250, 156, 122]),
     [L0 + 32, 250, 124, 116],                       // máquina de lanche
     [1336, 250, 28, 312],                      // a meia parede da sala
@@ -52,7 +55,9 @@ const FlipSalao = (() => {
     [1055, 660, 150, 90],                       // garra
     [1256, 1080, 70, 50], [1390, 280, 60, 50], [1800, 280, 60, 50], [442, 1080, 70, 50],   // plantas
   ];
-  const livre = (x, y) => x > L0 + 40 && x < L - 40 && y > 292 && y < A - 26 && !PAREDES.some(([px, py, pw, ph]) => x > px - 24 && x < px + pw + 24 && y > py && y < py + ph + 10);
+  const AREAS = [[L0 + 40, 292, L - 40, A - 26], ...AND.AREAS];
+  const PONTOS = [...ESC.PONTOS, ...AND.PONTOS];
+  const livre = (x, y) => AREAS.some(([a, b, c, d]) => x > a && x < c && y > b && y < d) && !PAREDES.some(([px, py, pw, ph]) => x > px - 24 && x < px + pw + 24 && y > py && y < py + ph + 10);
 
   const EMOJIS = ['😀', '😂', '🤣', '😅', '😍', '🥰', '😎', '🤩', '🤔', '😴', '😭', '😡', '🤯', '🥳', '😱', '🙈', '👍', '👎', '👏', '🙏', '💪', '👋', '🤝', '✌️', '❤️', '🔥', '⭐', '🎉', '🏆', '🎮', '🎵', '☕', '💧', '🍕', '📦', '🚚', '🤖', '👀', '💤', '💯'];
   const SO_EMOJI = /^(?=.*\p{Extended_Pictographic})(?:\p{Extended_Pictographic}|\p{Emoji_Component}|\s){1,12}$/u;
@@ -92,8 +97,8 @@ const FlipSalao = (() => {
       <g transform="translate(1756 50)"><rect width="104" height="122" rx="8" fill="#8FD0F2" ${traco(6)}/><path d="M0 84q26-30 52-8t52-10v56H0z" fill="#6FA24A"/><circle cx="76" cy="30" r="13" fill="#FFE07A"/><path d="M52 0v122M0 61h104" ${traco(5)}/></g>
       <ellipse cx="1620" cy="868" rx="208" ry="152" fill="#A5473F" ${traco()}/><ellipse cx="1620" cy="868" rx="176" ry="124" fill="none" stroke="#F2D27A" stroke-width="7"/><ellipse cx="1620" cy="868" rx="140" ry="95" fill="#C4625A"/>
       <g transform="translate(885 1096)"><rect x="-120" y="-22" width="240" height="62" rx="12" fill="#3C4334" ${traco()}/><path d="M-100 -4h200M-100 12h200" stroke="#5D674F" stroke-width="5" stroke-dasharray="14 9"/></g>
-      <path d="M${L0} ${A - 4}H${L}M${L0 + 4} 0V${A}M${L - 4} ${PAREDE}V${A}" ${traco(9)}/>
-    </svg>`;
+      <path d="M${L0} ${A - 4}H1364M1516 ${A - 4}H${L}M${L0 + 4} 0V${A}M${L - 4} ${PAREDE}V${A}" ${traco(9)}/>
+    </svg>${AND.fundo()}`;
   }
   /** Um móvel: fica na frente ou atrás dos Helpys conforme a base (y). */
   const movel = (x, base, w, h, svg, z = base, extra = '') => `<svg class="sal-movel ${extra}" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" style="left:${x - w / 2}px;top:${base - h}px;z-index:${Math.round(z)}" aria-hidden="true">${svg}</svg>`;
@@ -136,7 +141,7 @@ const FlipSalao = (() => {
       movel(660, 770, 300, 168, `<ellipse cx="150" cy="156" rx="140" ry="10" fill="rgba(0,0,0,.3)"/><path d="M32 100v52M268 100v52" ${traco(16)}/><rect x="5" y="30" width="290" height="96" rx="18" fill="#4F86C6" ${traco(5)}/><rect x="5" y="8" width="290" height="96" rx="18" fill="#3A6AA6" ${traco(5)}/><rect x="18" y="19" width="264" height="74" rx="10" fill="#F4FAFF" ${traco(3)}/><path d="M150 19v74" stroke="#E5645E" stroke-width="4"/><circle cx="150" cy="56" r="17" fill="none" stroke="#5B9BE0" stroke-width="4"/><circle cx="60" cy="56" r="13" fill="#E5645E" ${traco(3)}/><circle cx="238" cy="46" r="13" fill="#6FBF52" ${traco(3)}/><circle class="sal-disco" cx="120" cy="66" r="8" fill="#23291B"/>`),
       // a máquina de garra
       movel(1130, 758, 156, 246, `<ellipse cx="78" cy="238" rx="72" ry="8" fill="rgba(0,0,0,.35)"/><rect x="6" y="6" width="144" height="230" rx="12" fill="#C58CF0" ${traco(5)}/><rect x="17" y="36" width="122" height="112" rx="6" fill="#E8F6FC" ${traco()}/><path d="M18 128q30-20 60-6t60-6v32H18z" fill="#F2D27A"/>${[[36, 124, '#E5645E'], [62, 132, '#5B9BE0'], [90, 126, '#6FBF52'], [118, 132, '#F0A640']].map(([x, y, c]) => `<circle cx="${x}" cy="${y}" r="13" fill="${c}" ${traco(3)}/><circle cx="${x - 4}" cy="${y - 2}" r="2" fill="${TINTA}"/><circle cx="${x + 4}" cy="${y - 2}" r="2" fill="${TINTA}"/>`).join('')}<g class="sal-garra"><path d="M78 38v30M78 68l-13 10v11M78 68l13 10v11" fill="none" ${traco(4)}/></g><text x="78" y="28" text-anchor="middle" class="sal-letreiro">PELÚCIAS</text><path d="M12 154h132v24H12z" fill="#3C4334" ${traco()}/><path d="M44 166v-13" ${traco(5)}/><circle cx="44" cy="152" r="7" fill="#E5645E" ${traco(3)}/><circle cx="104" cy="166" r="7" fill="#9FE870" ${traco(3)}/><rect x="28" y="192" width="44" height="30" rx="5" fill="#23291B"/>`),
-      ESC.moveis(movel),
+      ESC.moveis(movel), AND.moveis(movel),
       ...[[1290, 1136], [1420, 336], [1830, 336], [476, 1136]].map(([x, y]) => movel(x, y, 90, 122, planta)),
     ].join('');
   }
@@ -168,6 +173,9 @@ const FlipSalao = (() => {
     let perto = null;
     const teclas = new Set();
     const figuras = new Map(); // sid → { corpo, rotulo }
+    let camera = null;         // { x, y, caixa, ate }: anda suave quando muda de cômodo
+    let elevador = null;       // o painel aberto: { de, sel }
+    let viajando = false;
     let desafio = null;        // o que eu mandei: { mid, sid, jogo }
     let convite = null;        // o que chegou: { mid, sid, jogo }
 
@@ -272,7 +280,7 @@ const FlipSalao = (() => {
     const cracha = (p) => `<i class="sal-cracha" title="${Sessao.ROTULOS[p.perfil] || ''}">${icone(Avatar.ICONES[p.perfil] || Avatar.ICONES.usuario)}</i>`;   // o tipo de crachá, ao lado do nick
     function mover(p, d) {
       const num = (v, a, b, padrao) => (Number.isFinite(v) ? Math.max(a, Math.min(b, v)) : padrao);
-      const x = num(d.x, L0 + 41, L, p.x); const y = num(d.y, 0, A, p.y);
+      const x = num(d.x, L0 + 41, L, p.x); const y = num(d.y, 0, AND.ALTURA, p.y);
       // a correção é suave (se estava longe, vai direto)
       const longe = p.x === undefined || Math.hypot(p.x - x, p.y - y) > 260;
       p.ex = longe ? 0 : (p.x + (p.ex || 0)) - x; p.ey = longe ? 0 : (p.y + (p.ey || 0)) - y;
@@ -470,7 +478,7 @@ const FlipSalao = (() => {
     }
     function andar(p, dt) {
       const m = Math.hypot(p.dx, p.dy);
-      if (!m || p.sentado >= 0) return;
+      if (!m || p.sentado >= 0 || (p === eu && viajando)) return;
       const nx = p.x + (p.dx / m) * VEL * dt; const ny = p.y + (p.dy / m) * VEL * dt;
       if (livre(nx, p.y)) p.x = nx;
       if (livre(p.x, ny)) p.y = ny;
@@ -523,7 +531,7 @@ const FlipSalao = (() => {
       if (eu.sentado >= 0) return { tipo: 'levantar', x: LUGARES[eu.sentado].x, y: LUGARES[eu.sentado].y - TAM - 78, rotulo: 'Levantar' };
       const opcoes = MAQUINAS.map((m) => ({ tipo: 'jogo', id: m.id, dist: Math.hypot(eu.x - m.x, (eu.y - 415) * 1.1), raio: 100, x: m.x, y: m.y - 282, rotulo: jogos.find((j) => j.id === m.id).nome }));
       opcoes.push({ tipo: 'ranking', dist: Math.hypot(eu.x - RANKING.x, eu.y - RANKING.y), raio: 120, x: RANKING.x, y: 34, rotulo: 'Ranking' });
-      ESC.PONTOS.forEach((p) => { if (!(lanche && p.tipo === 'pegar')) opcoes.push({ tipo: p.tipo, id: p.id, dist: Math.hypot(Math.max(0, Math.abs(eu.x - p.x) - (p.larg || 0)), eu.y - p.y), raio: p.raio, x: p.x, y: p.topo, rotulo: p.rotulo }); });
+      PONTOS.forEach((p) => { if (!(lanche && p.tipo === 'pegar')) opcoes.push({ tipo: p.tipo, id: p.id, dist: Math.hypot(Math.max(0, Math.abs(eu.x - p.x) - (p.larg || 0)), eu.y - p.y), raio: p.raio, x: p.x, y: p.topo, rotulo: p.rotulo }); });
       const ocupados = new Set(naTela().map((p) => p.sentado));
       LUGARES.forEach((l) => { if (!ocupados.has(l.id)) opcoes.push({ tipo: 'sentar', id: l.id, dist: Math.hypot(eu.x - l.sx, eu.y - l.sy), raio: l.raio || 74, x: l.x, y: l.y - 74, rotulo: 'Sentar' }); });
       return opcoes.filter((o) => o.dist < o.raio).sort((a, b) => a.dist - b.dist)[0] || lanche;
@@ -537,9 +545,42 @@ const FlipSalao = (() => {
       if (p.tipo === 'consumir') { eu.item = ''; dizer(eu, comida(p.id).fala); enviar({ t: 'acao', a: p.id }); som.baque(); return; }
       if (p.tipo === 'modulo') { parar(); dep.aoModulo(p.id, p.rotulo); return; }
       if (p.tipo === 'agua') { parar(); dep.aoAgua(); return; }
+      if (p.tipo === 'elevador') { abrirElevador(p.id); return; }
       if (p.tipo === 'levantar') { const l = LUGARES[eu.sentado]; eu.sentado = -1; eu.x = l.sx; eu.y = l.sy; avisar(); }
       else if (p.tipo === 'sentar') { eu.sentado = p.id; eu.dx = 0; eu.dy = 0; eu.x = LUGARES[p.id].sx; eu.y = LUGARES[p.id].sy; som.baque(); avisar(); }
       else if (p.tipo === 'jogo') { parar(); dep.aoMaquina(p.id); } else if (p.tipo === 'ranking') { parar(); dep.aoRanking(); }
+    }
+    // ---------- o elevador ----------
+    const destinos = () => AND.ANDARES.filter((a) => a.id !== elevador?.de);
+    const painel = () => raiz?.querySelector('.sal-elevador');
+    function abrirElevador(de) { parar(); elevador = { de, sel: 0 }; pintarElevador(); }
+    function fecharPainel() { if (!elevador) return false; elevador = null; pintarElevador(); return true; }
+    function pintarElevador() {
+      const p = painel();
+      if (!p) return;
+      p.hidden = !elevador;
+      if (!elevador) { p.innerHTML = ''; return; }
+      const aqui = AND.ANDARES.findIndex((a) => a.id === elevador.de);
+      p.innerHTML = destinos().map((a, i) => `<button type="button" class="btn btn-sm ${i === elevador.sel ? 'btn-primary' : ''}" data-andar="${a.id}">${icone(AND.ANDARES.indexOf(a) < aqui ? 'seta-cima' : 'seta-baixo')} ${a.nome}</button>`).join('');
+    }
+    const portas = (id, sim) => mundo?.querySelector(`.amb-ele-${id}`)?.classList.toggle('aberto', sim);
+    function viajar(para) {
+      const de = elevador?.de;
+      fecharPainel();
+      const a = AND.ELEVADORES[de]; const b = AND.ELEVADORES[para];
+      if (!a || !b || viajando || !raiz) return;
+      viajando = true; mexi = true;
+      eu.sentado = -1; eu.dx = 0; eu.dy = 0; eu.x = a.x; eu.y = a.y - 30; eu.vista = 'costas';
+      portas(de, true); som.pulo(); avisar();
+      const v = raiz.querySelector('.sal-visao');
+      setTimeout(() => v?.classList.add('sal-viaja'), 320);
+      setTimeout(() => {
+        portas(de, false);
+        eu.x = b.x; eu.y = b.y; eu.vista = 'frente'; camera = null;
+        avisar(); portas(para, true); som.poder();
+        v?.classList.remove('sal-viaja');
+        setTimeout(() => { portas(para, false); viajando = false; }, 700);
+      }, 760);
     }
     const DIRECAO = { KeyW: [0, -1], ArrowUp: [0, -1], KeyS: [0, 1], ArrowDown: [0, 1], KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0] };
     function rumo() {
@@ -564,6 +605,14 @@ const FlipSalao = (() => {
     function parar() { abrirRoda(false); teclas.clear(); rumo(); }
     /** Devolve true quando a tecla era do salão. */
     function tecla(e, solto) {
+      if (elevador) {
+        if (solto) return !!DIRECAO[e.code];
+        const n = destinos().length;
+        if (['KeyW', 'ArrowUp'].includes(e.code)) { elevador.sel = (elevador.sel + n - 1) % n; pintarElevador(); return true; }
+        if (['KeyS', 'ArrowDown'].includes(e.code)) { elevador.sel = (elevador.sel + 1) % n; pintarElevador(); return true; }
+        if (['KeyE', 'Enter', 'Space'].includes(e.code)) { if (!e.repeat) viajar(destinos()[elevador.sel].id); return true; }
+        if (DIRECAO[e.code]) { fecharPainel(); } else return e.code === 'KeyR';
+      }
       if (DIRECAO[e.code]) { if (solto) teclas.delete(e.code); else teclas.add(e.code); rumo(); return true; }
       if (e.code === 'KeyR') { if (solto || !e.repeat) abrirRoda(!solto); return true; }
       if (solto) return false;
@@ -594,8 +643,15 @@ const FlipSalao = (() => {
       const w = v.clientWidth; const h = v.clientHeight;
       const l = LUGARES[eu.sentado] || eu;
       const s = Math.max(0.62, Math.min(1.25, h / 700));
-      const cx = L * s < w ? (L * s - w) / 2 : Math.max(L0 * s, Math.min(L * s - w, l.x * s - w / 2));
-      const cy = A * s < h ? (A * s - h) / 2 : Math.max(0, Math.min(A * s - h, (l.y - 60) * s - h / 2));
+      const caixa = AND.camera(l.x, l.y) || [L0, 0, L, A];
+      const [x0, y0, x1, y1] = caixa;
+      const alvoX = (x1 - x0) * s < w ? (x0 + x1) / 2 * s - w / 2 : Math.max(x0 * s, Math.min(x1 * s - w, l.x * s - w / 2));
+      const alvoY = (y1 - y0) * s < h ? (y0 + y1) / 2 * s - h / 2 : Math.max(y0 * s, Math.min(y1 * s - h, (l.y - 60) * s - h / 2));
+      if (!camera || Math.hypot(alvoX - camera.x, alvoY - camera.y) > 1400 * s) camera = { x: alvoX, y: alvoY, caixa: String(caixa), ate: 0 };
+      if (camera.caixa !== String(caixa)) { camera.caixa = String(caixa); camera.ate = agora + 700; }   // mudou de cômodo: vai deslizando
+      const k = agora < camera.ate ? Math.min(1, dt * 7) : 1;
+      camera.x += (alvoX - camera.x) * k; camera.y += (alvoY - camera.y) * k;
+      const cx = camera.x; const cy = camera.y;
       mundo.style.transform = `translate3d(${-cx}px, ${-cy}px, 0) scale(${s})`;
       const r = roda();
       if (!r.hidden) { const m = 192; r.style.transform = `translate(${Math.max(m, Math.min(w - m, l.x * s - cx))}px, ${Math.max(m, Math.min(h - m, (l.y - 58) * s - cy))}px)`; }
@@ -640,7 +696,8 @@ const FlipSalao = (() => {
     function montar(el) {
       raiz = el;
       raiz.innerHTML = `<div class="sal">
-        <div class="sal-visao"><div class="sal-mundo" style="width:${L}px;height:${A}px">${fundo()}${moveis(jogos, artes)}<button type="button" class="sal-dica" tabindex="-1" hidden></button></div>
+        <div class="sal-visao"><div class="sal-mundo" style="width:${L}px;height:${AND.ALTURA}px">${fundo()}${moveis(jogos, artes)}<button type="button" class="sal-dica" tabindex="-1" hidden></button></div>
+          <div class="sal-elevador" hidden></div>
           <div class="sal-roda" role="menu" aria-label="Emotes" hidden>${EMOTES.map((m, i) => `<button type="button" role="menuitem" tabindex="-1" data-emote="${i}" style="--a:${i * 360 / EMOTES.length}deg" aria-label="${m.nome}" title="${m.nome}"><span class="skin-mini">${dep.desenho(dep.eu(), m.humor)}</span></button>`).join('')}</div></div>
         <aside class="sal-lado">
           <header class="sal-cab">${icone('equipe')} No ambiente <b class="sal-quantos">1</b><span class="sal-rede"></span></header>
@@ -653,7 +710,7 @@ const FlipSalao = (() => {
         </aside></div>`;
       mundo = raiz.querySelector('.sal-mundo');
       figuras.clear();
-      perto = null;
+      perto = null; camera = null; elevador = null; viajando = false;
       const campo = raiz.querySelector('.sal-campo');
       const emojis = raiz.querySelector('.sal-emojis');
       raiz.querySelector('.sal-form').addEventListener('submit', (e) => {
@@ -670,6 +727,7 @@ const FlipSalao = (() => {
         campo.focus();
       });
       raiz.querySelector('.sal-roda').addEventListener('pointerdown', (e) => { const b = e.target.closest('[data-emote]'); if (b) { e.preventDefault(); emote(+b.dataset.emote); } });
+      raiz.querySelector('.sal-elevador').addEventListener('click', (e) => { const b = e.target.closest('[data-andar]'); if (b) { b.blur(); viajar(b.dataset.andar); } });
       raiz.querySelector('.sal-dica').addEventListener('click', (e) => { e.currentTarget.blur(); interagir(); });
       pintarGente(); pintarConversa(); pintarCampo(); pintarPlacas();
       ultimo = performance.now();
@@ -688,7 +746,7 @@ const FlipSalao = (() => {
     }
 
     return {
-      sid, entrar, sair, montar, desmontar, tecla, parar, desafiar, nomeDe,
+      sid, entrar, sair, montar, desmontar, tecla, parar, desafiar, nomeDe, fecharPainel,
       gente: naTela, pintarPlacas,
       lugarDe: () => ({ x: eu.x, y: eu.y, s: eu.sentado }),
       desafio: () => desafio,
