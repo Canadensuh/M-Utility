@@ -149,7 +149,7 @@ function aguaDoCracha(conta) {
   const xpMes = doMes ? Number(a.xp) || 0 : 0;
   const total = a.total === undefined ? null : Number(a.total) || 0;
   let m = 0; MEDALHAS_AGUA.forEach(([, de], i) => { if (xpMes >= de) m = i; });
-  const indisponivel = conta.perfil === 'suporte' || Sessao.soCross(conta);
+  const indisponivel = conta.perfil === 'suporte';
   return {
     jogou: !!conta.agua, saldo: Math.max(0, (Number(a.estrelas) || 0) - (Number(a.gastos) || 0)), gastas: Number(a.gastos) || 0,
     total, nivel: total === null ? null : nivelAgua(total), xpMes, medalha: MEDALHAS_AGUA[m][0], garrafas: Array.isArray(a.garrafas) ? a.garrafas.length : 0,
@@ -157,6 +157,14 @@ function aguaDoCracha(conta) {
     desligado: !indisponivel && Helpy.aguaDesligada(conta), escolha: typeof adm.bloqueado === 'boolean' ? adm.bloqueado : null,
   };
 }
+
+/** Os recursos do crachá (Sessao.RECURSOS): os textos do painel e da confirmação. */
+const TEXTO_RECURSO = {
+  ambiente: { ic: 'controle', desc: 'Jogos, chat e escritório.', on: 'Ligado', off: 'Desligado', nome: 'o Ambiente Virtual',
+    ligar: (n) => `${n} volta a ter o Ambiente Virtual.`, desligar: (n) => `${n} fica sem o Ambiente Virtual.` },
+  conversa: { ic: 'chat', desc: 'Desligada, o Helpy só ajuda no módulo.', on: 'Ligada', off: 'Desligada', nome: 'a conversa do Helpy',
+    ligar: (n) => `O Helpy de ${n} volta a conversar.`, desligar: (n) => `O Helpy de ${n} só fala para ajudar no módulo.` },
+};
 
 function desenharPainel() {
   const conta = contas.find((c) => c.id === painelDe);
@@ -249,11 +257,23 @@ function desenharPainel() {
           ${conta.perfil !== 'suporte' ? linha('ICS', 'Usuário e senha do aplicativo de trabalho.', '<span class="pc-vazio">Usuário e senha ficam ocultos aqui</span>', acao('ics', 'chave', 'Editar ICS')) : ''}
         </section>
 
+        ${conta.perfil !== 'admin' ? `
+        <section class="pc-card pc-recursos">
+          ${cab('robo', 'Recursos', 'O que fica ligado neste crachá.')}
+          ${Sessao.RECURSOS.map((r) => {
+            const t = TEXTO_RECURSO[r.id];
+            const on = Sessao.recurso(conta, r.id);
+            const escolha = typeof conta.recursos?.[r.id] === 'boolean';
+            return linha(r.rotulo, t.desc, `<span class="pc-estado ${on ? 'on' : 'off'}"><i></i>${on ? t.on : t.off}<small>${escolha ? 'pelo admin' : 'padrão'}</small></span>`,
+              on ? acao(`rec-${r.id}-desligar`, 'pausa', 'Desligar', 'key--red') : acao(`rec-${r.id}-ligar`, 'play', 'Ligar', 'btn-primary'));
+          }).join('')}
+        </section>` : ''}
+
         <section class="pc-card pc-agua">
           ${cab('gota', 'Desafio da Água', ag.indisponivel ? 'Indisponível para este crachá.' : ag.jogou ? `Último placar recebido: ${quando(ag.em) || '—'}` : 'Ainda não jogou.',
             ag.indisponivel ? '' : `<span class="pc-estado ${ag.desligado ? 'off' : 'on'}"><i></i>${ag.desligado ? 'Desligado' : 'Ligado'}<small>${ag.escolha === null ? 'padrão' : 'pelo admin'}</small></span>
             ${ag.desligado ? acao('agua-ligar', 'play', 'Ligar', 'btn-primary') : acao('agua-desligar', 'pausa', 'Desligar', 'key--red')}`)}
-          ${ag.indisponivel ? '<p class="pc-nota">Suporte e Crossdocking ficam só com o lembrete de beber água.</p>' : `
+          ${ag.indisponivel ? '<p class="pc-nota">O suporte fica só com o lembrete de beber água.</p>' : `
           <div class="pc-stats">
             <div class="pc-stat moeda">${Helpy.iconePontos('pc-moeda')}<div><small>Saldo</small><b>${numBr(ag.saldo)} ${Helpy.MOEDA}</b><span>${numBr(ag.gastas)} gastas</span></div></div>
             <div class="pc-stat">${ic('estrela')}<div><small>Nível</small><b>${ag.nivel === null ? '—' : ag.nivel}</b><span>${ag.total === null ? 'XP ainda não chegou' : `${numBr(ag.total)} XP no total`}</span></div></div>
@@ -313,6 +333,17 @@ async function ajustarAgua(conta, dados, aviso) {
   return {};
 }
 
+/** Liga ou desliga um recurso do crachá (e atualiza o painel e a auditoria). */
+async function mudarRecurso(conta, r, ligar) {
+  const { ok, dados } = await API.atualizarConta(conta.id, { recursos: { [r.id]: ligar } });
+  if (!ok) { Efeitos.toast(esc(dados?.erro || 'Não foi possível mudar.'), { tipo: 'alerta' }); return { erro: dados?.erro || 'Não foi possível mudar.' }; }
+  const t = TEXTO_RECURSO[r.id];
+  Efeitos.toast(`${r.rotulo} ${(ligar ? t.on : t.off).toLowerCase()} para <strong>${esc(conta.nome)}</strong>.`, { icone: ic(t.ic), tipo: 'sucesso' });
+  await carregar();
+  carregarAuditoriaPainel();
+  return {};
+}
+
 elPainel.addEventListener('input', (e) => {
   if (e.target.matches('[data-pc-quantia]')) quantiaAgua = Math.max(1, Math.min(99999, Math.round(Number(e.target.value) || 0)));
 });
@@ -336,6 +367,19 @@ elPainel.addEventListener('click', (e) => {
       texto: desligar ? `${nome} fica sem o jogo (o Helpy só lembra de beber água). O XP e as MC continuam guardados.` : `${nome} volta a ter o jogo da garrafinha.`,
       rotulo: desligar ? 'desligar' : 'ligar', perigo: desligar,
       acao: () => ajustarAgua(conta, { bloqueado: desligar }, `Desafio da Água ${desligar ? 'desligado' : 'ligado'} para <strong>${esc(conta.nome)}</strong>.`),
+    });
+    return;
+  }
+  const rec = /^rec-(\w+)-(ligar|desligar)$/.exec(acao);
+  if (rec) {
+    const r = Sessao.RECURSOS.find((x) => x.id === rec[1]);
+    const t = r && TEXTO_RECURSO[r.id];
+    if (!t) return;
+    const ligar = rec[2] === 'ligar';
+    autorizar({
+      conta, icone: ic(ligar ? 'play' : 'pausa'), titulo: `${ligar ? 'Ligar' : 'Desligar'} ${t.nome}`,
+      texto: ligar ? t.ligar(nome) : t.desligar(nome), rotulo: ligar ? 'ligar' : 'desligar', perigo: !ligar,
+      acao: () => mudarRecurso(conta, r, ligar),
     });
     return;
   }

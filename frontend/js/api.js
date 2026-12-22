@@ -341,6 +341,7 @@ const Banco = (() => {
     ...(c.perfil === 'suporte' ? { clientes: [...(c.clientes || [])] } : c.perfil !== 'admin' && Array.isArray(c.clientes) ? { clientes: [...c.clientes] } : {}),
     ...(Array.isArray(c.funcoes) && c.funcoes.length ? { funcoes: [...c.funcoes] } : {}),
     ...(c.perfil !== 'admin' && Array.isArray(c.paginas) ? { paginas: [...c.paginas] } : {}),
+    ...(c.perfil !== 'admin' && c.recursos && typeof c.recursos === 'object' && Object.keys(c.recursos).length ? { recursos: { ...c.recursos } } : {}),
   });
   const exigirAdmin = (conta) => { if (conta.perfil !== 'admin') throw negado(); };
   /**
@@ -777,6 +778,16 @@ const Banco = (() => {
           else conta.funcoes = [...new Set(marcadas.map((p) => p.funcao))];
           mudou.push(`páginas que vê: ${marcadas.map((p) => p.rotulo).join(', ')}`);
         }
+      }
+      // recursos (Crachás › painel › Recursos): true/false = escolha do administrador; null = volta ao padrão
+      if (campos.recursos && typeof campos.recursos === 'object' && conta.perfil !== 'admin') {
+        const novos = { ...(conta.recursos && typeof conta.recursos === 'object' ? conta.recursos : {}) };
+        for (const r of window.Sessao?.RECURSOS || []) {
+          if (!(r.id in campos.recursos)) continue;
+          const v = campos.recursos[r.id];
+          if (v === null) { delete novos[r.id]; mudou.push(`${r.rotulo}: padrão`); } else { novos[r.id] = !!v; mudou.push(`${r.rotulo}: ${v ? 'ligado' : 'desligado'}`); }
+        }
+        if (Object.keys(novos).length) conta.recursos = novos; else delete conta.recursos;
       }
       if ('ativo' in campos) { conta.ativo = !!campos.ativo; mudou.push(conta.ativo ? 'reativada' : 'suspensa'); }
       registrar(db, adm, 'Alterou um crachá', conta.nome, mudou.join(', '));

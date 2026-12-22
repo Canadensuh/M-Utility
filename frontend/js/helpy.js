@@ -545,22 +545,27 @@ class Helpy {
     return u && (u.perfil === 'suporte' || /^(totalguest|crossetr)@/i.test(String(u.email || '')) || window.Sessao?.soCross?.(u)) ? 'total' : 'padrao';
   }
   /**
-   * Crachás "sérios" (SUPORTE, CROSS ETR e qualquer um na tela do Crossdocking):
-   * sem mini jogo; no lugar do Desafio da Água, o Helpy só lembra de beber água de vez em quando.
+   * Crachás "sérios" (SUPORTE, Desafio da Água desligado e qualquer um na tela do Crossdocking):
+   * sem mini jogo; no lugar do Desafio da Água, o Helpy só lembra de beber água de vez em quando (se a conversa estiver ligada).
    */
   static serio() {
     const u = window.Sessao?.usuario?.();
-    return !!u && (u.perfil === 'suporte' || !!window.Sessao?.soCross?.(u) || Helpy.aguaDesligada(u)
+    return !!u && (u.perfil === 'suporte' || Helpy.aguaDesligada(u)
       || document.body?.classList.contains('tela-cross'));
   }
   /**
    * O administrador desligou o Desafio da Água deste crachá (Crachás › painel do crachá).
-   * Sem escolha do administrador: a MANU S.S fica sem o jogo (pedido antigo); o resto, com.
+   * Sem escolha do administrador: a MANU S.S e o CROSS ETR ficam sem o jogo; o resto, com.
    */
   static aguaDesligada(conta) {
     const b = conta?.aguaAdmin?.bloqueado;
     if (typeof b === 'boolean') return b;
-    return /^manoelass@/i.test(String(conta?.email || ''));
+    return /^(manoelass|crossetr)@/i.test(String(conta?.email || ''));
+  }
+  /** A conversa do Helpy (Crachás › Recursos). Desligada: ele só fala para ajudar no módulo da tela. */
+  static conversa() {
+    const u = window.Sessao?.usuario?.();
+    return !u || !window.Sessao?.recurso || Sessao.recurso(u, 'conversa');
   }
   static skinAtual() {
     const valida = (id) => (Helpy.SKINS.some((s) => s.id === id) ? id : '');
@@ -837,7 +842,9 @@ class Helpy {
     this.fila = Promise.resolve();
     this._ligarCarinho();
     // clique simples no Helpy: cada página pode trocar (no Controle NC ele oferece o filtro por tipo)
+    // (o Meus lembretes troca: um clique oferece um lembrete) · conversa desligada (Crachás › Recursos): sem o bate-papo
     this.aoClicar = () => {
+      if (!Helpy.conversa()) { this.dizer('Tô aqui se precisar 😉', { humor: 'acenando', atraso: 150 }); return; }
       if (Math.random() < 0.34) {
         this.dizer('Hehe, me chamou? 👀', {
           humor: 'acenando', atraso: 150,
@@ -1167,6 +1174,7 @@ class Helpy {
   oi(nome) {
     const primeira = !Helpy._jaFez('oi');
     Helpy._fez('oi');
+    if (!Helpy.conversa()) return `${Helpy.saudacao()}, <strong>${nome}</strong>!`;   // sem bate-papo
     const h = new Date().getHours();
     if (primeira) {
       if (h < 8) return `${Helpy.saudacao()}, <strong>${nome}</strong>! Chegou cedo, hein ☕ Bora começar com calma.`;
@@ -1207,7 +1215,7 @@ class Helpy {
       avatar()?.classList.remove('afk');
       this.humor(dormia ? 'surpreso' : 'feliz');
       if (dormia) Helpy.som('assustado');   // acordou de susto
-      if (dormia && !temDialogo()) {
+      if (dormia && !temDialogo() && Helpy.conversa()) {
         this.dizer(Helpy.sortear([
           'Opa! 😳 Cochilei aqui... Voltei, voltei! Bora 💪',
           'Ahn?! 😳 Eu tava só descansando os olhos, juro 😅',
@@ -1304,10 +1312,12 @@ class Helpy {
 
     // o suporte é de fora do setor: nada de almoço, horário de saída e hora extra do time
     if (window.Sessao?.usuario()?.perfil === "suporte") momentos.length = 0;
+    // conversa desligada (Crachás › Recursos): também sem esses avisos
+    if (!Helpy.conversa()) momentos.length = 0;
 
     // Desafio da Água (js/agua.js): a garrafa na mesinha e os convites ao longo do dia
-    // Crachá sério (suporte, CROSS ETR): sem o jogo, só um lembrete de se hidratar de vez em quando
-    const agua = Helpy.serio() ? this._lembretesAgua(nome) : window.DesafioAgua ? DesafioAgua.ligar(this, { nome, chave: usuarioId }) : null;
+    // Crachá sério (suporte, jogo desligado): sem o jogo, só um lembrete de se hidratar de vez em quando (nada, sem a conversa)
+    const agua = Helpy.serio() ? (Helpy.conversa() ? this._lembretesAgua(nome) : null) : window.DesafioAgua ? DesafioAgua.ligar(this, { nome, chave: usuarioId }) : null;
     this.agua = agua;
 
     const vigiarHora = () => {
@@ -1436,7 +1446,7 @@ class Helpy {
       }, 900);
       // agradece (no máximo a cada 20 s, e sem atropelar uma dica que espera resposta)
       if (durou > 600) window.HelpyHumor?.mudar(5, 'carinho');
-      if (durou > 600 && Date.now() - falouEm > 20000 && !this._soltar) {
+      if (durou > 600 && Helpy.conversa() && Date.now() - falouEm > 20000 && !this._soltar) {
         falouEm = Date.now();
         this.dizer(Helpy.sortear([
           'Hehe 🥰 que carinho bom! Obrigado!',

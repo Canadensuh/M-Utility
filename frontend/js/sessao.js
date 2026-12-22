@@ -82,8 +82,24 @@ const Sessao = {
   },
   /** Crachá que só usa o Crossdocking (CROSS ETR). */
   soCross(usuario) { return !!usuario && usuario.perfil !== 'admin' && this.usa(usuario, 'crossdocking') && !['nc', 'nf', 'awb', 'cep'].some((f) => this.usa(usuario, f)); },
-  /** 22/12/2026: o CROSS ETR fica sem o Ambiente Virtual (sem o item do menu, o cartão, o controle da mesinha e a página). */
-  semAmbiente(usuario) { return !!usuario && usuario.perfil !== 'admin' && /^crossetr@/i.test(String(usuario.email || '')); },
+
+  /* ---------- Recursos do crachá (Crachás › painel do crachá › Recursos) ----------
+     ambiente: o Ambiente Virtual · conversa: o bate-papo do Helpy (desligada, ele só fala para ajudar no módulo da tela).
+     Sem escolha do administrador vale o padrão: o CROSS ETR começa com os dois desligados; o resto, ligados.
+     O administrador sempre tem tudo. (O Desafio da Água fica no aguaAdmin.) */
+  RECURSOS: [
+    { id: 'ambiente', rotulo: 'Ambiente Virtual' },
+    { id: 'conversa', rotulo: 'Conversa do Helpy' },
+  ],
+  recursoPadrao(conta) { return !/^crossetr@/i.test(String(conta?.email || '')); },
+  recurso(conta, id) {
+    if (!conta) return false;
+    if (conta.perfil === 'admin') return true;
+    const v = conta.recursos?.[id];
+    return typeof v === 'boolean' ? v : this.recursoPadrao(conta);
+  },
+  /** Sem o Ambiente Virtual: sem o item do menu, o cartão da Página inicial, o controle da mesinha e a página. */
+  semAmbiente(usuario) { return !!usuario && !this.recurso(usuario, 'ambiente'); },
 
   /* ---------- Páginas que cada crachá vê ----------
      O administrador escolhe em Crachás › engrenagem › Páginas que vê (campo "paginas" da conta).
@@ -173,6 +189,12 @@ const Sessao = {
         || JSON.stringify(dados.paginas || null) !== JSON.stringify(this.usuario()?.paginas || null))) {
         this.atualizarUsuario({ funcoes: dados.funcoes || null, paginas: dados.paginas || null });
         location.replace(this.destino(this.usuario()));
+        return;
+      }
+      // o administrador ligou ou desligou um recurso (Ambiente Virtual, conversa do Helpy): a tela recarrega com o novo
+      if (ok && JSON.stringify(dados.recursos || null) !== JSON.stringify(this.usuario()?.recursos || null)) {
+        this.atualizarUsuario({ recursos: dados.recursos || null });
+        location.reload();
         return;
       }
       if (ok && JSON.stringify(dados.helpy || null) !== JSON.stringify(this.usuario()?.helpy || null)) {
