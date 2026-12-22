@@ -492,6 +492,7 @@ const Escritorio = {
     baixandoFliperama = Promise.all([
       carregar('link', { rel: 'stylesheet', href: 'css/fliperama.css' }),
       carregar('script', { src: 'js/fliperama-jogos.js', async: false }),
+      carregar('script', { src: 'js/fliperama-palavras.js', async: false }),
       carregar('script', { src: 'js/ambiente-tempo.js', async: false }),
       carregar('script', { src: 'js/ambiente-gato.js', async: false }),
       carregar('script', { src: 'js/ambiente-escritorio.js', async: false }),

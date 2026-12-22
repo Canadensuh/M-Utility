@@ -1,7 +1,7 @@
 /* =========================================================
    fliperama.js — o AMBIENTE VIRTUAL (botão do controle na mesinha e o 2º item do menu)
    Abre as salas por cima da mesa (js/fliperama-salao.js), com o Helpy de cada pessoa, chat,
-   sofás, cinco máquinas de jogo e o escritório com os computadores. Este arquivo cuida do resto:
+   sofás, as máquinas de jogo e o escritório com os computadores. Este arquivo cuida do resto:
    - o computador: pede o PIN de 4 dígitos do dono e abre a Página inicial (quem entra continua
      com o próprio crachá, então só vê os módulos dele);
    - os móveis que abrem um módulo (só se o crachá tem acesso) e o bebedouro (Desafio da Água);
@@ -10,7 +10,8 @@
      (Nuvem.sala, só repassa mensagens) e cada computador julga só o próprio jogador;
    - o RANKING do mês (como o do Desafio da Água): o recorde de cada jogo jogado sozinho
      vai no crachá (conta.jogos).
-   Os jogos ficam em js/fliperama-jogos.js. Tudo só baixa no primeiro clique no controle.
+   Os jogos ficam em js/fliperama-jogos.js; os de palavras (Termo e Conexo, a fileira do meio),
+   em js/fliperama-palavras.js: eles contam vitórias. Tudo só baixa no primeiro clique no controle.
    Uso: Fliperama.abrir();
    ========================================================= */
 
@@ -53,6 +54,7 @@ const Fliperama = (() => {
       const r = nuvem.mes === placar.mes ? Math.round(Number(nuvem.rec?.[id]) || 0) : 0;
       if (r > placar.rec[id]) { placar.rec[id] = r; mudou = true; }
     });
+    window.FlipPalavras?.juntar(nuvem.palavras);   // o Termo de hoje e os Conexos jogados em outro computador
     if (mudou) guardar();
     return mudou;
   }
@@ -62,7 +64,7 @@ const Fliperama = (() => {
     clearTimeout(timerPublicar);
     timerPublicar = setTimeout(async () => {
       try {
-        const r = await API.salvarJogos({ mes: placar.mes, rec: placar.rec, sempre: placar.sempre });
+        const r = await API.salvarJogos({ mes: placar.mes, rec: placar.rec, sempre: placar.sempre, palavras: window.FlipPalavras?.estado() });
         if (r?.ok) Sessao.atualizarUsuario?.({ jogos: r.dados });
       } catch { /* sem internet: vai na próxima */ }
     }, 1200);
@@ -497,7 +499,51 @@ const Fliperama = (() => {
     minha.tamanho = new ResizeObserver(() => posicionar());
     minha.tamanho.observe(tela);
   }
-  function abrirSolo(id) { montarPartida(id); mostrarAviso('pronto'); }
+  function abrirSolo(id) {
+    if (jogoDe(id).palavras) { abrirPalavras(id); return; }
+    montarPartida(id);
+    mostrarAviso('pronto');
+  }
+
+  /** Termo e Conexo: a tela é do js/fliperama-palavras.js (sem canvas); aqui ficam o placar e as teclas. */
+  function abrirPalavras(id) {
+    pararPartida();
+    if (vista === 'salao') salao.desmontar();
+    ficha = ''; computador = null;
+    mostrarVista('jogo');
+    salao.situacao({ jogo: id, espera: '' });
+    const j = jogoDe(id);
+    const corpo = corpoEl();
+    corpo.innerHTML = `
+      <div class="flip-jogo pal" style="--jc:${j.cor}">
+        <div class="flip-hud">
+          <span class="flip-hud-nome">${j.nome}</span>
+          <span class="flip-hud-extra" hidden></span>
+          <span class="flip-hud-rec" title="Vitórias do mês">${icone('trofeu')} <b>${num(placar.rec[id])}</b><small>${j.unidade}</small></span>
+        </div>
+        <div class="flip-tela pal-tela"></div>
+      </div>`;
+    const extra = corpo.querySelector('.flip-hud-extra');
+    const minha = { id, palavras: true, estado: 'jogando' };
+    partida = minha;
+    minha.jogo = window.FlipPalavras.criar(id, corpo.querySelector('.pal-tela'), {
+      eu: identidade(), desenho: desenhoDe, icone, esc, som: SOM,
+      nick: String(usuario()?.helpy?.nome || '').trim() || 'Helpy BOT',
+      hud: (html) => { extra.innerHTML = html; extra.hidden = !html; },
+      salvou: () => publicar(),
+      venceu: (ganhou) => venceuPalavras(id, ganhou),
+      reabrir: () => { if (partida === minha) abrirPalavras(id); },
+    });
+  }
+  /** Acabou um Termo ou um Conexo: cada vitória conta 1 no ranking do mês. */
+  function venceuPalavras(id, ganhou) {
+    if (placar.mes !== mesAtual()) placar = lerPlacar();
+    window.HelpyHumor?.mudar(ganhou ? 8 : 4, 'jogo');
+    if (ganhou) { placar.rec[id] += 1; placar.sempre[id] += 1; guardar(); }
+    publicar();
+    const b = el?.querySelector('.pal .flip-hud-rec b');
+    if (b) b.textContent = num(placar.rec[id]);
+  }
 
   function posicionar() {
     if (!partida) return;
@@ -577,7 +623,7 @@ const Fliperama = (() => {
     if (partida?.estado === 'jogando') quadro = requestAnimationFrame(laco);
   }
   function pausar() {
-    if (partida?.estado !== 'jogando' || partida.duelo) return;
+    if (partida?.estado !== 'jogando' || partida.duelo || partida.palavras) return;
     partida.estado = 'pausa';
     partida.jogo.soltarTudo?.();
     cancelAnimationFrame(quadro);
@@ -592,6 +638,7 @@ const Fliperama = (() => {
   }
   /** fica: continua no mesmo duelo (revanche). */
   function pararPartida(fica = false) {
+    partida?.jogo?.parar?.();
     cancelAnimationFrame(quadro);
     clearInterval(relogioEscondido);
     partida?.tamanho?.disconnect();
@@ -753,7 +800,7 @@ const Fliperama = (() => {
   // ---------- cliques e teclas ----------
   const ACOES = {
     fechar: () => sair(), comecar, continuar, revanche: () => revanche(),
-    voltar: () => irSalao(),
+    voltar: () => { if (!partida?.palavras || !partida.jogo.voltar()) irSalao(); },
     ranking: () => abrirRanking(partida?.id || ficha || abaRanking),
     'fechar-ficha': () => fecharFicha(),
     'fechar-pc': () => fecharComputador(),
@@ -786,6 +833,7 @@ const Fliperama = (() => {
       engolir();
       if (computador) fecharComputador();
       else if (ficha) fecharFicha();
+      else if (partida?.palavras) { if (!partida.jogo.voltar()) irSalao(); }
       else if (partida?.duelo && partida.estado === 'jogando') { if (partida.aviso.hidden) mostrarAviso('desistir'); else ACOES['continuar-duelo'](); }
       else if (partida?.estado === 'jogando') pausar();
       else if (vista !== 'salao') irSalao();
@@ -798,6 +846,7 @@ const Fliperama = (() => {
     }
     if (vista === 'salao') { if (!ficha && salao.tecla(e, false)) engolir(); return; }
     if (!partida) return;
+    if (partida.palavras) { if (partida.jogo.tecla(e)) engolir(); return; }
     if (partida.estado === 'jogando') {
       if (e.code === 'KeyP') { pausar(); return; }
       if (TECLAS_DO_JOGO.has(e.code)) { engolir(); if (!e.repeat) partida.jogo.tecla(e.code, false); }
@@ -811,6 +860,7 @@ const Fliperama = (() => {
   function aoSoltar(e) {
     if (!el) return;
     if (vista === 'salao') { salao.tecla(e, true); return; }
+    if (partida?.palavras) return;
     if (partida?.estado === 'jogando' && TECLAS_DO_JOGO.has(e.code)) { e.preventDefault(); partida.jogo.tecla(e.code, true); }
   }
   function aoSairDaJanela() {

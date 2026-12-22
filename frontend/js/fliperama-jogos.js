@@ -1,5 +1,5 @@
 /* =========================================================
-   fliperama-jogos.js — os 4 jogos do Fliperama do Helpy
+   fliperama-jogos.js — os jogos do Fliperama do Helpy
    - Esteira Maluca (ritmo): as caixas com setas descem as esteiras no tempo da música
      (← ↓ ↑ → ou A S W D). Contra a CPU vale o tempo; contra outra pessoa, o último com fôlego.
    - Torre de Pallet: o Helpy balança no guindaste e solta as caixas. Sozinho ou em duelo.
@@ -8,6 +8,8 @@
    - Sobe, Helpy! (subida): pula de plataforma em plataforma, da terra até a lua.
    - Guitarra do Helpy: as notas descem pelo braço da guitarra (A S D ← →); umas é só tocar,
      outras é segurar. A energia sobe com os acertos e desce com os erros.
+   - Termo do Helpy e Conexo do Helpy (palavras: true): a fileira do meio do salão. Não usam o
+     canvas; ficam em js/fliperama-palavras.js (aqui só o nome, a cor e a arte da máquina).
    Cada fábrica recebe a "api" da partida (js/fliperama.js): pontos, extra, heroi, rival,
    fim (acabou sozinho), caiu (perdeu o duelo) e duelo ({ semente, enviar } ou null).
    A música e os sons são gerados pelo navegador (sem arquivos).
@@ -24,6 +26,8 @@ const FlipJogos = (() => {
     { id: 'entregador', nome: 'Helpy Entregador', cor: '#5E9C45', teclas: ['↑', '↓'], unidade: 'metros', solo: 'Jogar' },
     { id: 'subida', nome: 'Sobe, Helpy!', cor: '#8A63C9', teclas: ['←', '→'], unidade: 'metros', solo: 'Jogar' },
     { id: 'guitarra', nome: 'Guitarra do Helpy', cor: '#D64C62', teclas: ['A', 'S', 'D', '←', '→'], unidade: 'pontos', solo: 'Jogar' },
+    { id: 'termo', nome: 'Termo do Helpy', cor: '#2E8C7C', teclas: ['A–Z', 'Enter', '⌫'], unidade: 'vitórias', solo: 'Jogar', palavras: true },
+    { id: 'conexo', nome: 'Conexo do Helpy', cor: '#B8487E', teclas: ['Mouse'], unidade: 'vitórias', solo: 'Jogar', palavras: true },
   ];
 
   // ---------- utilidades ----------
@@ -1590,6 +1594,8 @@ const FlipJogos = (() => {
     entregador: `<rect width="120" height="80" fill="#F0A08A"/><circle cx="88" cy="30" r="13" fill="#FFE07A"/><path d="M0 58V34h18v10h14V26h16v18h16V36h18v22z" fill="#7A5A78"/><rect y="58" width="120" height="22" fill="#5B5F57"/><path class="arte-anda" d="M-24 69h16M8 69h16M40 69h16M72 69h16M104 69h16" stroke="#F2D27A" stroke-width="3"/><path d="M78 58l8-22 8 22z" fill="#F07A2B" stroke="${TINTA}" stroke-width="2.5" stroke-linejoin="round"/><rect x="28" y="42" width="18" height="16" rx="2" fill="#D9A465" stroke="${TINTA}" stroke-width="2.5"/><path d="M10 40q14-26 40-14" stroke="#fff" stroke-width="3" fill="none" stroke-dasharray="3 5" stroke-linecap="round"/>`,
     guitarra: `<rect width="120" height="80" fill="#2B1838"/><path d="M46 0h28l38 80H8z" fill="#3B2C24"/><path d="M49 0L20 80M54.5 0L40 80M60 0v80M65.5 0L80 80M71 0l29 80" stroke="#C9C1A8" stroke-width="1.2" opacity=".55"/><g class="arte-desce">${[[55, 10, '#E5645E', 4], [66, 26, '#5B9BE0', 5], [47, 40, '#6FBF52', 6], [60, 52, '#F2C14E', 6.5]].map(([x, y, c, r]) => `<ellipse cx="${x}" cy="${y}" rx="${r * 1.5}" ry="${r}" fill="${c}" stroke="${TINTA}" stroke-width="1.6"/>`).join('')}</g>${['#6FBF52', '#E5645E', '#F2C14E', '#5B9BE0', '#E39B3B'].map((c, i) => `<ellipse cx="${22 + i * 19}" cy="70" rx="8" ry="5" fill="#1E1A16" stroke="${c}" stroke-width="2.5"/>`).join('')}`,
     subida: `<rect width="120" height="80" fill="#1B1B45"/><path d="M0 80V56q60-22 120 0v24z" fill="#5AA7E8"/><circle cx="96" cy="18" r="13" fill="#E4E2D2"/><circle cx="92" cy="15" r="3" fill="#C9C7B5"/><circle cx="100" cy="23" r="2.4" fill="#C9C7B5"/><path d="M20 14h2M46 8h2M64 22h2M14 34h2" stroke="#fff" stroke-width="2"/><rect x="18" y="62" width="32" height="8" rx="4" fill="#6FBF52" stroke="${TINTA}" stroke-width="2.5"/><rect x="62" y="46" width="30" height="8" rx="4" fill="#fff" stroke="${TINTA}" stroke-width="2.5"/><rect x="28" y="30" width="28" height="8" rx="4" fill="#8A93C4" stroke="${TINTA}" stroke-width="2.5"/><g class="arte-pula"><circle cx="77" cy="34" r="7" fill="#F2C14E" stroke="${TINTA}" stroke-width="2.5"/><path d="M42 22V10m-5 5l5-5 5 5" stroke="#FFE58A" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>`,
+    termo: `<rect width="120" height="80" fill="#173B36"/>${[['#8C8A78', '#F2C14E', '#8C8A78', '#8C8A78', '#6FBF52'], ['#6FBF52', '#8C8A78', '#F2C14E', '#6FBF52', '#6FBF52'], ['#6FBF52', '#6FBF52', '#6FBF52', '#6FBF52', '#6FBF52']].map((l, y) => `<g ${y === 2 ? 'class="arte-pula"' : ''}>${l.map((c, x) => `<rect x="${15 + x * 19}" y="${8 + y * 22}" width="15" height="17" rx="3" fill="${c}" stroke="${TINTA}" stroke-width="2"/>`).join('')}</g>`).join('')}<path d="M15 76h89" stroke="#2E8C7C" stroke-width="3" stroke-dasharray="15 4"/>`,
+    conexo: `<rect width="120" height="80" fill="#3A1D33"/><rect x="9" y="7" width="102" height="14" rx="3" fill="#6FBF52" stroke="${TINTA}" stroke-width="2"/><path d="M34 14h52" stroke="${TINTA}" stroke-width="2.5" stroke-linecap="round" opacity=".55"/>${[0, 1, 2].map((y) => [0, 1, 2, 3].map((x) => `<rect x="${9 + x * 26}" y="${26 + y * 17}" width="24" height="13" rx="3" fill="${(y === 1 && x === 0) || (y === 2 && x === 2) ? '#F49AC1' : '#FFF8EE'}" stroke="${TINTA}" stroke-width="2"/>`).join('')).join('')}<g class="arte-balanca"><path d="M84 46l14-14" stroke="${TINTA}" stroke-width="5" stroke-linecap="round"/><path d="M84 46l14-14" stroke="#C98B5A" stroke-width="2.6" stroke-linecap="round"/><path d="M84 46q-6 0-8 8 8-1 9-5z" fill="#F49AC1" stroke="${TINTA}" stroke-width="1.6" stroke-linejoin="round"/></g>`,
   };
 
   return { W, H, TINTA, JOGOS, ARTES, SOM, FABRICAS: { ritmo, torre, entregador, subida, guitarra } };

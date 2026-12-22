@@ -624,20 +624,36 @@ const Banco = (() => {
     /**
      * Fliperama do Helpy: os recordes do mês (rec) e de sempre (sempre) de cada jogo, no crachá
      * (vai para o banco online, assim o ranking mostra todo mundo). Só números; sem auditoria.
+     * palavras: o que já foi jogado no Termo (o dia, os palpites e o fim) e no Conexo (dia → resultado),
+     * para não jogar duas vezes trocando de computador. Sem palavras no pedido, fica o que já estava.
      */
-    salvarJogos(db, token, { mes = '', rec = {}, sempre = {} } = {}) {
+    salvarJogos(db, token, { mes = '', rec = {}, sempre = {}, palavras } = {}) {
       const conta = contaDoToken(db, token);
-      const JOGOS = ['ritmo', 'torre', 'entregador', 'subida', 'guitarra'];
+      const JOGOS = ['ritmo', 'torre', 'entregador', 'subida', 'guitarra', 'termo', 'conexo'];
       const num = (x) => Math.max(0, Math.min(9999999, Math.round(Number(x) || 0)));
       const limpo = (o) => Object.fromEntries(JOGOS.map((j) => [j, num(o && typeof o === 'object' ? o[j] : 0)]));
+      const dia = (d) => /^\d{4}-\d{2}-\d{2}$/.test(String(d));
+      const objeto = (o) => (o && typeof o === 'object' && !Array.isArray(o) ? o : {});
+      const palavrasOk = (p) => {
+        const t = objeto(p.termo);
+        return {
+          termo: dia(t.d) ? { d: String(t.d), p: (Array.isArray(t.p) ? t.p : []).map(String).filter((x) => /^[A-Z]{5}$/.test(x)).slice(0, 6), f: t.f === 'v' || t.f === 'd' ? t.f : '' } : null,
+          conexo: Object.fromEntries(Object.entries(objeto(p.conexo)).filter(([d, r]) => dia(d) && /^[vd][0-4][0-3]$/.test(String(r))).map(([d, r]) => [d, String(r)]).sort().slice(-400)),
+        };
+      };
+      const antes = conta.jogos?.palavras;
       conta.jogos = { mes: /^\d{4}-\d{2}$/.test(String(mes)) ? String(mes) : '', rec: limpo(rec), sempre: limpo(sempre), em: agora() };
+      if (palavras && typeof palavras === 'object') conta.jogos.palavras = palavrasOk(palavras);
+      else if (antes) conta.jogos.palavras = antes;
       return { ...conta.jogos };
     },
     /** O ranking do Fliperama: as contas ativas, com os recordes e o Helpy de cada um. */
     rankingJogos(db, token) {
-      contaDoToken(db, token);
+      const eu = contaDoToken(db, token);
+      // o Termo dos outros não vai junto (os palpites de quem já acertou entregariam a palavra do dia)
+      const jogosDe = (c) => { if (!c.jogos || c.id === eu.id) return c.jogos || null; const { palavras, ...resto } = c.jogos; return resto; };
       return db.contas.filter((c) => c.ativo).map((c) => ({
-        id: c.id, nome: c.nome, perfil: c.perfil, jogos: c.jogos || null,
+        id: c.id, nome: c.nome, perfil: c.perfil, jogos: jogosDe(c),
         helpy: { ...(c.helpy || {}), visual: { ...(c.helpy?.visual || {}), skin: c.helpy?.visual?.skin || (c.perfil === 'suporte' || /^(totalguest|crossetr)@/i.test(c.email || '') ? 'total' : 'padrao') } },
       }));
     },

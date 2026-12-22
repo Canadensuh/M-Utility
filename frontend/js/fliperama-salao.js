@@ -30,7 +30,11 @@ const FlipSalao = (() => {
   const LIMITE_CHAT = 100;
   const TAM = 112;           // o tamanho do Helpy
 
-  const MAQUINAS = [{ id: 'guitarra', x: 504 }, { id: 'ritmo', x: 668 }, { id: 'torre', x: 850 }, { id: 'entregador', x: 1032 }, { id: 'subida', x: 1214 }].map((m) => ({ ...m, y: 372 }));
+  /** As máquinas (y = a base): a fileira do fundo e, no meio do salão, a dos jogos de palavras. */
+  const MAQUINAS = [
+    ...[{ id: 'guitarra', x: 504 }, { id: 'ritmo', x: 668 }, { id: 'torre', x: 850 }, { id: 'entregador', x: 1032 }, { id: 'subida', x: 1214 }].map((m) => ({ ...m, y: 372 })),
+    ...[{ id: 'termo', x: 745 }, { id: 'conexo', x: 975 }].map((m) => ({ ...m, y: 572 })),   // dá para passar entre as duas
+  ];
   const LANCHES = { x: 1440, y: 370 };   // a máquina de lanche fica na sala dos sofás
   const RANKING = { x: 1620, y: 300 };
 
@@ -48,7 +52,7 @@ const FlipSalao = (() => {
   // onde não dá para pisar (x, y, largura, altura), pela altura dos pés
   const PAREDES = [
     ...ESC.PAREDES, ...AND.PAREDES,
-    ...MAQUINAS.map((m) => [m.x - 78, 250, 156, 122]),
+    ...MAQUINAS.map((m) => [m.x - 78, m.y - 122, 156, 122]),
     [LANCHES.x - 62, 250, 124, 116],          // máquina de lanche
     [1336, 250, 28, 312],                      // a meia parede da sala
     [1470, 560, 300, 78],                      // sofá do fundo
@@ -702,7 +706,7 @@ const FlipSalao = (() => {
       if (eu.sentado >= 0 && LUGARES[eu.sentado].pc >= 0) { const l = LUGARES[eu.sentado]; return { tipo: 'pc', id: l.pc, x: l.x, y: l.y - TAM - 76, rotulo: 'Usar computador' }; }
       if (eu.sentado >= 0 && LUGARES[eu.sentado].modulo) { const l = LUGARES[eu.sentado]; return { tipo: 'modulo', id: l.modulo, nome: l.rotulo, x: l.x, y: l.y - TAM - 76, rotulo: 'Usar computador' }; }
       if (eu.sentado >= 0) return { tipo: 'levantar', x: LUGARES[eu.sentado].x, y: LUGARES[eu.sentado].y - TAM - 78, rotulo: 'Levantar' };
-      const opcoes = MAQUINAS.map((m) => ({ tipo: 'jogo', id: m.id, dist: Math.hypot(eu.x - m.x, (eu.y - 415) * 1.1), raio: 100, x: m.x, y: m.y - 282, rotulo: jogos.find((j) => j.id === m.id).nome }));
+      const opcoes = MAQUINAS.map((m) => ({ tipo: 'jogo', id: m.id, dist: Math.hypot(eu.x - m.x, (eu.y - m.y - 43) * 1.1), raio: 100, x: m.x, y: m.y - 282, rotulo: jogos.find((j) => j.id === m.id).nome }));
       opcoes.push({ tipo: 'ranking', dist: Math.hypot(eu.x - RANKING.x, eu.y - RANKING.y), raio: 120, x: RANKING.x, y: 34, rotulo: 'Ranking' });
       PONTOS.forEach((p) => { if (!(eu.item && p.tipo === 'pegar')) opcoes.push({ tipo: p.tipo, id: p.id, dist: Math.hypot(Math.max(0, Math.abs(eu.x - p.x) - (p.larg || 0)), eu.y - p.y), raio: p.raio, x: p.x, y: p.topo, rotulo: p.rotulo }); });
       const ocupados = new Set(naTela().map((p) => p.sentado));
