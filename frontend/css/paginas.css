@@ -555,7 +555,7 @@
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 .tela-controle .mesa { grid-template-columns: 1fr minmax(270px, 340px); }
 .painel-grade {
-  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.2rem;
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-flow: row dense; gap: 1.2rem;
   padding: .3rem .3rem 1.2rem; align-content: start;
 }
 .cartao-painel {
@@ -565,6 +565,8 @@
   outline: 2px solid var(--tinta); box-shadow: 5px 5px 0 var(--sombra);
 }
 .cartao-painel.largo-2 { grid-column: span 2; }
+.cartao-painel.largo-cheio { grid-column: 1 / -1; }
+.cartao-painel.largo-cheio .grafico { justify-self: center; }
 .cartao-topo { display: flex; align-items: baseline; justify-content: space-between; gap: .6rem; flex-wrap: wrap; }
 .cartao-topo h3 { display: flex; align-items: center; gap: .4rem; margin: 0; font-size: 1rem; }
 .cartao-sub { margin: 0; font-size: .78rem; font-weight: 600; color: #625E4A; }

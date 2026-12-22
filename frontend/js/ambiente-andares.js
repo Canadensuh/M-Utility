@@ -58,6 +58,8 @@ const AmbAndares = (() => {
   /** O entregador vem pela rua (rua = a faixa perto da calçada) e sobe na calçada em frente à porta. */
   const MOTO = { x: TER.porta, y: TER.y0 + 548, rua: TER.y0 + 662, vem: TER.x1 + 160, vai: TER.x1 + 220 };
   const TELEFONE = { x: 2800, y: 1066 };
+  /** O computador do NC, no estoque (x do meio e y da base, como as mesas do escritório). */
+  const NC = { x: 2840, y: 1610, tela: 'nc', cor: '#E5645E', nome: 'Controle de NC' };
   const GATO = { caixa: [1380, 300, 3480, 1120], tapete: { x: 3335, y: 684 }, comer: { x: 1528, y: 318, vista: 'direita' } };
 
   // o que dá para pegar (entra junto com o café e o cookie); "so: 'sala'" = só dá para comer na mesinha da sala dos sofás
@@ -71,7 +73,6 @@ const AmbAndares = (() => {
     { tipo: 'elevador', id: 'escritorio', x: 2070, y: 306, raio: 84, topo: 22, rotulo: 'Elevador' },
     { tipo: 'elevador', id: 'cobertura', x: 2070, y: ELEVADORES.cobertura.porta - 10, raio: 84, topo: COB.yp - 214, rotulo: 'Elevador' },
     { tipo: 'elevador', id: 'terreo', x: TER.porta, y: ELEVADORES.terreo.porta - 10, raio: 96, topo: TER.yp - 242, rotulo: 'Entrar' },
-    { tipo: 'modulo', id: 'controle-nc.html', x: 2840, y: 1534, raio: 92, topo: 1262, rotulo: 'Controle de NC' },
     { tipo: 'modulo', id: 'historico.html', x: 3000, y: 1830, raio: 84, larg: 110, topo: 1652, rotulo: 'Histórico de Tickets' },
     { tipo: 'pegar', id: 'espetinho', x: 2430, y: 2602, raio: 72, topo: COB.yp - 268, rotulo: 'Pegar espetinho' },
     { tipo: 'pegar', id: 'refri', x: 2840, y: 2634, raio: 54, topo: 2470, rotulo: 'Pegar refri' },
@@ -83,8 +84,11 @@ const AmbAndares = (() => {
   /** Lugares para sentar (como os do salão): as mesas da cobertura e os bancos da calçada. */
   const MESAS = [{ x: 2080, y: 2800 }, { x: 2080, y: 3080 }];
   const LUGARES = [
-    ...MESAS.flatMap((m) => [m.x - 50, m.x + 50].map((x) => ({ x, y: m.y - 62, z: m.y - 50, sx: x, sy: m.y - 130 }))),
+    // nas mesas da cobertura ele senta no banco de trás, mais alto que o tampo (o rosto fica à mostra)
+    ...MESAS.flatMap((m) => [m.x - 50, m.x + 50].map((x) => ({ x, y: m.y - 100, z: m.y - 88, sx: x, sy: m.y - 140 }))),
     ...[2260, 2340, 3260, 3340].map((x) => ({ x, y: TER.yp + 62, z: TER.yp + 80, sx: x, sy: TER.yp + 132 })),
+    // o computador do NC (igual aos do escritório): sentou, E abre o Controle de NC
+    { x: NC.x + ESC.DX, y: NC.y - 73, z: NC.y - 1, sx: NC.x + ESC.DX, sy: NC.y - 118, raio: 84, tela: NC.tela, modulo: 'controle-nc.html', rotulo: NC.nome },
   ];
 
   const PAREDES = [
@@ -93,7 +97,7 @@ const AmbAndares = (() => {
     // estoque
     [1720, 1380, 290, 64],                     // prateleira
     [1876, 1690, 208, 62], [2226, 1690, 208, 62],   // pallets
-    [2704, 1400, 272, 92],                     // mesa do NC
+    [NC.x - 138, NC.y - 108, 276, 108],        // o computador do NC
     [2900, 1760, 200, 140],                    // caixas com tickets
     [2542, 1874, 116, 34],                     // paleteira
     // cobertura
@@ -188,11 +192,6 @@ const AmbAndares = (() => {
       <path d="M14 186V68q0-6 6-6h30V22h112v40h38q6 0 6 6v118z" fill="#DDF3FA" fill-opacity=".3" stroke="#fff" stroke-opacity=".6" stroke-width="3"/><path d="M30 180l40-60M120 180l60-90M60 68l26-40" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".45"/>
       <rect x="34" y="122" width="152" height="58" rx="7" fill="#FFF8EE" ${traco(4)}/><rect x="34" y="122" width="12" height="58" rx="5" fill="${cor}"/><text x="118" y="142" text-anchor="middle" class="amb-rotulo">${l1}</text><text x="118" y="168" text-anchor="middle" class="amb-rotulo grande">${l2}</text>`;
   }
-  const mesaNc = () => `<ellipse cx="140" cy="194" rx="134" ry="8" fill="rgba(0,0,0,.28)"/>
-    <rect x="12" y="118" width="256" height="76" rx="6" fill="#7C8C90" ${traco(5)}/><path d="M190 124v64M206 146h20M206 170h20" ${traco(3.5)}/>
-    <rect x="2" y="96" width="276" height="28" rx="9" fill="#C9D8DC" ${traco(5)}/><path d="M16 104h248" stroke="rgba(255,255,255,.45)" stroke-width="5" stroke-linecap="round"/>
-    <path d="M92 72v26M70 99h44" ${traco(9)}/><rect x="24" y="-6" width="136" height="82" rx="14" fill="#E5645E" opacity=".55"/><rect x="30" y="0" width="124" height="76" rx="10" fill="#3C4334" ${traco(5)}/><rect x="40" y="10" width="104" height="54" rx="4" fill="#2D3227"/><text x="92" y="47" text-anchor="middle" class="amb-nc">NC</text><path d="M50 56h22M112 56h22" stroke="#E5645E" stroke-width="3" stroke-linecap="round"/>
-    <path d="M112 99h64l5 10h-74z" fill="#F4EBD5" ${traco(3)}/><rect x="198" y="58" width="62" height="42" rx="4" fill="#E5645E" ${traco(4)}/><path d="M223 60h12v38h-12z" fill="#F7A8B8"/><rect x="206" y="68" width="22" height="14" rx="2" fill="#FFF8EE" ${traco(2)}/>`;
   const caixasTickets = () => `<ellipse cx="100" cy="212" rx="94" ry="8" fill="rgba(0,0,0,.28)"/>
     ${caixa(6, 140, 90, 70)}${caixa(100, 146, 94, 64, '#C98B5A')}${caixa(18, 80, 84, 60, '#C98B5A')}${caixa(106, 96, 80, 50)}${caixa(46, 30, 72, 50)}
     ${etiqueta(14, 176)}${etiqueta(148, 178)}${etiqueta(26, 112)}${etiqueta(140, 116)}${etiqueta(74, 52)}`;
@@ -330,13 +329,13 @@ const AmbAndares = (() => {
       // estoque
       movel(1865, 1446, 300, 270, prateleira()),
       movel(1980, 1756, 220, 230, pallet('PALLET', 'DE FORA', '#E5645E')), movel(2330, 1756, 220, 230, pallet('PALLET', 'DE DENTRO', '#5E9C45')),
-      movel(2840, 1496, 280, 200, mesaNc()),
+      movel(NC.x + ESC.DX, NC.y - 26, 110, 150, ESC.cadeira(NC.cor), NC.y - 3), movel(NC.x, NC.y + 6, 276, 152, ESC.mesa(NC), NC.y),
       movel(3000, 1904, 200, 220, caixasTickets()),
       movel(2600, 1910, 150, 80, paleteira()),
       // cobertura
       elevador('cobertura', movel),
       movel(2430, COB.yp + 32, 240, 290, churrasqueira), movel(2660, COB.yp + 26, 230, 110, bancada), movel(2840, 2602, 100, 80, caixaTermica),
-      ...MESAS.flatMap((m) => [movel(m.x, m.y - 46, 250, 40, bancoMesa, m.y - 80), movel(m.x, m.y + 4, 250, 150, mesaComer, m.y)]),
+      ...MESAS.flatMap((m) => [movel(m.x, m.y - 80, 250, 40, bancoMesa, m.y - 110), movel(m.x, m.y + 4, 250, 150, mesaComer, m.y)]),
       movel(PISCINA.trampolim.x + 106, PISCINA.trampolim.y + 25, 260, 80, trampolim, PISCINA.trampolim.y - 30, 'amb-trampolim'),
       movel(1955, 3250, 90, 122, planta), movel(3290, 2625, 90, 122, planta),
       movel((COB.x0 + COB.deckX) / 2, COB.deckY + 8, COB.deckX - COB.x0 + 4, 92, grade(COB.deckX - COB.x0 + 4), COB.deckY + 10),

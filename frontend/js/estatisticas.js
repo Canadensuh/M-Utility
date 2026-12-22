@@ -271,7 +271,7 @@ function clientesDoDia() {
   const dados = Object.values(porCliente).sort((a, b) => (b.entradas + b.saidas) - (a.entradas + a.saidas) || a.rotulo.localeCompare(b.rotulo, 'pt-BR'));
   const n = dados.length;
   return graficoEntradasSaidas({
-    id: 'tDiaCli', dados, titulo: 'Clientes do dia', icone: 'predio', largo: false,
+    id: 'tDiaCli', dados, titulo: 'Clientes do dia', icone: 'predio',
     sub: n ? `${n} cliente${n === 1 ? '' : 's'} hoje` : 'hoje',
     tabelaTitulo: 'Entradas e saídas de hoje por cliente', coluna: 'Cliente',
     vazio: !n, textoVazio: 'Nenhum cliente entrou ou saiu hoje ainda.',
@@ -280,8 +280,8 @@ function clientesDoDia() {
 }
 
 // ---------- Barras horizontais ----------
-function barrasHorizontais(itens, { cor = () => COR.barra, sufixo = '' } = {}) {
-  const W = larguraCartao(1); const linha = 34; const m = { l: Math.min(190, Math.round(W * .46)), r: 34 };
+function barrasHorizontais(itens, { cor = () => COR.barra, sufixo = '', W = larguraCartao(1) } = {}) {
+  const linha = 34; const m = { l: Math.min(190, Math.round(W * .46)), r: 34 };
   const maxTexto = Math.floor((m.l - 12) / 7.2);
   const H = itens.length * linha + 6;
   const max = Math.max(1, ...itens.map((i) => i.valor));
@@ -323,25 +323,31 @@ const seletorTipo = (id, opcoes = TIPOS_GRAFICO) => `
 /** Cores para fatias/colunas quando o cartão não tem cor própria (todas com nome e valor escritos). */
 const PALETA = ['#2a78d6', '#eb6834', '#2E8B2E', '#7A5CC0', '#C99300', '#C4452C', '#1E8F8F', '#9C5A2E'];
 
-function colunas(itens, { cor, sufixo = '' } = {}) {
-  const W = larguraCartao(1); const H = 250; const m = { t: 22, r: 8, b: 58, l: 30 };
+/** Colunas (ou linha, com um ponto por item) com o nome embaixo. */
+function colunas(itens, { cor, sufixo = '', W = larguraCartao(1), linha = false } = {}) {
+  const H = 250; const m = { t: 22, r: 8, b: 58, l: 30 };
   const max = teto(Math.max(1, ...itens.map((i) => i.valor)));
   const ih = H - m.t - m.b; const banda = (W - m.l - m.r) / itens.length;
   const bw = Math.min(46, banda * .62);
   const y = (v) => m.t + ih - (v / max) * ih;
   const maxTexto = Math.max(4, Math.floor(banda / 6.4));
+  const corDe = (it, k) => (cor ? cor(it, k) : PALETA[k % PALETA.length]);
+  const cxDe = (k) => m.l + banda * k + banda / 2;
+  const trilha = linha && itens.length > 1 ? `<polyline points="${itens.map((it, k) => `${cxDe(k)},${y(it.valor)}`).join(' ')}" fill="none" stroke="${COR.barra}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />` : '';
   return `<svg class="grafico" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(itens.map((i) => `${i.rotulo}: ${i.valor}`).join(', '))}">
     ${[0, max / 2, max].map((v) => `<line class="linha-grade" x1="${m.l}" x2="${W - m.r}" y1="${y(v)}" y2="${y(v)}" />
       <text class="rotulo-eixo" x="${m.l - 8}" y="${y(v) + 4}" text-anchor="end">${numero(v)}</text>`).join('')}
+    ${trilha}
     ${itens.map((it, k) => {
-      const cx = m.l + banda * k + banda / 2;
+      const cx = cxDe(k);
       const partes = corta(it.rotulo, maxTexto * 2).split(' ');
       const l1 = []; const l2 = [];
       partes.forEach((p) => ((l1.join(' ') + ' ' + p).trim().length <= maxTexto && !l2.length ? l1 : l2).push(p));
       return `<g>
         <rect class="alvo-hover" x="${m.l + banda * k}" y="${m.t}" width="${banda}" height="${ih}" fill="transparent" data-dica="<b>${esc(it.rotulo)}</b><br>${it.valor}${sufixo}" />
-        <path d="${barraVertical(cx - bw / 2, y(it.valor), bw, y(0) - y(it.valor))}" fill="${cor ? cor(it, k) : PALETA[k % PALETA.length]}" stroke="#23291B" stroke-opacity=".25" />
-        <text class="rotulo-valor" x="${cx}" y="${y(it.valor) - 6}" text-anchor="middle">${it.valor}</text>
+        ${linha ? `<circle cx="${cx}" cy="${y(it.valor)}" r="6" fill="${corDe(it, k)}" stroke="#23291B" stroke-width="1.4" />`
+          : `<path d="${barraVertical(cx - bw / 2, y(it.valor), bw, y(0) - y(it.valor))}" fill="${corDe(it, k)}" stroke="#23291B" stroke-opacity=".25" />`}
+        <text class="rotulo-valor" x="${cx}" y="${y(it.valor) - (linha ? 12 : 6)}" text-anchor="middle">${it.valor}</text>
         <text class="rotulo-eixo" x="${cx}" y="${H - m.b + 16}" text-anchor="middle"><title>${esc(it.rotulo)}</title>${esc(corta(l1.join(' '), maxTexto + 1))}</text>
         ${l2.length ? `<text class="rotulo-eixo" x="${cx}" y="${H - m.b + 30}" text-anchor="middle">${esc(corta(l2.join(' '), maxTexto + 1))}</text>` : ''}
       </g>`;
@@ -349,8 +355,7 @@ function colunas(itens, { cor, sufixo = '' } = {}) {
   </svg>`;
 }
 
-function pizza(itens, { cor, sufixo = '', rosca = false } = {}) {
-  const W = larguraCartao(1);
+function pizza(itens, { cor, sufixo = '', rosca = false, W = larguraCartao(1) } = {}) {
   const comValor = itens.filter((i) => i.valor > 0);
   const total = comValor.reduce((s, i) => s + i.valor, 0);
   const linhaLeg = 24;
@@ -391,18 +396,20 @@ function pizza(itens, { cor, sufixo = '', rosca = false } = {}) {
   </svg>`;
 }
 
-function desenharCategorias(id, itens, opcoes) {
-  const tipo = tipoDe(id);
-  if (tipo === 'colunas') return colunas(itens, opcoes);
+function desenharCategorias(id, itens, opcoes, tipos = TIPOS_GRAFICO) {
+  const tipo = tipoDe(id, tipos);
+  if (tipo === 'colunas' || tipo === 'linha') return colunas(itens, { ...opcoes, linha: tipo === 'linha' });
   if (tipo === 'pizza' || tipo === 'rosca') return pizza(itens, { ...opcoes, rosca: tipo === 'rosca' });
   return barrasHorizontais(itens, opcoes);
 }
 
-function cartaoBarras({ id, icone, titulo, sub, itens, cor, rotuloTabela }) {
-  return `<section class="cartao-painel" aria-labelledby="${id}" data-cartao="${id}">
+/** Cartão de categorias. cheio: ocupa a linha inteira da grade (tipos: a ordem dá o padrão). */
+function cartaoBarras({ id, icone, titulo, sub, itens, cor, rotuloTabela, cheio = false, tipos = TIPOS_GRAFICO, vazio = 'Nenhum volume ainda.' }) {
+  const W = larguraCartao(cheio ? 3 : 1);
+  return `<section class="cartao-painel ${cheio ? 'largo-cheio' : ''}" aria-labelledby="${id}" data-cartao="${id}">
     <header class="cartao-topo"><h3 id="${id}">${ic(icone)} ${titulo}</h3><span class="cartao-sub">${sub}</span>
-      <span class="cartao-ferramentas">${seletorTipo(id)}</span></header>
-    ${itens.some((i) => i.valor) ? desenharCategorias(id, itens, { cor, sufixo: ' volume(s)' }) : '<p class="cartao-vazio">Nenhum volume ainda.</p>'}
+      <span class="cartao-ferramentas">${seletorTipo(id, tipos)}</span></header>
+    ${itens.some((i) => i.valor) ? desenharCategorias(id, itens, { cor, sufixo: ' volume(s)', W }, tipos) : `<p class="cartao-vazio">${vazio}</p>`}
     ${tabela(titulo, [rotuloTabela, 'Volumes'], itens.map((i) => [i.rotulo, i.valor]))}
   </section>`;
 }
@@ -428,15 +435,25 @@ function porLocal() {
     itens: Catalogo.locais.map((l) => ({ rotulo: l.titulo, valor: setor.filter((v) => v.local === l.id).length })),
   });
 }
+/* Volumes por cliente: só o que está NA MESA agora (Enviar e-mail, E-mail enviado, Aguardando, Ticket aberto). */
+const TIPOS_CLI = [
+  { id: 'colunas', rotulo: 'Colunas' }, { id: 'linha', rotulo: 'Linha' }, { id: 'barras', rotulo: 'Barras' },
+  { id: 'pizza', rotulo: 'Pizza' }, { id: 'rosca', rotulo: 'Rosca' },
+];
 function porCliente() {
   const contagem = {};
-  volumes.forEach((v) => {
+  const mesa = noSetor();
+  mesa.forEach((v) => {
     const nome = v.cliente_nome || 'Sem cliente';
     contagem[nome] = contagem[nome] || { rotulo: nome, valor: 0, cor: v.cliente_cor || '#A39A7C' };
     contagem[nome].valor += 1;
   });
-  const itens = Object.values(contagem).sort((a, b) => b.valor - a.valor).slice(0, 8);
-  return cartaoBarras({ id: 'tCli', icone: 'predio', titulo: 'Volumes por cliente', sub: 'cor do ticket', rotuloTabela: 'Cliente', itens, cor: (it) => it.cor });
+  const itens = Object.values(contagem).sort((a, b) => b.valor - a.valor || a.rotulo.localeCompare(b.rotulo, 'pt-BR'));
+  const n = itens.length;
+  return cartaoBarras({
+    id: 'tMesaCli', icone: 'predio', titulo: 'Volumes por cliente', rotuloTabela: 'Cliente', itens, cor: (it) => it.cor, cheio: true, tipos: TIPOS_CLI,
+    sub: `na mesa · ${mesa.length} volume${mesa.length === 1 ? '' : 's'} de ${n} cliente${n === 1 ? '' : 's'}`, vazio: 'Nenhum volume na mesa agora.',
+  });
 }
 
 function maisAntigos() {
@@ -453,7 +470,7 @@ function maisAntigos() {
 
 function ultimasAcoes() {
   const lista = auditoria.slice(0, 7);
-  return `<section class="cartao-painel" aria-labelledby="tAtv">
+  return `<section class="cartao-painel largo-2" aria-labelledby="tAtv">
     <header class="cartao-topo"><h3 id="tAtv">${ic('atividade')} Últimas ações</h3><a class="cartao-link" href="auditoria.html">auditoria completa →</a></header>
     ${lista.length ? `<ol class="lista-simples atividades">${lista.map((a) => `
       <li><span class="atv-ico">${ic('olho')}</span><span><b>${esc(a.usuario)}</b> ${esc(a.acao.toLowerCase())}${a.alvo ? ` <b>${esc(a.alvo)}</b>` : ''}</span><time>${Efeitos.tempoDesde(a.em)}</time></li>`).join('')}</ol>`
@@ -463,10 +480,10 @@ function ultimasAcoes() {
 
 // ---------- Montagem ----------
 function renderizar() {
-  // cada gráfico largo (2 colunas) ao lado de um cartão de 1 coluna: a grade fica sem buracos
+  // cada cartão largo (2 colunas) ao lado de um de 1 coluna: a grade fica sem buracos; o de clientes da mesa fecha a página, na linha inteira
   // suporte (só os clientes do crachá): exatamente estes três, nada do trabalho interno do setor
   if (SUPORTE) { elPainel.innerHTML = porTipo() + grafico7Dias() + maisAntigos(); return; }
-  elPainel.innerHTML = indicadores() + graficoDoDia() + porTipo() + grafico7Dias() + porStatus() + clientesDoDia() + porLocal() + porCliente() + maisAntigos() + ultimasAcoes();
+  elPainel.innerHTML = indicadores() + graficoDoDia() + porTipo() + grafico7Dias() + porStatus() + clientesDoDia() + porLocal() + maisAntigos() + ultimasAcoes() + porCliente();
 }
 
 async function carregar() {
@@ -574,11 +591,15 @@ async function exportarImagem(cartoes, titulo, { indicadores: comIndicadores = f
   const escala = 2; const pad = 28; const gap = 22;
   const pecas = await Promise.all(cartoes.map(async (c) => {
     const svg = c.querySelector('svg.grafico');
-    return { titulo: c.querySelector('h3').textContent.trim(), sub: c.querySelector('.cartao-sub')?.textContent.trim() || '', img: svg ? await svgParaImagem(svg) : null, w: svg ? svg.width.baseVal.value : 320, h: svg ? svg.height.baseVal.value : 40, legenda: [...c.querySelectorAll('.legenda li')].map((li) => ({ cor: li.querySelector('i').style.background, texto: li.textContent.trim() })) };
+    return { cheio: c.classList.contains('largo-cheio'), titulo: c.querySelector('h3').textContent.trim(), sub: c.querySelector('.cartao-sub')?.textContent.trim() || '', img: svg ? await svgParaImagem(svg) : null, w: svg ? svg.width.baseVal.value : 320, h: svg ? svg.height.baseVal.value : 40, legenda: [...c.querySelectorAll('.legenda li')].map((li) => ({ cor: li.querySelector('i').style.background, texto: li.textContent.trim() })) };
   }));
   const stats = comIndicadores ? [...elPainel.querySelectorAll('.cartao-stats .stat')].map((s) => ({ rotulo: s.querySelector('.stat-rotulo').textContent, valor: s.querySelector('.stat-valor').textContent })) : [];
   // até 2 cartões por linha; os largos ocupam a linha toda
-  const largura = Math.max(...pecas.map((p) => p.w)) * (pecas.length > 1 ? 2 : 1) + (pecas.length > 1 ? gap : 0) + pad * 2;
+  // o gráfico de linha inteira não dita a largura: só precisa caber
+  const normais = pecas.filter((p) => !p.cheio);
+  const largura = pecas.length > 1
+    ? Math.max(Math.max(...(normais.length ? normais : pecas).map((p) => p.w)) * 2 + gap, ...pecas.map((p) => p.w)) + pad * 2
+    : pecas[0].w + pad * 2;
   const linhas = []; let atual = [];
   pecas.forEach((p) => {
     const larga = p.w > (largura - pad * 2) / 2 + 1;

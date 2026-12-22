@@ -524,6 +524,7 @@ const DesafioAgua = {
     /** O que o Helpy fala quando você para de rolar (bebeu "ml" nessa rodada). */
     function comentar(metaAntes, ml) {
       e = ler();
+      if (ml > 0) window.HelpyHumor?.bebeu();
       if (!metaAntes && e.metaHoje) {
         helpy.dizer(`<p>META DO DIA BATIDA! 🏆💧 <strong>${litros(eu.META_ML)}</strong> de água! <strong>+${eu.XP.meta} XP</strong></p><p>${e.sequencia > 1 ? `São <strong>${e.sequencia} dias seguidos</strong> 🔥 ` : ''}Seu corpo agradece, ${nome}! 🥳</p>`, { humor: 'comemorando', tipo: 'sucesso' });
         setTimeout(() => window.Efeitos?.confete(document.querySelector('.helpy-avatar:not(.skin-mini .helpy-avatar)'), 60), 400);
@@ -531,7 +532,7 @@ const DesafioAgua = {
       } else if (e.bebidoMl >= eu.GARRAFA_ML) {
         helpy.dizer(`<p>Glub glub! A garrafa acabou! 🥤${e.garrafasDia <= eu.XP_GARRAFAS_DIA ? ` <strong>+${eu.XP.garrafa} XP</strong>` : ''}</p><p>Enche de novo pra continuar o desafio? 💧</p>`, {
           humor: 'comemorando', tipo: 'sucesso',
-          acoes: [{ rotulo: `${ico('gota')} Enchi a garrafa!`, destaque: true, fn: () => encher() }, { rotulo: 'Daqui a pouco', som: 'aflito', fn: () => helpy.dizer(Helpy.sortear(['Beleza! Enche quando der que eu te lembro 😉💧', 'Tranquilo, daqui a pouco eu volto com a garrafa 😄']), { humor: 'triste', atraso: 200, som: '' }) }],
+          acoes: [{ rotulo: `${ico('gota')} Enchi a garrafa!`, destaque: true, fn: () => encher() }, { rotulo: 'Daqui a pouco', som: 'aflito', fn: () => negou(['Beleza! Enche quando der que eu te lembro 😉💧', 'Tranquilo, daqui a pouco eu volto com a garrafa 😄'], ['Ah... 😔 Tá bom, mas enche logo, vai?', 'Poxa 😢 Fico com sede só de pensar... enche quando der?']) }],
         });
       } else if (e.metaHoje) {
         helpy.dizer(Helpy.sortear([
@@ -561,6 +562,12 @@ const DesafioAgua = {
       if (falar) helpy.dizer(primeiraVez ? 'Garrafa cheia! 💧 Agora é comigo: vou te chamar pro desafio ao longo do dia 😉' : 'Cheinha de novo! 💧 Bora pra próxima rodada 💪', { humor: 'feliz', atraso: 200 });
     }
 
+    /** Negou a água: às vezes ele releva (e fica de boa); às vezes fica triste, e o humor dele desce. */
+    function negou(relevar, triste) {
+      const r = window.HelpyHumor?.negouAgua() || { triste: true };
+      helpy.dizer(Helpy.sortear(r.triste ? triste : relevar), { humor: r.triste ? 'triste' : 'feliz', atraso: 200, som: '' });
+    }
+
     // ---------- convite (Helpy com a garrafa na mão) ----------
     const comGarrafa = (sim) => helpy.raiz?.querySelector('.helpy-avatar:not(.skin-mini .helpy-avatar)')?.classList.toggle('com-garrafa', sim);
 
@@ -574,7 +581,7 @@ const DesafioAgua = {
           { rotulo: 'Agora não', som: 'aflito', fn: () => {
             comGarrafa(false);
             e = ler(); e.proximo = Date.now() + (15 + Math.random() * 10) * MIN; gravar();
-            helpy.dizer(Helpy.sortear(['Tá bom 😔 Mas eu volto, hein!', 'Beleza, daqui a pouco eu te chamo de novo 😉', 'Ok... mas não esquece de mim 🥺💧']), { humor: 'triste', atraso: 200, som: '' });
+            negou(['Beleza, daqui a pouco eu te chamo de novo 😉', 'Tranquilo! Mas eu volto, hein 😄💧'], ['Tá bom... 😔 Mas eu volto, hein!', 'Ok... mas não esquece de mim 🥺💧', 'De novo? 😢 Tô ficando preocupado com você...']);
           } },
         ],
         segurar: true,
@@ -592,7 +599,7 @@ const DesafioAgua = {
           { rotulo: `${ico('gota')} Enchi a garrafa!`, destaque: true, fn: () => { comGarrafa(false); encher(); } },
           { rotulo: 'Daqui a pouco', som: 'aflito', fn: () => {
             comGarrafa(false); e = ler(); e.proximo = Date.now() + 20 * MIN; gravar();
-            helpy.dizer(Helpy.sortear(['Tá bom! Daqui uns 20 minutinhos eu te lembro de encher a garrafa 😉💧', 'Sem pressa! Mas não esquece da água, hein 🥺💧']), { humor: 'triste', atraso: 200, som: '' });
+            negou(['Tá bom! Daqui uns 20 minutinhos eu te lembro de encher a garrafa 😉💧', 'Sem pressa! Daqui a pouco eu volto 😄'], ['Ah... 😔 Tá bom, mas não esquece da água, hein 🥺💧', 'Poxa 😢 Daqui uns 20 minutinhos eu volto...']);
           } },
         ],
         segurar: true,

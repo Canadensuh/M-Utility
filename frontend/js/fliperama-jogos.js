@@ -6,6 +6,8 @@
    - Helpy Entregador: corrida sem fim (pula / abaixa), com caixas para subir em cima,
      dia e noite, e lugares diferentes pelo caminho.
    - Sobe, Helpy! (subida): pula de plataforma em plataforma, da terra até a lua.
+   - Guitarra do Helpy: as notas descem pelo braço da guitarra (A S D ← →); umas é só tocar,
+     outras é segurar. A energia sobe com os acertos e desce com os erros.
    Cada fábrica recebe a "api" da partida (js/fliperama.js): pontos, extra, heroi, rival,
    fim (acabou sozinho), caiu (perdeu o duelo) e duelo ({ semente, enviar } ou null).
    A música e os sons são gerados pelo navegador (sem arquivos).
@@ -21,6 +23,7 @@ const FlipJogos = (() => {
     { id: 'torre', nome: 'Torre de Pallet', cor: '#4F86C6', teclas: ['Espaço'], unidade: 'caixas', solo: 'Jogar solo', duelo: true },
     { id: 'entregador', nome: 'Helpy Entregador', cor: '#5E9C45', teclas: ['↑', '↓'], unidade: 'metros', solo: 'Jogar' },
     { id: 'subida', nome: 'Sobe, Helpy!', cor: '#8A63C9', teclas: ['←', '→'], unidade: 'metros', solo: 'Jogar' },
+    { id: 'guitarra', nome: 'Guitarra do Helpy', cor: '#D64C62', teclas: ['A', 'S', 'D', '←', '→'], unidade: 'pontos', solo: 'Jogar' },
   ];
 
   // ---------- utilidades ----------
@@ -100,6 +103,7 @@ const FlipJogos = (() => {
     perfeito: () => { nota(990, 0.08, { tipo: 'triangle', vol: 0.06 }); nota(1320, 0.1, { tipo: 'triangle', vol: 0.06, em: 0.07 }); },
     erro: () => nota(180, 0.22, { tipo: 'sawtooth', vol: 0.05, desliza: -90 }),
     pulo: () => nota(420, 0.12, { tipo: 'triangle', vol: 0.05, desliza: 380 }),
+    pulo2: () => { nota(560, 0.1, { tipo: 'triangle', vol: 0.05, desliza: 520 }); chiado(0.12, { vol: 0.03, corte: 2500 }); },
     mola: () => nota(300, 0.28, { tipo: 'triangle', vol: 0.07, desliza: 900 }),
     baque: () => nota(120, 0.12, { tipo: 'sine', vol: 0.12, desliza: -60 }),
     queda: () => nota(300, 0.35, { tipo: 'triangle', vol: 0.06, desliza: -240 }),
@@ -251,8 +255,7 @@ const FlipJogos = (() => {
           let col = Math.floor(rnd() * 4);
           if (col === ultima && rnd() < 0.7) col = (col + 1 + Math.floor(rnd() * 3)) % 4;
           ultima = col;
-          desenho.push([p, col]);
-          if (nivel >= 2 && p % 8 === 0 && rnd() < 0.16) desenho.push([p, (col + 2) % 4]);
+          desenho.push([p, col]);   // sempre uma caixa por vez: nunca duas na mesma fileira
         });
       }
       compassos.push({ t0, dur, bpm, desenho });
@@ -676,6 +679,8 @@ const FlipJogos = (() => {
     let y = 0;                 // a altura dos pés
     let vy = 0;
     let noChao = true;
+    let pulos = 0;             // 1 = já pulou; 2 = já deu o pulo duplo (no ar)
+    let poeira = [];           // a nuvenzinha do pulo duplo
     let abaixado = false;
     let distancia = 0;
     let bonus = 0;
@@ -693,7 +698,7 @@ const FlipJogos = (() => {
     const pacote = (x, alt) => coisas.push({ tipo: 'pacote', x, w: 38, h: 34, alt });
     const bloco = (x, colunas, andares) => coisas.push({ tipo: 'bloco', x, w: colunas * 52, h: andares * 50, colunas, andares });
     const noCaminho = (x) => coisas.push({ tipo: 'chao', x, w: 44, h: 58 });
-    const voando = (x) => coisas.push({ tipo: 'ar', x, w: 66, h: 46, alt: 60, fase: Math.random() * 6 });
+    const voando = (x) => coisas.push({ tipo: 'ar', x, w: 66, h: 46, alt: 76, fase: Math.random() * 6 });   // agachado passa por baixo
     const DESAFIOS = {
       chao(x) { noCaminho(x); if (Math.random() < 0.35) pacote(x + 3, 160); return 44; },
       ar(x) { voando(x); if (Math.random() < 0.4) pacote(x + 12, 8); return 66; },
@@ -893,7 +898,13 @@ const FlipJogos = (() => {
       iniciar() { api.pontos(0); api.extra(0); api.heroi({ x: HX, y: CHAO + 4, tam: 118, humor: 'feliz', vista: 'direita', anda: true }); },
       tecla(k, solto) {
         if (k === 'ArrowDown' || k === 'KeyS') { abaixado = !solto; return; }
-        if (!solto && !morreu && noChao && (k === 'ArrowUp' || k === 'KeyW' || k === 'Space')) { vy = -880; noChao = false; abaixado = false; SOM.pulo(); }
+        if (solto || morreu || !(k === 'ArrowUp' || k === 'KeyW' || k === 'Space')) return;
+        if (noChao) { vy = -880; noChao = false; pulos = 1; abaixado = false; SOM.pulo(); return; }
+        if (pulos < 2) {   // pulo duplo: mais um impulso no ar
+          vy = -800; pulos = 2; abaixado = false; SOM.pulo2();
+          api.heroi({ gira: true });
+          poeira.push({ x: HX, y: CHAO - y + 4, vida: 0.4 });
+        }
       },
       soltarTudo() { abaixado = false; },
       clique(x, yy) {
@@ -913,15 +924,15 @@ const FlipJogos = (() => {
           coisas = coisas.filter((o) => o.x + o.w > -60 && !o.pego);
         }
         const h = apoio();
-        if (noChao && y > h) { noChao = false; vy = 0; }
+        if (noChao && y > h) { noChao = false; vy = 0; pulos = 1; }   // caiu da beirada: ainda tem o pulo do ar
         if (!noChao) {
           vy += (abaixado ? 5600 : 2500) * dt;   // abaixar no ar desce mais rápido
           y -= vy * dt;
-          if (vy >= 0 && y <= h && y > h - 60) { y = h; vy = 0; noChao = true; if (h > 0) SOM.baque(); }
+          if (vy >= 0 && y <= h && y > h - 60) { y = h; vy = 0; noChao = true; pulos = 0; if (h > 0) SOM.baque(); }
           if (y < -50 && !morreu) { SOM.queda(); bater(); }
         }
         if (!morreu) {
-          const alt = abaixado ? 46 : 88;
+          const alt = abaixado ? 70 : 88;   // agachado: a altura da cabeça abaixada
           for (const o of coisas) {
             if (o.tipo === 'buraco') continue;
             if (o.tipo === 'bloco') { if (HX + 24 > o.x && HX < o.x + o.w && y < o.h - 16) { bater(); break; } continue; }
@@ -935,7 +946,9 @@ const FlipJogos = (() => {
           api.pontos(pontos());
         }
         const anda = noChao && !morreu;
-        api.heroi({ y: CHAO + 4 - y, inclina: anda ? 0 : -8, achata: abaixado ? 0.56 : 1, anda, vista: morreu ? 'frente' : 'direita' });
+        // abaixar = agachar (dobra as pernas e encolhe o corpo); no pulo duplo ele dá uma girada pra frente
+        api.heroi({ y: CHAO + 4 - y, inclina: anda ? 0 : -8, achata: 1, agacha: abaixado && !morreu, anda, vista: morreu ? 'frente' : 'direita' });
+        poeira = poeira.filter((p) => (p.vida -= dt) > 0);
         passarTextos(textos, dt);
       },
       desenhar(c) {
@@ -977,6 +990,12 @@ const FlipJogos = (() => {
             poligono(c, [[o.x + 19, yy - 2], [o.x + 7, yy - 13], [o.x + 7, yy], [o.x + 31, yy], [o.x + 31, yy - 13]], '#E5645E', TINTA, 2);
           } else if (o.tipo === 'chao') NO_CAMINHO[L.id](c, o, o.x + o.w / 2, CHAO);
           else if (o.tipo === 'ar') voador(c, o, L.id);
+        });
+        poeira.forEach((p) => {   // o "pisão" no ar do pulo duplo
+          const f = 1 - p.vida / 0.4;
+          c.save(); c.globalAlpha = 0.75 * (1 - f);
+          [-1, 0, 1].forEach((k) => circulo(c, p.x + k * (14 + f * 22), p.y + Math.abs(k) * 3, 9 + f * 9 - Math.abs(k) * 2, '#FFFFFF', TINTA, 2));
+          c.restore();
         });
         textos.forEach((t) => textoFlutuante(c, t));
       },
@@ -1213,6 +1232,355 @@ const FlipJogos = (() => {
     };
   }
 
+  /* =========================================================
+     5 · GUITARRA DO HELPY
+     As notas descem pelo braço da guitarra, cada uma na sua corda (A S D ← →).
+     As redondas é só tocar; as que têm rabo, segurar até o fim. Acertando, a energia
+     sobe (e o combo multiplica os pontos); errando, ela desce. Sem energia, acaba o show.
+     ========================================================= */
+  function guitarra(api) {
+    const CORES = ['#6FBF52', '#E5645E', '#F2C14E', '#5B9BE0', '#E39B3B'];
+    const ROTULOS = ['A', 'S', 'D', '←', '→'];
+    const TECLA = { KeyA: 0, KeyS: 1, KeyD: 2, ArrowLeft: 3, ArrowRight: 4 };
+    const CX = 372;            // o meio da pista
+    const BAIXO = 466;         // a linha de tocar
+    const HORIZ = -214;        // onde as cordas se encontrariam, lá longe
+    const LARG = 84;           // a largura de cada corda, embaixo
+    const PROF = 1.38;         // o quanto a pista afina no fundo (lá em cima fica com 42%)
+    const JANELA = 0.13;
+    const INICIO = 2.6;
+    const ESCALA = [0, 3, 5, 7, 10];   // pentatônica: cada corda é uma nota
+    const BAIXOS = [40, 43, 45, 38];   // Mi, Sol, Lá, Ré
+    // em quais dos 16 pedaços do compasso cai uma nota: [pedaço, quantos pedaços segura (0 = só tocar)]
+    const PADROES = [
+      [[[0, 0], [4, 0], [8, 0], [12, 0]], [[0, 6], [8, 0], [12, 0]], [[0, 0], [8, 6]], [[0, 0], [4, 0], [8, 4], [14, 0]]],
+      [[[0, 0], [4, 0], [6, 0], [8, 0], [12, 0]], [[0, 4], [6, 0], [8, 0], [12, 3]], [[0, 0], [2, 0], [4, 0], [8, 6]], [[0, 0], [3, 0], [6, 0], [8, 0], [12, 0]]],
+      [[[0, 0], [2, 0], [4, 0], [6, 0], [8, 0], [10, 0], [12, 0]], [[0, 0], [3, 0], [6, 0], [8, 4], [14, 0]], [[0, 6], [8, 0], [10, 0], [12, 0], [14, 0]], [[0, 0], [2, 0], [4, 6], [12, 0], [14, 0]]],
+      [[[0, 0], [2, 0], [3, 0], [4, 0], [6, 0], [8, 0], [10, 0], [11, 0], [12, 0], [14, 0]], [[0, 0], [2, 0], [4, 4], [10, 0], [12, 0], [14, 0]], [[0, 0], [1, 0], [2, 0], [4, 0], [6, 0], [8, 7]], [[0, 0], [2, 0], [4, 0], [5, 0], [6, 0], [8, 0], [10, 0], [12, 4]]],
+    ];
+    const freq = (midi) => 440 * 2 ** ((midi - 69) / 12);
+    const rnd = Math.random;
+
+    let agora = 0;
+    const compassos = [];
+    const sons = [];
+    let notas = [];
+    let corda = 2;             // a última corda sorteada (a melodia anda de pouco em pouco)
+    let energia = 60;
+    let combo = 0;
+    let maior = 0;
+    let pontos = 0;
+    let acabou = false;
+    const textos = [];
+    const brilho = [0, 0, 0, 0, 0];
+    const fogo = [0, 0, 0, 0, 0];
+    const apertada = [false, false, false, false, false];
+    let palhetada = 0;
+    let lado = 1;
+
+    const tempo = () => Math.max(0, agora - INICIO);
+    const vezes = () => Math.min(4, 1 + Math.floor(combo / 10));
+    const olhar = () => Math.max(1.05, 1.75 - tempo() * 0.005);   // quantos segundos de música aparecem na pista
+    const escala = (dt) => 1 / (1 + (PROF * dt) / olhar());
+    const telaY = (s) => HORIZ + (BAIXO - HORIZ) * s;
+    const telaX = (col, s) => CX + (col - 2) * LARG * s;
+    function compassoDe(t) {
+      for (let i = compassos.length - 1; i >= 0; i--) if (compassos[i].t0 <= t) return compassos[i];
+      return compassos[0];
+    }
+
+    /** O som da corda: um pouco rasgado, com o filtro de amplificador. Devolve como abafar. */
+    function tocar(f, dur) {
+      const a = ctxAudio();
+      if (!a) return () => {};
+      const t = a.currentTime;
+      const g = a.createGain();
+      const filtro = a.createBiquadFilter();
+      filtro.type = 'lowpass'; filtro.frequency.value = 2400; filtro.Q.value = 2;
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.055, t + 0.008);
+      g.gain.exponentialRampToValueAtTime(0.026, t + 0.2);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      const os = [[f, 'sawtooth'], [f * 1.006, 'sawtooth'], [f / 2, 'square']].map(([fr, tipo]) => {
+        const o = a.createOscillator(); o.type = tipo; o.frequency.value = fr; o.connect(filtro); o.start(t); o.stop(t + dur + 0.05); return o;
+      });
+      filtro.connect(g).connect(a.destination);
+      return () => {
+        const n = a.currentTime;
+        try {
+          g.gain.cancelScheduledValues(n); g.gain.setValueAtTime(Math.max(0.0001, g.gain.value), n); g.gain.exponentialRampToValueAtTime(0.0001, n + 0.06);
+          os.forEach((o) => o.stop(n + 0.08));
+        } catch { /* já tinha parado */ }
+      };
+    }
+
+    function gerar() {
+      const i = compassos.length;
+      const ant = compassos[i - 1];
+      const t0 = ant ? ant.t0 + ant.dur : INICIO;
+      const bpm = Math.min(176, 96 + i * 2.2);
+      const dur = 240 / bpm;
+      const raiz = BAIXOS[Math.floor(i / 2) % 4];
+      let desenho;
+      if (ant && i % 4 % 2 === 1 && rnd() < 0.55) desenho = ant.desenho;   // o riff se repete: dá para pegar o jeito
+      else {
+        const nivel = Math.min(PADROES.length - 1, Math.floor(i / 6));
+        const lista = PADROES[nivel];
+        desenho = lista[Math.floor(rnd() * lista.length)].map(([p, seg]) => {
+          const passo = escolhe([-2, -1, -1, 1, 1, 2, 0]);
+          corda += passo;
+          if (corda < 0) corda = 1; if (corda > 4) corda = 3;
+          return [p, seg, corda];
+        });
+      }
+      compassos.push({ t0, dur, bpm, desenho });
+      desenho.forEach(([p, seg, col]) => notas.push({ t: t0 + (p / 16) * dur, dur: (seg / 16) * dur, col, estado: 0, f: freq(raiz + 24 + ESCALA[col]) }));
+      // a banda: bumbo, caixa, chimbal, baixo e a base distorcida
+      const bat = dur / 4;
+      for (let b = 0; b < 4; b++) {
+        const t = t0 + b * bat;
+        if (b % 2 === 0) sons.push({ t, fn: (em) => nota(140, 0.14, { tipo: 'sine', vol: 0.17, desliza: -95, em }) });
+        if (b === 2) sons.push({ t: t + bat / 2, fn: (em) => nota(140, 0.12, { tipo: 'sine', vol: 0.12, desliza: -95, em }) });
+        if (b % 2) sons.push({ t, fn: (em) => { chiado(0.14, { vol: 0.06, corte: 1500, em }); nota(190, 0.08, { tipo: 'triangle', vol: 0.04, em }); } });
+        [0, 0.5].forEach((m) => {
+          sons.push({ t: t + m * bat, fn: (em) => chiado(0.03, { vol: 0.02, corte: 8000, em }) });
+          sons.push({ t: t + m * bat, fn: (em) => { nota(freq(raiz), bat * 0.45, { tipo: 'triangle', vol: 0.09, em }); nota(freq(raiz + 12), bat * 0.4, { tipo: 'sawtooth', vol: 0.008, em }); nota(freq(raiz + 19), bat * 0.4, { tipo: 'sawtooth', vol: 0.006, em }); } });
+        });
+      }
+      sons.sort((a, b) => a.t - b.t);
+    }
+
+    function texto(txt, cor, col = 2, tam = 26) { textos.push({ txt, x: telaX(col, 1), y: BAIXO - 70, vida: 0.45, cor, tam }); if (textos.length > 8) textos.shift(); }
+    function mudarEnergia(q) {
+      if (acabou) return;
+      energia = limita(energia + q, 0, 100);
+      if (energia > 0) return;
+      acabou = true;
+      notas.forEach((n) => n.abafa?.());
+      SOM.queda();
+      api.heroi({ humor: 'triste', tremer: true });
+      setTimeout(() => api.fim(Math.floor(pontos)), 900);
+    }
+    function errar(col, q, txt) {
+      combo = 0;
+      if (txt) texto(txt, '#FF8A80', col, 24);
+      nota(98, 0.16, { tipo: 'sawtooth', vol: 0.04, desliza: -30 });
+      api.heroi({ humor: 'surpreso' });
+      mudarEnergia(-q);
+    }
+    function acertou(n) {
+      combo += 1; maior = Math.max(maior, combo);
+      fogo[n.col] = 1;
+      palhetada = 0.16; lado = -lado;
+      api.heroi({ toca: true });
+      if (combo % 25 === 0) {
+        textos.push({ txt: `COMBO ${combo}!`, x: CX, y: 210, vida: 0.9, tam: 34 });
+        SOM.poder(); mudarEnergia(8); api.heroi({ humor: 'comemorando' });
+      }
+    }
+    function apertar(col) {
+      brilho[col] = 1;
+      if (acabou || agora < INICIO - 0.3) return;
+      const n = notas.find((x) => !x.estado && x.col === col && Math.abs(x.t - agora) <= JANELA);
+      if (!n) { errar(col, 2.5); return; }
+      const d = Math.abs(n.t - agora);
+      const j = d <= 0.05 ? ['PERFEITO!', '#FFE58A', 60, 2.5] : d <= 0.09 ? ['ÓTIMO', '#B5F08A', 50, 1.5] : ['BOM', '#CFE4FF', 35, 0.5];
+      pontos += j[2] * vezes();
+      mudarEnergia(j[3]);
+      texto(j[0], j[1], col, 22);
+      acertou(n);
+      if (n.dur > 0) { n.estado = 3; n.abafa = tocar(n.f, n.dur + 0.25); } else { n.estado = 1; tocar(n.f, 0.42); }
+    }
+    function soltar(col) {
+      const n = notas.find((x) => x.estado === 3 && x.col === col);
+      if (!n) return;
+      n.abafa?.();
+      const falta = n.t + n.dur - agora;
+      if (falta > 0.14) { n.estado = 2; errar(col, 3, 'SOLTOU'); } else n.estado = 1;
+    }
+
+    // ---------- o desenho ----------
+    function gema(c, x, y, s, cor, apagada) {
+      c.save();
+      if (apagada) c.globalAlpha = 0.3;
+      c.beginPath(); c.ellipse(x, y + 5 * s, 33 * s, 20 * s, 0, 0, Math.PI * 2); c.fillStyle = TINTA; c.fill();
+      c.beginPath(); c.ellipse(x, y, 33 * s, 20 * s, 0, 0, Math.PI * 2); c.fillStyle = cor; c.fill(); c.lineWidth = 3 * s; c.strokeStyle = TINTA; c.stroke();
+      c.beginPath(); c.ellipse(x, y, 20 * s, 11 * s, 0, 0, Math.PI * 2); c.fillStyle = '#FFF8EE'; c.fill(); c.stroke();
+      c.beginPath(); c.ellipse(x - 4 * s, y - 3 * s, 8 * s, 4 * s, 0, 0, Math.PI * 2); c.fillStyle = cor; c.fill();
+      c.restore();
+    }
+    function pista(c) {
+      const sTopo = escala(olhar());
+      const sBase = (H - HORIZ) / (BAIXO - HORIZ);
+      const borda = (s, lado2) => [CX + lado2 * 2.5 * LARG * s + lado2 * 14 * s, telaY(s)];
+      // o braço da guitarra
+      poligono(c, [borda(sTopo, -1), borda(sTopo, 1), borda(sBase, 1), borda(sBase, -1)], '#2A1F1A', TINTA, 4);
+      poligono(c, [[CX - 2.5 * LARG * sTopo, telaY(sTopo)], [CX + 2.5 * LARG * sTopo, telaY(sTopo)], [CX + 2.5 * LARG * sBase, H], [CX - 2.5 * LARG * sBase, H]], '#3B2C24', null);
+      // os trastes: uma linha por tempo (a do compasso mais grossa)
+      const cp = compassoDe(agora);
+      const bat = cp.dur / 4;
+      for (let k = -1; k < 40; k++) {
+        const tb = cp.t0 + k * bat;
+        const dt = tb - agora;
+        if (dt < -0.3) continue;
+        if (dt > olhar()) break;
+        const s = escala(dt);
+        c.fillStyle = k % 4 === 0 ? 'rgba(242,210,122,.55)' : 'rgba(255,255,255,.16)';
+        c.fillRect(CX - 2.5 * LARG * s, telaY(s) - (k % 4 === 0 ? 2.5 : 1) * s, 5 * LARG * s, (k % 4 === 0 ? 5 : 2) * s);
+      }
+      // as cordas
+      for (let k = 0; k < 5; k++) {
+        c.strokeStyle = brilho[k] > 0.2 ? mistura('#C9C1A8', CORES[k], brilho[k]) : 'rgba(201,193,168,.55)'; c.lineWidth = 2 + k * 0.4;
+        c.beginPath(); c.moveTo(telaX(k, sTopo), telaY(sTopo)); c.lineTo(telaX(k, sBase), H); c.stroke();
+      }
+      // o fundo escurece (a névoa do palco)
+      c.save();
+      c.beginPath(); [borda(sTopo, -1), borda(sTopo, 1), borda(sBase, 1), borda(sBase, -1)].forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y))); c.closePath(); c.clip();
+      const g = c.createLinearGradient(0, telaY(sTopo), 0, telaY(sTopo) + 90);
+      g.addColorStop(0, 'rgba(27,18,40,.95)'); g.addColorStop(1, 'rgba(27,18,40,0)');
+      c.fillStyle = g; c.fillRect(CX - 3 * LARG, telaY(sTopo) - 2, 6 * LARG, 92);
+      c.restore();
+    }
+    function notasNaPista(c) {
+      const vis = notas.filter((n) => n.estado !== 1 || n.dur > 0).filter((n) => n.t - agora < olhar() + 0.1);
+      // primeiro os rabos (as notas de segurar)
+      vis.forEach((n) => {
+        if (!n.dur || n.estado === 1) return;
+        const ini = Math.max(-0.3, Math.max(n.t, n.estado === 3 ? agora : n.t) - agora);
+        const fim = Math.min(n.t + n.dur - agora, olhar());
+        if (fim <= ini) return;
+        const s0 = escala(ini); const s1 = escala(fim);
+        const tremido = n.estado === 3 ? Math.sin(agora * 60) * 2.5 : 0;
+        const w0 = 13 * s0; const w1 = 13 * s1;
+        const x0 = telaX(n.col, s0); const x1 = telaX(n.col, s1);
+        c.save(); if (n.estado === 2) c.globalAlpha = 0.3;
+        poligono(c, [[x1 - w1, telaY(s1)], [x1 + w1, telaY(s1)], [x0 + w0 + tremido, telaY(s0)], [x0 - w0 + tremido, telaY(s0)]], CORES[n.col], TINTA, 2.5);
+        poligono(c, [[x1 - w1 * 0.35, telaY(s1)], [x1 + w1 * 0.35, telaY(s1)], [x0 + w0 * 0.35 + tremido, telaY(s0)], [x0 - w0 * 0.35 + tremido, telaY(s0)]], 'rgba(255,248,238,.6)', null);
+        c.restore();
+      });
+      // depois as gemas, de trás para a frente
+      [...vis].reverse().forEach((n) => {
+        if (n.estado === 1 || n.estado === 3) return;
+        const dt = n.t - agora;
+        if (dt > olhar() || dt < -0.35) return;
+        const s = escala(dt);
+        gema(c, telaX(n.col, s), telaY(s), s, CORES[n.col], n.estado === 2);
+      });
+    }
+    function botoes(c) {
+      for (let k = 0; k < 5; k++) {
+        const x = telaX(k, 1);
+        const b = apertada[k] ? 1 : brilho[k];
+        c.beginPath(); c.ellipse(x, BAIXO + 6, 36, 22, 0, 0, Math.PI * 2); c.fillStyle = TINTA; c.fill();
+        c.beginPath(); c.ellipse(x, BAIXO + (apertada[k] ? 4 : 0), 36, 22, 0, 0, Math.PI * 2);
+        c.fillStyle = b > 0.3 ? mistura(CORES[k], '#FFFFFF', 0.25 * b) : '#1E1A16'; c.fill();
+        c.lineWidth = 5; c.strokeStyle = CORES[k]; c.stroke();
+        c.lineWidth = 2.5; c.strokeStyle = TINTA; c.beginPath(); c.ellipse(x, BAIXO + (apertada[k] ? 4 : 0), 39, 25, 0, 0, Math.PI * 2); c.stroke();
+        letra(c, ROTULOS[k], x, BAIXO + (apertada[k] ? 5 : 1), 20, b > 0.3 ? '#FFF8EE' : CORES[k], { linha: 4 });
+        if (fogo[k] > 0) {   // a chama do acerto
+          c.save(); c.globalAlpha = fogo[k];
+          const h = 40 + (1 - fogo[k]) * 50;
+          poligono(c, [[x - 26, BAIXO - 4], [x - 12, BAIXO - h * 0.7], [x, BAIXO - h], [x + 12, BAIXO - h * 0.7], [x + 26, BAIXO - 4]], mistura(CORES[k], '#FFE58A', 0.5), null);
+          poligono(c, [[x - 13, BAIXO - 4], [x, BAIXO - h * 0.6], [x + 13, BAIXO - 4]], '#FFF8EE', null);
+          c.restore();
+        }
+      }
+    }
+    function barraEnergia(c, pulso) {
+      const x = 52; const y0 = 110; const h = 350;
+      forma(c, x - 20, y0 - 14, 40, h + 28, { r: 14, cor: '#1B2114' });
+      const cor = energia < 25 ? (Math.floor(agora * 6) % 2 ? '#FF8A80' : '#E0625A') : energia < 55 ? '#F2C14E' : '#7FD15A';
+      const v = (h - 8) * (energia / 100);
+      if (v > 2) forma(c, x - 12, y0 + h - 4 - v, 24, v, { r: 6, cor, traco: null });
+      c.fillStyle = 'rgba(255,255,255,.25)'; if (v > 10) c.fillRect(x - 8, y0 + h - v, 5, v - 8);
+      [0.25, 0.5, 0.75].forEach((f) => { c.fillStyle = 'rgba(0,0,0,.35)'; c.fillRect(x - 14, y0 + h - 4 - (h - 8) * f, 28, 2); });
+      circulo(c, x, y0 - 30, 16 + pulso * 2, energia < 25 ? '#E5645E' : '#F2C14E', TINTA, 3);
+      poligono(c, [[x + 3, y0 - 44], [x - 7, y0 - 28], [x, y0 - 28], [x - 4, y0 - 16], [x + 7, y0 - 33], [x, y0 - 33]], '#FFF8EE', TINTA, 2);
+    }
+
+    return {
+      iniciar() {
+        for (let i = 0; i < 3; i++) gerar();
+        api.pontos(0);
+        api.heroi({ x: 790, y: 512, tam: 236, humor: 'feliz', vista: 'frente' });
+      },
+      tecla(k, solto) {
+        if (!(k in TECLA)) return;
+        const col = TECLA[k];
+        apertada[col] = !solto;
+        if (solto) soltar(col); else apertar(col);
+      },
+      soltarTudo() { apertada.fill(false); notas.forEach((n) => { if (n.estado === 3) { n.abafa?.(); n.estado = 1; } }); },
+      clique(x, y) {
+        if (y < BAIXO - 120) return;
+        const col = Math.round((x - CX) / LARG + 2);
+        if (col >= 0 && col < 5) { apertar(col); soltar(col); }
+      },
+      passo(dt) {
+        const antes = agora;
+        agora += dt;
+        if (antes < INICIO) {
+          const f = Math.ceil((INICIO - agora) / 0.7);
+          if (f !== Math.ceil((INICIO - antes) / 0.7) && f < 4 && f >= 0) SOM.conta(f <= 0);
+        }
+        while (compassos[compassos.length - 1].t0 < agora + 6) gerar();
+        while (sons.length && sons[0].t < agora + 0.12) { const s = sons.shift(); if (!acabou && s.t > agora - 0.1) s.fn(s.t - agora); }
+        for (const n of notas) {
+          if (acabou || n.t > agora) break;
+          if (!n.estado && agora - n.t > JANELA) { n.estado = 2; errar(n.col, Math.min(16, 8 + tempo() * 0.05), 'ERROU'); }
+          if (n.estado === 3) {   // segurando: pontos enquanto a nota toca
+            pontos += 60 * vezes() * dt;
+            fogo[n.col] = Math.max(fogo[n.col], 0.6);
+            if (agora >= n.t + n.dur) { n.estado = 1; n.abafa?.(); mudarEnergia(1.5); }
+          }
+        }
+        notas = notas.filter((n) => n.t + n.dur > agora - 1.5);
+        for (let k = 0; k < 5; k++) { brilho[k] = Math.max(0, brilho[k] - dt * 5); fogo[k] = Math.max(0, fogo[k] - dt * 3.5); }
+        palhetada = Math.max(0, palhetada - dt);
+        const cp = compassoDe(agora);
+        const quica = agora < INICIO ? 0 : Math.abs(Math.sin(((agora - INICIO) * Math.PI) / (cp.dur / 4))) * 6;
+        if (!acabou) {
+          api.heroi({ pula: quica, inclina: palhetada > 0 ? lado * 5 : energia < 25 ? -3 : 0 });
+          api.pontos(Math.floor(pontos));
+        }
+        passarTextos(textos, dt);
+      },
+      desenhar(c) {
+        const cp = compassoDe(agora);
+        const pulso = agora < INICIO ? 0 : 1 - (((agora - cp.t0) / (cp.dur / 4)) % 1);
+        // o palco
+        ceu(c, '#1B1228', '#4A2440', 430);
+        [[150, '#E5645E'], [470, '#F2C14E'], [800, '#5B9BE0'], [930, '#6FBF52']].forEach(([x, cor], i) => {
+          const a = Math.sin(agora * 0.9 + i * 1.7) * 120;
+          c.save(); c.globalAlpha = 0.08 + pulso * 0.1;
+          poligono(c, [[x - 12, 0], [x + 12, 0], [x + a + 120, 470], [x + a - 120, 470]], cor, null);
+          c.restore();
+        });
+        c.fillStyle = '#2E2230'; c.fillRect(0, 470, W, 70);
+        c.fillStyle = '#5A4038'; c.fillRect(0, 470, W, 8);
+        // as caixas de som atrás do Helpy
+        [[650, 300], [880, 268]].forEach(([x, y]) => {
+          const s = 1 + pulso * 0.05;
+          forma(c, x - 52, y, 104, 474 - y, { r: 8, cor: '#2D3227' });
+          [y + 50, y + 130].forEach((cy) => { if (cy < 440) { circulo(c, x, cy, 30 * s, '#5B6350', TINTA, 3); circulo(c, x, cy, 11 * s, '#C9C1A8'); } });
+        });
+        pista(c);
+        notasNaPista(c);
+        botoes(c);
+        barraEnergia(c, pulso);
+        // combo e o multiplicador
+        if (combo > 3) letra(c, `${combo}`, 640, 150, Math.round(42 + Math.min(18, combo * 0.15) + pulso * 4), '#fff', { linha: 8 });
+        if (combo > 3) letra(c, 'COMBO', 640, 186, 15, '#FFE58A', { linha: 4 });
+        const v = vezes();
+        circulo(c, 640, 92, 30 + (v > 1 ? pulso * 3 : 0), v > 1 ? ['', '#5B9BE0', '#6FBF52', '#E39B3B', '#E5645E'][v] : '#3C4334', TINTA, 4);
+        letra(c, `x${v}`, 640, 93, 26, '#FFF8EE', { linha: 5 });
+        if (agora < INICIO) { const f = Math.ceil((INICIO - agora) / 0.7); if (f < 4) letra(c, String(f), CX, 230, 100, '#FFE58A', { linha: 14 }); }
+        else if (agora < INICIO + 0.6) letra(c, 'JÁ!', CX, 230, 90, '#9FE870', { linha: 14 });
+        textos.forEach((t) => textoFlutuante(c, t));
+      },
+    };
+  }
+
   // ---------- a arte de cada jogo (na tela da máquina) ----------
   const seta = (x, y, g, cor) => `<path transform="translate(${x} ${y}) rotate(${g})" d="M8 0L0-8V-3.4H-8V3.4H0V8z" fill="${cor}" stroke="${TINTA}" stroke-width="2" stroke-linejoin="round"/>`;
   const pilha = (x, y, w, cor) => `<rect x="${x}" y="${y}" width="${w}" height="11" rx="3" fill="${cor}" stroke="${TINTA}" stroke-width="2.5"/>`;
@@ -1220,10 +1588,11 @@ const FlipJogos = (() => {
     ritmo: `<rect width="120" height="80" fill="#3B2C52"/><path d="M14 0h36v80H14zM70 0h36v80H70z" fill="#454D3B"/><g class="arte-desce">${seta(24, 14, 180, '#F0A640')}${seta(40, 32, 90, '#5B9BE0')}${seta(24, 50, 270, '#6FBF52')}${seta(80, 24, 0, '#E5645E')}${seta(96, 44, 180, '#F0A640')}</g><path d="M14 66h36M70 66h36" stroke="#FFE58A" stroke-width="4"/><path d="M57 60V38l8-3v22" stroke="#FFF8EE" stroke-width="3" fill="none"/><circle cx="54" cy="61" r="4" fill="#FFF8EE"/><circle cx="62" cy="58" r="4" fill="#FFF8EE"/>`,
     torre: `<rect width="120" height="80" fill="#8CCBEF"/><g class="arte-balanca"><path d="M62 0v12" stroke="${TINTA}" stroke-width="3"/>${pilha(44, 12, 36, '#E2B37A')}</g>${pilha(36, 34, 44, '#C99257')}${pilha(32, 45, 50, '#D9A465')}${pilha(28, 56, 60, '#C99257')}${pilha(24, 67, 68, '#A8794A')}`,
     entregador: `<rect width="120" height="80" fill="#F0A08A"/><circle cx="88" cy="30" r="13" fill="#FFE07A"/><path d="M0 58V34h18v10h14V26h16v18h16V36h18v22z" fill="#7A5A78"/><rect y="58" width="120" height="22" fill="#5B5F57"/><path class="arte-anda" d="M-24 69h16M8 69h16M40 69h16M72 69h16M104 69h16" stroke="#F2D27A" stroke-width="3"/><path d="M78 58l8-22 8 22z" fill="#F07A2B" stroke="${TINTA}" stroke-width="2.5" stroke-linejoin="round"/><rect x="28" y="42" width="18" height="16" rx="2" fill="#D9A465" stroke="${TINTA}" stroke-width="2.5"/><path d="M10 40q14-26 40-14" stroke="#fff" stroke-width="3" fill="none" stroke-dasharray="3 5" stroke-linecap="round"/>`,
+    guitarra: `<rect width="120" height="80" fill="#2B1838"/><path d="M46 0h28l38 80H8z" fill="#3B2C24"/><path d="M49 0L20 80M54.5 0L40 80M60 0v80M65.5 0L80 80M71 0l29 80" stroke="#C9C1A8" stroke-width="1.2" opacity=".55"/><g class="arte-desce">${[[55, 10, '#E5645E', 4], [66, 26, '#5B9BE0', 5], [47, 40, '#6FBF52', 6], [60, 52, '#F2C14E', 6.5]].map(([x, y, c, r]) => `<ellipse cx="${x}" cy="${y}" rx="${r * 1.5}" ry="${r}" fill="${c}" stroke="${TINTA}" stroke-width="1.6"/>`).join('')}</g>${['#6FBF52', '#E5645E', '#F2C14E', '#5B9BE0', '#E39B3B'].map((c, i) => `<ellipse cx="${22 + i * 19}" cy="70" rx="8" ry="5" fill="#1E1A16" stroke="${c}" stroke-width="2.5"/>`).join('')}`,
     subida: `<rect width="120" height="80" fill="#1B1B45"/><path d="M0 80V56q60-22 120 0v24z" fill="#5AA7E8"/><circle cx="96" cy="18" r="13" fill="#E4E2D2"/><circle cx="92" cy="15" r="3" fill="#C9C7B5"/><circle cx="100" cy="23" r="2.4" fill="#C9C7B5"/><path d="M20 14h2M46 8h2M64 22h2M14 34h2" stroke="#fff" stroke-width="2"/><rect x="18" y="62" width="32" height="8" rx="4" fill="#6FBF52" stroke="${TINTA}" stroke-width="2.5"/><rect x="62" y="46" width="30" height="8" rx="4" fill="#fff" stroke="${TINTA}" stroke-width="2.5"/><rect x="28" y="30" width="28" height="8" rx="4" fill="#8A93C4" stroke="${TINTA}" stroke-width="2.5"/><g class="arte-pula"><circle cx="77" cy="34" r="7" fill="#F2C14E" stroke="${TINTA}" stroke-width="2.5"/><path d="M42 22V10m-5 5l5-5 5 5" stroke="#FFE58A" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>`,
   };
 
-  return { W, H, TINTA, JOGOS, ARTES, SOM, FABRICAS: { ritmo, torre, entregador, subida } };
+  return { W, H, TINTA, JOGOS, ARTES, SOM, FABRICAS: { ritmo, torre, entregador, subida, guitarra } };
 })();
 
 window.FlipJogos = FlipJogos;

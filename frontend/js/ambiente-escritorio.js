@@ -86,24 +86,36 @@ const AmbEscritorio = (() => {
       <rect x="12" y="76" width="252" height="70" rx="6" fill="#A9774A" ${traco(5)}/><path d="M208 84v56" ${traco(3)}/><path d="M228 104h18M228 126h18" ${traco(4)}/>
       <rect x="2" y="50" width="272" height="34" rx="10" fill="#D9A56E" ${traco(5)}/><path d="M16 59h244" stroke="rgba(255,255,255,.35)" stroke-width="5" stroke-linecap="round"/>
       <path d="M58 40v20M38 63h42" ${traco(9)}/>
-      <g class="esc-monitor" data-monitor="${m.pc}"><rect class="esc-luz" x="4" y="-36" width="110" height="80" rx="12" fill="${m.cor}"/><rect x="8" y="-32" width="102" height="72" rx="9" fill="#3C4334" ${traco(5)}/><rect x="17" y="-23" width="84" height="54" rx="5" fill="#2D3227"/><image href="assets/logo.png" x="30" y="-20" width="58" height="47"/></g>
+      <g class="esc-monitor" data-monitor="${m.tela ?? m.pc}"><rect class="esc-luz" x="4" y="-36" width="110" height="80" rx="12" fill="${m.cor}"/><rect x="8" y="-32" width="102" height="72" rx="9" fill="#3C4334" ${traco(5)}/><rect x="17" y="-23" width="84" height="54" rx="5" fill="#2D3227"/><image href="assets/logo.png" x="30" y="-20" width="58" height="47"/></g>
       <path d="M130 62h66l6 12h-78z" fill="#F4EBD5" ${traco(3)}/><path d="M136 66h56M133 70h60" stroke="#B9AE90" stroke-width="2" stroke-dasharray="6 3"/>
       <path d="M214 52h34l5 9h-36z" fill="#fff" ${traco(2.5)}/><path d="M212 58h34l5 9h-36z" fill="#FFF8EE" ${traco(2.5)}/>
       <rect x="252" y="42" width="15" height="17" rx="3" fill="${m.cor}" ${traco(3)}/><path d="M256 36q3-5 0-9M263 36q3-5 0-9" fill="none" stroke="rgba(255,255,255,.75)" stroke-width="2.5" stroke-linecap="round"/>
-      <rect x="22" y="94" width="176" height="38" rx="8" fill="#FFF8EE" ${traco(4)}/><rect x="28" y="100" width="7" height="26" rx="3" fill="${m.cor}"/><text x="116" y="120" text-anchor="middle" class="esc-nome" data-pc="${m.pc}"></text>`;
+      <rect x="22" y="94" width="176" height="38" rx="8" fill="#FFF8EE" ${traco(4)}/><rect x="28" y="100" width="7" height="26" rx="3" fill="${m.cor}"/><text x="116" y="120" text-anchor="middle" class="esc-nome" ${m.nome ? '' : `data-pc="${m.pc}"`}>${m.nome || ''}</text>`;
   }
   const cadeira = (cor) => `<path d="M55 118v20M30 142h50" ${traco(8)}/><rect x="3" y="4" width="104" height="104" rx="26" fill="${cor}" ${traco(5)}/><rect x="17" y="18" width="76" height="64" rx="16" fill="rgba(0,0,0,.16)"/>`;
   const vidro = (h) => `<rect x="3" y="3" width="28" height="${h - 6}" rx="4" fill="#5F7378" ${traco(5)}/><rect x="8" y="10" width="18" height="${h - 64}" rx="3" fill="#CDEBF3" ${traco(3)}/><path d="M14 22v${h - 100}" stroke="#fff" stroke-width="4" stroke-linecap="round"/>`;
   const planta = `<ellipse cx="45" cy="112" rx="34" ry="8" fill="rgba(0,0,0,.25)"/><path d="M45 78Q10 66 6 28q32 6 39 44Q40 26 62 4q17 30-8 68 6-30 34-32-4 30-43 38z" fill="#5E9C45" ${traco(3.5)}/><path d="M22 74h46l-6 38H28z" fill="#F4EBD5" ${traco()}/><path d="M19 70h52v12H19z" fill="#fff" ${traco()}/>`;
 
   /** A vista: a cidade lá embaixo, o sol, nuvens, pássaros e os carros na avenida (só isso se mexe). */
-  function vista() {
+  const VISTA_BAIXO = 440;   // a continuação da cidade, que só aparece olhando da sacada
+  function vista(parte = 'cima') {
     const w = X1 - SACADA; const h = ALTO;
     const predio = (x, y, lg, base, cor, luz, col) => { let j = ''; for (let b = y + 18; b < base - 22; b += 28) for (let a = 0; a < col; a++) if ((a * 7 + b) % 5) j += `<rect x="${(x + 11 + a * ((lg - 14) / col)).toFixed(1)}" y="${b}" width="${((lg - 14) / col - 7).toFixed(1)}" height="14" rx="2"/>`; return `<rect x="${x}" y="${y}" width="${lg}" height="${base - y}" fill="${cor}" stroke="#55788F" stroke-width="3"/><rect x="${x - 4}" y="${y - 7}" width="${lg + 8}" height="11" rx="3" fill="${cor}" stroke="#55788F" stroke-width="3"/><g fill="${luz}">${j}</g>`; };
     const nuvem = (x, y, s, n) => `<g transform="translate(${x} ${y}) scale(${s})"><path class="esc-nuvem n${n}" d="M20 40q-20 0-18-16t20-14Q30-10 52-6t28 18q26-4 26 14t-22 14z" fill="#fff"/></g>`;
     const passaro = (y, n, s) => `<g transform="translate(-50 ${y})"><g class="esc-voa v${n}"><g transform="scale(${s})"><path class="esc-asa" d="M-18-9Q-8-14 0 0 8-14 18-9" fill="none" stroke="#33505F" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/></g></g></g>`;
     const copas = (y, r, n, cor, d) => Array.from({ length: n }, (_, i) => { const x = i * (w / (n - 1)) + ((i * d) % 17); const b = y + ((i * 13) % 5) * 5; return `<circle cx="${x.toFixed(0)}" cy="${b}" r="${r + ((i * 7) % 4) * 4}" fill="${cor[i % cor.length]}" stroke="#3F6B34" stroke-width="3"/><path d="M${(x - r * .45).toFixed(0)} ${b - r * .3}q${r * .4}-${r * .45} ${r * .8}-${r * .1}" fill="none" stroke="rgba(255,255,255,.3)" stroke-width="5" stroke-linecap="round"/>`; }).join('');
     const carro = (y, n, cor, van) => `<g transform="translate(-120 ${y})"><g class="esc-carro c${n}"><ellipse cx="48" cy="33" rx="50" ry="6" fill="rgba(0,0,0,.25)"/>${van ? `<path d="M2 28V-12q0-6 6-6h56q5 0 5 5v5h12q5 0 8 6l7 13v17z" fill="${cor}" ${traco(3.5)}/><path d="M71-2h11l7 13H71z" fill="#CDEBF3" ${traco(2.5)}/><path d="M4 8h62" stroke="#E5645E" stroke-width="7"/>` : `<path d="M2 28V14q0-8 12-9l12-15q3-4 8-4h26q5 0 8 4l12 15 14 4q5 2 5 7v12z" fill="${cor}" ${traco(3.5)}/><path d="M32 4l8-10h20l9 10z" fill="#CDEBF3" ${traco(2.5)}/>`}<circle cx="24" cy="29" r="9" fill="#2D3227" ${traco(3)}/><circle cx="76" cy="29" r="9" fill="#2D3227" ${traco(3)}/><circle cx="24" cy="29" r="3" fill="#C9D8DC"/><circle cx="76" cy="29" r="3" fill="#C9D8DC"/></g></g>`;
+    if (parte === 'baixo') {
+      const telhado = (x, y, lg, cor) => `<path d="M${x} ${y + 30}l${lg / 2} -30 ${lg / 2} 30z" fill="${cor}" stroke="#55788F" stroke-width="3" stroke-linejoin="round"/><rect x="${x + 6}" y="${y + 30}" width="${lg - 12}" height="46" fill="#F4EBD5" stroke="#55788F" stroke-width="3"/><rect x="${x + lg / 2 - 9}" y="${y + 50}" width="18" height="26" fill="#8A6038"/>`;
+      return `<rect width="${w}" height="${VISTA_BAIXO}" fill="#A9D08E"/>
+        ${[[14, 66, 96, '#C97F52'], [130, 74, 84, '#B5654A'], [236, 62, 104, '#D9956A'], [364, 72, 90, '#C97F52'], [478, 64, 100, '#B5654A'], [600, 70, 92, '#D9956A'], [716, 62, 104, '#C97F52'], [842, 72, 92, '#B5654A']].map(([x, y, l, c]) => telhado(x, y, l, c)).join('')}
+        <path d="M0 186H${w}V292H0z" fill="#6B7478" ${traco(4)}/><path d="M0 196H${w}M0 282H${w}" stroke="#D8DDD8" stroke-width="7"/><path d="M0 239H${w}" stroke="#FFE07A" stroke-width="6" stroke-dasharray="38 26"/>
+        ${carro(206, 2, '#E5645E', 0)}${carro(256, 4, '#6FBF52', 1)}
+        ${copas(330, 32, 20, ['#6FA956', '#5E9C45', '#83BD69'], 5)}
+        ${predio(120, 372, 110, 460, '#C98B7A', '#FFF3C4', 4)}${predio(470, 362, 130, 460, '#7FA9C4', '#E9F6FB', 4)}${predio(790, 380, 120, 460, '#E0C48A', '#FFF8EE', 3)}
+        ${copas(-10, 34, 19, ['#5E9C45', '#6FA956', '#528B3B'], 7)}
+        <rect x="-4" width="22" height="${VISTA_BAIXO}" fill="#C9D8DC" ${traco(5)}/>`;
+    }
     return `<linearGradient id="escCeu" x1="0" y1="0" x2="0" y2="1"><stop class="ceu-a" offset="0" stop-color="#4FA9E6"/><stop class="ceu-b" offset=".62" stop-color="#BFE6F7"/><stop class="ceu-c" offset="1" stop-color="#FFE9C2"/></linearGradient>
       <rect width="${w}" height="${h}" fill="#A9D08E"/><rect width="${w}" height="500" fill="url(#escCeu)"/>
       ${TEMPO.astros(690, 170, w, 470)}
@@ -117,7 +129,7 @@ const AmbEscritorio = (() => {
       <path d="M0 1006H${w}V1112H0z" fill="#6B7478" ${traco(4)}/><path d="M0 1016H${w}M0 1102H${w}" stroke="#D8DDD8" stroke-width="7"/><path d="M0 1059H${w}" stroke="#FFE07A" stroke-width="6" stroke-dasharray="38 26"/>
       ${carro(1026, 1, '#F0A640', 0)}${carro(1024, 2, '#FFF8EE', 1)}${carro(1076, 3, '#5B9BE0', 0)}${carro(1076, 4, '#8A63C9', 0)}
       ${copas(1150, 34, 19, ['#5E9C45', '#6FA956', '#528B3B'], 7)}
-      <path class="esc-nuvem n2" d="M-20 ${h}V${h - 30}q46-44 100-12 34-44 92-16 46-40 100-8 46-34 100 2 34-44 92-12 56-38 100 0 46-34 92 4 46-38 100-4 56-34 100 8 34-34 100 0 40-30 100 4V${h}z" fill="#fff"/>
+      <path class="esc-nuvem n2 esc-faixa" d="M-20 ${h}V${h - 30}q46-44 100-12 34-44 92-16 46-40 100-8 46-34 100 2 34-44 92-12 56-38 100 0 46-34 92 4 46-38 100-4 56-34 100 8 34-34 100 0 40-30 100 4V${h}z" fill="#fff"/>
       ${passaro(120, 1, 1)}${passaro(152, 2, .75)}${passaro(96, 3, .8)}${passaro(262, 4, .62)}${passaro(290, 5, .55)}
       <rect x="-4" width="22" height="${h}" fill="#C9D8DC" ${traco(5)}/>`;
   }
@@ -165,6 +177,7 @@ const AmbEscritorio = (() => {
       movel(3054, 1132, 90, 122, planta),
       // a sacada
       movel((SACADA + X1) / 2, ALTO, X1 - SACADA, ALTO, vista(), 1, 'esc-vista'),
+      movel((SACADA + X1) / 2, ALTO + VISTA_BAIXO, X1 - SACADA, VISTA_BAIXO, vista('baixo'), 1, 'esc-vista esc-vista-baixo'),
       movel((SACADA + DECK.x) / 2 + 3, DECK.y1 + 82, DECK.x - SACADA + 34, DECK.y1 - DECK.y0 + 82, deck(), 2),
       movel((SACADA + DECK.x) / 2, DECK.y0 + 8, DECK.x - SACADA, 92, grade(DECK.x - SACADA), DECK.y0),
       movel(3330, DECK.y0 + 12, 132, 52, `<g class="esc-brisa">${floreira}</g>`, DECK.y0 + 1),
@@ -178,7 +191,7 @@ const AmbEscritorio = (() => {
     ].join('');
   }
 
-  return { X0, X1, SACADA, MESAS, LUGARES, PAREDES, PONTOS, COMIDAS, fundo, moveis };
+  return { X0, X1, SACADA, VISTA_BAIXO, MESAS, DX, LUGARES, PAREDES, PONTOS, COMIDAS, fundo, moveis, mesa, cadeira };
 })();
 
 window.AmbEscritorio = AmbEscritorio;

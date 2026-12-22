@@ -862,6 +862,7 @@ class Helpy {
     const avatar = this.raiz.querySelector('.helpy-avatar:not(.skin-mini .helpy-avatar)');
     if (!avatar) return;
     avatar.classList.remove(...Helpy.HUMORES);
+    if (nome === 'feliz' && (window.HelpyHumor?.valor() ?? 100) < 25) nome = 'triste';   // de humor baixo, a cara de sempre é a triste
     if (nome) avatar.classList.add(nome);
     if (duracao) setTimeout(() => avatar.classList.remove(nome), duracao);
   }
@@ -1434,6 +1435,7 @@ class Helpy {
         this.humor('feliz');
       }, 900);
       // agradece (no máximo a cada 20 s, e sem atropelar uma dica que espera resposta)
+      if (durou > 600) window.HelpyHumor?.mudar(5, 'carinho');
       if (durou > 600 && Date.now() - falouEm > 20000 && !this._soltar) {
         falouEm = Date.now();
         this.dizer(Helpy.sortear([
@@ -1718,3 +1720,47 @@ window.Efeitos = Efeitos;
 
 // a garrafa escolhida no Vestiário vale desde o começo (também a da mão do Helpy)
 try { document.documentElement.dataset.gf = Helpy.visualAtual().garrafa; } catch { /* sem sessão */ }
+
+/* ---------- O humor do Helpy da mesinha (a barra ao lado da Palavra do dia) ----------
+   0 = triste · 100 = feliz. Sobe com carinho, minijogos, as comidas do Ambiente Virtual, carinho no
+   gato e visual novo; desce quando a pessoa nega a água toda hora. Fica neste computador, por crachá,
+   e volta devagar para o meio quando ninguém mexe. */
+const HelpyHumor = (() => {
+  const MEIO = 60;
+  const PAUSA = { carinho: 15000, gato: 10000 };   // carinho seguido conta uma vez só
+  const ultima = {};
+  const chave = () => `mutility-humor-${window.Sessao?.usuario?.()?.id ?? 'local'}`;
+  function ler() {
+    let d = null;
+    try { d = JSON.parse(localStorage.getItem(chave()) || 'null'); } catch { /* sem storage */ }
+    const v = Number.isFinite(d?.v) ? d.v : 70;
+    const horas = Math.max(0, (Date.now() - (Number(d?.em) || Date.now())) / 3600000);
+    const volta = Math.min(Math.abs(v - MEIO), horas * 6);   // 6 pontos por hora, de volta para o meio
+    return { v: v > MEIO ? v - volta : v + volta, nao: Number(d?.nao) || 0 };
+  }
+  function gravar(d) {
+    try { localStorage.setItem(chave(), JSON.stringify({ v: Math.round(d.v * 10) / 10, nao: d.nao, em: Date.now() })); } catch { /* sem storage */ }
+    window.dispatchEvent(new CustomEvent('helpy-humor', { detail: { v: d.v } }));
+  }
+  const valor = () => ler().v;
+  function mudar(q, motivo = '') {
+    if (PAUSA[motivo] && Date.now() - (ultima[motivo] || 0) < PAUSA[motivo]) return valor();
+    ultima[motivo] = Date.now();
+    const d = ler();
+    d.v = Math.max(0, Math.min(100, d.v + q));
+    gravar(d);
+    return d.v;
+  }
+  /** Negou a água: às vezes ele releva; quanto mais vezes seguidas, mais chance de ficar triste (e a barra desce). */
+  function negouAgua() {
+    const d = ler();
+    d.nao += 1;
+    const triste = Math.random() < Math.min(0.9, 0.2 + 0.22 * (d.nao - 1));
+    if (triste) d.v = Math.max(0, d.v - 10);
+    gravar(d);
+    return { triste };
+  }
+  function bebeu() { const d = ler(); d.nao = 0; d.v = Math.min(100, d.v + 3); gravar(d); }
+  return { valor, mudar, negouAgua, bebeu };
+})();
+window.HelpyHumor = HelpyHumor;

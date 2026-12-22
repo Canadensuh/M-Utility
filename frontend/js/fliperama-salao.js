@@ -30,7 +30,8 @@ const FlipSalao = (() => {
   const LIMITE_CHAT = 100;
   const TAM = 112;           // o tamanho do Helpy
 
-  const MAQUINAS = [{ id: 'ritmo', x: 668 }, { id: 'torre', x: 850 }, { id: 'entregador', x: 1032 }, { id: 'subida', x: 1214 }].map((m) => ({ ...m, y: 372 }));
+  const MAQUINAS = [{ id: 'guitarra', x: 504 }, { id: 'ritmo', x: 668 }, { id: 'torre', x: 850 }, { id: 'entregador', x: 1032 }, { id: 'subida', x: 1214 }].map((m) => ({ ...m, y: 372 }));
+  const LANCHES = { x: 1440, y: 370 };   // a máquina de lanche fica na sala dos sofás
   const RANKING = { x: 1620, y: 300 };
 
   /** Lugares para sentar: x, y do Helpy · z (na frente do encosto) · onde ele fica quando levanta. */
@@ -48,7 +49,7 @@ const FlipSalao = (() => {
   const PAREDES = [
     ...ESC.PAREDES, ...AND.PAREDES,
     ...MAQUINAS.map((m) => [m.x - 78, 250, 156, 122]),
-    [L0 + 32, 250, 124, 116],                       // máquina de lanche
+    [LANCHES.x - 62, 250, 124, 116],          // máquina de lanche
     [1336, 250, 28, 312],                      // a meia parede da sala
     [1470, 560, 300, 78],                      // sofá do fundo
     [1376, 742, 118, 224], [1746, 742, 118, 224],   // sofás dos lados
@@ -57,7 +58,7 @@ const FlipSalao = (() => {
     [495, 938, 210, 76],                       // sofá da entrada
     [515, 640, 290, 120],                      // mesa de hóquei
     [1055, 660, 150, 90],                       // garra
-    [1256, 1080, 70, 50], [1390, 280, 60, 50], [1800, 280, 60, 50], [442, 1080, 70, 50],   // plantas
+    [1256, 1080, 70, 50], [1800, 280, 60, 50], [442, 1080, 70, 50],   // plantas
   ];
   const AREAS = [[L0 + 40, 292, L - 40, A - 26], ...AND.AREAS];
   const PONTOS = [...ESC.PONTOS, ...AND.PONTOS];
@@ -103,7 +104,7 @@ const FlipSalao = (() => {
       <path d="M1350 ${PAREDE - 18}H${SALA}" stroke="#F4EBD5" stroke-width="12"/>
       <path d="M${L0} ${PAREDE}H${L}" ${traco(6)}/>
       <path d="M${L0} 14q232 20 465 0t465 0" fill="none" ${traco(3)}/>${luzes}
-      <g transform="translate(1424 60)"><rect width="84" height="112" rx="5" fill="#FFF8EE" ${traco()}/><rect x="9" y="9" width="66" height="66" fill="#5B9BE0"/><path d="M42 18l8 17 18 2-13 12 4 18-17-9-17 9 4-18-13-12 18-2z" fill="#FFE07A" ${traco(2.5)}/><path d="M16 88h52M24 98h36" stroke="${TINTA}" stroke-width="4"/></g>
+      <g transform="translate(1398 12)"><rect width="84" height="112" rx="5" fill="#FFF8EE" ${traco()}/><rect x="9" y="9" width="66" height="66" fill="#5B9BE0"/><path d="M42 18l8 17 18 2-13 12 4 18-17-9-17 9 4-18-13-12 18-2z" fill="#FFE07A" ${traco(2.5)}/><path d="M16 88h52M24 98h36" stroke="${TINTA}" stroke-width="4"/></g>
       <g transform="translate(1756 50)"><svg width="104" height="122" viewBox="0 0 104 122">${TEMPO.vidro(104, 122)}</svg><rect width="104" height="122" rx="8" fill="none" ${traco(6)}/><path d="M52 0v122M0 61h104" ${traco(5)}/></g>
       <ellipse cx="1620" cy="868" rx="208" ry="152" fill="#A5473F" ${traco()}/><ellipse cx="1620" cy="868" rx="176" ry="124" fill="none" stroke="#F2D27A" stroke-width="7"/><ellipse cx="1620" cy="868" rx="140" ry="95" fill="#C4625A"/>
       <g transform="translate(885 1096)"><rect x="-120" y="-22" width="240" height="62" rx="12" fill="#3C4334" ${traco()}/><path d="M-100 -4h200M-100 12h200" stroke="#5D674F" stroke-width="5" stroke-dasharray="14 9"/></g>
@@ -135,7 +136,7 @@ const FlipSalao = (() => {
     return [
       ...MAQUINAS.map((m) => movel(m.x, m.y + 6, 160, 262, maquina(de(m.id), artes[m.id]), m.y, 'sal-maquina')),
       // máquina de lanche
-      movel(L0 + 94, 370, 128, 236, `<ellipse cx="64" cy="228" rx="60" ry="8" fill="rgba(0,0,0,.35)"/><rect x="5" y="5" width="118" height="222" rx="12" fill="#D9534F" ${traco(5)}/><rect x="15" y="18" width="70" height="146" rx="6" fill="#DDF0F7" ${traco(3.5)}/>${[0, 1, 2, 3].map((l) => `<path d="M16 ${52 + l * 34}h68" ${traco(3)}/>${[0, 1, 2].map((c) => `<rect x="${21 + c * 21}" y="${32 + l * 34}" width="15" height="19" rx="3" fill="${['#F2C14E', '#5E9C45', '#4F86C6', '#E39B3B', '#8A63C9'][(l * 2 + c) % 5]}" ${traco(2)}/>`).join('')}`).join('')}<rect x="93" y="40" width="21" height="32" rx="4" fill="#23291B"/><path d="M97 52h13M97 61h13" stroke="#9FE870" stroke-width="3"/><rect x="22" y="178" width="56" height="26" rx="5" fill="#23291B"/>`),
+      movel(LANCHES.x, LANCHES.y, 128, 236, `<ellipse cx="64" cy="228" rx="60" ry="8" fill="rgba(0,0,0,.35)"/><rect x="5" y="5" width="118" height="222" rx="12" fill="#D9534F" ${traco(5)}/><rect x="15" y="18" width="70" height="146" rx="6" fill="#DDF0F7" ${traco(3.5)}/>${[0, 1, 2, 3].map((l) => `<path d="M16 ${52 + l * 34}h68" ${traco(3)}/>${[0, 1, 2].map((c) => `<rect x="${21 + c * 21}" y="${32 + l * 34}" width="15" height="19" rx="3" fill="${['#F2C14E', '#5E9C45', '#4F86C6', '#E39B3B', '#8A63C9'][(l * 2 + c) % 5]}" ${traco(2)}/>`).join('')}`).join('')}<rect x="93" y="40" width="21" height="32" rx="4" fill="#23291B"/><path d="M97 52h13M97 61h13" stroke="#9FE870" stroke-width="3"/><rect x="22" y="178" width="56" height="26" rx="5" fill="#23291B"/>`),
       // a meia parede entre o salão e a sala
       movel(1350, 566, 34, 330, `<rect x="3" y="3" width="28" height="324" rx="4" fill="#8A6038" ${traco(5)}/><rect x="3" y="3" width="28" height="270" rx="4" fill="#A8794A" ${traco(4)}/><path d="M11 20v236" stroke="rgba(255,255,255,.25)" stroke-width="5" stroke-linecap="round"/>`),
       // o quadro do ranking
@@ -152,7 +153,7 @@ const FlipSalao = (() => {
       // a máquina de garra
       movel(1130, 758, 156, 246, `<ellipse cx="78" cy="238" rx="72" ry="8" fill="rgba(0,0,0,.35)"/><rect x="6" y="6" width="144" height="230" rx="12" fill="#C58CF0" ${traco(5)}/><rect x="17" y="36" width="122" height="112" rx="6" fill="#E8F6FC" ${traco()}/><path d="M18 128q30-20 60-6t60-6v32H18z" fill="#F2D27A"/>${[[36, 124, '#E5645E'], [62, 132, '#5B9BE0'], [90, 126, '#6FBF52'], [118, 132, '#F0A640']].map(([x, y, c]) => `<circle cx="${x}" cy="${y}" r="13" fill="${c}" ${traco(3)}/><circle cx="${x - 4}" cy="${y - 2}" r="2" fill="${TINTA}"/><circle cx="${x + 4}" cy="${y - 2}" r="2" fill="${TINTA}"/>`).join('')}<g class="sal-garra"><path d="M78 38v30M78 68l-13 10v11M78 68l13 10v11" fill="none" ${traco(4)}/></g><text x="78" y="28" text-anchor="middle" class="sal-letreiro">PELÚCIAS</text><path d="M12 154h132v24H12z" fill="#3C4334" ${traco()}/><path d="M44 166v-13" ${traco(5)}/><circle cx="44" cy="152" r="7" fill="#E5645E" ${traco(3)}/><circle cx="104" cy="166" r="7" fill="#9FE870" ${traco(3)}/><rect x="28" y="192" width="44" height="30" rx="5" fill="#23291B"/>`),
       ESC.moveis(movel), AND.moveis(movel),
-      ...[[1290, 1136], [1420, 336], [1830, 336], [476, 1136]].map(([x, y]) => movel(x, y, 90, 122, planta)),
+      ...[[1290, 1136], [1830, 336], [476, 1136]].map(([x, y]) => movel(x, y, 90, 122, planta)),
     ].join('');
   }
 
@@ -331,7 +332,9 @@ const FlipSalao = (() => {
       const p = gente.get(de);
       if (!p) { if (d.t === 'pos' || d.t === 'chat') enviar({ t: 'quem', para: de }); return; }
       p.visto = performance.now();
-      if (d.t === 'pos') { const antes = p.jogo + p.espera; mover(p, d); if (antes !== p.jogo + p.espera) { pintarGente(); dep.aoMudar(); } }
+      if (d.t === 'pos') { if (p.rota && !d.dx && !d.dy) p.rota = null; const antes = p.jogo + p.espera; mover(p, d); if (antes !== p.jogo + p.espera) { pintarGente(); dep.aoMudar(); } }
+      else if (d.t === 'rota') rotaOutro(p, d);
+      else if (d.t === 'puxa') puxado(p, d);
       else if (d.t === 'chat') {
         const txt = texto(d.txt, 160).trim();
         if (!txt || performance.now() - (p.falou || 0) < 250) return;
@@ -508,18 +511,21 @@ const FlipSalao = (() => {
       if (livre(p.x, ny, p.agua)) p.y = ny;
     }
     // ---------- andar sozinho (entrar no elevador, descer a escada da piscina…) ----------
-    /** O Helpy vai sozinho pelos pontos (passa por cima das paredes); no fim chama fim(). Um ponto com agua liga ou desliga a piscina. */
+    /** O Helpy vai sozinho pelos pontos (passa por cima das paredes); no fim chama fim(). Um ponto com agua liga ou desliga a piscina.
+        Os outros recebem a rota inteira e fazem o mesmo caminho (assim ninguém vê o Helpy andando na parede ou em cima da água). */
     function seguir(pts, vel, fim) {
       teclas.clear();
       eu.sentado = -1;
       eu.rota = { pts: pts.map((q) => ({ ...q })), vel, fim };
-      mirar();
+      enviar({ t: 'rota', x: Math.round(eu.x), y: Math.round(eu.y), vel, pts: eu.rota.pts.map((q) => [Math.round(q.x), Math.round(q.y), 'agua' in q ? (q.agua ? 1 : 0) : -1]) });
+      ultimoEnvio = performance.now();
+      mirar(eu);
     }
-    function mirar() {
-      const a = eu.rota.pts[0];
-      const dx = a.x - eu.x; const dy = a.y - eu.y;
-      eu.dx = Math.abs(dx) > 2 ? Math.sign(dx) : 0; eu.dy = Math.abs(dy) > 2 ? Math.sign(dy) : 0;
-      avisar();
+    /** Vira para o próximo ponto da rota. */
+    function mirar(p) {
+      const a = p.rota.pts[0];
+      const dx = a.x - p.x; const dy = a.y - p.y;
+      p.dx = Math.abs(dx) > 2 ? Math.sign(dx) : 0; p.dy = Math.abs(dy) > 2 ? Math.sign(dy) : 0;
     }
     function seguirRota(p, dt) {
       const r = p.rota; const a = r.pts[0];
@@ -527,9 +533,21 @@ const FlipSalao = (() => {
       if (d > passo) { p.x += ((a.x - p.x) / d) * passo; p.y += ((a.y - p.y) / d) * passo; return; }
       p.x = a.x; p.y = a.y; r.pts.shift();
       if ('agua' in a) p.agua = a.agua;
-      if (r.pts.length) { mirar(); return; }
+      if (r.pts.length) { mirar(p); return; }
       p.rota = null; p.dx = 0; p.dy = 0;
-      avisar(); r.fim?.();
+      if (p === eu) { avisar(); r.fim?.(); }
+    }
+    /** A rota de outra pessoa: sai de onde ela estava e passa pelos mesmos pontos. */
+    function rotaOutro(p, d) {
+      if (!Array.isArray(d.pts) || !d.pts.length || d.pts.length > 6) return;
+      const n = (v, a, b) => Math.max(a, Math.min(b, Number(v) || 0));
+      const pts = d.pts.filter(Array.isArray).map((q) => { const o = { x: n(q[0], 0, L), y: n(q[1], 0, AND.ALTURA) }; if (q[2] === 0 || q[2] === 1) o.agua = q[2] === 1; return o; });
+      if (!pts.length) return;
+      const x = n(d.x, 0, L); const y = n(d.y, 0, AND.ALTURA);
+      if (Number.isFinite(d.x) && Number.isFinite(d.y) && Math.hypot(p.x - x, p.y - y) < 260) { p.ex = (p.x + (p.ex || 0)) - x; p.ey = (p.y + (p.ey || 0)) - y; p.x = x; p.y = y; }
+      p.sentado = -1; p.salto = null; p.saltos = null;
+      p.rota = { pts, vel: n(d.vel, 60, 400) };
+      mirar(p);
     }
     const ocupado = () => !!(cabine || eu.rota || eu.salto || eu.saltos);
 
@@ -649,7 +667,7 @@ const FlipSalao = (() => {
       f.corpo.classList.toggle('no-ar', !!ar);
       const giro = Math.round(ar?.g || 0);
       if ((f.giro || 0) !== giro) { f.giro = giro; f.dentro.style.transform = giro ? `rotate(${giro}deg)` : ''; f.dentro.style.transformOrigin = giro ? '50% 58%' : ''; }
-      f.corpo.classList.toggle('digita', l?.pc >= 0);
+      f.corpo.classList.toggle('digita', l?.pc >= 0 || !!l?.modulo);
       const humor = p.humor && performance.now() < p.humor.ate ? p.humor.nome : '';
       const sono = anda || p.jogo ? 0 : p.sono || 0;
       let vista = vistaDe(p, l);
@@ -682,11 +700,18 @@ const FlipSalao = (() => {
       const lanche = eu.item && podeComer(eu.item) ? { tipo: 'consumir', id: eu.item, x: l0.x, y: l0.y - TAM - 142, rotulo: comida(eu.item).usar } : null;
       if (lanche && eu.sentado >= 0) return lanche;
       if (eu.sentado >= 0 && LUGARES[eu.sentado].pc >= 0) { const l = LUGARES[eu.sentado]; return { tipo: 'pc', id: l.pc, x: l.x, y: l.y - TAM - 76, rotulo: 'Usar computador' }; }
+      if (eu.sentado >= 0 && LUGARES[eu.sentado].modulo) { const l = LUGARES[eu.sentado]; return { tipo: 'modulo', id: l.modulo, nome: l.rotulo, x: l.x, y: l.y - TAM - 76, rotulo: 'Usar computador' }; }
       if (eu.sentado >= 0) return { tipo: 'levantar', x: LUGARES[eu.sentado].x, y: LUGARES[eu.sentado].y - TAM - 78, rotulo: 'Levantar' };
       const opcoes = MAQUINAS.map((m) => ({ tipo: 'jogo', id: m.id, dist: Math.hypot(eu.x - m.x, (eu.y - 415) * 1.1), raio: 100, x: m.x, y: m.y - 282, rotulo: jogos.find((j) => j.id === m.id).nome }));
       opcoes.push({ tipo: 'ranking', dist: Math.hypot(eu.x - RANKING.x, eu.y - RANKING.y), raio: 120, x: RANKING.x, y: 34, rotulo: 'Ranking' });
       PONTOS.forEach((p) => { if (!(eu.item && p.tipo === 'pegar')) opcoes.push({ tipo: p.tipo, id: p.id, dist: Math.hypot(Math.max(0, Math.abs(eu.x - p.x) - (p.larg || 0)), eu.y - p.y), raio: p.raio, x: p.x, y: p.topo, rotulo: p.rotulo }); });
       const ocupados = new Set(naTela().map((p) => p.sentado));
+      // alguém sentou no MEU computador: dá para puxar a pessoa da cadeira
+      dep.mesas().forEach((m, i) => {
+        const l = m?.id === meu.uid ? LUGARES.find((x) => x.pc === i) : null;
+        const quem = l && naTela().find((o) => o.sentado === l.id);
+        if (quem) opcoes.push({ tipo: 'puxar', id: l.id, alvo: quem.sid, dist: Math.hypot(eu.x - l.sx, eu.y - l.sy), raio: (l.raio || 74) + 12, x: l.x, y: l.y - TAM - 76, rotulo: 'Puxar da cadeira' });
+      });
       LUGARES.forEach((l) => { if (!ocupados.has(l.id)) opcoes.push({ tipo: 'sentar', id: l.id, dist: Math.hypot(eu.x - l.sx, eu.y - l.sy), raio: l.raio || 74, x: l.x, y: l.y - 74, rotulo: 'Sentar' }); });
       const g = gatoAgora;
       if (g && g.estado !== 'anda') opcoes.push({ tipo: 'gato', id: 'gato', dist: Math.hypot(eu.x - g.x, (eu.y - g.y) * 1.2), raio: 92, x: g.x, y: g.y - 96, rotulo: 'Carinho' });
@@ -704,20 +729,38 @@ const FlipSalao = (() => {
       mexi = true;
       if (p.tipo === 'pc') { parar(); dep.aoComputador(p.id); return; }
       if (p.tipo === 'pegar') { eu.item = p.id; eu.fala = null; som.pulo(); avisar(); return; }
-      if (p.tipo === 'consumir') { eu.item = ''; dizer(eu, comida(p.id).fala); enviar({ t: 'acao', a: p.id }); som.baque(); return; }
-      if (p.tipo === 'modulo') { parar(); dep.aoModulo(p.id, p.rotulo); return; }
+      if (p.tipo === 'consumir') { eu.item = ''; dizer(eu, comida(p.id).fala); enviar({ t: 'acao', a: p.id }); som.baque(); window.HelpyHumor?.mudar(4, 'comer'); return; }
+      if (p.tipo === 'modulo') { parar(); dep.aoModulo(p.id, p.nome || p.rotulo); return; }
       if (p.tipo === 'agua') { parar(); dep.aoAgua(); return; }
       if (p.tipo === 'elevador') { entrarElevador(p.id); return; }
       if (p.tipo === 'escada') { descer(); return; }
       if (p.tipo === 'subir') { subir(); return; }
       if (p.tipo === 'trampolim') { trampolim(); return; }
       if (p.tipo === 'pular') { pularBorda(p.alvo); return; }
-      if (p.tipo === 'gato') { afagar(eu); enviar({ t: 'gato' }); return; }
+      if (p.tipo === 'gato') { afagar(eu); enviar({ t: 'gato' }); window.HelpyHumor?.mudar(4, 'gato'); return; }
       if (p.tipo === 'telefone') { ligar(); return; }
+      if (p.tipo === 'puxar') { const o = gente.get(p.alvo); if (o && !o.fora && o.sentado === p.id) { enviar({ t: 'puxa', para: o.sid, lugar: p.id }); tirarDaCadeira(o, p.id); som.pulo(); } return; }
       if (p.tipo === 'moto') { pegarPedido(); return; }
       if (p.tipo === 'levantar') { const l = LUGARES[eu.sentado]; eu.sentado = -1; eu.x = l.sx; eu.y = l.sy; avisar(); }
       else if (p.tipo === 'sentar') { eu.sentado = p.id; eu.dx = 0; eu.dy = 0; eu.x = LUGARES[p.id].sx; eu.y = LUGARES[p.id].sy; som.baque(); avisar(); }
       else if (p.tipo === 'jogo') { parar(); dep.aoMaquina(p.id); } else if (p.tipo === 'ranking') { parar(); dep.aoRanking(); }
+    }
+
+    // ---------- puxar da cadeira: só o dono do computador, e só quando tem alguém sentado nela ----------
+    function tirarDaCadeira(p, lugar) {
+      const l = LUGARES[lugar];
+      const lado = [[96, 0], [-96, 0], [0, 56], [140, 30]].map(([dx, dy]) => ({ x: l.sx + dx, y: l.sy + dy })).find((q) => livre(q.x, q.y)) || { x: l.sx, y: l.sy };
+      Object.assign(p, { sentado: -1, x: lado.x, y: lado.y, dx: 0, dy: 0 });
+      if (p !== eu) { p.ex = l.x - lado.x; p.ey = l.y - lado.y; }   // os outros saem deslizando da cadeira
+      p.humor = { nome: 'surpreso', ate: performance.now() + 2600 };
+      dizer(p, 'Opa! 😳');
+    }
+    function puxado(p, d) {
+      const l = LUGARES[d.lugar];
+      if (d.para !== sid || !l || l.pc === undefined || eu.sentado !== d.lugar) return;
+      if (!p.uid || dep.mesas()[l.pc]?.id !== p.uid) return;   // só o dono do computador puxa
+      tirarDaCadeira(eu, d.lugar);
+      avisar(); enviar({ t: 'emote', e: EMOTES.findIndex((x) => x.humor === 'surpreso') });
     }
 
     // ---------- o elevador: entra, seta para cima sobe, seta para baixo desce (um andar por vez) ----------
@@ -891,9 +934,9 @@ const FlipSalao = (() => {
       verSono(agora);
       verPedido();
       if (agora - tempoVisto > 2000) { tempoVisto = agora; const t = TEMPO.agora(); const sal = raiz.querySelector('.sal'); if (sal.dataset.fase !== t.fase) sal.dataset.fase = t.fase; if (sal.dataset.clima !== t.clima) sal.dataset.clima = t.clima; }
-      if ((eu.dx || eu.dy) && agora - ultimoEnvio > 1000) avisar();
+      if ((eu.dx || eu.dy) && !eu.rota && agora - ultimoEnvio > 1000) avisar();
       verDonos();
-      mundo.querySelectorAll('.esc-monitor').forEach((m) => { const i = LUGARES.findIndex((l) => l.pc === +m.dataset.monitor); m.classList.toggle('ligado', donos.has(i)); });
+      mundo.querySelectorAll('.esc-monitor').forEach((m) => { const i = LUGARES.findIndex((l) => String(l.pc ?? l.tela) === m.dataset.monitor); m.classList.toggle('ligado', donos.has(i)); });
       gente.forEach((p) => {
         if ((p.dx || p.dy) && agora - p.visto > 2600) { p.dx = 0; p.dy = 0; }   // parou de avisar
         andar(p, dt);
@@ -919,6 +962,10 @@ const FlipSalao = (() => {
       camera.x += (alvoX - camera.x) * k; camera.y += (alvoY - camera.y) * k;
       const cx = camera.x; const cy = camera.y;
       mundo.style.transform = `translate3d(${-cx}px, ${-cy}px, 0) scale(${s})`;
+      // de lá de baixo (estoque) o lado de fora é só céu; da sacada, olhando para baixo, é só a rua
+      const principal = !AND.camera(l.x, l.y);
+      mundo.classList.toggle('ver-ceu', principal && l.y > A);
+      mundo.classList.toggle('ver-rua', principal && l.y <= A && l.x > ESC.SACADA);
       const r = roda();
       if (!r.hidden) { const m = 192; r.style.transform = `translate(${Math.max(m, Math.min(w - m, l.x * s - cx))}px, ${Math.max(m, Math.min(h - m, (l.y - 58) * s - cy))}px)`; }
       const novo = acharPerto();
@@ -972,7 +1019,8 @@ const FlipSalao = (() => {
       raiz = el;
       terminarCaminho();
       const t = TEMPO.agora();
-      const fora = [[ESC.SACADA + 14, 0, L - ESC.SACADA - 14, A], ...AND.FORA].map(([x, y, w, h]) => TEMPO.camada(x, y, w, h, 4900)).join('');
+      // a sacada tem duas: a de sempre e a de baixo (a rua que só aparece olhando da sacada)
+      const fora = [[ESC.SACADA + 14, 0, L - ESC.SACADA - 14, A, 'tempo-sacada'], [ESC.SACADA + 14, A, L - ESC.SACADA - 14, ESC.VISTA_BAIXO, 'tempo-sacada-baixo'], ...AND.FORA].map(([x, y, w, h, c]) => TEMPO.camada(x, y, w, h, 4900, c)).join('');
       raiz.innerHTML = `<div class="sal" data-fase="${t.fase}" data-clima="${t.clima}">
         <div class="sal-visao">${TEMPO.tela()}<div class="sal-mundo" style="width:${L}px;height:${AND.ALTURA}px">${TEMPO.ceu(L, AND.CEU)}${fundo()}${moveis(jogos, artes)}${fora}<button type="button" class="sal-dica" tabindex="-1" hidden></button></div>
           <div class="sal-roda" role="menu" aria-label="Emotes" hidden>${EMOTES.map((m, i) => `<button type="button" role="menuitem" tabindex="-1" data-emote="${i}" style="--a:${i * 360 / EMOTES.length}deg" aria-label="${m.nome}" title="${m.nome}"><span class="skin-mini">${dep.desenho(dep.eu(), m.humor)}</span></button>`).join('')}</div></div>

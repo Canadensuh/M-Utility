@@ -31,7 +31,7 @@ const AmbTempo = (() => {
   }
 
   /** Por cima de um lugar de fora: a cor da hora, a do clima, a chuva, a neve e o relâmpago. */
-  const camada = (x, y, w, h, z) => `<div class="tempo-camada" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px;z-index:${z}" aria-hidden="true"><i class="tempo-fase"></i><i class="tempo-clima"></i><i class="tempo-chuva"></i><i class="tempo-chuva b"></i><i class="tempo-neve"></i><i class="tempo-neve b"></i><i class="tempo-raio"></i></div>`;
+  const camada = (x, y, w, h, z, classe = '') => `<div class="tempo-camada ${classe}" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px;z-index:${z}" aria-hidden="true"><i class="tempo-fase"></i><i class="tempo-clima"></i><i class="tempo-chuva"></i><i class="tempo-chuva b"></i><i class="tempo-neve"></i><i class="tempo-neve b"></i><i class="tempo-raio"></i></div>`;
 
   /** O sol, a lua e as estrelas de um céu desenhado em SVG (cada um aparece na sua hora). */
   function astros(x, y, w, h) {

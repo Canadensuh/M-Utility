@@ -122,7 +122,20 @@
 .flip-heroi .helpy-avatar { --passo: .38s; width: 100% !important; height: 100% !important; }
 .flip-heroi .hv-sombra { display: none; }
 .flip-heroi-in { position: relative; }
+/* Helpy Entregador: agachado (pernas dobradas, corpo baixo e inclinado pra frente) e a girada do pulo duplo */
+.flip-heroi .hv-em-pe, .flip-heroi .hv-reage { transition: transform .12s ease-out; }
+.flip-heroi .hv.agacha .hv-em-pe { transform: translateX(7px) scaleY(.42); transform-origin: 60px 126px; }
+.flip-heroi .hv.agacha .hv-em-pe.hv-longe { transform: translateX(-7px) scaleY(.42); }
+.flip-heroi .hv.agacha .hv-reage { transform: translate(-4px, 14px) rotate(11deg); transform-origin: 60px 118px; }
+.flip-heroi .hv.agacha .hv-cabeca { transform: rotate(6deg); }
+.flip-heroi .hv.agacha .hv-ombro { animation: none; transform: rotate(-70deg); }
+.flip-heroi-in.gira { animation: flip-gira .34s ease-out; transform-origin: 50% 58%; }
+@keyframes flip-gira { to { transform: rotate(360deg); } }
 .flip-mic { position: absolute; right: 4%; bottom: 4%; width: 24%; height: 36%; transform: rotate(-24deg); }
+/* a guitarra do Helpy: atravessada na frente do corpo; a cada nota, uma palhetada */
+.flip-guitarra { position: absolute; left: 6%; bottom: 7%; width: 92%; height: 46%; transform: rotate(-14deg); transform-origin: 30% 60%; }
+.flip-guitarra.toca { animation: flip-palheta .16s ease-out; }
+@keyframes flip-palheta { 40% { transform: rotate(-19deg) translateY(2%); } }
 .flip-heroi + .flip-heroi .flip-mic { right: auto; left: 4%; transform: scaleX(-1) rotate(-24deg); }
 
 .flip-aviso { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(20, 26, 14, .45); backdrop-filter: blur(1.5px); }
@@ -285,7 +298,13 @@
 
 
 /* a sacada */
-.sal-movel.esc-vista { overflow: hidden; }
+.sal-movel.esc-vista { overflow: hidden; transition: opacity .5s; }
+/* do estoque, o lado de fora da sacada vira céu; da sacada, embaixo da vista continua a cidade */
+.tempo-sacada, .tempo-sacada-baixo { transition: opacity .5s; }
+.sal-mundo.ver-ceu :is(.esc-vista, .tempo-sacada), .esc-vista-baixo, .tempo-sacada-baixo { opacity: 0; }
+.sal-mundo.ver-rua :is(.esc-vista-baixo, .tempo-sacada-baixo) { opacity: 1; }
+.esc-faixa { transition: opacity .5s; }
+.sal-mundo.ver-rua .esc-faixa { opacity: 0; }
 .esc-raios { animation: esc-gira 60s linear infinite; }
 .esc-nuvem { animation: esc-nuvem 34s ease-in-out infinite alternate; }
 .esc-nuvem.n2 { animation-duration: 46s; animation-direction: alternate-reverse; } .esc-nuvem.n3 { animation-duration: 28s; }
@@ -401,7 +420,6 @@
 .amb-elevador.aberto .amb-porta { transform: translateX(var(--abre)); }
 .amb-rotulo { font: 900 14px/1 system-ui, sans-serif; fill: #23291B; letter-spacing: 1px; }
 .amb-rotulo.grande { font-size: 19px; }
-.amb-nc { font: 900 32px/1 system-ui, sans-serif; fill: #E5645E; letter-spacing: 2px; }
 .amb-marca { font: 700 40px/1 var(--font-display, 'Bricolage Grotesque', system-ui); letter-spacing: -.8px; fill: #F4EBD5; }
 .amb-marca .b { fill: #E3C567; }
 .amb-agua { animation: amb-agua 3.2s ease-in-out infinite alternate; } .amb-agua.a2 { animation-duration: 4.4s; animation-direction: alternate-reverse; }
@@ -534,5 +552,5 @@
 @keyframes tempo-raio { 0%, 88%, 90.5%, 93%, 100% { opacity: 0; } 89% { opacity: .65; } 91.5% { opacity: .4; } }
 
 @media (prefers-reduced-motion: reduce) {
-  .flip, .flip-aviso-caixa, .flip-selo, .flip-coroa, .flip-contagem, .sal-luz, .sal-disco, .sal-garra, .sal-maquina [class^="arte-"], .esc-ponteiro, .esc-raios, .esc-nuvem, .esc-voa, .esc-carro, .esc-asa, .esc-vento, .esc-folha, .esc-brisa, .esc-vapor, .esc-papel, .esc-bolha, .sal-p.digita .sal-p-in, .amb-agua, .amb-boia, .amb-carro, .amb-porta, .sal-visao::after, .amb-fumaca circle, .amb-brasa, .amb-prancha, .amb-fone, .sal-p.na-agua::before, .sal-p.na-agua::after, .gato-rabo, .gato-pata, .gato-come, .gato-ronrona, .gato-respira, .gato-z, .amb-moto-in, .tempo-nuvem, .tempo-camada > i, .tempo-vidro-chuva path, .tempo-vidro-neve path, .tempo-vidro-raio { animation: none; transition: none; }
+  .flip, .flip-aviso-caixa, .flip-selo, .flip-coroa, .flip-contagem, .sal-luz, .sal-disco, .sal-garra, .sal-maquina [class^="arte-"], .esc-ponteiro, .esc-raios, .esc-nuvem, .esc-voa, .esc-carro, .esc-asa, .esc-vento, .esc-folha, .esc-brisa, .esc-vapor, .esc-papel, .esc-bolha, .sal-p.digita .sal-p-in, .amb-agua, .amb-boia, .amb-carro, .amb-porta, .sal-visao::after, .amb-fumaca circle, .amb-brasa, .amb-prancha, .amb-fone, .sal-p.na-agua::before, .sal-p.na-agua::after, .gato-rabo, .gato-pata, .gato-come, .gato-ronrona, .gato-respira, .gato-z, .amb-moto-in, .tempo-nuvem, .tempo-camada > i, .tempo-vidro-chuva path, .tempo-vidro-neve path, .tempo-vidro-raio, .flip-guitarra.toca, .flip-heroi-in.gira { animation: none; transition: none; }
 }

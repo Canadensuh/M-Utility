@@ -1,7 +1,7 @@
 /* =========================================================
    fliperama.js — o AMBIENTE VIRTUAL (botão do controle na mesinha e o 2º item do menu)
    Abre as salas por cima da mesa (js/fliperama-salao.js), com o Helpy de cada pessoa, chat,
-   sofás, quatro máquinas de jogo e o escritório com os computadores. Este arquivo cuida do resto:
+   sofás, cinco máquinas de jogo e o escritório com os computadores. Este arquivo cuida do resto:
    - o computador: pede o PIN de 4 dígitos do dono e abre a Página inicial (quem entra continua
      com o próprio crachá, então só vê os módulos dele);
    - os móveis que abrem um módulo (só se o crachá tem acesso) e o bebedouro (Desafio da Água);
@@ -28,6 +28,7 @@ const Fliperama = (() => {
   const falar = (html, op) => { try { if (typeof helpy !== 'undefined') helpy.dizer(html, op); } catch { /* sem Helpy */ } };
 
   const SVG_AMBIENTE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.5 7h9a5 5 0 0 1 4.9 4l.9 4.6a2.6 2.6 0 0 1-4.6 2.1L16 15.5H8l-1.7 2.2a2.6 2.6 0 0 1-4.6-2.1l.9-4.6a5 5 0 0 1 4.9-4z"/><path d="M7.5 10v3M6 11.5h3"/><circle cx="15.5" cy="10.5" r=".6" fill="currentColor"/><circle cx="17.5" cy="12.5" r=".6" fill="currentColor"/></svg>';
+  const SVG_GUITARRA = '<svg class="flip-guitarra" viewBox="0 0 120 60" aria-hidden="true"><path d="M52 27l58-17" stroke="#23291B" stroke-width="10" stroke-linecap="round"/><path d="M52 27l58-17" stroke="#8A6038" stroke-width="6" stroke-linecap="round"/><path d="M66 23l1.4 4.6M78 19.6l1.4 4.6M90 16l1.4 4.6" stroke="#F2D27A" stroke-width="1.6"/><path d="M104 6l12-4 3 10-11 4z" fill="#2D3227" stroke="#23291B" stroke-width="2.5" stroke-linejoin="round"/><path d="M10 30q-2-16 14-16 8 0 12 5 6-3 12 0 7 4 4 11 6 5 2 13-6 9-20 6-8 6-18 3Q4 48 6 40q-4-6 4-10z" fill="#D64C62" stroke="#23291B" stroke-width="3.5" stroke-linejoin="round"/><path d="M18 33q2-8 12-8" stroke="#FFF8EE" stroke-width="2.5" fill="none" stroke-linecap="round" opacity=".55"/><circle cx="30" cy="33" r="5.5" fill="#23291B"/><path d="M38 31l14-4" stroke="#C9C1A8" stroke-width="1.5"/><rect x="40" y="33" width="9" height="5" rx="1.5" transform="rotate(-16 44 35)" fill="#F2C14E" stroke="#23291B" stroke-width="1.6"/></svg>';
   const SVG_MICROFONE = '<svg class="flip-mic" viewBox="0 0 40 60" aria-hidden="true"><path d="M20 24l6 30" stroke="#23291B" stroke-width="10" stroke-linecap="round"/><path d="M20 24l6 30" stroke="#5B6350" stroke-width="5" stroke-linecap="round"/><circle cx="18" cy="14" r="11" fill="#C9D0C2" stroke="#23291B" stroke-width="3"/><path d="M9 11h18M9 17h18M14 5v18M22 5v18" stroke="#23291B" stroke-width="1.4" opacity=".55"/></svg>';
 
   // ---------- os recordes (este computador + o crachá) ----------
@@ -413,12 +414,15 @@ const Fliperama = (() => {
     caixa.innerHTML = `<div class="flip-heroi-in">${desenhoDe(quem, 'feliz', true)}${extra}</div>`;
     tela.querySelector('.flip-aviso').before(caixa);
     const av = caixa.querySelector('.helpy-avatar');
-    const o = { x: W / 2, y: H - 10, tam: 120, inclina: 0, pula: 0, achata: 1, tremer: 0, humor: 'feliz', volta: 0, vista: 'frente', anda: false };
+    const o = { x: W / 2, y: H - 10, tam: 120, inclina: 0, pula: 0, achata: 1, tremer: 0, humor: 'feliz', volta: 0, vista: 'frente', anda: false, agacha: false };
     return {
       mudar(n) {
         if (n.humor && n.humor !== o.humor) { av.classList.remove(...Helpy.HUMORES); av.classList.add(n.humor); o.humor = n.humor; o.volta = n.humor === 'feliz' ? 0 : 0.9; }
         if (n.vista && n.vista !== o.vista) { o.vista = n.vista; av.dataset.vista = n.vista; }
         if (n.anda !== undefined && n.anda !== o.anda) { o.anda = n.anda; av.classList.toggle('anda', n.anda); }
+        if (n.agacha !== undefined && n.agacha !== o.agacha) { o.agacha = n.agacha; av.classList.toggle('agacha', n.agacha); }
+        if (n.gira) { const d = caixa.firstElementChild; d.classList.remove('gira'); void d.offsetWidth; d.classList.add('gira'); }
+        if (n.toca) { const g = caixa.querySelector('.flip-guitarra'); if (g) { g.classList.remove('toca'); void g.getBoundingClientRect(); g.classList.add('toca'); } }
         if (n.tremer) o.tremer = 0.4;
         ['x', 'y', 'tam', 'inclina', 'pula', 'achata'].forEach((k) => { if (n[k] !== undefined) o[k] = n[k]; });
       },
@@ -466,7 +470,7 @@ const Fliperama = (() => {
     const elPts = corpo.querySelector('.flip-hud-pts b');
     const elExtra = corpo.querySelector('.flip-hud-extra');
     if (id === 'subida') elExtra.innerHTML = '<i class="flip-mc">MC</i> <b>0</b>';
-    const mic = id === 'ritmo' ? SVG_MICROFONE : '';
+    const mic = id === 'ritmo' ? SVG_MICROFONE : id === 'guitarra' ? SVG_GUITARRA : '';
     const heroi = criarAtor(tela, identidade(), mic);
     const outro = rival ? criarAtor(tela, rival, mic) : null;
     let pts = -1;
@@ -604,6 +608,7 @@ const Fliperama = (() => {
     const { id } = partida;
     const j = jogoDe(id);
     const recorde = pontos > placar.rec[id] && pontos > 0;
+    window.HelpyHumor?.mudar(recorde ? 8 : 4, 'jogo');   // jogar deixa o Helpy feliz
     if (recorde) placar.rec[id] = pontos;
     if (pontos > placar.sempre[id]) placar.sempre[id] = pontos;
     guardar();

@@ -469,6 +469,7 @@ const Escritorio = {
       if (av) { av.classList.remove('trocando'); void av.offsetWidth; av.classList.add('trocando'); setTimeout(() => av.classList.remove('trocando'), 750); }
       setTimeout(() => window.Efeitos?.confete(av || mesa, 36), 200);
       Helpy.som?.('uau');   // "Uau... que incrível!"
+      window.HelpyHumor?.mudar(8, 'visual');
       falar(`<p>Salvei! ✅</p>${partes.slice(0, 3).map((t) => `<p>${t}</p>`).join('')}`, { humor: 'comemorando', atraso: 300, som: '' });
     }
   }
@@ -625,6 +626,29 @@ const Escritorio = {
     quadro.classList.add('palavra-dia');
     quadro.innerHTML = `<small>Palavra do dia</small><strong>${palavra}</strong><span>${frase}</span>`;
     quadro.title = `Palavra do dia: ${palavra}. ${frase}`;
+    // ao lado: a barra do humor do Helpy (em cima = feliz, embaixo = triste)
+    const cara = (boca) => `<svg class="humor-cara" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.6" fill="#F2C14E" stroke="#23291B" stroke-width="1.6"/><circle cx="5.8" cy="6.6" r="1" fill="#23291B"/><circle cx="10.2" cy="6.6" r="1" fill="#23291B"/><path d="${boca}" fill="none" stroke="#23291B" stroke-width="1.5" stroke-linecap="round"/></svg>`;
+    const barra = document.createElement('div');
+    barra.className = 'humor-barra';
+    barra.title = 'Humor do Helpy';
+    barra.innerHTML = `${cara('M5 9.4q3 3 6 0')}<span class="humor-tubo"><i></i></span>${cara('M5 11.2q3-2.6 6 0')}`;
+    quadro.after(barra);
+    let antes = null;
+    const pintarHumor = () => {
+      const v = window.HelpyHumor?.valor() ?? 70;
+      barra.querySelector('.humor-tubo i').style.height = `${v.toFixed(1)}%`;
+      barra.dataset.nivel = v >= 60 ? 'feliz' : v >= 30 ? 'meio' : 'triste';
+      const av = mesa?.querySelector('.helpy-avatar');
+      const calmo = av && ['feliz', 'acenando', 'piscando'].find((c) => av.classList.contains(c));
+      if (calmo && v < 25) av.classList.replace(calmo, 'triste');
+      else if (av && v >= 25 && antes !== null && antes < 25 && av.classList.contains('triste')) av.classList.replace('triste', 'feliz');
+      if (antes !== null && Math.abs(v - antes) >= 0.5) { barra.classList.remove('sobe', 'desce'); void barra.offsetWidth; barra.classList.add(v > antes ? 'sobe' : 'desce'); }
+      antes = v;
+    };
+    pintarHumor();
+    addEventListener('helpy-humor', pintarHumor);
+    addEventListener('storage', (e) => { if (e.key?.startsWith('mutility-humor-')) pintarHumor(); });
+    setInterval(pintarHumor, 20000);
   }
 
   // ---------- Enfeites da sala (mudam junto com a skin do Helpy) ----------
