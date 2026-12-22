@@ -567,6 +567,12 @@
 .cartao-painel.largo-2 { grid-column: span 2; }
 .cartao-painel.largo-cheio { grid-column: 1 / -1; }
 .cartao-painel.largo-cheio .grafico { justify-self: center; }
+/* dois gráficos do mesmo assunto, lado a lado (tela estreita: um embaixo do outro) */
+.graficos-duplos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 17px; row-gap: 1rem; align-items: start; }
+.graficos-duplos.empilha { grid-template-columns: minmax(0, 1fr); }
+.graficos-duplos:not(.empilha) .grafico-metade + .grafico-metade { padding-left: 16px; border-left: 1px dashed #E8DFC6; }
+.grafico-metade { display: grid; gap: .5rem; align-content: start; min-width: 0; }
+.metade-topo { display: flex; justify-content: flex-end; }
 .cartao-topo { display: flex; align-items: baseline; justify-content: space-between; gap: .6rem; flex-wrap: wrap; }
 .cartao-topo h3 { display: flex; align-items: center; gap: .4rem; margin: 0; font-size: 1rem; }
 .cartao-sub { margin: 0; font-size: .78rem; font-weight: 600; color: #625E4A; }

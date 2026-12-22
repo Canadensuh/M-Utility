@@ -308,17 +308,20 @@ const TIPOS_GRAFICO = [
 ];
 const CHAVE_GRAFICOS = 'mutility-graficos';
 let tiposGrafico = (() => { try { return JSON.parse(localStorage.getItem(CHAVE_GRAFICOS)) || {}; } catch { return {}; } })();
-const tipoDe = (id, opcoes = TIPOS_GRAFICO) => (opcoes.some((t) => t.id === tiposGrafico[id]) ? tiposGrafico[id] : opcoes[0].id);
+/** O tipo que um gráfico começa (sem isto, o primeiro da lista). */
+const PADRAO_TIPO = { tMesaCliB: 'rosca' };
+const tipoDe = (id, opcoes = TIPOS_GRAFICO) => [tiposGrafico[id], PADRAO_TIPO[id]].find((t) => opcoes.some((o) => o.id === t)) || opcoes[0].id;
 function definirTipo(id, tipo) {
   if (id === '*') document.querySelectorAll('[data-tipo-grafico]').forEach((s) => { if (!['t7d', 'tDia', 'tDiaCli'].includes(s.dataset.tipoGrafico)) tiposGrafico[s.dataset.tipoGrafico] = tipo; });
   else tiposGrafico[id] = tipo;
   try { localStorage.setItem(CHAVE_GRAFICOS, JSON.stringify(tiposGrafico)); } catch { /* sem armazenamento: vale só agora */ }
   renderizar();
 }
-const seletorTipo = (id, opcoes = TIPOS_GRAFICO) => `
+const soTipo = (id, opcoes = TIPOS_GRAFICO) => `
   <label class="tipo-grafico" title="Tipo de gráfico"><span class="sr-only">Tipo de gráfico</span>
-    <select class="input" data-tipo-grafico="${id}">${opcoes.map((t) => `<option value="${t.id}" ${tipoDe(id, opcoes) === t.id ? 'selected' : ''}>${t.rotulo}</option>`).join('')}</select></label>
-  <button type="button" class="btn btn-sm key--icon" data-imagem="${id}" title="Exportar este gráfico como imagem (PNG)" aria-label="Exportar este gráfico como imagem">${ic('download')}</button>`;
+    <select class="input" data-tipo-grafico="${id}">${opcoes.map((t) => `<option value="${t.id}" ${tipoDe(id, opcoes) === t.id ? 'selected' : ''}>${t.rotulo}</option>`).join('')}</select></label>`;
+const botaoImagem = (id) => `<button type="button" class="btn btn-sm key--icon" data-imagem="${id}" title="Exportar este gráfico como imagem (PNG)" aria-label="Exportar este gráfico como imagem">${ic('download')}</button>`;
+const seletorTipo = (id, opcoes = TIPOS_GRAFICO) => soTipo(id, opcoes) + botaoImagem(id);
 
 /** Cores para fatias/colunas quando o cartão não tem cor própria (todas com nome e valor escritos). */
 const PALETA = ['#2a78d6', '#eb6834', '#2E8B2E', '#7A5CC0', '#C99300', '#C4452C', '#1E8F8F', '#9C5A2E'];
@@ -330,7 +333,7 @@ function colunas(itens, { cor, sufixo = '', W = larguraCartao(1), linha = false 
   const ih = H - m.t - m.b; const banda = (W - m.l - m.r) / itens.length;
   const bw = Math.min(46, banda * .62);
   const y = (v) => m.t + ih - (v / max) * ih;
-  const maxTexto = Math.max(4, Math.floor(banda / 6.4));
+  const maxTexto = Math.max(4, Math.floor((banda - 4) / 6.8));   // o nome não encosta no do vizinho
   const corDe = (it, k) => (cor ? cor(it, k) : PALETA[k % PALETA.length]);
   const cxDe = (k) => m.l + banda * k + banda / 2;
   const trilha = linha && itens.length > 1 ? `<polyline points="${itens.map((it, k) => `${cxDe(k)},${y(it.valor)}`).join(' ')}" fill="none" stroke="${COR.barra}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />` : '';
@@ -348,8 +351,8 @@ function colunas(itens, { cor, sufixo = '', W = larguraCartao(1), linha = false 
         ${linha ? `<circle cx="${cx}" cy="${y(it.valor)}" r="6" fill="${corDe(it, k)}" stroke="#23291B" stroke-width="1.4" />`
           : `<path d="${barraVertical(cx - bw / 2, y(it.valor), bw, y(0) - y(it.valor))}" fill="${corDe(it, k)}" stroke="#23291B" stroke-opacity=".25" />`}
         <text class="rotulo-valor" x="${cx}" y="${y(it.valor) - (linha ? 12 : 6)}" text-anchor="middle">${it.valor}</text>
-        <text class="rotulo-eixo" x="${cx}" y="${H - m.b + 16}" text-anchor="middle"><title>${esc(it.rotulo)}</title>${esc(corta(l1.join(' '), maxTexto + 1))}</text>
-        ${l2.length ? `<text class="rotulo-eixo" x="${cx}" y="${H - m.b + 30}" text-anchor="middle">${esc(corta(l2.join(' '), maxTexto + 1))}</text>` : ''}
+        <text class="rotulo-eixo" x="${cx}" y="${H - m.b + 16}" text-anchor="middle"><title>${esc(it.rotulo)}</title>${esc(corta(l1.join(' '), maxTexto))}</text>
+        ${l2.length ? `<text class="rotulo-eixo" x="${cx}" y="${H - m.b + 30}" text-anchor="middle">${esc(corta(l2.join(' '), maxTexto))}</text>` : ''}
       </g>`;
     }).join('')}
   </svg>`;
@@ -414,6 +417,24 @@ function cartaoBarras({ id, icone, titulo, sub, itens, cor, rotuloTabela, cheio 
   </section>`;
 }
 
+/** Cartão de linha inteira com DOIS gráficos do mesmo assunto, cada um com o seu tipo (a imagem leva os dois juntos). */
+const VAO_DUPLO = 34;   // o espaço entre os dois gráficos (o mesmo na tela e na imagem)
+function cartaoDuplo({ id, icone, titulo, sub, itens, cor, rotuloTabela, tipos = TIPOS_GRAFICO, vazio = 'Nenhum volume ainda.' }) {
+  const cheio = larguraCartao(3);
+  const metade = Math.floor((cheio - VAO_DUPLO) / 2);
+  const empilha = metade < 300;   // tela estreita: um embaixo do outro
+  const W = empilha ? cheio : metade;
+  const lados = [`${id}A`, `${id}B`];
+  return `<section class="cartao-painel largo-cheio" aria-labelledby="${id}" data-cartao="${id}">
+    <header class="cartao-topo"><h3 id="${id}">${ic(icone)} ${titulo}</h3><span class="cartao-sub">${sub}</span>
+      <span class="cartao-ferramentas">${botaoImagem(id)}</span></header>
+    ${itens.some((i) => i.valor)
+    ? `<div class="graficos-duplos ${empilha ? 'empilha' : ''}">${lados.map((l) => `<div class="grafico-metade"><div class="metade-topo">${soTipo(l, tipos)}</div>${desenharCategorias(l, itens, { cor, sufixo: ' volume(s)', W }, tipos)}</div>`).join('')}</div>`
+    : `<p class="cartao-vazio">${vazio}</p>`}
+    ${tabela(titulo, [rotuloTabela, 'Volumes'], itens.map((i) => [i.rotulo, i.valor]))}
+  </section>`;
+}
+
 function porTipo() {
   const setor = noSetor();
   return cartaoBarras({
@@ -450,8 +471,8 @@ function porCliente() {
   });
   const itens = Object.values(contagem).sort((a, b) => b.valor - a.valor || a.rotulo.localeCompare(b.rotulo, 'pt-BR'));
   const n = itens.length;
-  return cartaoBarras({
-    id: 'tMesaCli', icone: 'predio', titulo: 'Volumes por cliente', rotuloTabela: 'Cliente', itens, cor: (it) => it.cor, cheio: true, tipos: TIPOS_CLI,
+  return cartaoDuplo({
+    id: 'tMesaCli', icone: 'predio', titulo: 'Volumes por cliente', rotuloTabela: 'Cliente', itens, cor: (it) => it.cor, tipos: TIPOS_CLI,
     sub: `na mesa · ${mesa.length} volume${mesa.length === 1 ? '' : 's'} de ${n} cliente${n === 1 ? '' : 's'}`, vazio: 'Nenhum volume na mesa agora.',
   });
 }
@@ -590,8 +611,12 @@ async function exportarImagem(cartoes, titulo, { indicadores: comIndicadores = f
   if (!cartoes.length) return;
   const escala = 2; const pad = 28; const gap = 22;
   const pecas = await Promise.all(cartoes.map(async (c) => {
-    const svg = c.querySelector('svg.grafico');
-    return { cheio: c.classList.contains('largo-cheio'), titulo: c.querySelector('h3').textContent.trim(), sub: c.querySelector('.cartao-sub')?.textContent.trim() || '', img: svg ? await svgParaImagem(svg) : null, w: svg ? svg.width.baseVal.value : 320, h: svg ? svg.height.baseVal.value : 40, legenda: [...c.querySelectorAll('.legenda li')].map((li) => ({ cor: li.querySelector('i').style.background, texto: li.textContent.trim() })) };
+    // o cartão duplo vira uma peça só, com os dois gráficos lado a lado
+    const svgs = c.querySelector('.graficos-duplos') ? [...c.querySelectorAll('.graficos-duplos svg.grafico')] : [c.querySelector('svg.grafico')].filter(Boolean);
+    const partes = await Promise.all(svgs.map(async (s) => ({ img: await svgParaImagem(s), w: s.width.baseVal.value, h: s.height.baseVal.value })));
+    const w = partes.length ? partes.reduce((t, p) => t + p.w, 0) + VAO_DUPLO * (partes.length - 1) : 320;
+    const h = partes.length ? Math.max(...partes.map((p) => p.h)) : 40;
+    return { cheio: c.classList.contains('largo-cheio'), titulo: c.querySelector('h3').textContent.trim(), sub: c.querySelector('.cartao-sub')?.textContent.trim() || '', partes, w, h, legenda: [...c.querySelectorAll('.legenda li')].map((li) => ({ cor: li.querySelector('i').style.background, texto: li.textContent.trim() })) };
   }));
   const stats = comIndicadores ? [...elPainel.querySelectorAll('.cartao-stats .stat')].map((s) => ({ rotulo: s.querySelector('.stat-rotulo').textContent, valor: s.querySelector('.stat-valor').textContent })) : [];
   // até 2 cartões por linha; os largos ocupam a linha toda
@@ -643,7 +668,15 @@ async function exportarImagem(cartoes, titulo, { indicadores: comIndicadores = f
       [...p.legenda].reverse().forEach((lg) => { ctx.fillStyle = '#23291B'; ctx.fillText(lg.texto, lx, y + 28); lx -= ctx.measureText(lg.texto).width + 6; ctx.fillStyle = lg.cor; ctx.fillRect(lx - 11, y + 18, 11, 11); lx -= 24; });
       if (!p.legenda.length && p.sub) { ctx.fillStyle = '#6B6458'; ctx.fillText(p.sub, lx, y + 28); }
       ctx.textAlign = 'left';
-      if (p.img) ctx.drawImage(p.img, x + (w - p.w) / 2, y + 44, p.w, p.h);
+      let px = x + (w - p.w) / 2;
+      p.partes.forEach((pt, k) => {
+        if (k) {   // a linha tracejada entre os dois gráficos
+          ctx.strokeStyle = '#E8DFC6'; ctx.lineWidth = 1; ctx.setLineDash([5, 4]);
+          ctx.beginPath(); ctx.moveTo(px - VAO_DUPLO / 2, y + 48); ctx.lineTo(px - VAO_DUPLO / 2, y + 40 + p.h); ctx.stroke(); ctx.setLineDash([]);
+        }
+        ctx.drawImage(pt.img, px, y + 44, pt.w, pt.h);
+        px += pt.w + VAO_DUPLO;
+      });
     });
     y += h + gap;
   });
