@@ -13,6 +13,7 @@ const AmbEscritorio = (() => {
   const X1 = 4100;           // e onde a paisagem termina
   const ALTO = 1160;         // a altura do ambiente
   const DECK = { x: 3500, y0: 470, y1: 960 };   // a sacada vai da porta até aqui (o resto é vista)
+  const TEMPO = window.AmbTempo;   // o céu e o clima (js/ambiente-tempo.js)
   const TINTA = '#23291B';
   const traco = (l = 4) => `stroke="${TINTA}" stroke-width="${l}" stroke-linejoin="round" stroke-linecap="round"`;
 
@@ -66,14 +67,13 @@ const AmbEscritorio = (() => {
     const w = SACADA - X0;
     let piso = '';
     for (let y = PAREDE, l = 0; y < A; y += 75, l++) for (let x = X0; x < SACADA; x += 75) if ((l + (x - X0) / 75) % 2) piso += `<rect x="${x}" y="${y}" width="${Math.min(75, SACADA - x)}" height="${Math.min(75, A - y)}"/>`;
-    const janela = (x, lg) => `<g transform="translate(${x} 48)"><rect width="${lg}" height="132" rx="8" fill="#9AD6F2" ${traco(6)}/><path d="M4 128V92h20V70h26v28h18V54h28v44h16V80h26v48z" fill="#7FA9C4"/><circle cx="${lg - 32}" cy="30" r="14" fill="#FFE07A"/><path d="M14 40h34M58 26h26" stroke="#fff" stroke-width="9" stroke-linecap="round"/><path d="M${lg / 2} 0v132M0 66h${lg}" ${traco(5)}/><rect x="-8" y="128" width="${lg + 16}" height="13" rx="4" fill="#F4EBD5" ${traco()}/></g>`;
+    const janela = (x, lg) => `<g transform="translate(${x} 48)"><svg width="${lg}" height="132" viewBox="0 0 ${lg} 132">${TEMPO.vidro(lg, 132, '<path class="tempo-predios" d="M4 132V92h20V70h26v28h18V54h28v44h16V80h26v52z"/>')}</svg><rect width="${lg}" height="132" rx="8" fill="none" ${traco(6)}/><path d="M14 40h34M58 26h26" stroke="#fff" stroke-width="9" stroke-linecap="round"/><path d="M${lg / 2} 0v132M0 66h${lg}" ${traco(5)}/><rect x="-8" y="128" width="${lg + 16}" height="13" rx="4" fill="#F4EBD5" ${traco()}/></g>`;
     const recado = (x, y, cor, g) => `<rect x="${x}" y="${y}" width="24" height="24" fill="${cor}" ${traco(2)} transform="rotate(${g} ${x + 12} ${y + 12})"/>`;
     return `<linearGradient id="escParede" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#C9D8DC"/><stop offset="1" stop-color="#E6EDE8"/></linearGradient>
       <rect x="${X0}" y="${PAREDE}" width="${w}" height="${A - PAREDE}" fill="#8FA3A8"/><g fill="#849A9F">${piso}</g>
       <rect x="${X0}" width="${w}" height="${PAREDE}" fill="url(#escParede)"/>
       <path d="M${X0} ${PAREDE - 18}H${SACADA}" stroke="#5F7378" stroke-width="12"/>
       ${janela(2788, 172)}
-      <g transform="translate(2470 52)"><rect x="-146" y="-30" width="292" height="58" rx="12" fill="#2E3A22" ${traco(5)}/><text y="11" text-anchor="middle" class="esc-placa">ESCRITÓRIO</text></g>
       <g transform="translate(2376 104)"><rect width="188" height="122" rx="6" fill="#FFFDF7" ${traco(5)}/><path d="M18 96V62h20v34M46 96V44h20v52M74 96V26h20v70" fill="none" stroke="#5E9C45" stroke-width="5"/><path d="M14 98h88" ${traco(3)}/><path d="M18 52l26-16 24 8 28-26" fill="none" stroke="#E5645E" stroke-width="4" stroke-linecap="round"/>${recado(116, 18, '#FFE07A', -4)}${recado(148, 22, '#F7A8B8', 5)}${recado(118, 54, '#9FE0F2', 3)}<path d="M118 94h54M118 104h34" stroke="#8B836B" stroke-width="4" stroke-linecap="round"/></g>
       <g transform="translate(2654 84)"><circle r="34" fill="#FFF8EE" ${traco(5)}/><path d="M0-25v6M0 19v6M-25 0h6M19 0h6" ${traco(3)}/><path d="M0 0v-17" ${traco(4)}/><path d="M0 0l13 8" ${traco(4)}/><path class="esc-ponteiro" d="M0 6v-28" stroke="#E5645E" stroke-width="2.5" stroke-linecap="round"/><circle r="4" fill="${TINTA}"/></g>
       <g transform="translate(3046 60)"><rect x="-26" width="62" height="82" rx="5" fill="#FFF8EE" ${traco()}/><path d="M-26 18h62" ${traco(3)}/><rect x="-24" y="2" width="58" height="15" fill="#E5645E"/>${[0, 1, 2].map((l) => [0, 1, 2, 3].map((c) => `<rect x="${-18 + c * 13}" y="${27 + l * 17}" width="8" height="8" rx="2" fill="${l === 1 && c === 2 ? '#5E9C45' : '#C9BFA3'}"/>`).join('')).join('')}</g>
@@ -104,9 +104,9 @@ const AmbEscritorio = (() => {
     const passaro = (y, n, s) => `<g transform="translate(-50 ${y})"><g class="esc-voa v${n}"><g transform="scale(${s})"><path class="esc-asa" d="M-18-9Q-8-14 0 0 8-14 18-9" fill="none" stroke="#33505F" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/></g></g></g>`;
     const copas = (y, r, n, cor, d) => Array.from({ length: n }, (_, i) => { const x = i * (w / (n - 1)) + ((i * d) % 17); const b = y + ((i * 13) % 5) * 5; return `<circle cx="${x.toFixed(0)}" cy="${b}" r="${r + ((i * 7) % 4) * 4}" fill="${cor[i % cor.length]}" stroke="#3F6B34" stroke-width="3"/><path d="M${(x - r * .45).toFixed(0)} ${b - r * .3}q${r * .4}-${r * .45} ${r * .8}-${r * .1}" fill="none" stroke="rgba(255,255,255,.3)" stroke-width="5" stroke-linecap="round"/>`; }).join('');
     const carro = (y, n, cor, van) => `<g transform="translate(-120 ${y})"><g class="esc-carro c${n}"><ellipse cx="48" cy="33" rx="50" ry="6" fill="rgba(0,0,0,.25)"/>${van ? `<path d="M2 28V-12q0-6 6-6h56q5 0 5 5v5h12q5 0 8 6l7 13v17z" fill="${cor}" ${traco(3.5)}/><path d="M71-2h11l7 13H71z" fill="#CDEBF3" ${traco(2.5)}/><path d="M4 8h62" stroke="#E5645E" stroke-width="7"/>` : `<path d="M2 28V14q0-8 12-9l12-15q3-4 8-4h26q5 0 8 4l12 15 14 4q5 2 5 7v12z" fill="${cor}" ${traco(3.5)}/><path d="M32 4l8-10h20l9 10z" fill="#CDEBF3" ${traco(2.5)}/>`}<circle cx="24" cy="29" r="9" fill="#2D3227" ${traco(3)}/><circle cx="76" cy="29" r="9" fill="#2D3227" ${traco(3)}/><circle cx="24" cy="29" r="3" fill="#C9D8DC"/><circle cx="76" cy="29" r="3" fill="#C9D8DC"/></g></g>`;
-    return `<linearGradient id="escCeu" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4FA9E6"/><stop offset=".62" stop-color="#BFE6F7"/><stop offset="1" stop-color="#FFE9C2"/></linearGradient>
+    return `<linearGradient id="escCeu" x1="0" y1="0" x2="0" y2="1"><stop class="ceu-a" offset="0" stop-color="#4FA9E6"/><stop class="ceu-b" offset=".62" stop-color="#BFE6F7"/><stop class="ceu-c" offset="1" stop-color="#FFE9C2"/></linearGradient>
       <rect width="${w}" height="${h}" fill="#A9D08E"/><rect width="${w}" height="500" fill="url(#escCeu)"/>
-      <circle cx="690" cy="170" r="104" fill="#FFF1B0" opacity=".45"/><g transform="translate(690 170)"><g class="esc-raios">${Array.from({ length: 12 }, (_, i) => `<path d="M0-72v-22" stroke="#FFD75E" stroke-width="8" stroke-linecap="round" transform="rotate(${i * 30})"/>`).join('')}</g></g><circle cx="690" cy="170" r="57" fill="#FFD75E" stroke="#E9AE3C" stroke-width="4"/>
+      ${TEMPO.astros(690, 170, w, 470)}
       ${nuvem(70, 90, 1.3, 1)}${nuvem(360, 190, 1, 2)}${nuvem(780, 260, 1.1, 3)}${nuvem(480, 60, .8, 2)}
       <path d="M0 430q110-74 240-26t250-34 240 10 250-30v220H0z" fill="#9CC7B4"/>
       <g opacity=".6">${[[20, 372, 60], [104, 330, 52], [190, 390, 74], [300, 346, 58], [392, 376, 70], [488, 322, 54], [566, 384, 76], [668, 350, 60], [752, 388, 72], [850, 336, 58], [924, 380, 70]].map(([x, y, l]) => predio(x, y, l, 620, '#A9CFE2', '#D8EEF7', 3)).join('')}</g>
@@ -117,6 +117,7 @@ const AmbEscritorio = (() => {
       <path d="M0 1006H${w}V1112H0z" fill="#6B7478" ${traco(4)}/><path d="M0 1016H${w}M0 1102H${w}" stroke="#D8DDD8" stroke-width="7"/><path d="M0 1059H${w}" stroke="#FFE07A" stroke-width="6" stroke-dasharray="38 26"/>
       ${carro(1026, 1, '#F0A640', 0)}${carro(1024, 2, '#FFF8EE', 1)}${carro(1076, 3, '#5B9BE0', 0)}${carro(1076, 4, '#8A63C9', 0)}
       ${copas(1150, 34, 19, ['#5E9C45', '#6FA956', '#528B3B'], 7)}
+      <path class="esc-nuvem n2" d="M-20 ${h}V${h - 30}q46-44 100-12 34-44 92-16 46-40 100-8 46-34 100 2 34-44 92-12 56-38 100 0 46-34 92 4 46-38 100-4 56-34 100 8 34-34 100 0 40-30 100 4V${h}z" fill="#fff"/>
       ${passaro(120, 1, 1)}${passaro(152, 2, .75)}${passaro(96, 3, .8)}${passaro(262, 4, .62)}${passaro(290, 5, .55)}
       <rect x="-4" width="22" height="${h}" fill="#C9D8DC" ${traco(5)}/>`;
   }

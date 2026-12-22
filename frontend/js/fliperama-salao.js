@@ -9,12 +9,16 @@
    - Para não encher a rede, cada um avisa quando MUDA de direção; os outros
      computadores continuam o movimento sozinhos.
    - Os outros cômodos (estoque, cobertura, térreo e o elevador) vêm do js/ambiente-andares.js.
+     No elevador, seta para cima sobe e seta para baixo desce (um andar por vez).
+   - O céu e o clima vêm do js/ambiente-tempo.js; o gatinho, do js/ambiente-gato.js.
    Uso (js/fliperama.js): const salao = FlipSalao.criar({ ... }); salao.entrar(); salao.montar(el);
    ========================================================= */
 
 const FlipSalao = (() => {
   const ESC = window.AmbEscritorio;   // a sala do escritório (js/ambiente-escritorio.js)
   const AND = window.AmbAndares;      // estoque, cobertura e térreo (js/ambiente-andares.js)
+  const TEMPO = window.AmbTempo;      // a hora do dia e o clima (js/ambiente-tempo.js)
+  const GATO = window.AmbGato;        // o gatinho do escritório (js/ambiente-gato.js)
   const L = ESC.X1;          // o tamanho do ambiente
   const L0 = 420;            // onde ele começa: a parede da esquerda (para o salão de jogos crescer, é só diminuir)
   const SALA = ESC.X0;       // onde a sala dos sofás acaba e o escritório começa
@@ -57,7 +61,14 @@ const FlipSalao = (() => {
   ];
   const AREAS = [[L0 + 40, 292, L - 40, A - 26], ...AND.AREAS];
   const PONTOS = [...ESC.PONTOS, ...AND.PONTOS];
-  const livre = (x, y) => AREAS.some(([a, b, c, d]) => x > a && x < c && y > b && y < d) && !PAREDES.some(([px, py, pw, ph]) => x > px - 24 && x < px + pw + 24 && y > py && y < py + ph + 10);
+  /** Dá para pisar aqui? (agua: quem está dentro da piscina só nada nela) */
+  const livre = (x, y, agua) => (agua ? AND.naPiscina(x, y) : AREAS.some(([a, b, c, d]) => x > a && x < c && y > b && y < d) && !PAREDES.some(([px, py, pw, ph]) => x > px - 24 && x < px + pw + 24 && y > py && y < py + ph + 10));
+  const PIS = AND.PISCINA;
+  let mapaGato = null;
+  const gatoDe = () => (mapaGato ||= GATO.criar({ livre: (x, y) => livre(x, y), ...AND.GATO }));
+  /** Quem traz a pizza. */
+  const ENTREGADOR = { helpy: { nome: 'Entregador', genero: 'm', cor: 'vermelho', skin: 'padrao' } };
+  const MESINHA = { x: 1620, y: 868 };   // a mesinha da sala dos sofás (o pedido se come aqui)
 
   const EMOJIS = ['😀', '😂', '🤣', '😅', '😍', '🥰', '😎', '🤩', '🤔', '😴', '😭', '😡', '🤯', '🥳', '😱', '🙈', '👍', '👎', '👏', '🙏', '💪', '👋', '🤝', '✌️', '❤️', '🔥', '⭐', '🎉', '🏆', '🎮', '🎵', '☕', '💧', '🍕', '📦', '🚚', '🤖', '👀', '💤', '💯'];
   const SO_EMOJI = /^(?=.*\p{Extended_Pictographic})(?:\p{Extended_Pictographic}|\p{Emoji_Component}|\s){1,12}$/u;
@@ -92,12 +103,11 @@ const FlipSalao = (() => {
       <path d="M1350 ${PAREDE - 18}H${SALA}" stroke="#F4EBD5" stroke-width="12"/>
       <path d="M${L0} ${PAREDE}H${L}" ${traco(6)}/>
       <path d="M${L0} 14q232 20 465 0t465 0" fill="none" ${traco(3)}/>${luzes}
-      <g transform="translate(885 74)"><rect x="-130" y="-34" width="260" height="68" rx="20" fill="#1B1430" ${traco(5)}/><rect x="-120" y="-25" width="240" height="50" rx="14" fill="none" stroke="#F0A640" stroke-width="4" class="sal-neon"/><text y="13" text-anchor="middle" class="sal-neon sal-placa">JOGOS</text></g>
       <g transform="translate(1424 60)"><rect width="84" height="112" rx="5" fill="#FFF8EE" ${traco()}/><rect x="9" y="9" width="66" height="66" fill="#5B9BE0"/><path d="M42 18l8 17 18 2-13 12 4 18-17-9-17 9 4-18-13-12 18-2z" fill="#FFE07A" ${traco(2.5)}/><path d="M16 88h52M24 98h36" stroke="${TINTA}" stroke-width="4"/></g>
-      <g transform="translate(1756 50)"><rect width="104" height="122" rx="8" fill="#8FD0F2" ${traco(6)}/><path d="M0 84q26-30 52-8t52-10v56H0z" fill="#6FA24A"/><circle cx="76" cy="30" r="13" fill="#FFE07A"/><path d="M52 0v122M0 61h104" ${traco(5)}/></g>
+      <g transform="translate(1756 50)"><svg width="104" height="122" viewBox="0 0 104 122">${TEMPO.vidro(104, 122)}</svg><rect width="104" height="122" rx="8" fill="none" ${traco(6)}/><path d="M52 0v122M0 61h104" ${traco(5)}/></g>
       <ellipse cx="1620" cy="868" rx="208" ry="152" fill="#A5473F" ${traco()}/><ellipse cx="1620" cy="868" rx="176" ry="124" fill="none" stroke="#F2D27A" stroke-width="7"/><ellipse cx="1620" cy="868" rx="140" ry="95" fill="#C4625A"/>
       <g transform="translate(885 1096)"><rect x="-120" y="-22" width="240" height="62" rx="12" fill="#3C4334" ${traco()}/><path d="M-100 -4h200M-100 12h200" stroke="#5D674F" stroke-width="5" stroke-dasharray="14 9"/></g>
-      <path d="M${L0} ${A - 4}H1364M1516 ${A - 4}H${L}M${L0 + 4} 0V${A}M${L - 4} ${PAREDE}V${A}" ${traco(9)}/>
+      <path d="M1686 ${A - 4}H${L}M${L - 4} ${PAREDE}V${A}" ${traco(9)}/>${AND.vidroFora(`M${L0 + 4} 0V${A - 4}H1364`)}
     </svg>${AND.fundo()}`;
   }
   /** Um móvel: fica na frente ou atrás dos Helpys conforme a base (y). */
@@ -174,13 +184,19 @@ const FlipSalao = (() => {
     const teclas = new Set();
     const figuras = new Map(); // sid → { corpo, rotulo }
     let camera = null;         // { x, y, caixa, ate }: anda suave quando muda de cômodo
-    let elevador = null;       // o painel aberto: { de, sel }
-    let viajando = false;
+    let cabine = null;         // dentro do elevador: { id (o andar), fase: entra | dentro | viaja | sai }
+    let pedido = null;         // a pizza pedida no telefone: { chega }
+    const motos = new Map();   // sid → { fase: vem | parada | vai, t0, el }: o entregador de quem pediu
+    let gatoEl = null;
+    let gatoVisto = '';
+    let gatoAgora = null;      // onde o gato está neste quadro
+    let carinho = 0;           // até quando o gato ganha carinho
+    let tempoVisto = 0;
     let desafio = null;        // o que eu mandei: { mid, sid, jogo }
     let convite = null;        // o que chegou: { mid, sid, jogo }
 
     // ---------- rede ----------
-    const estado = () => ({ x: Math.round(eu.x), y: Math.round(eu.y), dx: eu.dx, dy: eu.dy, s: eu.sentado, j: eu.jogo, w: eu.espera, i: eu.item, z: eu.sono || 0 });
+    const estado = () => ({ x: Math.round(eu.x), y: Math.round(eu.y), dx: eu.dx, dy: eu.dy, s: eu.sentado, j: eu.jogo, w: eu.espera, i: eu.item, z: eu.sono || 0, n: eu.agua ? 1 : 0 });
     const comida = (id) => (Object.hasOwn(ESC.COMIDAS, id) ? ESC.COMIDAS[id] : null);
     const enviar = (msg) => rede?.enviar({ ...msg, de: sid });
     function avisar() {
@@ -290,6 +306,7 @@ const FlipSalao = (() => {
       p.jogo = jogoValido(d.j); p.espera = jogoValido(d.w);
       p.item = comida(d.i) ? d.i : '';
       p.sono = d.z === 1 || d.z === 2 ? d.z : 0;
+      p.agua = d.n === 1;
       p.visto = performance.now();
     }
     function receber(d) {
@@ -325,6 +342,10 @@ const FlipSalao = (() => {
       } else if (d.t === 'acao') { if (comida(d.a)) { p.item = ''; dizer(p, comida(d.a).fala); } }
       else if (d.t === 'emote') { if (EMOTES[d.e] && performance.now() - (p.reagiu || 0) > 250) { p.reagiu = performance.now(); reagir(p, EMOTES[d.e]); if (raiz) som.ponto(); } }
       else if (d.t === 'tchau') ausentar(de);
+      else if (d.t === 'pulo') pularOutro(p, d.s);
+      else if (d.t === 'porta') { if (Object.hasOwn(AND.ELEVADORES, d.id)) abrirPorta(d.id, d.a === 1, true); }
+      else if (d.t === 'gato') { if (performance.now() - (p.afagou || 0) > 1500) { p.afagou = performance.now(); afagar(p); } }
+      else if (d.t === 'moto') { if (d.a === 1) chegarMoto(de); else partirMoto(de); }
       else if (d.para !== sid) { /* não é para mim */ }
       else if (d.t === 'quem') apresentar(false);
       else if (d.t === 'convite') chegouConvite(p, d);
@@ -337,6 +358,7 @@ const FlipSalao = (() => {
       if (!p) return;
       gente.delete(k);
       figuras.get(k)?.corpo.remove(); figuras.get(k)?.rotulo.remove(); figuras.delete(k);
+      tirarMoto(k);
       if (!quieto) registrar({ sistema: true, txt: `${nomeDe(p)} saiu` });
       if (desafio?.sid === k) desafio = null;
       if (convite?.sid === k) { convite = null; pintarConvite(); }
@@ -472,16 +494,132 @@ const FlipSalao = (() => {
       rotulo.className = 'sal-rotulo';
       rotulo.innerHTML = `<div class="sal-fala" hidden></div><span class="sal-nome ${p === eu ? 'eu' : ''} ${p.fora ? 'fora' : ''}">${cracha(quem)}${esc(nomeDe(quem))}</span>`;
       mundo.append(corpo, rotulo);
-      f = { corpo, rotulo, bot: corpo.querySelector('.helpy-avatar'), fala: rotulo.querySelector('.sal-fala'), nome: rotulo.querySelector('.sal-nome') };
+      f = { corpo, rotulo, dentro: corpo.querySelector('.sal-p-in'), bot: corpo.querySelector('.helpy-avatar'), fala: rotulo.querySelector('.sal-fala'), nome: rotulo.querySelector('.sal-nome') };
       figuras.set(p.sid, f);
       return f;
     }
     function andar(p, dt) {
+      if (p.rota) { seguirRota(p, dt); return; }
       const m = Math.hypot(p.dx, p.dy);
-      if (!m || p.sentado >= 0 || (p === eu && viajando)) return;
-      const nx = p.x + (p.dx / m) * VEL * dt; const ny = p.y + (p.dy / m) * VEL * dt;
-      if (livre(nx, p.y)) p.x = nx;
-      if (livre(p.x, ny)) p.y = ny;
+      if (!m || p.sentado >= 0 || p.salto || p.saltos) return;
+      const v = (p.agua ? VEL * 0.55 : VEL) * dt;   // nadando é mais devagar
+      const nx = p.x + (p.dx / m) * v; const ny = p.y + (p.dy / m) * v;
+      if (livre(nx, p.y, p.agua)) p.x = nx;
+      if (livre(p.x, ny, p.agua)) p.y = ny;
+    }
+    // ---------- andar sozinho (entrar no elevador, descer a escada da piscina…) ----------
+    /** O Helpy vai sozinho pelos pontos (passa por cima das paredes); no fim chama fim(). Um ponto com agua liga ou desliga a piscina. */
+    function seguir(pts, vel, fim) {
+      teclas.clear();
+      eu.sentado = -1;
+      eu.rota = { pts: pts.map((q) => ({ ...q })), vel, fim };
+      mirar();
+    }
+    function mirar() {
+      const a = eu.rota.pts[0];
+      const dx = a.x - eu.x; const dy = a.y - eu.y;
+      eu.dx = Math.abs(dx) > 2 ? Math.sign(dx) : 0; eu.dy = Math.abs(dy) > 2 ? Math.sign(dy) : 0;
+      avisar();
+    }
+    function seguirRota(p, dt) {
+      const r = p.rota; const a = r.pts[0];
+      const d = Math.hypot(a.x - p.x, a.y - p.y); const passo = r.vel * dt;
+      if (d > passo) { p.x += ((a.x - p.x) / d) * passo; p.y += ((a.y - p.y) / d) * passo; return; }
+      p.x = a.x; p.y = a.y; r.pts.shift();
+      if ('agua' in a) p.agua = a.agua;
+      if (r.pts.length) { mirar(); return; }
+      p.rota = null; p.dx = 0; p.dy = 0;
+      avisar(); r.fim?.();
+    }
+    const ocupado = () => !!(cabine || eu.rota || eu.salto || eu.saltos);
+
+    // ---------- os pulos na piscina ----------
+    /** Uma lista de pulos [x0, y0, x1, y1, duração, altura, giro]: um atrás do outro; o último cai na água. */
+    function pular(p, lista) {
+      if (!lista.length) return;
+      p.saltos = lista.map(([x0, y0, x1, y1, dur, alto, giro]) => ({ x0, y0, x1, y1, dur, alto, giro }));
+      p.salto = null; p.dx = 0; p.dy = 0; p.sentado = -1;
+      const u = p.saltos[p.saltos.length - 1];
+      p.vista = Math.abs(u.x1 - u.x0) > Math.abs(u.y1 - u.y0) ? (u.x1 > u.x0 ? 'direita' : 'esquerda') : (u.y1 > u.y0 ? 'frente' : 'costas');
+    }
+    function pularOutro(p, s) {
+      if (!Array.isArray(s) || !s.length || s.length > 4) return;
+      const n = (v, a, b) => Math.max(a, Math.min(b, Number(v) || 0));
+      const lista = s.filter(Array.isArray).map((q) => [n(q[0], 0, L), n(q[1], 0, AND.ALTURA), n(q[2], 0, L), n(q[3], 0, AND.ALTURA), n(q[4], 100, 2000), n(q[5], 0, 300), n(q[6], 0, 720)]);
+      const u = lista[lista.length - 1];
+      if (u && AND.naPiscina(u[2], u[3])) pular(p, lista);
+    }
+    /** Onde está no pulo: { h (a altura), g (o giro) } ou null. */
+    function saltar(p, agora) {
+      if (!p.salto && p.saltos?.length) {
+        const s = p.saltos.shift();
+        p.salto = { ...s, t0: agora }; p.ex = 0; p.ey = 0;
+        if (s.x0 === s.x1 && s.y0 === s.y1) quicar();
+        else if (raiz && p === eu) som.pulo();
+      }
+      const s = p.salto;
+      if (!s) return null;
+      const t = Math.min(1, (agora - s.t0) / s.dur);
+      p.x = s.x0 + (s.x1 - s.x0) * t; p.y = s.y0 + (s.y1 - s.y0) * t;
+      if (t < 1) return { h: 4 * s.alto * t * (1 - t), g: s.giro * t };
+      p.salto = null;
+      if (!p.saltos.length) {
+        p.saltos = null; p.agua = true;
+        respingo(s.x1, s.y1);
+        if (p === eu) avisar();
+      }
+      return null;
+    }
+    function quicar() {
+      const t = mundo?.querySelector('.amb-trampolim');
+      if (!t) return;
+      t.classList.remove('pula'); void t.getBoundingClientRect(); t.classList.add('pula');
+    }
+    function respingo(x, y) {
+      if (!mundo) return;
+      const r = document.createElement('div');
+      r.className = 'amb-respingo';
+      r.style.transform = `translate(${x}px, ${y}px)`; r.style.zIndex = Math.round(y) + 2;
+      r.innerHTML = '<b></b><i></i><i></i><i></i><i></i>';
+      mundo.append(r);
+      setTimeout(() => r.remove(), 1000);
+      som.baque();
+    }
+    /** A borda da piscina perto de quem está fora: { d (a distância), x, y (onde cai) } ou null. */
+    function bordaPerto() {
+      const T = PIS.trampolim; const E = PIS.escada;
+      if (Math.hypot(eu.x - E.x, eu.y - E.fora) < 90 || Math.hypot(eu.x - T.x, eu.y - T.y) < 90) return null;
+      const bx0 = PIS.x0 - 32; const bx1 = PIS.x1 + 32; const by0 = PIS.y0 - 14; const by1 = PIS.y1 + 10;
+      const dx = Math.max(bx0 - eu.x, 0, eu.x - bx1); const dy = Math.max(by0 - eu.y, 0, eu.y - by1);
+      const d = Math.hypot(dx, dy);
+      if (d > 46 || (eu.x < bx0 && Math.abs(eu.y - T.y) < 70)) return null;
+      const [n0, m0, n1, m1] = PIS.nado;
+      let x = Math.max(n0 + 70, Math.min(n1 - 70, eu.x)); let y = Math.max(m0 + 50, Math.min(m1 - 70, eu.y));
+      if (dy >= dx) y = eu.y < by0 ? m0 + 50 : m1 - 70; else x = eu.x < bx0 ? n0 + 110 : n1 - 110;
+      return { d, x, y };
+    }
+    function pularBorda(b) {
+      const s = [[Math.round(eu.x), Math.round(eu.y), b.x, b.y, 640, 74, 0]];
+      parar(); mexi = true;
+      pular(eu, s); enviar({ t: 'pulo', s });
+    }
+    function trampolim() {
+      const T = PIS.trampolim;
+      parar(); mexi = true;
+      seguir([{ x: T.x, y: T.y }, { x: T.ponta, y: T.y }], 190, () => {
+        const s = [[T.ponta, T.y, T.ponta, T.y, 340, 22, 0], [T.ponta, T.y, T.ponta, T.y, 400, 46, 0], [T.ponta, T.y, T.cai, T.y + 12, 1150, 230, 360]];
+        pular(eu, s); enviar({ t: 'pulo', s });
+      });
+    }
+    function descer() {
+      const E = PIS.escada;
+      parar(); mexi = true;
+      seguir([{ x: E.x, y: E.fora }, { x: E.x, y: PIS.y0 + 12, agua: true }, { x: E.x, y: E.dentro }], 150, () => { eu.vista = 'frente'; });
+    }
+    function subir() {
+      const E = PIS.escada;
+      parar(); mexi = true;
+      seguir([{ x: E.x, y: E.dentro }, { x: E.x, y: PIS.y0 + 12, agua: false }, { x: E.x, y: E.fora }], 150, () => { eu.vista = 'frente'; });
     }
     /** Para onde ele olha: a última direção apertada; parado, fica como estava. */
     function vistaDe(p, l) {
@@ -503,16 +641,21 @@ const FlipSalao = (() => {
       const l = donos.get(p.sentado) === p ? LUGARES[p.sentado] : null;
       const x = l ? l.x : p.x + (p.ex || 0); const y = l ? l.y : p.y + (p.ey || 0);
       const anda = !l && (p.dx || p.dy);
-      f.corpo.style.transform = `translate(${x}px, ${y}px)`;
+      const ar = p.ar; const h = ar?.h || 0; const nada = !!p.agua && !ar && !l;
+      f.corpo.style.transform = `translate(${x}px, ${y - h}px)`;
       f.corpo.style.zIndex = Math.round(l ? l.z : y);
       f.corpo.classList.toggle('sentado', !!l);
+      f.corpo.classList.toggle('na-agua', nada);
+      f.corpo.classList.toggle('no-ar', !!ar);
+      const giro = Math.round(ar?.g || 0);
+      if ((f.giro || 0) !== giro) { f.giro = giro; f.dentro.style.transform = giro ? `rotate(${giro}deg)` : ''; f.dentro.style.transformOrigin = giro ? '50% 58%' : ''; }
       f.corpo.classList.toggle('digita', l?.pc >= 0);
       const humor = p.humor && performance.now() < p.humor.ate ? p.humor.nome : '';
       const sono = anda || p.jogo ? 0 : p.sono || 0;
       let vista = vistaDe(p, l);
       if (vista === 'costas' && !anda && (humor || sono)) vista = p.vista = 'frente';   // de costas ninguém vê a cara dele
       vestir(f, { vista, anda: !!anda, sentado: !!l, afk: sono > 0, humor: humor || ['feliz', 'sonolento', 'dormindo'][sono] });
-      f.rotulo.style.transform = `translate(${x}px, ${y - TAM - 2}px)`;
+      f.rotulo.style.transform = `translate(${x}px, ${y - h - TAM - 2 + (nada ? 20 : 0)}px)`;
       f.rotulo.style.zIndex = 5000 + Math.round(y);
       f.corpo.classList.toggle('jogando', !!p.jogo);
       if ((f.item || '') !== (p.item || '')) { f.item = p.item; f.bot.segurar(comida(p.item)?.svg); }
@@ -524,66 +667,183 @@ const FlipSalao = (() => {
 
     // ---------- interagir ----------
     function acharPerto() {
+      if (eu.rota || eu.salto || eu.saltos) return null;
+      if (cabine) {
+        if (cabine.fase !== 'dentro') return null;
+        const e = AND.ELEVADORES[cabine.id]; const i = AND.ANDARES.findIndex((a) => a.id === cabine.id);
+        const sobe = AND.ANDARES[i - 1]; const desce = AND.ANDARES[i + 1];
+        return { tipo: 'cabine', id: cabine.id, x: e.x, y: e.base - 252, so: true, html: `${sobe ? `<kbd>${icone('seta-cima')}</kbd> ${esc(sobe.nome)}` : ''}${desce ? `<kbd>${icone('seta-baixo')}</kbd> ${esc(desce.nome)}` : ''}<kbd>E</kbd> Sair` };
+      }
+      if (eu.agua) {
+        const E = PIS.escada;
+        return Math.hypot(eu.x - E.x, eu.y - E.dentro) < 90 ? { tipo: 'subir', id: 'piscina', x: E.x, y: E.dentro - TAM - 56, rotulo: 'Subir' } : null;
+      }
       const l0 = LUGARES[eu.sentado] || eu;
-      const lanche = eu.item ? { tipo: 'consumir', id: eu.item, x: l0.x, y: l0.y - TAM - 142, rotulo: comida(eu.item).usar } : null;
+      const lanche = eu.item && podeComer(eu.item) ? { tipo: 'consumir', id: eu.item, x: l0.x, y: l0.y - TAM - 142, rotulo: comida(eu.item).usar } : null;
       if (lanche && eu.sentado >= 0) return lanche;
       if (eu.sentado >= 0 && LUGARES[eu.sentado].pc >= 0) { const l = LUGARES[eu.sentado]; return { tipo: 'pc', id: l.pc, x: l.x, y: l.y - TAM - 76, rotulo: 'Usar computador' }; }
       if (eu.sentado >= 0) return { tipo: 'levantar', x: LUGARES[eu.sentado].x, y: LUGARES[eu.sentado].y - TAM - 78, rotulo: 'Levantar' };
       const opcoes = MAQUINAS.map((m) => ({ tipo: 'jogo', id: m.id, dist: Math.hypot(eu.x - m.x, (eu.y - 415) * 1.1), raio: 100, x: m.x, y: m.y - 282, rotulo: jogos.find((j) => j.id === m.id).nome }));
       opcoes.push({ tipo: 'ranking', dist: Math.hypot(eu.x - RANKING.x, eu.y - RANKING.y), raio: 120, x: RANKING.x, y: 34, rotulo: 'Ranking' });
-      PONTOS.forEach((p) => { if (!(lanche && p.tipo === 'pegar')) opcoes.push({ tipo: p.tipo, id: p.id, dist: Math.hypot(Math.max(0, Math.abs(eu.x - p.x) - (p.larg || 0)), eu.y - p.y), raio: p.raio, x: p.x, y: p.topo, rotulo: p.rotulo }); });
+      PONTOS.forEach((p) => { if (!(eu.item && p.tipo === 'pegar')) opcoes.push({ tipo: p.tipo, id: p.id, dist: Math.hypot(Math.max(0, Math.abs(eu.x - p.x) - (p.larg || 0)), eu.y - p.y), raio: p.raio, x: p.x, y: p.topo, rotulo: p.rotulo }); });
       const ocupados = new Set(naTela().map((p) => p.sentado));
       LUGARES.forEach((l) => { if (!ocupados.has(l.id)) opcoes.push({ tipo: 'sentar', id: l.id, dist: Math.hypot(eu.x - l.sx, eu.y - l.sy), raio: l.raio || 74, x: l.x, y: l.y - 74, rotulo: 'Sentar' }); });
-      return opcoes.filter((o) => o.dist < o.raio).sort((a, b) => a.dist - b.dist)[0] || lanche;
+      const g = gatoAgora;
+      if (g && g.estado !== 'anda') opcoes.push({ tipo: 'gato', id: 'gato', dist: Math.hypot(eu.x - g.x, (eu.y - g.y) * 1.2), raio: 92, x: g.x, y: g.y - 96, rotulo: 'Carinho' });
+      if (motos.get(sid)?.fase === 'parada' && !eu.item) opcoes.push({ tipo: 'moto', id: 'pedido', dist: Math.hypot(Math.max(0, Math.abs(eu.x - AND.MOTO.x) - 90), eu.y - AND.MOTO.y), raio: 96, x: AND.MOTO.x, y: AND.MOTO.y - 236, rotulo: 'Pegar pedido' });
+      const b = bordaPerto();
+      if (b) opcoes.push({ tipo: 'pular', id: 'borda', dist: b.d, raio: 47, x: eu.x, y: eu.y - TAM - 64, rotulo: 'Pular', alvo: b });
+      return opcoes.filter((o) => o.dist < o.raio).sort((a, b2) => a.dist - b2.dist)[0] || lanche;
     }
+    /** O pedido só se come na sala dos sofás (sentado no sofá ou num pufe, ou em pé perto da mesinha). */
+    const naSala = () => (eu.sentado >= 0 ? eu.sentado <= 8 : Math.hypot(eu.x - MESINHA.x, eu.y - MESINHA.y) < 170);
+    const podeComer = (id) => comida(id)?.so !== 'sala' || naSala();
     function interagir() {
       const p = perto;
-      if (!p) return;
+      if (!p || p.tipo === 'cabine') return;
       mexi = true;
       if (p.tipo === 'pc') { parar(); dep.aoComputador(p.id); return; }
       if (p.tipo === 'pegar') { eu.item = p.id; eu.fala = null; som.pulo(); avisar(); return; }
       if (p.tipo === 'consumir') { eu.item = ''; dizer(eu, comida(p.id).fala); enviar({ t: 'acao', a: p.id }); som.baque(); return; }
       if (p.tipo === 'modulo') { parar(); dep.aoModulo(p.id, p.rotulo); return; }
       if (p.tipo === 'agua') { parar(); dep.aoAgua(); return; }
-      if (p.tipo === 'elevador') { abrirElevador(p.id); return; }
+      if (p.tipo === 'elevador') { entrarElevador(p.id); return; }
+      if (p.tipo === 'escada') { descer(); return; }
+      if (p.tipo === 'subir') { subir(); return; }
+      if (p.tipo === 'trampolim') { trampolim(); return; }
+      if (p.tipo === 'pular') { pularBorda(p.alvo); return; }
+      if (p.tipo === 'gato') { afagar(eu); enviar({ t: 'gato' }); return; }
+      if (p.tipo === 'telefone') { ligar(); return; }
+      if (p.tipo === 'moto') { pegarPedido(); return; }
       if (p.tipo === 'levantar') { const l = LUGARES[eu.sentado]; eu.sentado = -1; eu.x = l.sx; eu.y = l.sy; avisar(); }
       else if (p.tipo === 'sentar') { eu.sentado = p.id; eu.dx = 0; eu.dy = 0; eu.x = LUGARES[p.id].sx; eu.y = LUGARES[p.id].sy; som.baque(); avisar(); }
       else if (p.tipo === 'jogo') { parar(); dep.aoMaquina(p.id); } else if (p.tipo === 'ranking') { parar(); dep.aoRanking(); }
     }
-    // ---------- o elevador ----------
-    const destinos = () => AND.ANDARES.filter((a) => a.id !== elevador?.de);
-    const painel = () => raiz?.querySelector('.sal-elevador');
-    function abrirElevador(de) { parar(); elevador = { de, sel: 0 }; pintarElevador(); }
-    function fecharPainel() { if (!elevador) return false; elevador = null; pintarElevador(); return true; }
-    function pintarElevador() {
-      const p = painel();
-      if (!p) return;
-      p.hidden = !elevador;
-      if (!elevador) { p.innerHTML = ''; return; }
-      const aqui = AND.ANDARES.findIndex((a) => a.id === elevador.de);
-      p.innerHTML = destinos().map((a, i) => `<button type="button" class="btn btn-sm ${i === elevador.sel ? 'btn-primary' : ''}" data-andar="${a.id}">${icone(AND.ANDARES.indexOf(a) < aqui ? 'seta-cima' : 'seta-baixo')} ${a.nome}</button>`).join('');
+
+    // ---------- o elevador: entra, seta para cima sobe, seta para baixo desce (um andar por vez) ----------
+    function abrirPorta(id, sim, daRede) {
+      mundo?.querySelector(`.amb-ele-${id}`)?.classList.toggle('aberto', sim);
+      if (!daRede) enviar({ t: 'porta', id, a: sim ? 1 : 0 });
     }
-    const portas = (id, sim) => mundo?.querySelector(`.amb-ele-${id}`)?.classList.toggle('aberto', sim);
-    function viajar(para) {
-      const de = elevador?.de;
-      fecharPainel();
-      const a = AND.ELEVADORES[de]; const b = AND.ELEVADORES[para];
-      if (!a || !b || viajando || !raiz) return;
-      viajando = true; mexi = true;
-      eu.sentado = -1; eu.dx = 0; eu.dy = 0; eu.x = a.x; eu.y = a.y - 30; eu.vista = 'costas';
-      portas(de, true); som.pulo(); avisar();
+    function entrarElevador(id) {
+      const e = AND.ELEVADORES[id];
+      if (!e) return;
+      parar(); mexi = true;
+      cabine = { id, fase: 'entra' };
+      abrirPorta(id, true); som.pulo();
+      seguir([{ x: e.x, y: e.porta }, { x: e.x, y: e.dentro }], 230, () => { if (!cabine) return; cabine.fase = 'dentro'; eu.vista = 'frente'; });
+    }
+    function sairElevador() {
+      if (!cabine) return;
+      const { id } = cabine; const e = AND.ELEVADORES[id];
+      cabine.fase = 'sai';
+      abrirPorta(id, true);
+      seguir([{ x: e.x, y: e.porta }], 230, () => { abrirPorta(id, false); cabine = null; });
+    }
+    function viajar(passo) {
+      const para = AND.ANDARES[AND.ANDARES.findIndex((a) => a.id === cabine?.id) + passo];
+      if (!para || !raiz) return;
+      const de = cabine.id;
+      cabine.fase = 'viaja';
+      abrirPorta(de, false); som.pulo();
       const v = raiz.querySelector('.sal-visao');
-      setTimeout(() => v?.classList.add('sal-viaja'), 320);
+      setTimeout(() => v?.classList.add('sal-viaja'), 450);
       setTimeout(() => {
-        portas(de, false);
-        eu.x = b.x; eu.y = b.y; eu.vista = 'frente'; camera = null;
-        avisar(); portas(para, true); som.poder();
         v?.classList.remove('sal-viaja');
-        setTimeout(() => { portas(para, false); viajando = false; }, 700);
-      }, 760);
+        if (!cabine) return;
+        const b = AND.ELEVADORES[para.id];
+        cabine.id = para.id;
+        eu.x = b.x; eu.y = b.dentro; eu.vista = 'frente'; camera = null;
+        avisar();
+        setTimeout(() => { if (cabine?.id !== para.id) return; abrirPorta(para.id, true); som.poder(); setTimeout(sairElevador, 420); }, 380);
+      }, 1100);
     }
+    /** Esc: sai do elevador (e não fecha o ambiente enquanto o Helpy anda sozinho). */
+    function fecharPainel() {
+      if (cabine?.fase === 'dentro') { sairElevador(); return true; }
+      return ocupado();
+    }
+
+    // ---------- o gato ----------
+    function pintarGato(agora) {
+      const g = gatoDe().em(Date.now());
+      gatoAgora = g;
+      const estado = agora < carinho ? 'carinho' : g.estado;
+      if (!gatoEl) { gatoEl = document.createElement('div'); gatoEl.className = 'amb-gato'; mundo.append(gatoEl); gatoVisto = ''; }
+      if (gatoVisto !== estado) { gatoVisto = estado; gatoEl.innerHTML = `<div class="amb-gato-in">${GATO.svg(estado)}</div>`; }
+      gatoEl.classList.toggle('esquerda', g.vista === 'esquerda');
+      gatoEl.style.transform = `translate(${g.x}px, ${g.y}px)`;
+      gatoEl.style.zIndex = Math.round(g.y);
+    }
+    const CORACAO = '<svg viewBox="0 0 24 22" aria-hidden="true"><path d="M12 20.5C5 15 2 11.5 2 7.5A4.8 4.8 0 0 1 12 5a4.8 4.8 0 0 1 10 2.5c0 4-3 7.5-10 13z" fill="#E5645E" stroke="#23291B" stroke-width="2.2" stroke-linejoin="round"/></svg>';
+    function afagar(p) {
+      const g = gatoAgora;
+      if (!g || g.estado === 'anda') return;
+      carinho = performance.now() + 2600;
+      p.humor = { nome: 'apaixonado', ate: performance.now() + 2600 };
+      if (!mundo) return;
+      const c = document.createElement('div');
+      c.className = 'amb-coracoes';
+      c.style.transform = `translate(${g.x}px, ${g.y - 40}px)`;
+      c.innerHTML = CORACAO.repeat(3);
+      mundo.append(c);
+      setTimeout(() => c.remove(), 2200);
+      som.ponto();
+    }
+
+    // ---------- o telefone e o entregador ----------
+    function ligar() {
+      if (pedido || motos.has(sid) || eu.item === 'pedido') { dizer(eu, 'Já pedi! Agora é só esperar o entregador 🛵'); return; }
+      pedido = { chega: Date.now() + 60000 };
+      dizer(eu, '📞 Alô? Manda uma pizza aqui pro M-Utility, por favor! 🍕');
+      const t = mundo?.querySelector('.amb-telefone');
+      t?.classList.add('fala'); setTimeout(() => t?.classList.remove('fala'), 3200);
+      som.ponto();
+    }
+    function verPedido() {
+      if (!pedido || Date.now() < pedido.chega || motos.has(sid)) return;
+      pedido = null;
+      chegarMoto(sid); enviar({ t: 'moto', a: 1 });
+      dizer(eu, 'Opa! A pizza chegou lá embaixo, na calçada! 🍕🛵');
+      som.poder();
+    }
+    function pegarPedido() {
+      eu.item = 'pedido'; eu.fala = null;
+      partirMoto(sid); enviar({ t: 'moto', a: 0 });
+      som.pulo(); avisar();
+    }
+    function chegarMoto(k) { const m = motos.get(k); if (m?.fase === 'parada') return; m?.el?.remove(); motos.set(k, { fase: 'vem', t0: performance.now() }); }
+    function partirMoto(k) { const m = motos.get(k); if (!m || m.fase === 'vai') return; m.fase = 'vai'; m.t0 = performance.now(); m.tchau = true; }
+    function tirarMoto(k) { motos.get(k)?.el?.remove(); motos.delete(k); }
+    function pintarMotos(agora) {
+      const M = AND.MOTO;
+      motos.forEach((m, k) => {
+        if (!m.el) {
+          m.el = document.createElement('div');
+          m.el.className = 'amb-moto';
+          m.el.innerHTML = `<div class="amb-moto-in"><svg viewBox="0 0 210 136" width="210" height="136" aria-hidden="true">${AND.moto.atras}</svg><div class="amb-moto-quem">${dep.desenho(ENTREGADOR, 'feliz', true)}</div><svg viewBox="0 0 210 136" width="210" height="136" aria-hidden="true">${AND.moto.frente}</svg></div><div class="sal-fala grande" hidden></div>`;
+          const bot = m.el.querySelector('.helpy-avatar');
+          if (bot) { bot.dataset.vista = 'esquerda'; bot.classList.add('sentado'); }
+          mundo.append(m.el);
+        }
+        // vem pela rua e sobe na calçada; para ir embora, desce e segue pela rua
+        const t = Math.min(1, (agora - m.t0) / 2800);
+        let x = M.x; let y = M.y;
+        if (m.fase === 'vem') { const a = Math.min(1, t / 0.8); const b = Math.max(0, (t - 0.8) / 0.2); x = M.vem + (M.x - M.vem) * (1 - (1 - a) ** 2); y = M.rua + (M.y - M.rua) * b; if (t >= 1) m.fase = 'parada'; }
+        else if (m.fase === 'vai') { const a = Math.min(1, t / 0.2); const b = Math.max(0, (t - 0.2) / 0.8); y = M.y + (M.rua - M.y) * a; x = M.x + (M.vai - M.x) * b * b; if (t >= 1) { tirarMoto(k); return; } }
+        const fala = m.el.querySelector('.sal-fala');
+        const txt = m.fase === 'parada' ? '🍕' : m.tchau ? 'Bom apetite! 😋' : '';
+        if (fala.textContent !== txt) { fala.textContent = txt; fala.hidden = !txt; fala.classList.toggle('grande', SO_EMOJI.test(txt)); }
+        m.el.classList.toggle('virada', m.fase === 'vai');
+        m.el.classList.toggle('anda', m.fase !== 'parada');
+        m.el.style.transform = `translate(${x}px, ${y}px)`;
+        m.el.style.zIndex = Math.round(y);
+      });
+    }
+
     const DIRECAO = { KeyW: [0, -1], ArrowUp: [0, -1], KeyS: [0, 1], ArrowDown: [0, 1], KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0] };
     function rumo() {
+      if (eu.rota || eu.salto || eu.saltos) return;
       let dx = 0; let dy = 0;
       teclas.forEach((k) => { dx += DIRECAO[k][0]; dy += DIRECAO[k][1]; });
       dx = Math.sign(dx); dy = Math.sign(dy);
@@ -605,13 +865,13 @@ const FlipSalao = (() => {
     function parar() { abrirRoda(false); teclas.clear(); rumo(); }
     /** Devolve true quando a tecla era do salão. */
     function tecla(e, solto) {
-      if (elevador) {
-        if (solto) return !!DIRECAO[e.code];
-        const n = destinos().length;
-        if (['KeyW', 'ArrowUp'].includes(e.code)) { elevador.sel = (elevador.sel + n - 1) % n; pintarElevador(); return true; }
-        if (['KeyS', 'ArrowDown'].includes(e.code)) { elevador.sel = (elevador.sel + 1) % n; pintarElevador(); return true; }
-        if (['KeyE', 'Enter', 'Space'].includes(e.code)) { if (!e.repeat) viajar(destinos()[elevador.sel].id); return true; }
-        if (DIRECAO[e.code]) { fecharPainel(); } else return e.code === 'KeyR';
+      if (ocupado() && (DIRECAO[e.code] || e.code === 'KeyE')) {   // no elevador ou andando sozinho
+        if (!solto && !e.repeat && cabine?.fase === 'dentro') {
+          if (['ArrowUp', 'KeyW'].includes(e.code)) viajar(-1);
+          else if (['ArrowDown', 'KeyS'].includes(e.code)) viajar(1);
+          else sairElevador();
+        }
+        return true;
       }
       if (DIRECAO[e.code]) { if (solto) teclas.delete(e.code); else teclas.add(e.code); rumo(); return true; }
       if (e.code === 'KeyR') { if (solto || !e.repeat) abrirRoda(!solto); return true; }
@@ -627,23 +887,29 @@ const FlipSalao = (() => {
       const dt = Math.min(0.1, (agora - ultimo) / 1000);
       ultimo = agora;
       andar(eu, dt);
+      eu.ar = saltar(eu, agora);
       verSono(agora);
+      verPedido();
+      if (agora - tempoVisto > 2000) { tempoVisto = agora; const t = TEMPO.agora(); const sal = raiz.querySelector('.sal'); if (sal.dataset.fase !== t.fase) sal.dataset.fase = t.fase; if (sal.dataset.clima !== t.clima) sal.dataset.clima = t.clima; }
       if ((eu.dx || eu.dy) && agora - ultimoEnvio > 1000) avisar();
       verDonos();
       mundo.querySelectorAll('.esc-monitor').forEach((m) => { const i = LUGARES.findIndex((l) => l.pc === +m.dataset.monitor); m.classList.toggle('ligado', donos.has(i)); });
       gente.forEach((p) => {
         if ((p.dx || p.dy) && agora - p.visto > 2600) { p.dx = 0; p.dy = 0; }   // parou de avisar
         andar(p, dt);
+        p.ar = saltar(p, agora);
         const f = Math.max(0, 1 - dt * 9); p.ex = (p.ex || 0) * f; p.ey = (p.ey || 0) * f;
         desenhar(p);
       });
       desenhar(eu);
-      // a câmera acompanha
+      pintarGato(agora);
+      pintarMotos(agora);
+      // a câmera acompanha (no andar do salão dá para ver o céu pelas paredes de vidro)
       const v = raiz.querySelector('.sal-visao');
       const w = v.clientWidth; const h = v.clientHeight;
       const l = LUGARES[eu.sentado] || eu;
       const s = Math.max(0.62, Math.min(1.25, h / 700));
-      const caixa = AND.camera(l.x, l.y) || [L0, 0, L, A];
+      const caixa = AND.camera(l.x, l.y) || [L0 - 300, 0, L, AND.CEU];
       const [x0, y0, x1, y1] = caixa;
       const alvoX = (x1 - x0) * s < w ? (x0 + x1) / 2 * s - w / 2 : Math.max(x0 * s, Math.min(x1 * s - w, l.x * s - w / 2));
       const alvoY = (y1 - y0) * s < h ? (y0 + y1) / 2 * s - h / 2 : Math.max(y0 * s, Math.min(y1 * s - h, (l.y - 60) * s - h / 2));
@@ -657,7 +923,7 @@ const FlipSalao = (() => {
       if (!r.hidden) { const m = 192; r.style.transform = `translate(${Math.max(m, Math.min(w - m, l.x * s - cx))}px, ${Math.max(m, Math.min(h - m, (l.y - 58) * s - cy))}px)`; }
       const novo = acharPerto();
       const dica = mundo.querySelector('.sal-dica');
-      if (novo?.tipo !== perto?.tipo || novo?.id !== perto?.id) { dica.hidden = !novo; if (novo) dica.innerHTML = `<kbd>E</kbd> ${esc(novo.rotulo)}`; }
+      if (novo?.tipo !== perto?.tipo || novo?.id !== perto?.id) { dica.hidden = !novo; dica.classList.toggle('so-ver', !!novo?.so); if (novo) dica.innerHTML = novo.html || `<kbd>E</kbd> ${esc(novo.rotulo)}`; }
       perto = novo;
       if (novo) dica.style.transform = `translate(${novo.x}px, ${novo.y}px) translate(-50%, 0)`;
       quadro = requestAnimationFrame(laco);
@@ -693,11 +959,22 @@ const FlipSalao = (() => {
       const fora = estadoRede === 'fora';
       c.disabled = fora; c.placeholder = fora ? 'Sem conexão' : 'Mensagem';
     }
+    /** Terminou de montar no meio de um caminho sozinho (elevador, escada, pulo): já fica onde ia parar. */
+    function terminarCaminho() {
+      if (eu.rota) { const r = eu.rota; eu.rota = null; r.pts.forEach((q) => { eu.x = q.x; eu.y = q.y; if ('agua' in q) eu.agua = q.agua; }); r.fim?.(); }
+      const u = eu.saltos?.[eu.saltos.length - 1] || eu.salto;
+      if (u) { eu.x = u.x1; eu.y = u.y1; eu.agua = true; }
+      eu.saltos = null; eu.salto = null; eu.ar = null;
+      if (cabine) { const e = AND.ELEVADORES[cabine.id]; eu.x = e.x; eu.y = e.porta; cabine = null; }
+      eu.dx = 0; eu.dy = 0;
+    }
     function montar(el) {
       raiz = el;
-      raiz.innerHTML = `<div class="sal">
-        <div class="sal-visao"><div class="sal-mundo" style="width:${L}px;height:${AND.ALTURA}px">${fundo()}${moveis(jogos, artes)}<button type="button" class="sal-dica" tabindex="-1" hidden></button></div>
-          <div class="sal-elevador" hidden></div>
+      terminarCaminho();
+      const t = TEMPO.agora();
+      const fora = [[ESC.SACADA + 14, 0, L - ESC.SACADA - 14, A], ...AND.FORA].map(([x, y, w, h]) => TEMPO.camada(x, y, w, h, 4900)).join('');
+      raiz.innerHTML = `<div class="sal" data-fase="${t.fase}" data-clima="${t.clima}">
+        <div class="sal-visao">${TEMPO.tela()}<div class="sal-mundo" style="width:${L}px;height:${AND.ALTURA}px">${TEMPO.ceu(L, AND.CEU)}${fundo()}${moveis(jogos, artes)}${fora}<button type="button" class="sal-dica" tabindex="-1" hidden></button></div>
           <div class="sal-roda" role="menu" aria-label="Emotes" hidden>${EMOTES.map((m, i) => `<button type="button" role="menuitem" tabindex="-1" data-emote="${i}" style="--a:${i * 360 / EMOTES.length}deg" aria-label="${m.nome}" title="${m.nome}"><span class="skin-mini">${dep.desenho(dep.eu(), m.humor)}</span></button>`).join('')}</div></div>
         <aside class="sal-lado">
           <header class="sal-cab">${icone('equipe')} No ambiente <b class="sal-quantos">1</b><span class="sal-rede"></span></header>
@@ -710,7 +987,8 @@ const FlipSalao = (() => {
         </aside></div>`;
       mundo = raiz.querySelector('.sal-mundo');
       figuras.clear();
-      perto = null; camera = null; elevador = null; viajando = false;
+      perto = null; camera = null; gatoEl = null; tempoVisto = performance.now();
+      motos.forEach((m) => { m.el = null; });
       const campo = raiz.querySelector('.sal-campo');
       const emojis = raiz.querySelector('.sal-emojis');
       raiz.querySelector('.sal-form').addEventListener('submit', (e) => {
@@ -727,7 +1005,6 @@ const FlipSalao = (() => {
         campo.focus();
       });
       raiz.querySelector('.sal-roda').addEventListener('pointerdown', (e) => { const b = e.target.closest('[data-emote]'); if (b) { e.preventDefault(); emote(+b.dataset.emote); } });
-      raiz.querySelector('.sal-elevador').addEventListener('click', (e) => { const b = e.target.closest('[data-andar]'); if (b) { b.blur(); viajar(b.dataset.andar); } });
       raiz.querySelector('.sal-dica').addEventListener('click', (e) => { e.currentTarget.blur(); interagir(); });
       pintarGente(); pintarConversa(); pintarCampo(); pintarPlacas();
       ultimo = performance.now();
