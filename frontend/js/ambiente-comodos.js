@@ -1,10 +1,12 @@
 /* =========================================================
    ambiente-comodos.js — o BANHEIRO e a COZINHA do Ambiente Virtual
-   - BANHEIRO: à esquerda do salão de jogos (a porta fica na parede da esquerda, embaixo das
-     máquinas de lado). E no vaso: o Helpy senta. E no chuveiro: ele entra no box e fica com a
-     skin de verão enquanto toma banho (saiu, volta a skin de antes).
-   - COZINHA: embaixo do salão, passando pelo tapete. Bancada com pia e fogão, geladeira (pega a
-     marmita), armários e três mesas: sentado nelas, o Helpy está "Almoçando...".
+   - BANHEIRO: à esquerda do salão de jogos. A porta (na parede da esquerda, embaixo das máquinas
+     de lado) abre e fecha no E; fechada, ninguém passa. E no vaso: o Helpy senta. E no chuveiro:
+     ele entra no box (anda lá dentro no WASD; só sai no E) com a skin de verão; saiu, volta a de antes.
+   - COZINHA: embaixo do salão, passando pelo tapete. A marmita sai gelada da geladeira e esquenta
+     10 segundos no micro-ondas (o tempo aparece no visor). Na fruteira, o E pega uma fruta (de novo:
+     troca). Sentado numa das mesas (limpas, só com um vasinho), o E põe o lanche na mesa e o Helpy
+     come ali ("Almoçando...").
    Aqui só tem o desenho e as medidas; quem anda e usa é o js/fliperama-salao.js.
    ========================================================= */
 
@@ -22,6 +24,14 @@ const AmbComodos = (() => {
   const CHUVEIRO = { x: 141, y: 902 };   // onde o Helpy fica dentro do box
   const VASO = { x: 286, y: 874 };
   const GELADEIRA = { x: 1025, y: 1408 };
+  const MICRO = { x: 1170, y: 1432, topo: 1186 }; // onde se fica para usar o micro-ondas (em cima da bancada da direita)
+  const FRUTEIRA = { x: COZ.x1 - 66, y: COZ.y1 - 20 };
+  /** A porta do banheiro: abre para dentro, presa embaixo (no fim do vão). */
+  const PORTA = { x: BAN.x1, y0: BAN.porta[0], y1: BAN.porta[1], alto: BAN.porta[1] - BAN.porta[0] + 8 };
+  /** Onde a porta barra a passagem: fechada, o vão inteiro; aberta, encostada para dentro, embaixo. */
+  const naPorta = (x, y, aberta) => (aberta
+    ? x > PORTA.x - PORTA.alto + 10 - 24 && x < PORTA.x + 32 && y > PORTA.y1 - 18 && y < PORTA.y1 + 16
+    : x > PORTA.x - 38 && x < PORTA.x + 38 && y > PORTA.y0 - 4 && y < PORTA.y1 + 12);
 
   const AREAS = [
     [BAN.x0 + 36, BAN.yp + 30, BAN.x1 - 14, BAN.y1 - 26],                    // o banheiro
@@ -32,13 +42,15 @@ const AmbComodos = (() => {
 
   /** Lugares (como os do salão; ficam no fim da lista): as cadeiras da cozinha, o vaso e o chuveiro (em pé). */
   const LUGARES = [
-    ...MESAS.flatMap((m) => [m.x - 52, m.x + 52].map((x) => ({ x, y: m.y - 100, z: m.y - 88, sx: x, sy: m.y - 140, cozinha: true }))),
-    { x: VASO.x, y: VASO.y, z: VASO.y + 6, sx: VASO.x, sy: VASO.y + 64, raio: 66, vaso: true, acao: 'Usar o vaso' },
-    { x: CHUVEIRO.x, y: CHUVEIRO.y, z: CHUVEIRO.y + 2, sx: CHUVEIRO.x, sy: CHUVEIRO.y + 70, raio: 70, banho: true, empe: true, acao: 'Tomar banho', sair: 'Sair do banho' },
+    // mesa: onde o lanche fica em cima da mesa (na frente de quem está sentado)
+    ...MESAS.flatMap((m) => [m.x - 52, m.x + 52].map((x) => ({ x, y: m.y - 100, z: m.y - 88, sx: x, sy: m.y - 140, cozinha: true, mesa: { x, y: m.y - 90, z: m.y + 2 } }))),
+    { x: VASO.x, y: VASO.y - 6, z: VASO.y + 6, sx: VASO.x, sy: VASO.y + 64, raio: 66, vaso: true, acao: 'Usar o vaso' },
+    // anda: o retângulo onde ele anda dentro do box (WASD); só sai no E
+    { x: CHUVEIRO.x, y: CHUVEIRO.y, z: CHUVEIRO.y + 2, sx: CHUVEIRO.x, sy: CHUVEIRO.y + 70, raio: 70, banho: true, empe: true, anda: [106, 864, 172, 926], acao: 'Tomar banho', sair: 'Sair do banho' },
   ];
 
   const PONTOS = [
-    { tipo: 'pegar', id: 'marmita', x: GELADEIRA.x, y: GELADEIRA.y + 34, raio: 66, topo: GELADEIRA.y - 290, rotulo: 'Pegar marmita' },
+    { tipo: 'pegar', id: 'marmitaFria', x: GELADEIRA.x, y: GELADEIRA.y + 34, raio: 66, topo: GELADEIRA.y - 290, rotulo: 'Pegar marmita' },
   ];
 
   const PAREDES = [
@@ -52,12 +64,24 @@ const AmbComodos = (() => {
     [GELADEIRA.x - 58, COZ.yp - 60, 116, 76], // geladeira
     [GELADEIRA.x + 74, COZ.yp - 50, 234, 66], // a outra bancada
     ...MESAS.map((m) => [m.x - 115, m.y - 95, 230, 95]),
-    [COZ.x0 + 16, COZ.y1 - 78, 70, 50], [COZ.x1 - 86, COZ.y1 - 78, 70, 50],   // plantas
+    [COZ.x0 + 16, COZ.y1 - 78, 70, 50],       // a planta
+    [FRUTEIRA.x - 44, FRUTEIRA.y - 40, 88, 30],   // a fruteira
   ];
 
-  // a marmita sai da geladeira e só se come sentado numa mesa da cozinha
+  // a marmita sai gelada da geladeira (não dá para comer) e, depois do micro-ondas, só se come numa mesa da cozinha
+  const marmita = (tampa, extra) => `<rect x="5" y="19" width="36" height="21" rx="5" fill="#5B9BE0" ${traco(3)}/><path d="M23 20v19" stroke="#3E7CC0" stroke-width="3"/><rect x="3" y="12" width="40" height="10" rx="4" fill="${tampa}" ${traco(3)}/><path d="M17 12V7h12v5" fill="none" ${traco(3)}/>${extra}`;
+  /** Uma fruta (44 x 44): o desenho e o nome. */
+  const FRUTAS = {
+    maca: ['maçã', '🍎', `<path d="M22 13q-9-6-15 2-5 9 2 19 6 8 13 4 7 4 13-4 7-10 2-19-6-8-15-2z" fill="#E5645E" ${traco(3)}/><path d="M22 13q0-6 4-9" fill="none" ${traco(3)}/><path d="M24 8q7-4 11 1-6 4-11-1z" fill="#6FBF52" ${traco(2)}/><path d="M12 18q-2 5 0 9" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".6"/>`],
+    banana: ['banana', '🍌', `<path d="M8 12q2 20 20 24 9 2 13-4-14 2-21-8T14 9z" fill="#F7D046" ${traco(3)}/><path d="M14 9l-5-3" ${traco(4)}/><path d="M16 22q6 7 16 9" stroke="#D9A82C" stroke-width="2.5" fill="none" stroke-linecap="round"/>`],
+    laranja: ['laranja', '🍊', `<circle cx="22" cy="25" r="15" fill="#F29A3A" ${traco(3)}/><path d="M22 10q2-5 7-5" fill="none" ${traco(2.5)}/><path d="M23 10q6-3 9 1-6 3-9-1z" fill="#6FBF52" ${traco(2)}/>${[[16, 20], [27, 22], [20, 31], [29, 31]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.3" fill="#C9701F"/>`).join('')}`],
+    uva: ['uva', '🍇', `${[[16, 16], [26, 16], [21, 22], [12, 23], [30, 23], [17, 29], [26, 29], [21, 35]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="5.6" fill="#8E5BC7" ${traco(2.2)}/>`).join('')}<path d="M21 11q1-5 5-7" fill="none" ${traco(2.5)}/><path d="M22 9q-8-6-12 0 7 3 12 0z" fill="#6FBF52" ${traco(2)}/>`],
+    pera: ['pera', '🍐', `<path d="M22 9q-6 0-6 9 0 4-4 9-3 7 3 11 7 4 14 0 6-4 3-11-4-5-4-9 0-9-6-9z" fill="#A8D46A" ${traco(3)}/><path d="M22 9q0-4 3-6" fill="none" ${traco(3)}/><path d="M17 26q-2 4 0 7" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".6"/>`],
+  };
   Object.assign(ESC.COMIDAS, {
-    marmita: { rotulo: 'Pegar marmita', usar: 'Comer marmita', emoji: '🍱', fala: '*Almoçando* 😋', so: 'cozinha', svg: `<rect x="5" y="17" width="36" height="22" rx="5" fill="#5B9BE0" ${traco(3)}/><path d="M23 18v20" stroke="#3E7CC0" stroke-width="3"/><rect x="3" y="10" width="40" height="10" rx="4" fill="#E5645E" ${traco(3)}/><path d="M17 10V5h12v5" fill="none" ${traco(3)}/>` },
+    marmitaFria: { rotulo: 'Pegar marmita', emoji: '🧊', fria: true, svg: marmita('#9AD6F2', `<path d="M9 16h4M16 15v3M30 16h4M37 15v3" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/><path d="M28 26l6 6M34 26l-6 6M31 25v8M27 29h8" stroke="#DFF4FF" stroke-width="2" stroke-linecap="round"/>`) },
+    marmita: { rotulo: 'Pegar marmita', usar: 'Comer marmita', emoji: '🍱', fala: '*Almoçando* 😋', so: 'cozinha', svg: marmita('#E5645E', `<path d="M14 6q-3-3 0-6M23 5q-3-3 0-6M32 6q-3-3 0-6" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" opacity=".85"/>`) },
+    ...Object.fromEntries(Object.entries(FRUTAS).map(([id, [nome, emoji, svg]]) => [id, { rotulo: 'Pegar fruta', usar: `Comer ${nome}`, emoji, fala: `*Comendo ${nome}* 😋`, fruta: true, svg }])),
   });
 
   // ---------- pecinhas ----------
@@ -102,12 +126,8 @@ const AmbComodos = (() => {
     <rect x="2" y="${h - 22}" width="${w - 4}" height="14" rx="5" fill="#E4EEF0" ${traco(3.5)}/>`;
   const vasoAtras = `<ellipse cx="40" cy="138" rx="30" ry="6" fill="rgba(0,0,0,.2)"/>
     <rect x="10" y="4" width="60" height="58" rx="10" fill="#FFFFFF" ${traco(4)}/><rect x="6" y="2" width="68" height="14" rx="6" fill="#F4FAFA" ${traco(3.5)}/><rect x="50" y="22" width="12" height="6" rx="3" fill="#C9D8DC" ${traco(2)}/>
-    <path d="M24 62h32v16H24z" fill="#F4FAFA" ${traco(3)}/>
+    <path d="M24 62h32v16H24z" fill="#F4FAFA" ${traco(3)}/><path d="M26 112q1 14 3 25h22q2-11 3-25" fill="#F4FAFA" ${traco(3.5)}/>
     <ellipse cx="40" cy="98" rx="32" ry="24" fill="#FFFFFF" ${traco(4)}/><ellipse cx="40" cy="98" rx="20" ry="14" fill="#BFE3F0" ${traco(3)}/>`;
-  /** A metade da frente da bacia (cobre as pernas de quem está sentado) e o pé do vaso. */
-  const vasoFrente = `<path d="M27 24q1 10 3 18h20q2-8 3-18" fill="#F4FAFA" ${traco(3.5)}/>
-    <path d="M8 2a32 24 0 0 0 64 0z" fill="#FFFFFF"/><path d="M20 2a20 14 0 0 0 40 0z" fill="#BFE3F0"/>
-    <path d="M8 2a32 24 0 0 0 64 0" fill="none" ${traco(4)}/><path d="M20 2a20 14 0 0 0 40 0" fill="none" ${traco(3)}/>`;
   const pia = `<ellipse cx="38" cy="126" rx="34" ry="6" fill="rgba(0,0,0,.22)"/><rect x="8" y="60" width="60" height="64" rx="6" fill="#8FB8C4" ${traco(4)}/><path d="M38 64v56" ${traco(3)}/><path d="M30 86v10M46 86v10" ${traco(4)}/>
     <rect x="2" y="46" width="72" height="18" rx="7" fill="#F4FAFA" ${traco(4)}/><ellipse cx="38" cy="52" rx="22" ry="5" fill="#BFE3F0" ${traco(2.5)}/>
     <path d="M38 46V30q0-6 8-6h6" fill="none" ${traco(5)}/><path d="M38 46V30q0-6 8-6h6" fill="none" stroke="#C9D8DC" stroke-width="2"/><rect x="12" y="34" width="10" height="14" rx="3" fill="#F7A8B8" ${traco(2.5)}/>`;
@@ -148,10 +168,26 @@ const AmbComodos = (() => {
     <rect x="210" y="34" width="150" height="14" rx="3" fill="#3C4334" ${traco(3)}/>${[236, 282, 330].map((x) => `<ellipse cx="${x}" cy="41" rx="15" ry="4" fill="#2D3227" stroke="#9AA5A8" stroke-width="2"/>`).join('')}
     <g transform="translate(262 -4)"><g class="amb-fumaca"><circle class="f1" cx="20" cy="-6" r="8"/><circle class="f2" cx="14" cy="-22" r="10"/><circle class="f3" cx="24" cy="-40" r="12"/></g><path d="M2 14h36l-4 26H6z" fill="#E5645E" ${traco(3)}/><rect x="0" y="8" width="40" height="8" rx="3" fill="#C8483F" ${traco(2.5)}/><path d="M-6 20h8M38 20h8" ${traco(4)}/></g>
     <rect x="216" y="70" width="138" height="62" rx="6" fill="#3C4334" ${traco(3.5)}/><rect x="230" y="80" width="110" height="34" rx="4" fill="#2D3227"/><path d="M238 120h94" stroke="#9AA5A8" stroke-width="4" stroke-linecap="round"/>`);
-  const comMicro = bancada(236, `
-    <rect x="16" y="2" width="96" height="42" rx="5" fill="#E4EEF0" ${traco(3.5)}/><rect x="24" y="9" width="58" height="28" rx="3" fill="#2D3227"/><path d="M90 12h14M90 20h14M90 28h14" stroke="${TINTA}" stroke-width="3"/>
-    <path d="M136 42q0-18 24-18t24 18z" fill="#FFF8EE" ${traco(3)}/><circle cx="150" cy="28" r="7" fill="#E5645E" ${traco(2)}/><circle cx="164" cy="24" r="7" fill="#F2C14E" ${traco(2)}/><circle cx="174" cy="32" r="6" fill="#6FBF52" ${traco(2)}/>
+  /** O micro-ondas: .liga = esquentando (luz acesa, o prato gira); .pronto = a marmita está lá esperando; o visor mostra o tempo. */
+  const micro = `<g class="amb-micro">
+    <rect x="6" y="-26" width="132" height="70" rx="8" fill="#E4EEF0" ${traco(4)}/>
+    <rect x="14" y="-18" width="82" height="54" rx="5" fill="#2D3227"/><rect class="amb-micro-luz" x="14" y="-18" width="82" height="54" rx="5" fill="#FFC56B"/>
+    <g class="amb-micro-dentro"><g class="amb-micro-prato"><ellipse cx="55" cy="30" rx="30" ry="5" fill="#C9D8DC" opacity=".75"/><path d="M33 30h44" stroke="#9AA5A8" stroke-width="2" stroke-dasharray="6 6"/></g>
+      <g transform="translate(40 4) scale(.7)">${marmita('#E5645E', '')}</g></g>
+    <rect x="14" y="-18" width="82" height="54" rx="5" fill="none" ${traco(3.5)}/><path d="M22 -10l20 0M22 -4l10 0" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".25"/>
+    <rect x="102" y="-18" width="30" height="17" rx="3" fill="#18210F" ${traco(2.5)}/><text class="amb-micro-tempo" x="117" y="-5.5" text-anchor="middle" textLength="24" lengthAdjust="spacingAndGlyphs"></text>
+    ${[[110, 8], [124, 8], [110, 21], [124, 21]].map(([x, y]) => `<rect x="${x - 5}" y="${y - 4}" width="10" height="8" rx="2" fill="#C9D8DC" ${traco(2)}/>`).join('')}<rect x="104" y="29" width="26" height="8" rx="3" fill="#6FBF52" ${traco(2)}/></g>`;
+  const comMicro = bancada(236, `${micro}
+    <rect x="152" y="8" width="22" height="34" rx="4" fill="#FFF8EE" ${traco(3)}/><path d="M158 8V2h10v6M152 20h22" ${traco(2.5)}/>
     <rect x="196" y="16" width="26" height="28" rx="5" fill="#C8483F" ${traco(3)}/><rect x="200" y="10" width="18" height="8" rx="2" fill="#3C4334" ${traco(2)}/>`);
+  /** A porta do banheiro (de cima, como as paredes de lado): presa embaixo; aberta, vira para dentro do banheiro. */
+  const porta = (h) => `<rect x="4" y="2" width="22" height="${h - 4}" rx="4" fill="#C98B5A" ${traco(4)}/><path d="M15 16V${h - 22}" stroke="#A9774A" stroke-width="5" stroke-linecap="round"/>
+    <circle cx="2" cy="24" r="4.5" fill="#F2C14E" ${traco(2)}/><circle cx="28" cy="24" r="4.5" fill="#F2C14E" ${traco(2)}/><circle cx="15" cy="${h - 10}" r="4" fill="#5A3B22"/>`;
+  /** A fruteira: uma mesinha redonda com a fruteira cheia (no E, pega uma fruta). */
+  const fruteira = `<ellipse cx="60" cy="134" rx="40" ry="6" fill="rgba(0,0,0,.25)"/><path d="M60 80v50" ${traco(10)}/><path d="M60 80v50" stroke="#A9774A" stroke-width="5"/><ellipse cx="60" cy="130" rx="24" ry="6" fill="#A9774A" ${traco(3.5)}/>
+    <ellipse cx="60" cy="80" rx="54" ry="13" fill="#C98B5A" ${traco(4)}/><ellipse cx="60" cy="77" rx="46" ry="8" fill="#D9A56E"/>
+    ${Object.values(FRUTAS).map(([, , svg], i) => `<g transform="translate(${[14, 48, 74, 30, 56][i]} ${[34, 26, 38, 44, 46][i]}) scale(.62)">${svg}</g>`).join('')}
+    <path d="M16 58q44 34 88 0z" fill="#E9C27A" ${traco(3.5)}/><path d="M28 66q32 16 64 0" fill="none" stroke="#C99A4E" stroke-width="3" stroke-dasharray="7 6"/>`;
   const geladeira = `<ellipse cx="59" cy="250" rx="54" ry="7" fill="rgba(0,0,0,.28)"/>
     <rect x="6" y="6" width="106" height="240" rx="12" fill="#E4EEF0" ${traco(5)}/><path d="M6 86h106" ${traco(4)}/>
     <path d="M94 30v34M94 104v58" stroke="${TINTA}" stroke-width="8" stroke-linecap="round"/><path d="M94 30v34M94 104v58" stroke="#9AA5A8" stroke-width="3.5" stroke-linecap="round"/>
@@ -163,8 +199,9 @@ const AmbComodos = (() => {
     <rect x="6" y="14" width="238" height="48" rx="10" fill="#FFF8EE" ${traco(4)}/>
     <path d="${Array.from({ length: 9 }, (_, i) => `M${30 + i * 24} 16v44`).join('')}" stroke="#E5645E" stroke-width="7" opacity=".55"/><path d="M8 30h234M8 46h234" stroke="#E5645E" stroke-width="7" opacity=".55"/>
     <path d="M6 54h238v14q-119 10-238 0z" fill="#F4EBD5" ${traco(4)}/>
-    ${[66, 184].map((x) => `<ellipse cx="${x}" cy="34" rx="24" ry="10" fill="#FFFFFF" ${traco(2.5)}/><ellipse cx="${x}" cy="33" rx="14" ry="5" fill="#F2D27A"/><path d="M${x + 30} 28v14M${x - 30} 28v14" stroke="#9AA5A8" stroke-width="3" stroke-linecap="round"/>`).join('')}
-    <path d="M118 22h14l-2 18h-10z" fill="#9AD6F2" ${traco(2.5)}/>`;
+    <path d="M125 34q-3-12-11-18M125 34q0-14 4-21M125 34q5-10 12-13" fill="none" stroke="#5E9C45" stroke-width="2.5" stroke-linecap="round"/>
+    <circle cx="114" cy="15" r="5" fill="#F49AC1" ${traco(2)}/><circle cx="129" cy="11" r="5" fill="#F2C14E" ${traco(2)}/><circle cx="138" cy="20" r="4.5" fill="#E5645E" ${traco(2)}/>
+    <path d="M118 30h14l-2 18h-10z" fill="#9AD6F2" ${traco(2.5)}/>`;   // limpa: só o vasinho (o lanche de quem senta fica aqui)
   const cadeira = `<path d="M10 70v38M60 70v38" ${traco(7)}/><path d="M10 70v38M60 70v38" stroke="#A9774A" stroke-width="3"/>
     <rect x="4" y="4" width="62" height="56" rx="12" fill="#C98B5A" ${traco(4)}/><path d="M16 18h38M16 32h38" stroke="#A9774A" stroke-width="5" stroke-linecap="round"/><rect x="2" y="58" width="66" height="16" rx="6" fill="#D9A56E" ${traco(4)}/>`;
 
@@ -172,23 +209,25 @@ const AmbComodos = (() => {
     return [
       // banheiro: o box (o vidro fica na frente de quem está lá dentro), o vaso e a pia
       movel(BAN.x0 + 82, BAN.yp + 114, 140, 292, box(140, 292), BAN.yp + 114, 'amb-chuveiro'),
-      movel(VASO.x, VASO.y + 10, 80, 146, vasoAtras, VASO.y - 14), movel(VASO.x, VASO.y + 10, 80, 50, vasoFrente, VASO.y + 12),
+      movel(VASO.x, VASO.y + 10, 80, 146, vasoAtras, VASO.y - 14),
       movel(BAN.x1 - 49, BAN.yp + 56, 76, 132, pia, BAN.yp + 52),
       movel(BAN.x0 + 51, BAN.y1 - 24, 90, 122, planta),
       // a parede entre o salão e o banheiro (o vão é a porta)
       movel(BAN.x1, BAN.porta[0] + 4, 30, BAN.porta[0] - BAN.y0 + 18, ponta(BAN.porta[0] - BAN.y0 + 18)),
       movel(BAN.x1, BAN.y1 + 4, 30, BAN.y1 - BAN.porta[1] + 18, ponta(BAN.y1 - BAN.porta[1] + 18)),
+      movel(PORTA.x, PORTA.y1 + 4, 30, PORTA.alto, porta(PORTA.alto), PORTA.y1 + 4, 'amb-porta-ban'),
       // cozinha
       movel(COZ.x0 + 206, COZ.yp + 18, 380, 160, comPia, COZ.yp + 10),
       movel(GELADEIRA.x, GELADEIRA.y + 6, 118, 256, geladeira, GELADEIRA.y),
       movel(GELADEIRA.x + 191, COZ.yp + 18, 236, 160, comMicro, COZ.yp + 10),
       ...MESAS.flatMap((m) => [...[m.x - 52, m.x + 52].map((x) => movel(x, m.y - 64, 70, 110, cadeira, m.y - 110)), movel(m.x, m.y + 4, 250, 150, mesa, m.y)]),
-      movel(COZ.x0 + 51, COZ.y1 - 22, 90, 122, planta), movel(COZ.x1 - 51, COZ.y1 - 22, 90, 122, planta),
+      movel(COZ.x0 + 51, COZ.y1 - 22, 90, 122, planta),
+      movel(FRUTEIRA.x, FRUTEIRA.y, 120, 140, fruteira, FRUTEIRA.y),
     ].join('');
   }
   const fundo = () => fundoBanheiro() + fundoCozinha();
 
-  return { BAN, COZ, AREAS, LUGARES, PONTOS, PAREDES, fundo, moveis };
+  return { BAN, COZ, MICRO, FRUTEIRA, PORTA, FRUTAS: Object.keys(FRUTAS), naPorta, AREAS, LUGARES, PONTOS, PAREDES, fundo, moveis };
 })();
 
 window.AmbComodos = AmbComodos;

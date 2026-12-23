@@ -1,9 +1,10 @@
 /* =========================================================
    fliperama-palavras.js — os jogos de palavras do Ambiente Virtual (as máquinas de lado, na parede da esquerda do salão)
    - Termo do Helpy: uma palavra de 5 letras por dia, 6 tentativas e nenhuma dica.
-     Uma chance só: errou, só amanhã. (Fundo verde-escuro.)
-   - Conexo do Helpy: 16 palavras em 4 grupos de 4. Dá para jogar os dias desde o dia 1º
-     do mês passado (o desafio nº 1 é o de 01/11/2026); amanhã libera mais um. (Fundo roxo-escuro.)
+     Uma chance só: errou, só amanhã. A letra vai em qualquer casa (clica na casa ou ← →);
+     o Enter confere as 5 de uma vez. (Fundo verde-escuro.)
+   - Conexo do Helpy: 16 palavras em 4 grupos de 4, um desafio por dia (o nº 1 é o de 23/12/2026).
+     Dá para jogar os dias que passaram desde então (até o dia 1º do mês passado). (Fundo roxo-escuro.)
      Marcou a 4ª palavra, o palpite já vale (sem botão de confirmar). Pode errar quantas vezes
      quiser; acertou, as 4 cartas voam juntas e viram a barra do grupo.
      Clicar na cabeça do Helpy pede uma dica (ele confirma antes): ele pega o pincel e pinta
@@ -16,7 +17,8 @@
    ========================================================= */
 
 const FlipPalavras = (() => {
-  const INICIO = Date.UTC(2026, 10, 1);   // 01/11/2026: o desafio nº 1
+  const INICIO = Date.UTC(2026, 10, 1);   // 01/11/2026: a 1ª palavra do Termo (a ordem das palavras e dos desafios conta daqui)
+  const INICIO_CONEXO = '2026-12-23';     // o Conexo nº 1 (um por dia; os dias de antes não aparecem)
   const DIA = 86400000;
   const TENTATIVAS = 6;
   const DICAS = 3;
@@ -56,8 +58,10 @@ const FlipPalavras = (() => {
   const numDe = (data) => { const [a, m, d] = String(data).split('-').map(Number); return Math.round((Date.UTC(a, m - 1, d) - INICIO) / DIA) + 1; };
   const hoje = () => { const d = new Date(); return `${d.getFullYear()}-${dd(d.getMonth() + 1)}-${dd(d.getDate())}`; };
   const curta = (data) => `${data.slice(8, 10)}/${data.slice(5, 7)}`;
+  /** O número do Conexo de um dia (o nº 1 é o INICIO_CONEXO; o desafio de cada dia não muda). */
+  const numConexo = (data) => numDe(data) - numDe(INICIO_CONEXO) + 1;
   /** O primeiro dia que ainda dá para jogar no Conexo: o dia 1º do mês passado (nunca antes do nº 1). */
-  function primeiroDia() { const d = new Date(); return Math.max(1, Math.round((Date.UTC(d.getFullYear(), d.getMonth() - 1, 1) - INICIO) / DIA) + 1); }
+  function primeiroDia() { const d = new Date(); return Math.max(numDe(INICIO_CONEXO), Math.round((Date.UTC(d.getFullYear(), d.getMonth() - 1, 1) - INICIO) / DIA) + 1); }
   /** Quanto falta para a meia-noite (a próxima palavra do Termo). */
   function falta() {
     const d = new Date();
@@ -251,7 +255,8 @@ const FlipPalavras = (() => {
     const { valem } = dadosTermo();
     let s = ler().termo;
     if (s.d !== data) s = { d: data, p: [], f: '' };
-    let digitado = '';
+    let casas = Array(5).fill('');   // a linha que está sendo escrita: dá para pôr a letra em qualquer casa
+    let cursor = 0;                  // a casa da vez (clica na casa ou usa ← →)
     let ocupado = false;
     let relogio = 0;
     const timers = [];
@@ -271,11 +276,13 @@ const FlipPalavras = (() => {
     function pintarLinha(l, anima = false) {
       const palpite = s.p[l];
       const res = palpite ? avaliar(palpite, plana) : null;
-      const letras = palpite ? mostra(palpite) : l === s.p.length ? [...digitado] : [];
+      const atual = !res && !s.f && l === s.p.length;
+      const letras = palpite ? mostra(palpite) : atual ? casas : [];
       [...linhas[l].children].forEach((c, i) => {
         c.textContent = letras[i] || '';
-        c.className = `pal-casa${letras[i] ? ' cheia' : ''}${res ? ` ${res[i]}` : ''}${anima ? ' carimba' : ''}${!res && !s.f && l === s.p.length && i === digitado.length ? ' vez' : ''}`;
+        c.className = `pal-casa${letras[i] ? ' cheia' : ''}${res ? ` ${res[i]}` : ''}${anima ? ' carimba' : ''}${atual && i === cursor ? ' vez' : ''}`;
         c.style.setProperty('--i', i);
+        if (atual) c.dataset.casa = i; else delete c.dataset.casa;
       });
       linhas[l].classList.toggle('atual', !s.f && l === s.p.length);
     }
@@ -328,24 +335,36 @@ const FlipPalavras = (() => {
       ctx.salvou();
     }
     function tremer(l) { const n = linhas[l]; if (!n) return; n.classList.remove('treme'); void n.offsetWidth; n.classList.add('treme'); }
+    /** A letra vai para a casa da vez; o cursor pula para a próxima casa vazia (se não tiver, para a do lado). */
     function letra(k) {
-      if (ocupado || s.f || digitado.length >= 5) return;
-      digitado += k;
+      if (ocupado || s.f) return;
+      casas[cursor] = k;
+      const vazia = (de) => casas.findIndex((x, i) => i >= de && !x);
+      const prox = vazia(cursor + 1);
+      cursor = prox >= 0 ? prox : vazia(0) >= 0 ? vazia(0) : Math.min(4, cursor + 1);
       pintarLinha(s.p.length);
     }
+    /** Apaga a casa da vez; se ela já está vazia, volta uma casa e apaga essa. */
     function apagar() {
-      if (ocupado || s.f || !digitado) return;
-      digitado = digitado.slice(0, -1);
+      if (ocupado || s.f) return;
+      if (!casas[cursor] && cursor > 0) cursor -= 1;
+      casas[cursor] = '';
+      pintarLinha(s.p.length);
+    }
+    function irPara(i) {
+      if (ocupado || s.f) return;
+      cursor = Math.max(0, Math.min(4, i));
       pintarLinha(s.p.length);
     }
     function enviar() {
       if (ocupado || s.f) return;
       const l = s.p.length;
-      if (digitado.length < 5) { tremer(l); ctx.som.erro(); helpy.reagir('desconfiado'); helpy.dizer(escolhe(['Faltam letras 👀', 'São 5 letras, hein 😉']), { ms: 2200 }); return; }
+      const digitado = casas.join('');
+      if (casas.some((x) => !x)) { tremer(l); ctx.som.erro(); helpy.reagir('desconfiado'); helpy.dizer(escolhe(['Faltam letras 👀', 'São 5 letras, hein 😉']), { ms: 2200 }); return; }
       if (!valem.has(digitado)) { tremer(l); ctx.som.erro(); helpy.reagir('desconfiado'); helpy.dizer(escolhe(['Essa eu não conheço 🤔', 'Hmm, essa não tá no meu dicionário 📖', 'Não conheço essa 😅 Tenta outra!']), { ms: 2600 }); return; }
       const res = avaliar(digitado, plana);
       s.p.push(digitado);
-      digitado = '';
+      casas = Array(5).fill(''); cursor = 0;
       if (res.every((r) => r === 'certo')) s.f = 'v';
       else if (s.p.length >= TENTATIVAS) s.f = 'd';
       salvar();
@@ -390,6 +409,8 @@ const FlipPalavras = (() => {
     }
 
     raiz.addEventListener('click', (e) => {
+      const casa = e.target.closest('[data-casa]');
+      if (casa) { irPara(Number(casa.dataset.casa)); return; }
       const b = e.target.closest('[data-pal]');
       if (!b || b.disabled) return;
       b.blur();
@@ -411,6 +432,8 @@ const FlipPalavras = (() => {
       tecla(e) {
         if (e.key === 'Enter') { if (!e.repeat) enviar(); return true; }
         if (e.key === 'Backspace') { apagar(); return true; }
+        if (e.key === 'Delete') { if (!ocupado && !s.f) { casas[cursor] = ''; pintarLinha(s.p.length); } return true; }
+        if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { irPara(cursor + (e.key === 'ArrowLeft' ? -1 : 1)); return true; }
         const k = e.key && e.key.length === 1 ? semAcento(e.key) : '';
         if (/^[A-Z]$/.test(k)) { if (!e.repeat) letra(k); return true; }
         return false;
@@ -468,7 +491,7 @@ const FlipPalavras = (() => {
       perguntando = false;
       ocupado = false;
       helpy.calar();
-      ctx.hud(`${ctx.icone('calendario')} <b>nº ${num}</b> · ${data === hoje() ? 'Hoje' : curta(data)}`);
+      ctx.hud(`${ctx.icone('calendario')} <b>nº ${numConexo(data)}</b> · ${data === hoje() ? 'Hoje' : curta(data)}`);
       pintarJogo();
       pintarDicas();
       if (jogo.fim) helpy.fixar('comemorando');
@@ -782,7 +805,7 @@ const FlipPalavras = (() => {
         const r = s.conexo[d];
         const st = r?.[0] === 'v' ? 'ganhou' : r || s.andamento[d] ? 'jogando' : '';
         const ico = { ganhou: 'trofeu', jogando: 'relogio' }[st];
-        html += `<button type="button" class="btn pal-dia ${st} ${n === ultimo ? 'hoje' : ''}" data-cx-dia="${d}"><b>${n === ultimo ? 'Hoje' : curta(d)}</b><small>nº ${n}</small>${ico ? `<span class="pal-dia-st">${ctx.icone(ico)}</span>` : ''}</button>`;
+        html += `<button type="button" class="btn pal-dia ${st} ${n === ultimo ? 'hoje' : ''}" data-cx-dia="${d}"><b>${n === ultimo ? 'Hoje' : curta(d)}</b><small>nº ${numConexo(d)}</small>${ico ? `<span class="pal-dia-st">${ctx.icone(ico)}</span>` : ''}</button>`;
       }
       mesa.innerHTML = `<div class="pal-arquivo">${html}</div></div>`;
       ctx.hud(`${ctx.icone('calendario')} <b>Desafios</b>`);

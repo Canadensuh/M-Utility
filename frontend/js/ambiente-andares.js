@@ -65,7 +65,7 @@ const AmbAndares = (() => {
   // o que dá para pegar (entra junto com o café e o cookie); "so: 'sala'" = só dá para comer na mesinha da sala dos sofás
   Object.assign(ESC.COMIDAS, {
     espetinho: { rotulo: 'Pegar espetinho', usar: 'Comer espetinho', emoji: '🍢', fala: '*Comendo espetinho*', svg: `<path d="M6 40L40 6" stroke="#C9A06E" stroke-width="3.5" stroke-linecap="round"/><path d="M6 40L40 6" ${traco(1)}/>${[[14, 32, '#8A4A2A'], [21, 25, '#5E9C45'], [28, 18, '#8A4A2A'], [35, 11, '#E5645E']].map(([x, y, c]) => `<rect x="${x - 6}" y="${y - 6}" width="12" height="12" rx="3" fill="${c}" ${traco(2.5)}/>`).join('')}` },
-    refri: { rotulo: 'Pegar refri', usar: 'Tomar refri', emoji: '🥤', fala: '*Tomando refri*', svg: `<path d="M27 12l6-11" stroke="#fff" stroke-width="5" stroke-linecap="round"/><path d="M27 12l6-11" ${traco(1.5)}/><path d="M11 12h22l-3 28H14z" fill="#E5645E" ${traco(3)}/><path d="M12.5 22h19l-1 8h-17z" fill="#FFF8EE"/><rect x="9" y="9" width="26" height="6" rx="2" fill="#FFF8EE" ${traco(2.5)}/>` },
+    refri: { rotulo: 'Pegar refri', usar: 'Tomar refri', emoji: '🥤', fala: '*Tomando refri*', bebida: true, svg: `<path d="M27 12l6-11" stroke="#fff" stroke-width="5" stroke-linecap="round"/><path d="M27 12l6-11" ${traco(1.5)}/><path d="M11 12h22l-3 28H14z" fill="#E5645E" ${traco(3)}/><path d="M12.5 22h19l-1 8h-17z" fill="#FFF8EE"/><rect x="9" y="9" width="26" height="6" rx="2" fill="#FFF8EE" ${traco(2.5)}/>` },
     pedido: { rotulo: 'Pegar pedido', usar: 'Comer pizza', emoji: '🍕', fala: '*Comendo pizza*', so: 'sala', svg: `<path d="M3 22h40v14H3z" fill="#D9A56E" ${traco(3)}/><path d="M3 22l6-8h40l-6 8z" fill="#F2D9A8" ${traco(3)}/><circle cx="23" cy="29" r="4.5" fill="#E5645E" ${traco(2)}/>` },
   });
 

@@ -299,6 +299,34 @@
 @keyframes esc-digita { 25% { transform: rotate(-2deg); } 50% { transform: translateY(2px); } 75% { transform: rotate(2deg); } }
 
 
+/* a porta do banheiro: presa embaixo; aberta, vira para dentro */
+.amb-porta-ban { transform-origin: 15px calc(100% - 10px); transition: transform .45s cubic-bezier(.3, 1.3, .5, 1); }
+.amb-porta-ban.aberta { transform: rotate(-90deg); }
+/* a cozinha: o micro-ondas (luz acesa e prato girando enquanto esquenta; 0:00 piscando quando fica pronto) */
+.amb-micro :is(.amb-micro-luz, .amb-micro-dentro) { opacity: 0; transition: opacity .3s; }
+.amb-micro.liga .amb-micro-luz { opacity: .8; animation: amb-micro-luz 1.4s ease-in-out infinite; }
+.amb-micro:is(.liga, .pronto) .amb-micro-dentro { opacity: 1; }
+.amb-micro.liga .amb-micro-prato { transform-box: fill-box; transform-origin: center; animation: amb-micro-gira 1.6s linear infinite; }
+.amb-micro-tempo { font: 700 11px/1 ui-monospace, Consolas, monospace; fill: #7CFF6B; }
+.amb-micro.pronto .amb-micro-tempo { animation: amb-micro-pisca .8s steps(1) infinite; }
+@keyframes amb-micro-luz { 50% { opacity: .55; } }
+@keyframes amb-micro-gira { 50% { transform: scaleX(.6); } }
+@keyframes amb-micro-pisca { 50% { opacity: .15; } }
+/* o lanche na mão balança; na mesa, leva mordidas (a bebida, goles) até acabar */
+.amb-na-mao { transform-box: fill-box; transform-origin: 50% 100%; animation: amb-na-mao 1.8s ease-in-out infinite; }
+@keyframes amb-na-mao { 50% { transform: translateY(-4px) rotate(-6deg); } }
+.amb-prato { position: absolute; width: 44px; height: 44px; pointer-events: none; }
+.amb-prato svg { display: block; overflow: visible; transform-origin: 50% 90%; }
+.amb-prato.come svg { animation: amb-mordida 4.6s ease-in-out forwards; }
+.amb-prato.bebida.come svg { animation-name: amb-gole; }
+@keyframes amb-mordida { 10% { transform: scale(1.12, .88); } 18%, 32% { transform: scale(.84); } 26% { transform: scale(.88) rotate(-5deg); } 42%, 56% { transform: scale(.64); } 50% { transform: scale(.68) rotate(5deg); } 66%, 80% { transform: scale(.44); } 90% { transform: scale(.2); opacity: 1; } 100% { transform: scale(0); opacity: 0; } }
+@keyframes amb-gole { 12%, 40%, 70% { transform: translateY(-8px) rotate(-26deg); } 26%, 55%, 84% { transform: none; opacity: 1; } 100% { transform: scale(.3); opacity: 0; } }
+.amb-prato i { position: absolute; left: 19px; top: 26px; width: 6px; height: 6px; border: 1.5px solid #23291B; border-radius: 50%; background: #D9A56E; opacity: 0; }
+.amb-prato.come:not(.bebida) i { animation: amb-farelo 1.1s ease-out 4; }
+.amb-prato i:nth-of-type(2) { --dx: 18px; animation-delay: .35s !important; }
+.amb-prato i:nth-of-type(3) { --dx: -4px; animation-delay: .7s !important; }
+@keyframes amb-farelo { 15% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--dx, -16px), 22px); } }
+
 /* o banheiro: a água do chuveiro só cai com alguém no box */
 .amb-chuveiro :is(.amb-ducha, .amb-vapor) { opacity: 0; transition: opacity .5s; }
 .amb-chuveiro.ligado .amb-ducha { opacity: .95; }
@@ -651,6 +679,11 @@
 .pal-termo .pal-casa:is(.cheia, .certo, .lugar, .nao) { border-color: #0E130A; box-shadow: 0 .6cqh 0 #0E130A; color: #23291B; }
 .pal-casa.vez { border-color: var(--jc); animation: pal-vez 1s steps(1) infinite; }
 @keyframes pal-vez { 50% { border-color: rgba(244, 235, 213, .45); } }
+/* a casa da vez (dá para escrever em qualquer casa: clica nela ou usa ← →) */
+.pal-termo .pal-linha.atual .pal-casa { cursor: pointer; }
+.pal-termo .pal-linha.atual .pal-casa.cheia { --fundo: #FFF8EE; }
+.pal-termo .pal-linha.atual .pal-casa.vez { border-color: #F2C14E; border-bottom-width: 1.1cqh; }
+.pal-termo .pal-linha.atual .pal-casa.cheia.vez { border-color: #F2C14E; animation: pal-tec .14s ease-out; }
 .pal-casa.cheia, .pal-casa.certo, .pal-casa.lugar, .pal-casa.nao { border-color: #23291B; box-shadow: 0 .6cqh 0 #23291B; translate: 0 -.3cqh; }
 .pal-linha .pal-casa.cheia { --fundo: #FFF8EE; animation: pal-tec .14s ease-out; }
 @keyframes pal-tec { from { scale: 1.12; } }
@@ -738,5 +771,5 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .flip, .flip-aviso-caixa, .flip-selo, .flip-coroa, .flip-contagem, .sal-luz, .sal-disco, .sal-garra, .sal-maquina [class^="arte-"], .esc-ponteiro, .esc-raios, .esc-nuvem, .esc-voa, .esc-carro, .esc-asa, .esc-vento, .esc-folha, .esc-brisa, .esc-vapor, .esc-papel, .esc-bolha, .sal-p.digita .sal-p-in, .amb-agua, .amb-boia, .amb-carro, .amb-porta, .sal-visao::after, .amb-fumaca circle, .amb-brasa, .amb-prancha, .amb-fone, .sal-p.na-agua::before, .sal-p.na-agua::after, .gato-rabo, .gato-pata, .gato-come, .gato-ronrona, .gato-respira, .gato-z, .amb-moto-in, .tempo-nuvem, .tempo-camada > i, .tempo-vidro-chuva path, .tempo-vidro-neve path, .tempo-vidro-raio, .flip-guitarra.toca, .flip-heroi-in.gira, .amb-ducha path, .amb-vapor circle, .sal-status { animation: none; transition: none; }
+  .flip, .flip-aviso-caixa, .flip-selo, .flip-coroa, .flip-contagem, .sal-luz, .sal-disco, .sal-garra, .sal-maquina [class^="arte-"], .esc-ponteiro, .esc-raios, .esc-nuvem, .esc-voa, .esc-carro, .esc-asa, .esc-vento, .esc-folha, .esc-brisa, .esc-vapor, .esc-papel, .esc-bolha, .sal-p.digita .sal-p-in, .amb-agua, .amb-boia, .amb-carro, .amb-porta, .sal-visao::after, .amb-fumaca circle, .amb-brasa, .amb-prancha, .amb-fone, .sal-p.na-agua::before, .sal-p.na-agua::after, .gato-rabo, .gato-pata, .gato-come, .gato-ronrona, .gato-respira, .gato-z, .amb-moto-in, .tempo-nuvem, .tempo-camada > i, .tempo-vidro-chuva path, .tempo-vidro-neve path, .tempo-vidro-raio, .flip-guitarra.toca, .flip-heroi-in.gira, .amb-ducha path, .amb-vapor circle, .sal-status, .amb-na-mao, .amb-prato i, .amb-micro-prato, .amb-micro-luz, .amb-porta-ban { animation: none; transition: none; }
 }

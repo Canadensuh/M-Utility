@@ -32,7 +32,7 @@ const AmbEscritorio = (() => {
 
   /** O que dá para pegar na bancada (E de novo come ou toma). */
   const COMIDAS = {
-    cafe: { rotulo: 'Pegar café', usar: 'Tomar café', emoji: '☕', fala: '*Tomando café*', svg: `<path d="M8 12h24v22q0 6-6 6H14q-6 0-6-6z" fill="#fff" ${traco(3)}/><path d="M32 17q9 1 8 8t-9 6" fill="none" ${traco(3)}/><ellipse cx="20" cy="13" rx="11" ry="4" fill="#6B3F1E" ${traco(2.5)}/>` },
+    cafe: { rotulo: 'Pegar café', usar: 'Tomar café', emoji: '☕', fala: '*Tomando café*', bebida: true, svg: `<path d="M8 12h24v22q0 6-6 6H14q-6 0-6-6z" fill="#fff" ${traco(3)}/><path d="M32 17q9 1 8 8t-9 6" fill="none" ${traco(3)}/><ellipse cx="20" cy="13" rx="11" ry="4" fill="#6B3F1E" ${traco(2.5)}/>` },
     cookie: { rotulo: 'Pegar cookie', usar: 'Comer cookie', emoji: '🍪', fala: '*Comendo*', svg: `<circle cx="22" cy="24" r="16" fill="#D9A56E" ${traco(3)}/><circle cx="16" cy="19" r="3" fill="#5A3216"/><circle cx="27" cy="21" r="3" fill="#5A3216"/><circle cx="20" cy="31" r="3" fill="#5A3216"/><circle cx="30" cy="30" r="2.4" fill="#5A3216"/>` },
   };
   /** Onde o E abre alguma coisa: (x, y) de quem está em pé · larg = meia largura do móvel · topo = altura da dica. */

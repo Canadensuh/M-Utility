@@ -75,8 +75,11 @@ const FlipSalao = (() => {
   const AREAS = [[L0 + 40, 292, L - 40, A - 26], ...AND.AREAS, ...COM.AREAS];
   const PONTOS = [...ESC.PONTOS, ...AND.PONTOS, ...COM.PONTOS];
   const X_MIN = COM.BAN.x0;   // a parede da esquerda do banheiro (o mapa começa aqui)
+  let portaAberta = false;    // a porta do banheiro (fechada, ninguém passa)
   /** Dá para pisar aqui? (agua: quem está dentro da piscina só nada nela) */
-  const livre = (x, y, agua) => (agua ? AND.naPiscina(x, y) : AREAS.some(([a, b, c, d]) => x > a && x < c && y > b && y < d) && !PAREDES.some(([px, py, pw, ph]) => x > px - 24 && x < px + pw + 24 && y > py && y < py + ph + 10));
+  const livre = (x, y, agua) => (agua ? AND.naPiscina(x, y) : AREAS.some(([a, b, c, d]) => x > a && x < c && y > b && y < d) && !PAREDES.some(([px, py, pw, ph]) => x > px - 24 && x < px + pw + 24 && y > py && y < py + ph + 10) && !COM.naPorta(x, y, portaAberta));
+  /** Onde o Helpy fica num lugar: na cadeira fica em pé do lado (sx, sy); no box (anda) fica lá dentro. */
+  const ondeFica = (l) => (l.anda ? { x: l.x, y: l.y } : { x: l.sx, y: l.sy });
   const PIS = AND.PISCINA;
   let mapaGato = null;
   const gatoDe = () => (mapaGato ||= GATO.criar({ livre: (x, y) => livre(x, y), ...AND.GATO }));
@@ -224,6 +227,8 @@ const FlipSalao = (() => {
     let tempoVisto = 0;
     let desafio = null;        // o que eu mandei: { mid, sid, jogo }
     let convite = null;        // o que chegou: { mid, sid, jogo }
+    let micro = null;          // o micro-ondas: { dono (sid), fim (performance.now), avisou }
+    let escala = 1;            // o zoom do mundo neste quadro
 
     // ---------- rede ----------
     const estado = () => ({ x: Math.round(eu.x), y: Math.round(eu.y), dx: eu.dx, dy: eu.dy, s: eu.sentado, j: eu.jogo, w: eu.espera, i: eu.item, z: eu.sono || 0, n: eu.agua ? 1 : 0 });
@@ -253,7 +258,7 @@ const FlipSalao = (() => {
     function voltarAoLugar(d) {
       if (!d || !Number.isFinite(d.x) || !Number.isFinite(d.y)) return;
       eu.sentado = LUGARES[d.s] ? d.s : -1;
-      if (eu.sentado >= 0) { eu.x = LUGARES[d.s].sx; eu.y = LUGARES[d.s].sy; } else if (livre(d.x, d.y)) { eu.x = d.x; eu.y = d.y; }
+      if (eu.sentado >= 0) Object.assign(eu, ondeFica(LUGARES[d.s])); else if (livre(d.x, d.y)) { eu.x = d.x; eu.y = d.y; }
     }
     async function lembrar() {
       let daqui = null;
@@ -278,7 +283,7 @@ const FlipSalao = (() => {
         if (barrados.has(d.uid)) return;           // o crachá não tem o Ambiente Virtual
         const p = { sid: `u${d.uid}`, fora: true, em: String(d.em || ''), ...limpo({ ...d, helpy: conta?.helpy || d.helpy, perfil: conta?.perfil || d.perfil }) };
         const l = LUGARES[d.s] || (livre(d.x, d.y) ? null : { sx: 780 + (d.uid % 5) * 60, sy: 1040 });   // onde parou não existe mais: na entrada
-        mover(p, { x: l ? l.sx : d.x, y: l ? l.sy : d.y, s: d.s });
+        mover(p, { ...(l ? (l.anda ? ondeFica(l) : { x: l.sx, y: l.sy }) : { x: d.x, y: d.y }), s: d.s });
         gente.set(p.sid, p);
       });
       if (g) {
@@ -295,6 +300,7 @@ const FlipSalao = (() => {
       if (!p || p.fora) return;
       if (!p.uid) { tirar(k); return; }
       tirar(k, true);
+      if (micro?.dono === k) micro = null;
       Object.assign(p, { sid: `u${p.uid}`, fora: true, dx: 0, dy: 0, ex: 0, ey: 0, jogo: '', espera: '', item: '', fala: null, em: new Date().toISOString() });
       gente.set(p.sid, p);
       registrar({ sistema: true, txt: `${nomeDe(p)} saiu da tela` });
@@ -317,7 +323,7 @@ const FlipSalao = (() => {
         if (nome.length > 13) { t.setAttribute('textLength', '146'); t.setAttribute('lengthAdjust', 'spacingAndGlyphs'); } else t.removeAttribute('textLength');
       });
     }
-    const apresentar = (responde) => enviar({ t: 'oi', eu: dep.eu(), ...estado(), r: responde ? 1 : 0, r2: responde ? 0 : 1 });   // r2: já estava aqui
+    const apresentar = (responde) => enviar({ t: 'oi', eu: dep.eu(), ...estado(), r: responde ? 1 : 0, r2: responde ? 0 : 1, pb: portaAberta ? 1 : 0 });   // r2: já estava aqui · pb: a porta do banheiro
     const texto = (v, n) => String(v ?? '').slice(0, n);
     const jogoValido = (id) => (jogos.some((j) => j.id === id) ? id : '');
 
@@ -359,6 +365,7 @@ const FlipSalao = (() => {
         figuras.get(de)?.corpo.remove(); figuras.get(de)?.rotulo.remove(); figuras.delete(de);
         if (novo && !d.r2) { registrar({ sistema: true, txt: `${nomeDe(p)} entrou` }); if (raiz) som.chat(); }
         if (d.r) apresentar(false);
+        if (d.r2 && (d.pb === 0 || d.pb === 1)) trocarPorta(d.pb === 1, true);   // quem já estava aqui conta como está a porta
         pintarGente(); dep.aoMudar();
         return;
       }
@@ -376,6 +383,9 @@ const FlipSalao = (() => {
         if (id && conversa.some((m) => m.id === id)) return;
         dizer(p, txt); registrar({ id, uid: p.uid, nome: nomeDe(p), txt, em: new Date().toISOString() }); if (raiz) som.chat();
       } else if (d.t === 'acao') { if (comida(d.a)) { p.item = ''; dizer(p, comida(d.a).fala); } }
+      else if (d.t === 'mesa') { if (comida(d.a)?.usar) porNaMesa(p, d.a); }
+      else if (d.t === 'pban') trocarPorta(d.a === 1, true);
+      else if (d.t === 'micro') { if (d.a === 1) micro = { dono: de, fim: performance.now() + Math.max(0, Math.min(10000, Number(d.f) || 0)) }; else if (micro?.dono === de) micro = null; }
       else if (d.t === 'emote') { if (EMOTES[d.e] && performance.now() - (p.reagiu || 0) > 250) { p.reagiu = performance.now(); reagir(p, EMOTES[d.e]); if (raiz) som.ponto(); } }
       else if (d.t === 'tchau') ausentar(de);
       else if (d.t === 'pulo') pularOutro(p, d.s);
@@ -394,6 +404,8 @@ const FlipSalao = (() => {
       if (!p) return;
       gente.delete(k);
       figuras.get(k)?.corpo.remove(); figuras.get(k)?.rotulo.remove(); figuras.delete(k);
+      p.prato?.remove();
+      if (micro?.dono === k) micro = null;
       tirarMoto(k);
       if (!quieto) registrar({ sistema: true, txt: `${nomeDe(p)} saiu` });
       if (desafio?.sid === k) desafio = null;
@@ -559,11 +571,14 @@ const FlipSalao = (() => {
     function andar(p, dt) {
       if (p.rota) { seguirRota(p, dt); return; }
       const m = Math.hypot(p.dx, p.dy);
-      if (!m || p.sentado >= 0 || p.salto || p.saltos) return;
+      const box = p.sentado >= 0 ? LUGARES[p.sentado]?.anda : null;   // no chuveiro anda só dentro do box
+      if (!m || (p.sentado >= 0 && !box) || p.salto || p.saltos) return;
       const v = (p.agua ? VEL * 0.55 : VEL) * dt;   // nadando é mais devagar
       const nx = p.x + (p.dx / m) * v; const ny = p.y + (p.dy / m) * v;
-      if (livre(nx, p.y, p.agua)) p.x = nx;
-      if (livre(p.x, ny, p.agua)) p.y = ny;
+      if (box) { p.x = Math.max(box[0], Math.min(box[2], nx)); p.y = Math.max(box[1], Math.min(box[3], ny)); return; }
+      const preso = !livre(p.x, p.y, p.agua);   // ficou preso (fecharam a porta em cima dele): deixa sair
+      if (preso || livre(nx, p.y, p.agua)) p.x = nx;
+      if (preso || livre(p.x, ny, p.agua)) p.y = ny;
     }
     // ---------- andar sozinho (entrar no elevador, descer a escada da piscina…) ----------
     /** O Helpy vai sozinho pelos pontos (passa por cima das paredes); no fim chama fim(). Um ponto com agua liga ou desliga a piscina.
@@ -712,11 +727,16 @@ const FlipSalao = (() => {
     function desenhar(p) {
       const f = figura(p);
       const l = donos.get(p.sentado) === p ? LUGARES[p.sentado] : null;
-      const x = l ? l.x : p.x + (p.ex || 0); const y = l ? l.y : p.y + (p.ey || 0);
-      const anda = !l && (p.dx || p.dy);
+      const fixo = l && !l.anda ? l : null;   // no box ele anda (a posição é a dele)
+      const x = fixo ? l.x : p.x + (p.ex || 0); const y = fixo ? l.y : p.y + (p.ey || 0);
+      const anda = !fixo && (p.dx || p.dy);
       const ar = p.ar; const h = ar?.h || 0; const nada = !!p.agua && !ar && !l;
       f.corpo.style.transform = `translate(${x}px, ${y - h}px)`;
-      f.corpo.style.zIndex = Math.round(l ? l.z : y);
+      f.corpo.style.zIndex = Math.round(fixo ? l.z : y);
+      if (p.prato && !l?.mesa) {   // levantou antes de acabar de comer
+        if (p.fala?.prato === p.prato) { p.fala = null; f.fala.hidden = true; }
+        p.prato.remove(); p.prato = null;
+      }
       const senta = !!l && !l.empe;   // no chuveiro ele fica em pé
       f.corpo.classList.toggle('sentado', senta);
       f.corpo.classList.toggle('no-banho', !!l?.banho);
@@ -727,7 +747,7 @@ const FlipSalao = (() => {
       f.corpo.classList.toggle('digita', l?.pc >= 0 || !!l?.modulo);
       const humor = p.humor && performance.now() < p.humor.ate ? p.humor.nome : '';
       const sono = anda || p.jogo ? 0 : p.sono || 0;
-      let vista = vistaDe(p, l);
+      let vista = vistaDe(p, fixo);
       if (vista === 'costas' && !anda && (humor || sono)) vista = p.vista = 'frente';   // de costas ninguém vê a cara dele
       vestir(f, { vista, anda: !!anda, sentado: senta, afk: sono > 0, humor: humor || ['feliz', 'sonolento', 'dormindo'][sono] });
       banho(f, !!l?.banho);
@@ -736,7 +756,7 @@ const FlipSalao = (() => {
       f.rotulo.style.transform = `translate(${x}px, ${y - h - TAM - 2 + (nada ? 20 : 0)}px)`;
       f.rotulo.style.zIndex = 5000 + Math.round(y);
       f.corpo.classList.toggle('jogando', !!p.jogo);
-      if ((f.item || '') !== (p.item || '')) { f.item = p.item; f.bot.segurar(comida(p.item)?.svg); }
+      if ((f.item || '') !== (p.item || '')) { f.item = p.item; const c = comida(p.item); f.bot.segurar(c ? `<g class="amb-na-mao">${c.svg}</g>` : ''); }
       if (p.fala?.item && p.fala.item !== p.item) { p.fala = null; f.fala.hidden = true; }
       if (!p.fala && p.item) p.fala = { txt: comida(p.item).emoji, ate: Infinity, novo: true, item: p.item };   // com o lanche na mão, o emoji fica em cima da cabeça
       if (p.fala?.novo) { p.fala.novo = false; f.fala.textContent = p.fala.txt; f.fala.classList.toggle('grande', SO_EMOJI.test(p.fala.txt)); f.fala.hidden = false; f.fala.style.animation = 'none'; void f.fala.offsetWidth; f.fala.style.animation = ''; }
@@ -756,13 +776,16 @@ const FlipSalao = (() => {
         const E = PIS.escada;
         return Math.hypot(eu.x - E.x, eu.y - E.dentro) < 90 ? { tipo: 'subir', id: 'piscina', x: E.x, y: E.dentro - TAM - 56, rotulo: 'Subir' } : null;
       }
-      const l0 = LUGARES[eu.sentado] || eu;
+      const lugar = LUGARES[eu.sentado];
+      const l0 = lugar && !lugar.anda ? lugar : eu;
       const st = eu.sentado >= 0 ? 28 : 0;   // sentado, tem o status em cima da cabeça: a dica sobe
+      // sentado numa mesa da cozinha: o lanche vai para a mesa (e ele come ali)
+      if (lugar?.mesa && eu.item && comida(eu.item)?.usar && !eu.prato) return { tipo: 'mesa', id: eu.item, x: lugar.x, y: lugar.y - TAM - 78 - st, rotulo: 'Colocar na mesa' };
       const lanche = eu.item && podeComer(eu.item) ? { tipo: 'consumir', id: eu.item, x: l0.x, y: l0.y - TAM - 142 - st, rotulo: comida(eu.item).usar } : null;
       if (lanche && eu.sentado >= 0) return lanche;
       if (eu.sentado >= 0 && LUGARES[eu.sentado].pc >= 0) { const l = LUGARES[eu.sentado]; return { tipo: 'pc', id: l.pc, x: l.x, y: l.y - TAM - 76 - st, rotulo: 'Usar computador' }; }
       if (eu.sentado >= 0 && LUGARES[eu.sentado].modulo) { const l = LUGARES[eu.sentado]; return { tipo: 'modulo', id: l.modulo, nome: l.rotulo, x: l.x, y: l.y - TAM - 76 - st, rotulo: 'Usar computador' }; }
-      if (eu.sentado >= 0) return { tipo: 'levantar', x: LUGARES[eu.sentado].x, y: LUGARES[eu.sentado].y - TAM - 78 - st, rotulo: LUGARES[eu.sentado].sair || 'Levantar' };
+      if (eu.sentado >= 0) return { tipo: 'levantar', x: l0.x, y: l0.y - TAM - 78 - st, rotulo: lugar.sair || 'Levantar' };
       const opcoes = MAQUINAS.map((m) => ({ tipo: 'jogo', id: m.id, dist: pertoDaMaquina(m, eu.x, eu.y), raio: m.lado ? 92 : 100, x: m.x + (m.lado ? 14 : 0), y: m.y - 282, rotulo: jogos.find((j) => j.id === m.id).nome }));
       opcoes.push({ tipo: 'ranking', dist: Math.hypot(eu.x - RANKING.x, eu.y - RANKING.y), raio: 120, x: RANKING.x, y: 34, rotulo: 'Ranking' });
       PONTOS.forEach((p) => { if (!(eu.item && p.tipo === 'pegar')) opcoes.push({ tipo: p.tipo, id: p.id, dist: Math.hypot(Math.max(0, Math.abs(eu.x - p.x) - (p.larg || 0)), eu.y - p.y), raio: p.raio, x: p.x, y: p.topo, rotulo: p.rotulo }); });
@@ -774,6 +797,16 @@ const FlipSalao = (() => {
         if (quem) opcoes.push({ tipo: 'puxar', id: l.id, alvo: quem.sid, dist: Math.hypot(eu.x - l.sx, eu.y - l.sy), raio: (l.raio || 74) + 12, x: l.x, y: l.y - TAM - 76, rotulo: 'Puxar da cadeira' });
       });
       LUGARES.forEach((l) => { if (!ocupados.has(l.id)) opcoes.push({ tipo: 'sentar', id: l.id, dist: Math.hypot(eu.x - l.sx, eu.y - l.sy), raio: l.raio || 74, x: l.x, y: l.y - (l.empe ? TAM + 40 : 74), rotulo: l.acao || 'Sentar' }); });
+      // a porta do banheiro (não fecha em cima de ninguém)
+      const P = COM.PORTA;
+      if (!COM.naPorta(eu.x, eu.y, !portaAberta)) opcoes.push({ tipo: 'porta', id: portaAberta ? 'fechar' : 'abrir', dist: Math.hypot(eu.x - P.x, (eu.y - (P.y0 + P.y1) / 2) * 1.2), raio: 100, x: P.x, y: P.y0 - 132, rotulo: portaAberta ? 'Fechar porta' : 'Abrir porta' });
+      // o micro-ondas: põe a marmita gelada; depois de 10 s, quem pôs tira quentinha
+      const M = COM.MICRO; const dm = Math.hypot(Math.max(0, Math.abs(eu.x - M.x) - 30), eu.y - M.y);
+      if (!micro && eu.item === 'marmitaFria') opcoes.push({ tipo: 'micro', id: 'por', dist: dm, raio: 72, x: M.x, y: M.topo, rotulo: 'Esquentar marmita' });
+      else if (micro?.dono === sid && performance.now() >= micro.fim && !eu.item) opcoes.push({ tipo: 'micro', id: 'tirar', dist: dm, raio: 72, x: M.x, y: M.topo, rotulo: 'Pegar marmita' });
+      // a fruteira: pega uma fruta; com uma fruta na mão, troca pela próxima
+      const F = COM.FRUTEIRA;
+      if (!eu.item || comida(eu.item)?.fruta) opcoes.push({ tipo: 'fruta', id: eu.item || 'pegar', dist: Math.hypot(Math.max(0, Math.abs(eu.x - F.x) - 44), eu.y - (F.y - 40)), raio: 80, x: F.x, y: Math.min(F.y - 196, eu.y - TAM - (eu.item ? 142 : 78)), rotulo: eu.item ? 'Trocar fruta' : 'Pegar fruta' });
       const g = gatoAgora;
       if (g && g.estado !== 'anda') opcoes.push({ tipo: 'gato', id: 'gato', dist: Math.hypot(eu.x - g.x, (eu.y - g.y) * 1.2), raio: 92, x: g.x, y: g.y - 96, rotulo: 'Carinho' });
       if (motos.get(sid)?.fase === 'parada' && !eu.item) opcoes.push({ tipo: 'moto', id: 'pedido', dist: Math.hypot(Math.max(0, Math.abs(eu.x - AND.MOTO.x) - 90), eu.y - AND.MOTO.y), raio: 96, x: AND.MOTO.x, y: AND.MOTO.y - 236, rotulo: 'Pegar pedido' });
@@ -784,13 +817,67 @@ const FlipSalao = (() => {
     /** O pedido só se come na sala dos sofás (sentado no sofá ou num pufe, ou em pé perto da mesinha). */
     const naSala = () => (eu.sentado >= 0 ? eu.sentado <= 8 : Math.hypot(eu.x - MESINHA.x, eu.y - MESINHA.y) < 170);
     const naCozinha = () => eu.sentado >= 0 && !!LUGARES[eu.sentado].cozinha;
-    const podeComer = (id) => (comida(id)?.so === 'sala' ? naSala() : comida(id)?.so === 'cozinha' ? naCozinha() : true);
+    const podeComer = (id) => { const c = comida(id); return !c?.usar ? false : c.so === 'sala' ? naSala() : c.so === 'cozinha' ? naCozinha() : true; };   // a marmita gelada não dá para comer
+    /** A porta do banheiro abre (vira para dentro) ou fecha. */
+    function trocarPorta(sim, daRede) {
+      portaAberta = sim;
+      mundo?.querySelector('.amb-porta-ban')?.classList.toggle('aberta', sim);
+      if (!daRede) { enviar({ t: 'pban', a: sim ? 1 : 0 }); som.baque(); }
+    }
+    /** Onde está a mão de alguém (no mundo), para o lanche sair dali. */
+    function maoNoMundo(f) {
+      const r = f && [...f.bot.querySelectorAll('[data-item]')].map((g) => g.getBoundingClientRect()).find((q) => q.width > 0);
+      if (!r || !mundo) return null;
+      const m = mundo.getBoundingClientRect();
+      return { x: (r.left + r.width / 2 - m.left) / escala, y: (r.top + r.height / 2 - m.top) / escala };
+    }
+    /** Sentado numa mesa da cozinha: o lanche sai da mão, pousa na mesa e ele come ali (os outros veem igual). */
+    function porNaMesa(p, id) {
+      const l = LUGARES[p.sentado]; const c = comida(id);
+      const de = maoNoMundo(figuras.get(p.sid));
+      p.item = '';   // o balão com o emoji do lanche some no desenhar (o item mudou)
+      if (!l?.mesa || !c || !mundo) return;
+      p.prato?.remove();
+      const el = document.createElement('div');
+      el.className = `amb-prato${c.bebida ? ' bebida' : ''}`;
+      el.style.cssText = `left:${l.mesa.x - 22}px;top:${l.mesa.y - 44}px;z-index:${l.mesa.z}`;
+      el.innerHTML = `<svg viewBox="0 0 44 44" width="44" height="44" aria-hidden="true">${c.svg}</svg><i></i><i></i><i></i>`;
+      mundo.append(el);
+      p.prato = el;
+      p.humor = { nome: 'faminto', ate: performance.now() + 700 };
+      const o = de || { x: l.x + 30, y: l.y - 52 };
+      const dx = o.x - l.mesa.x; const dy = o.y - (l.mesa.y - 22);
+      el.firstChild.animate([{ transform: `translate(${dx}px, ${dy}px) scale(.6)` }, { transform: `translate(${dx / 2}px, ${dy / 2 - 40}px) scale(.9) rotate(-12deg)`, offset: 0.55 }, { transform: 'none' }], { duration: 520, easing: 'cubic-bezier(.4, 0, .3, 1)' });
+      setTimeout(() => { if (p.prato !== el) return; el.classList.add('come'); dizer(p, c.fala); if (p.fala) p.fala.prato = el; if (p === eu) som.baque(); }, 520);
+      setTimeout(() => { if (p.prato !== el) return; el.remove(); p.prato = null; p.humor = { nome: 'alegre', ate: performance.now() + 2400 }; }, 520 + 4600);
+    }
+    /** O visor do micro-ondas: o tempo esquentando, 0:00 piscando quando fica pronto; parado, a hora. */
+    function pintarMicro(agora) {
+      const g = mundo.querySelector('.amb-micro');
+      if (!g) return;
+      const resta = micro ? Math.max(0, micro.fim - agora) : 0;
+      const liga = !!micro && resta > 0; const pronto = !!micro && !resta;
+      if (pronto && micro.dono === sid && !micro.avisou) { micro.avisou = true; dizer(eu, 'Ding! 🔔 A marmita tá quentinha!'); som.poder(); }
+      const h = new Date();
+      const txt = liga ? `0:${String(Math.ceil(resta / 1000)).padStart(2, '0')}` : pronto ? '0:00' : `${String(h.getHours()).padStart(2, '0')}:${String(h.getMinutes()).padStart(2, '0')}`;
+      g.classList.toggle('liga', liga); g.classList.toggle('pronto', pronto);
+      const t = g.querySelector('.amb-micro-tempo');
+      if (t.textContent !== txt) t.textContent = txt;
+    }
     function interagir() {
       const p = perto;
       if (!p || p.tipo === 'cabine') return;
       mexi = true;
       if (p.tipo === 'pc') { parar(); dep.aoComputador(p.id); return; }
       if (p.tipo === 'pegar') { eu.item = p.id; eu.fala = null; som.pulo(); avisar(); return; }
+      if (p.tipo === 'mesa') { const id = eu.item; porNaMesa(eu, id); enviar({ t: 'mesa', a: id }); avisar(); window.HelpyHumor?.mudar(4, 'comer'); return; }
+      if (p.tipo === 'porta') { trocarPorta(!portaAberta); return; }
+      if (p.tipo === 'fruta') { const F = COM.FRUTAS; const i = F.indexOf(eu.item); eu.item = i >= 0 ? F[(i + 1) % F.length] : F[Math.floor(Math.random() * F.length)]; eu.fala = null; som.pulo(); avisar(); return; }
+      if (p.tipo === 'micro') {
+        if (p.id === 'por') { eu.item = ''; micro = { dono: sid, fim: performance.now() + 10000 }; enviar({ t: 'micro', a: 1, f: 10000 }); som.pulo(); }
+        else { micro = null; eu.item = 'marmita'; eu.fala = null; enviar({ t: 'micro', a: 0 }); som.pulo(); }
+        avisar(); return;
+      }
       if (p.tipo === 'consumir') { eu.item = ''; dizer(eu, comida(p.id).fala); enviar({ t: 'acao', a: p.id }); som.baque(); window.HelpyHumor?.mudar(4, 'comer'); return; }
       if (p.tipo === 'modulo') { parar(); dep.aoModulo(p.id, p.nome || p.rotulo); return; }
       if (p.tipo === 'agua') { parar(); dep.aoAgua(); return; }
@@ -804,7 +891,7 @@ const FlipSalao = (() => {
       if (p.tipo === 'puxar') { const o = gente.get(p.alvo); if (o && !o.fora && o.sentado === p.id) { enviar({ t: 'puxa', para: o.sid, lugar: p.id }); tirarDaCadeira(o, p.id); som.pulo(); } return; }
       if (p.tipo === 'moto') { pegarPedido(); return; }
       if (p.tipo === 'levantar') { const l = LUGARES[eu.sentado]; eu.sentado = -1; eu.x = l.sx; eu.y = l.sy; avisar(); }
-      else if (p.tipo === 'sentar') { eu.sentado = p.id; eu.dx = 0; eu.dy = 0; eu.x = LUGARES[p.id].sx; eu.y = LUGARES[p.id].sy; som.baque(); avisar(); }
+      else if (p.tipo === 'sentar') { eu.sentado = p.id; eu.dx = 0; eu.dy = 0; Object.assign(eu, ondeFica(LUGARES[p.id])); teclas.clear(); som.baque(); avisar(); }
       else if (p.tipo === 'jogo') { parar(); dep.aoMaquina(p.id); } else if (p.tipo === 'ranking') { parar(); dep.aoRanking(); }
     }
 
@@ -954,7 +1041,7 @@ const FlipSalao = (() => {
       dx = Math.sign(dx); dy = Math.sign(dy);
       if (dx === eu.dx && dy === eu.dy) return;
       if (dx || dy) mexi = true;
-      if ((dx || dy) && eu.sentado >= 0) { const l = LUGARES[eu.sentado]; eu.sentado = -1; eu.x = l.sx; eu.y = l.sy; }
+      if ((dx || dy) && eu.sentado >= 0 && !LUGARES[eu.sentado].anda) { const l = LUGARES[eu.sentado]; eu.sentado = -1; eu.x = l.sx; eu.y = l.sy; }   // no box só sai no E
       eu.dx = dx; eu.dy = dy;
       avisar();
     }
@@ -1010,11 +1097,13 @@ const FlipSalao = (() => {
       desenhar(eu);
       pintarGato(agora);
       pintarMotos(agora);
+      pintarMicro(agora);
       // a câmera acompanha (no andar do salão dá para ver o céu pelas paredes de vidro)
       const v = raiz.querySelector('.sal-visao');
       const w = v.clientWidth; const h = v.clientHeight;
-      const l = LUGARES[eu.sentado] || eu;
+      const l = LUGARES[eu.sentado] && !LUGARES[eu.sentado].anda ? LUGARES[eu.sentado] : eu;
       const s = Math.max(0.62, Math.min(1.25, h / 700));
+      escala = s;
       const caixa = AND.camera(l.x, l.y) || [X_MIN - 300, 0, L, AND.CEU];
       const [x0, y0, x1, y1] = caixa;
       const alvoX = (x1 - x0) * s < w ? (x0 + x1) / 2 * s - w / 2 : Math.max(x0 * s, Math.min(x1 * s - w, l.x * s - w / 2));
@@ -1033,7 +1122,7 @@ const FlipSalao = (() => {
       if (!r.hidden) { const m = 192; r.style.transform = `translate(${Math.max(m, Math.min(w - m, l.x * s - cx))}px, ${Math.max(m, Math.min(h - m, (l.y - 58) * s - cy))}px)`; }
       const novo = acharPerto();
       const dica = mundo.querySelector('.sal-dica');
-      if (novo?.tipo !== perto?.tipo || novo?.id !== perto?.id) { dica.hidden = !novo; dica.classList.toggle('so-ver', !!novo?.so); if (novo) dica.innerHTML = novo.html || `<kbd>E</kbd> ${esc(novo.rotulo)}`; }
+      if (novo?.tipo !== perto?.tipo || novo?.id !== perto?.id || novo?.rotulo !== perto?.rotulo) { dica.hidden = !novo; dica.classList.toggle('so-ver', !!novo?.so); if (novo) dica.innerHTML = novo.html || `<kbd>E</kbd> ${esc(novo.rotulo)}`; }
       perto = novo;
       if (novo) dica.style.transform = `translate(${novo.x}px, ${novo.y}px) translate(-50%, 0)`;
       quadro = requestAnimationFrame(laco);
@@ -1099,6 +1188,8 @@ const FlipSalao = (() => {
       mundo = raiz.querySelector('.sal-mundo');
       figuras.clear();
       perto = null; camera = null; gatoEl = null; tempoVisto = performance.now();
+      [eu, ...gente.values()].forEach((p) => { p.prato = null; });   // o mundo é novo: os lanches da mesa ficaram no antigo
+      mundo.querySelector('.amb-porta-ban')?.classList.toggle('aberta', portaAberta);
       motos.forEach((m) => { m.el = null; });
       const campo = raiz.querySelector('.sal-campo');
       const emojis = raiz.querySelector('.sal-emojis');
