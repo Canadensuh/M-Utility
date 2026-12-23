@@ -32,6 +32,9 @@ const AmbAndares = (() => {
     escada: { x: 3140, fora: 2662, dentro: 2790 },
     trampolim: { x: 2300, y: 2925, ponta: 2496, cai: 2690 },
   };
+  /** De noite a cobertura acende: as luminárias (x, y da base), as arandelas da parede (x) e as luzes dentro da piscina. */
+  const LUMINARIAS = [[1972, 2940], [2290, 2640], [2240, 3262], [2800, 3262], [3318, 2820], [3250, 3262]];
+  const ARANDELAS = [2900, 3080, 3260];
   const naPiscina = (x, y) => x > PISCINA.nado[0] && x < PISCINA.nado[2] && y > PISCINA.nado[1] && y < PISCINA.nado[3];
 
   /** Onde dá para andar em cada cômodo (pela altura dos pés). */
@@ -48,7 +51,27 @@ const AmbAndares = (() => {
     return null;
   }
   /** Os lugares de fora (lá a chuva, a neve e a noite caem por cima de tudo). */
-  const FORA = [[COB.x0, COB.y0, COB.x1 - COB.x0, COB.y1 - COB.y0], [TER.x0, TER.y0, TER.x1 - TER.x0, TER.y1 - TER.y0]];
+  //  De noite o escuro tem buracos onde as luzes iluminam (js/ambiente-tempo.js: furos): quem passa na luz fica com as
+  //  cores dele (nada de tinta por cima). Medidas a partir do canto de cada lugar.
+  const FUROS_COB = [
+    ['r', 0, 240, COB.deckX - COB.x0, COB.deckY - COB.yp, 0.3],    // o deck inteiro um pouco mais claro
+    ['r', 0, 40, COB.deckX - COB.x0, 90, 0.3],                      // o pisca-pisca
+    ['r', 480, 380, 860, 480, 0.75],                                // a piscina
+    ['e', 530, 230, 170, 110, 0.5],                                 // a brasa da churrasqueira
+    ...LUMINARIAS.map(([x, y]) => ['e', x - COB.x0, y - COB.y0 - 70, 300, 210, 0.8]),
+    ...ARANDELAS.map((x) => ['e', x - COB.x0, 230, 170, 120, 0.55]),
+  ];
+  const FUROS_TER = [
+    ['r', 60, 132, 700, 160, 0.7], ['r', 1040, 132, 700, 160, 0.7],      // as vitrines
+    ['e', 410, 360, 430, 110, 0.55], ['e', 1390, 360, 430, 110, 0.55],   // a luz delas na calçada
+    ['r', 750, 108, 300, 214, 0.7], ['e', 900, 380, 290, 100, 0.7],      // a porta e o chão na frente dela
+    ['e', 700, 150, 90, 70, 0.5], ['e', 1100, 150, 90, 70, 0.5],         // as lâmpadas da porta
+    ...[151, 1691].map((x) => ['e', x, 470, 240, 210, 0.75]),           // os postes
+  ];
+  const FORA = [
+    [COB.x0, COB.y0, COB.x1 - COB.x0, COB.y1 - COB.y0, 'tempo-cob', TEMPO.furos(COB.x1 - COB.x0, COB.y1 - COB.y0, FUROS_COB)],
+    [TER.x0, TER.y0, TER.x1 - TER.x0, TER.y1 - TER.y0, 'tempo-ter', TEMPO.furos(TER.x1 - TER.x0, TER.y1 - TER.y0, FUROS_TER)],
+  ];
 
   /** O elevador, um andar por vez: base = o chão da porta · dentro = os pés lá dentro · porta = onde se sai. */
   const ANDARES = [{ id: 'cobertura', nome: 'Cobertura' }, { id: 'escritorio', nome: 'Escritório' }, { id: 'terreo', nome: 'Térreo' }];
@@ -103,6 +126,7 @@ const AmbAndares = (() => {
     // cobertura
     [2318, 2480, 224, 92], [2552, 2490, 216, 76], [2800, 2560, 80, 40],   // churrasqueira, bancada e caixa térmica
     [2286, 2902, 46, 30],   // o pé do trampolim
+    ...LUMINARIAS.filter(([x, y]) => x < COB.deckX - 45 && y < COB.deckY - 25).map(([x, y]) => [x - 12, y - 20, 24, 20]),   // as luminárias do meio do deck
     [PISCINA.x0 - 8, PISCINA.y0 - 14, PISCINA.x1 - PISCINA.x0 + 16, PISCINA.y1 - PISCINA.y0 + 14],   // a piscina (para quem está fora)
     ...MESAS.map((m) => [m.x - 115, m.y - 95, 230, 95]),
     [1920, 3195, 70, 50], [3255, 2570, 70, 50],   // vasos
@@ -216,11 +240,14 @@ const AmbAndares = (() => {
     for (let y = P.y0 - 40; y <= P.y1 + 40; y += 45) ladrilhos += `M${P.x0 - 40} ${y}h${pw + 80}`;
     const luzes = Array.from({ length: 19 }, (_, i) => `<circle class="sal-luz l${i % 4}" cx="${40 + i * 74}" cy="${(70 + Math.sin(i * 1.4) * 6).toFixed(1)}" r="7" fill="${['#FFE07A', '#7FD6FF', '#9FE870', '#FF8A8A'][i % 4]}" ${traco(2.5)}/>`).join('');
     const ex = PISCINA.escada.x - COB.x0;
+    const spots = [0.12, 0.37, 0.63, 0.88].flatMap((t) => [[P.x0 + pw * t, P.y0 + 18], [P.x0 + pw * t, P.y1 - 16]]);   // as luzes dentro da piscina
     return `<svg class="sal-fundo" style="left:${COB.x0}px;top:${COB.y0}px" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true">
       <defs><linearGradient id="cobCeu" x1="0" y1="0" x2="0" y2="1"><stop class="ceu-a" offset="0" stop-color="#3F9FE0"/><stop class="ceu-b" offset=".7" stop-color="#A8DCF5"/><stop class="ceu-c" offset="1" stop-color="#E9F7FC"/></linearGradient>
       <linearGradient id="cobNevoa" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E9F7FC"/><stop offset="1" stop-color="#E9F7FC" stop-opacity="0"/></linearGradient>
       <linearGradient id="cobParede" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#EFE6D2"/><stop offset="1" stop-color="#DACDB2"/></linearGradient>
-      <linearGradient id="cobAgua" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3FA9DA"/><stop offset="1" stop-color="#6CCDEE"/></linearGradient></defs>
+      <linearGradient id="cobAgua" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3FA9DA"/><stop offset="1" stop-color="#6CCDEE"/></linearGradient>
+      <radialGradient id="cobNC"><stop offset="0" stop-color="#FFE7A0" stop-opacity=".5"/><stop offset=".6" stop-color="#FFD25E" stop-opacity=".16"/><stop offset="1" stop-color="#FFD25E" stop-opacity="0"/></radialGradient>
+      <radialGradient id="cobNP"><stop offset="0" stop-color="#E6FCFF" stop-opacity=".75"/><stop offset=".4" stop-color="#8FEAFF" stop-opacity=".3"/><stop offset="1" stop-color="#8FEAFF" stop-opacity="0"/></radialGradient></defs>
       <rect width="${w}" height="${h}" fill="url(#cobCeu)"/>${TEMPO.astros(1700, 200, w, horizonte)}
       <path d="M0 ${horizonte}q90-50 200-24t220-30 260 18 240-34 300 26 260-20 320 30 200-10V${horizonte}z" fill="#9FC1D6"/>
       <rect y="${horizonte}" width="${w}" height="${h - horizonte}" fill="#BCD6C2"/><path d="M0 ${horizonte + 130}H${w}M0 ${horizonte + 270}H${w}M300 ${horizonte}l-90 ${h - horizonte}M900 ${horizonte}v${h - horizonte}M1500 ${horizonte}l110 ${h - horizonte}" stroke="#E6EDE8" stroke-width="5" opacity=".8"/>
@@ -237,7 +264,11 @@ const AmbAndares = (() => {
       <g class="amb-boia"><circle cx="${P.x0 + 560}" cy="${P.y0 + 160}" r="30" fill="#F7A8B8" ${traco(4)}/><circle cx="${P.x0 + 560}" cy="${P.y0 + 160}" r="12" fill="#4FB9E3" ${traco(3)}/><path d="M${P.x0 + 534} ${P.y0 + 146}l12 6M${P.x0 + 580} ${P.y0 + 136}l-6 12M${P.x0 + 586} ${P.y0 + 174}l-12-4M${P.x0 + 542} ${P.y0 + 182}l8-10" stroke="#fff" stroke-width="6" stroke-linecap="round"/></g>
       <g class="amb-boia b2"><circle cx="${P.x0 + 300}" cy="${P.y0 + 330}" r="20" fill="#fff" ${traco(3.5)}/><path d="M${P.x0 + 282} ${P.y0 + 322}q18 6 36 0M${P.x0 + 286} ${P.y0 + 342}q14-30 28 0" fill="none" stroke="#E5645E" stroke-width="6"/><path d="M${P.x0 + 291} ${P.y0 + 314}q9 30 18 0" fill="none" stroke="#5B9BE0" stroke-width="6"/></g>
       <path d="M${ex - 14} ${P.y0 + 90}V${P.y0 - 22}q0-18-18-18M${ex + 14} ${P.y0 + 90}V${P.y0 - 22}q0-18-18-18" fill="none" stroke="${TINTA}" stroke-width="11" stroke-linecap="round"/><path d="M${ex - 14} ${P.y0 + 90}V${P.y0 - 22}q0-18-18-18M${ex + 14} ${P.y0 + 90}V${P.y0 - 22}q0-18-18-18" fill="none" stroke="#D5DEE0" stroke-width="5" stroke-linecap="round"/><path d="M${ex - 14} ${P.y0 + 34}h28M${ex - 14} ${P.y0 + 64}h28" stroke="#D5DEE0" stroke-width="5" opacity=".75"/>
+      ${spots.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="8" fill="#DDF6FF" ${traco(2.5)}/>`).join('')}
+      <g class="amb-acende"><rect x="${P.x0}" y="${P.y0}" width="${pw}" height="${ph}" rx="16" fill="#8FEAFF" opacity=".16"/>${spots.map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="140" ry="86" fill="url(#cobNP)"/>`).join('')}
+        ${LUMINARIAS.map(([x, y]) => `<ellipse cx="${x - COB.x0}" cy="${y - COB.y0 - 10}" rx="220" ry="96" fill="url(#cobNC)"/>`).join('')}${ARANDELAS.map((x) => `<ellipse cx="${x - COB.x0}" cy="${p + 30}" rx="150" ry="60" fill="url(#cobNC)"/>`).join('')}</g>
       <rect width="${d}" height="${p}" fill="url(#cobParede)"/><rect y="120" width="${d}" height="${p - 144}" fill="#B98A5C"/><path d="${Array.from({ length: Math.ceil(d / 34) }, (_, i) => `M${i * 34} 120v${p - 144}`).join('')}" stroke="rgba(60,30,10,.25)" stroke-width="3"/><path d="M0 120H${d}" ${traco(4)}/>
+      ${ARANDELAS.map((x) => `<g transform="translate(${x - COB.x0} 128)"><rect x="-8" y="0" width="16" height="34" rx="5" fill="#3C4334" ${traco(3)}/><path d="M-15 6h30l-5 22h-20z" fill="#FFE9A8" ${traco(3)}/><path d="M-17 5h34" ${traco(5)}/></g>`).join('')}
       <rect y="${p - 24}" width="${d}" height="24" fill="#BFB29A"/><path d="M0 ${p - 24}H${d}" ${traco(3)}/>
       <path d="M0 62q350 26 700 0t740 0" fill="none" ${traco(2.5)}/>${luzes}
       <path d="M0 ${p}H${d}" ${traco(6)}/><rect x="${d - 16}" width="16" height="${p}" fill="rgba(0,0,0,.2)"/><path d="M${d} 0V${p}" ${traco(6)}/>
@@ -282,7 +313,9 @@ const AmbAndares = (() => {
     const ESCALA = 2.2;
     const pista = (y, inv, carros) => carros.map(([cor, van, k]) => `<g transform="translate(${inv ? w + 260 : -260} ${y}) scale(${inv ? -ESCALA : ESCALA} ${ESCALA})"><g class="amb-carro ${k}">${carro(cor, van)}</g></g>`).join('');
     return `<svg class="sal-fundo" style="left:${TER.x0}px;top:${TER.y0}px" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true">
-      <defs><linearGradient id="terFachada" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E9E2D0"/><stop offset="1" stop-color="#D6CCB6"/></linearGradient></defs>
+      <defs><linearGradient id="terFachada" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E9E2D0"/><stop offset="1" stop-color="#D6CCB6"/></linearGradient>
+      <radialGradient id="terNC"><stop offset="0" stop-color="#FFE7A0" stop-opacity=".5"/><stop offset=".6" stop-color="#FFD25E" stop-opacity=".16"/><stop offset="1" stop-color="#FFD25E" stop-opacity="0"/></radialGradient>
+      <linearGradient id="terNV" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE9A8" stop-opacity=".62"/><stop offset="1" stop-color="#FFC96B" stop-opacity=".38"/></linearGradient></defs>
       <rect width="${w}" height="${f}" fill="url(#terFachada)"/>${janelas}<rect y="96" width="${w}" height="16" fill="#3C4334"/>
       ${vitrine(60, px - 140)}${vitrine(px + 140, w - 60)}<rect y="${f - 28}" width="${w}" height="28" fill="#8B8F86"/><path d="M0 ${f - 28}H${w}" ${traco(4)}/>
       <g transform="translate(${px} 52)"><rect x="-150" y="-40" width="300" height="80" rx="14" fill="#2E3A22" ${traco(5)}/><image href="assets/logo.png" x="-138" y="-31" width="76" height="62"/><text x="34" y="13" text-anchor="middle" class="amb-marca">M-<tspan class="b">Utility</tspan></text></g>
@@ -297,40 +330,44 @@ const AmbAndares = (() => {
       <path d="M0 ${rua.y1 + 132}H${w}" stroke="#8A6038" stroke-width="6"/><path d="${Array.from({ length: 46 }, (_, i) => `M${i * 40 + 10} ${rua.y1 + 118}v34`).join('')}" stroke="#8A6038" stroke-width="7" stroke-linecap="round"/>
       ${Array.from({ length: 15 }, (_, i) => { const x = 60 + i * 120 + ((i * 37) % 30); return `<ellipse cx="${x}" cy="${rua.y1 + 96}" rx="46" ry="26" fill="${i % 2 ? '#5E9C45' : '#6FA956'}" stroke="#3F6B34" stroke-width="4"/><ellipse cx="${x - 14}" cy="${rua.y1 + 88}" rx="16" ry="8" fill="#83BD69"/>${i % 3 === 1 ? `<circle cx="${x + 18}" cy="${rua.y1 + 84}" r="6" fill="#F7A8B8" ${traco(2)}/><circle cx="${x - 4}" cy="${rua.y1 + 104}" r="6" fill="#FFE07A" ${traco(2)}/>` : ''}`; }).join('')}
       ${[[140, 1180], [430, 1240], [980, 1210], [1290, 1260], [1660, 1190]].map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="70" ry="38" fill="#6FA956" stroke="#3F6B34" stroke-width="4"/><ellipse cx="${x - 20}" cy="${y - 10}" rx="26" ry="12" fill="#83BD69"/>`).join('')}
+      <g class="amb-acende"><rect x="64" y="136" width="${px - 208}" height="152" fill="url(#terNV)"/><rect x="${px + 144}" y="136" width="${w - px - 208}" height="152" fill="url(#terNV)"/>
+        <ellipse cx="${px}" cy="${f + 50}" rx="260" ry="60" fill="url(#terNC)"/>${[-490, 490].map((dx) => `<ellipse cx="${px + dx}" cy="${f + 36}" rx="330" ry="56" fill="url(#terNC)" opacity=".7"/>`).join('')}
+        ${[2030, 3570].map((x) => `<ellipse cx="${x + 21 - TER.x0}" cy="560" rx="230" ry="80" fill="url(#terNC)"/>`).join('')}</g>
     </svg>`;
   }
-  /** De tarde e de noite, por cima do escuro: as janelas e as vitrines acesas, as lâmpadas da porta,
-      os postes (com a luz no chão) e os faróis dos carros (andam junto com eles). */
+  /** De tarde e de noite, por cima do escuro: as janelas acesas, as lâmpadas da porta e dos postes e os faróis dos carros
+      (andam junto com eles). A luz das vitrines e a do chão ficam no fundo, embaixo de quem passa (fundoTerreo), com os
+      buracos no escuro (FUROS_TER). */
   function luzesTerreo() {
-    const w = TER.x1 - TER.x0; const h = TER.y1 - TER.y0; const px = TER.porta - TER.x0; const meio = (rua.y0 + rua.y1) / 2;
+    const w = TER.x1 - TER.x0; const px = TER.porta - TER.x0; const meio = (rua.y0 + rua.y1) / 2;
     const janelas = (m) => Array.from({ length: 12 }, (_, i) => (i === 5 || i === 6 ? '' : `<rect x="${i * 150 + 34 - m}" y="${20 - m}" width="${82 + m * 2}" height="${54 + m * 2}" rx="${3 + m}"/>`)).join('');
     const postes = [2030, 3570].map((x) => x + 21 - TER.x0);
     const pista = (y, inv, ks) => ks.map((k) => `<g transform="translate(${inv ? w + 260 : -260} ${y}) scale(${inv ? -2.2 : 2.2} 2.2)"><g class="amb-carro ${k}">${TEMPO.farol(94, 16, 5, 'terNF', 'terNL', 'terNR')}</g></g>`).join('');
-    return `<defs>${TEMPO.gradiente('terNL', '#FFD25E')}${TEMPO.gradiente('terNR', '#FF5A4E')}${TEMPO.gradFarol('terNF')}
-      <radialGradient id="terNC"><stop offset="0" stop-color="#FFE7A0" stop-opacity=".5"/><stop offset=".6" stop-color="#FFD25E" stop-opacity=".16"/><stop offset="1" stop-color="#FFD25E" stop-opacity="0"/></radialGradient>
-      <linearGradient id="terNV" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE9A8" stop-opacity=".62"/><stop offset="1" stop-color="#FFC96B" stop-opacity=".38"/></linearGradient></defs>
+    return `<defs>${TEMPO.gradiente('terNL', '#FFD25E')}${TEMPO.gradiente('terNR', '#FF5A4E')}${TEMPO.gradFarol('terNF')}</defs>
       <g class="amb-acende">
         <g fill="#FFC24A" opacity=".22">${janelas(8)}</g><g fill="#FFEDB0" opacity=".95">${janelas(0)}</g>
-        <rect x="64" y="136" width="${px - 208}" height="152" fill="url(#terNV)"/><rect x="${px + 144}" y="136" width="${w - px - 208}" height="152" fill="url(#terNV)"/>
-        <rect x="${px - 128}" y="126" width="256" height="190" fill="#FFE2A0" opacity=".3"/>
-        <ellipse cx="${px}" cy="${TER.yp - TER.y0 + 40}" rx="230" ry="46" fill="url(#terNC)"/>
         ${[-200, 200].map((dx) => TEMPO.luz(px + dx, 146, 46, 'terNL')).join('')}
-        ${postes.map((x) => `<ellipse cx="${x}" cy="592" rx="150" ry="44" fill="url(#terNC)"/>${TEMPO.luz(x, 334, 86, 'terNL')}`).join('')}
+        ${postes.map((x) => TEMPO.luz(x, 334, 60, 'terNL')).join('')}
         ${pista(meio - 100, false, ['k1', 'k2', 'k3'])}${pista(meio + 82, true, ['k4', 'k5', 'k6'])}
       </g>`;
   }
-  /** A cobertura de noite: o pisca-pisca da parede brilhando, a brasa da churrasqueira e a lua (por cima do escuro). */
+  /** A cobertura de noite: o pisca-pisca da parede, as lâmpadas das luminárias e das arandelas, a brasa da churrasqueira e
+      a lua (por cima do escuro). A luz no chão e na piscina fica no fundo (fundoCobertura), com os buracos no escuro (FUROS_COB). */
   function luzesCobertura() {
     const w = COB.x1 - COB.x0;
     const ceu = COB.deckX - COB.x0 + 20;   // o céu só aparece à direita do deck (as estrelas não passam por cima do piso)
     const pisca = Array.from({ length: 19 }, (_, i) => `<g class="sal-luz l${i % 4}">${TEMPO.luz(40 + i * 74, (70 + Math.sin(i * 1.4) * 6).toFixed(1), 30, `cobN${i % 4}`)}</g>`).join('');
-    return `<defs>${['#FFD25E', '#7FD6FF', '#9FE870', '#FF8A8A'].map((c, i) => TEMPO.gradiente(`cobN${i}`, c)).join('')}${TEMPO.gradiente('cobNB', '#FF8A3D')}</defs>
-      <g class="amb-acende"><g transform="translate(${ceu} 0)">${TEMPO.astrosNoite(1700 - ceu, 200, w - ceu, 860, 'cobNLua')}</g>${pisca}<ellipse cx="530" cy="186" rx="120" ry="50" fill="url(#cobNB)"/></g>`;
+    return `<defs>${['#FFD25E', '#7FD6FF', '#9FE870', '#FF8A8A'].map((c, i) => TEMPO.gradiente(`cobN${i}`, c)).join('')}${TEMPO.gradiente('cobNB', '#FF8A3D')}${TEMPO.gradiente('cobNL', '#FFD25E')}</defs>
+      <g class="amb-acende"><g transform="translate(${ceu} 0)">${TEMPO.astrosNoite(1700 - ceu, 200, w - ceu, 860, 'cobNLua')}</g>${pisca}<ellipse cx="530" cy="186" rx="120" ry="50" fill="url(#cobNB)"/>
+        ${LUMINARIAS.map(([x, y]) => TEMPO.luz(x - COB.x0, y - COB.y0 - 198, 64, 'cobNL')).join('')}${ARANDELAS.map((x) => TEMPO.luz(x - COB.x0, 145, 40, 'cobNL')).join('')}</g>`;
   }
   const banco = `<ellipse cx="95" cy="94" rx="88" ry="7" fill="rgba(0,0,0,.25)"/><path d="M22 70v24M168 70v24" ${traco(8)}/><rect x="10" y="6" width="170" height="40" rx="8" fill="#A9774A" ${traco(4)}/><path d="M18 20h154M18 33h154" stroke="rgba(0,0,0,.18)" stroke-width="3"/><rect x="4" y="44" width="182" height="28" rx="7" fill="#C98B5A" ${traco(4)}/><path d="M14 56h162" stroke="rgba(255,255,255,.3)" stroke-width="4" stroke-linecap="round"/>`;
+  /** A luminária da cobertura (60 × 240, a lanterna em cima). */
+  const luminaria = `<ellipse cx="30" cy="234" rx="20" ry="6" fill="rgba(0,0,0,.25)"/><path d="M18 236v-12q0-6 6-6h12q6 0 6 6v12z" fill="#3C4334" ${traco(3)}/><rect x="26.5" y="62" width="7" height="158" fill="#3C4334" ${traco(2.5)}/>
+    <path d="M16 26h28l-3 32H19z" fill="#FFE9A8" ${traco(3)}/><path d="M30 28v28M23 30l1.5 26M37 30l-1.5 26" stroke="#E0B850" stroke-width="2"/><path d="M10 26h40l-9-14H19z" fill="#3C4334" ${traco(3)}/><circle cx="30" cy="8" r="4.5" fill="#3C4334" ${traco(2.5)}/><rect x="17" y="56" width="26" height="8" rx="3" fill="#3C4334" ${traco(2.5)}/>`;
   const poste = `<ellipse cx="35" cy="284" rx="18" ry="5" fill="rgba(0,0,0,.25)"/><rect x="24" y="268" width="22" height="16" rx="4" fill="#3C4334" ${traco(3)}/><rect x="31" y="40" width="8" height="230" fill="#3C4334" ${traco(2.5)}/><path d="M35 44q0-24 20-24" fill="none" ${traco(6)}/><path d="M44 20h24l-4 14H48z" fill="#FFE07A" ${traco(3)}/>`;
   const cerca = (h) => `<rect x="10" y="4" width="18" height="${h - 8}" rx="5" fill="#FFF8EE" ${traco(4)}/><path d="${Array.from({ length: Math.floor((h - 30) / 40) }, (_, i) => `M12 ${22 + i * 40}h14v18H12z`).join('')}" fill="#E5645E"/><path d="M4 ${h - 30}l15-40 15 40z" fill="#F0A640" ${traco(3)}/><path d="M10 ${h - 46}h18" stroke="#fff" stroke-width="5"/>`;
-  const saguao = `<rect x="22" y="18" width="256" height="196" fill="#4A6670"/><rect x="40" y="120" width="120" height="50" rx="6" fill="#8A6038" ${traco(3)}/><rect x="36" y="112" width="128" height="12" rx="4" fill="#D9A56E" ${traco(3)}/><path d="M22 196h256" stroke="#3C4F57" stroke-width="30"/><rect x="200" y="60" width="60" height="110" rx="4" fill="#7C8C90" ${traco(3)}/>`;
+  const saguao = `<rect x="22" y="18" width="256" height="196" fill="#4A6670"/><rect x="40" y="120" width="120" height="50" rx="6" fill="#8A6038" ${traco(3)}/><rect x="36" y="112" width="128" height="12" rx="4" fill="#D9A56E" ${traco(3)}/><path d="M22 196h256" stroke="#3C4F57" stroke-width="30"/><rect x="200" y="60" width="60" height="110" rx="4" fill="#7C8C90" ${traco(3)}/><g class="amb-acende"><rect x="22" y="18" width="256" height="196" fill="#FFE2A0" opacity=".38"/></g>`;
   const portaPredio = `<path d="M6 4h288v210H6zM22 18v196h256V18z" fill="#3C4334" fill-rule="evenodd" ${traco(5)}/>${portas('terreo', 22, 18, 256, 196, true)}<rect x="22" y="18" width="256" height="196" fill="none" ${traco(3)}/>`;
   /** A moto do entregador (de lado, virada para a esquerda): atrás (a caixa e o banco) fica atrás de quem pilota, o resto na frente. */
   const moto = { atras: `<ellipse cx="104" cy="128" rx="96" ry="8" fill="rgba(0,0,0,.25)"/>
@@ -359,6 +396,7 @@ const AmbAndares = (() => {
       movel(PISCINA.trampolim.x + 106, PISCINA.trampolim.y + 25, 260, 80, trampolim, PISCINA.trampolim.y - 30, 'amb-trampolim'),
       movel((COB.x0 + COB.x1) / 2, COB.y1, COB.x1 - COB.x0, COB.y1 - COB.y0, luzesCobertura(), 4950, 'amb-noite'),
       movel(1955, 3250, 90, 122, planta), movel(3290, 2625, 90, 122, planta),
+      ...LUMINARIAS.map(([x, y]) => movel(x, y, 60, 240, luminaria, y)),
       movel((COB.x0 + COB.deckX) / 2, COB.deckY + 8, COB.deckX - COB.x0 + 4, 92, grade(COB.deckX - COB.x0 + 4), COB.deckY + 10),
       movel(COB.deckX, COB.deckY + 14, 26, COB.deckY - COB.yp + 84, `<rect x="4" y="4" width="18" height="${COB.deckY - COB.yp + 76}" rx="7" fill="#7C8C90" ${traco(5)}/><path d="M13 16v${COB.deckY - COB.yp + 40}" stroke="#CDEBF3" stroke-width="5" stroke-linecap="round"/>`, COB.deckY + 12),
       // térreo

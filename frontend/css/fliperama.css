@@ -313,6 +313,11 @@
 @keyframes amb-micro-gira { 50% { transform: scaleX(.6); } }
 @keyframes amb-micro-pisca { 50% { opacity: .15; } }
 /* o lanche na mão balança; na mesa, leva mordidas (a bebida, goles) até acabar */
+/* as lixeiras: a tampa abre quando alguém joga algo fora (js: jogarNoLixo) */
+.amb-lixo .amb-lixo-tampa { transform-origin: 6px 20px; transition: transform .16s ease-out; }
+.amb-lixo.abre .amb-lixo-tampa { transform: rotate(-42deg); }
+.amb-voa { position: absolute; width: 36px; height: 36px; pointer-events: none; }
+.amb-voa svg { display: block; overflow: visible; }
 .amb-na-mao { transform-box: fill-box; transform-origin: 50% 100%; animation: amb-na-mao 1.8s ease-in-out infinite; }
 @keyframes amb-na-mao { 50% { transform: translateY(-4px) rotate(-6deg); } }
 .amb-prato { position: absolute; width: 44px; height: 44px; pointer-events: none; }

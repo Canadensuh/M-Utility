@@ -385,6 +385,7 @@ const FlipSalao = (() => {
       } else if (d.t === 'acao') { if (comida(d.a)) { p.item = ''; dizer(p, comida(d.a).fala); } }
       else if (d.t === 'mesa') { if (comida(d.a)?.usar) porNaMesa(p, d.a); }
       else if (d.t === 'pban') trocarPorta(d.a === 1, true);
+      else if (d.t === 'lixo') { if (COM.LIXEIRAS[d.a] && comida(d.i)) jogarNoLixo(p, d.a, d.i); }
       else if (d.t === 'micro') { if (d.a === 1) micro = { dono: de, fim: performance.now() + Math.max(0, Math.min(10000, Number(d.f) || 0)) }; else if (micro?.dono === de) micro = null; }
       else if (d.t === 'emote') { if (EMOTES[d.e] && performance.now() - (p.reagiu || 0) > 250) { p.reagiu = performance.now(); reagir(p, EMOTES[d.e]); if (raiz) som.ponto(); } }
       else if (d.t === 'tchau') ausentar(de);
@@ -788,7 +789,8 @@ const FlipSalao = (() => {
       if (eu.sentado >= 0) return { tipo: 'levantar', x: l0.x, y: l0.y - TAM - 78 - st, rotulo: lugar.sair || 'Levantar' };
       const opcoes = MAQUINAS.map((m) => ({ tipo: 'jogo', id: m.id, dist: pertoDaMaquina(m, eu.x, eu.y), raio: m.lado ? 92 : 100, x: m.x + (m.lado ? 14 : 0), y: m.y - 282, rotulo: jogos.find((j) => j.id === m.id).nome }));
       opcoes.push({ tipo: 'ranking', dist: Math.hypot(eu.x - RANKING.x, eu.y - RANKING.y), raio: 120, x: RANKING.x, y: 34, rotulo: 'Ranking' });
-      PONTOS.forEach((p) => { if (!(eu.item && p.tipo === 'pegar')) opcoes.push({ tipo: p.tipo, id: p.id, dist: Math.hypot(Math.max(0, Math.abs(eu.x - p.x) - (p.larg || 0)), eu.y - p.y), raio: p.raio, x: p.x, y: p.topo, rotulo: p.rotulo }); });
+      // com algo na mão não pega outra coisa; a lixeira só aparece com algo na mão (a dica sobe acima do balão do item)
+      PONTOS.forEach((p) => { if (eu.item ? p.tipo !== 'pegar' : p.tipo !== 'lixo') opcoes.push({ tipo: p.tipo, id: p.id, dist: Math.hypot(Math.max(0, Math.abs(eu.x - p.x) - (p.larg || 0)), eu.y - p.y), raio: p.raio, x: p.x, y: p.tipo === 'lixo' ? Math.min(p.topo, eu.y - TAM - 142) : p.topo, rotulo: p.rotulo }); });
       const ocupados = new Set(naTela().map((p) => p.sentado));
       // alguém sentou no MEU computador: dá para puxar a pessoa da cadeira
       dep.mesas().forEach((m, i) => {
@@ -851,6 +853,25 @@ const FlipSalao = (() => {
       setTimeout(() => { if (p.prato !== el) return; el.classList.add('come'); dizer(p, c.fala); if (p.fala) p.fala.prato = el; if (p === eu) som.baque(); }, 520);
       setTimeout(() => { if (p.prato !== el) return; el.remove(); p.prato = null; p.humor = { nome: 'alegre', ate: performance.now() + 2400 }; }, 520 + 4600);
     }
+    /** Joga fora o que está na mão: o item voa até a lixeira, a tampa abre e fecha (os outros veem igual). */
+    function jogarNoLixo(p, n, id) {
+      const l = COM.LIXEIRAS[n]; const c = comida(id);
+      const de = maoNoMundo(figuras.get(p.sid));
+      p.item = '';   // o balão com o emoji some no desenhar (o item mudou)
+      if (!l || !c || !mundo) return;
+      const lata = mundo.querySelectorAll('.amb-lixo')[n];
+      lata?.classList.add('abre');
+      const el = document.createElement('div');
+      el.className = 'amb-voa';
+      el.style.cssText = `left:${l.x - 18}px;top:${l.y - 80}px;z-index:${l.y + 1}`;
+      el.innerHTML = `<svg viewBox="0 0 44 44" width="36" height="36" aria-hidden="true">${c.svg}</svg>`;
+      mundo.append(el);
+      const o = de || { x: p.x + 30, y: p.y - 52 };
+      const dx = o.x - l.x; const dy = o.y - (l.y - 62);
+      el.animate([{ transform: `translate(${dx}px, ${dy}px) scale(.8)` }, { transform: `translate(${dx / 2}px, ${dy / 2 - 50}px) scale(.8) rotate(-120deg)`, offset: 0.55 }, { transform: 'translate(0, 24px) scale(.5) rotate(-220deg)', opacity: 0 }], { duration: 560, easing: 'ease-in', fill: 'forwards' });
+      setTimeout(() => el.remove(), 580);
+      setTimeout(() => { lata?.classList.remove('abre'); if (p === eu) som.baque(); }, 720);
+    }
     /** O visor do micro-ondas: o tempo esquentando, 0:00 piscando quando fica pronto; parado, a hora. */
     function pintarMicro(agora) {
       const g = mundo.querySelector('.amb-micro');
@@ -878,6 +899,7 @@ const FlipSalao = (() => {
         else { micro = null; eu.item = 'marmita'; eu.fala = null; enviar({ t: 'micro', a: 0 }); som.pulo(); }
         avisar(); return;
       }
+      if (p.tipo === 'lixo') { const id = eu.item; jogarNoLixo(eu, p.id, id); enviar({ t: 'lixo', a: p.id, i: id }); avisar(); return; }
       if (p.tipo === 'consumir') { eu.item = ''; dizer(eu, comida(p.id).fala); enviar({ t: 'acao', a: p.id }); som.baque(); window.HelpyHumor?.mudar(4, 'comer'); return; }
       if (p.tipo === 'modulo') { parar(); dep.aoModulo(p.id, p.nome || p.rotulo); return; }
       if (p.tipo === 'agua') { parar(); dep.aoAgua(); return; }
@@ -1172,7 +1194,7 @@ const FlipSalao = (() => {
       terminarCaminho();
       const t = TEMPO.agora();
       // a sacada tem duas: a de sempre e a de baixo (a rua que só aparece olhando da sacada)
-      const fora = [[ESC.SACADA + 14, 0, L - ESC.SACADA - 14, A, 'tempo-sacada'], [ESC.SACADA + 14, A, L - ESC.SACADA - 14, ESC.VISTA_BAIXO, 'tempo-sacada-baixo'], ...AND.FORA].map(([x, y, w, h, c]) => TEMPO.camada(x, y, w, h, 4900, c)).join('');
+      const fora = [[ESC.SACADA + 14, 0, L - ESC.SACADA - 14, A, 'tempo-sacada'], [ESC.SACADA + 14, A, L - ESC.SACADA - 14, ESC.VISTA_BAIXO, 'tempo-sacada-baixo'], ...AND.FORA].map(([x, y, w, h, c, furos]) => TEMPO.camada(x, y, w, h, 4900, c, furos)).join('');
       raiz.innerHTML = `<div class="sal" data-fase="${t.fase}" data-clima="${t.clima}">
         <div class="sal-visao">${TEMPO.tela()}<div class="sal-mundo" style="width:${L}px;height:${AND.ALTURA}px">${TEMPO.ceu(L, AND.CEU, X_MIN - 420)}${fundo()}${moveis(jogos, artes)}${fora}<button type="button" class="sal-dica" tabindex="-1" hidden></button></div>
           <div class="sal-roda" role="menu" aria-label="Emotes" hidden>${EMOTES.map((m, i) => `<button type="button" role="menuitem" tabindex="-1" data-emote="${i}" style="--a:${i * 360 / EMOTES.length}deg" aria-label="${m.nome}" title="${m.nome}"><span class="skin-mini">${dep.desenho(dep.eu(), m.humor)}</span></button>`).join('')}</div></div>

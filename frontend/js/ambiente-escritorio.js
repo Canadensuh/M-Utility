@@ -100,11 +100,13 @@ const AmbEscritorio = (() => {
   const VISTA_BAIXO = 440;   // a continuação da cidade, que só aparece olhando da sacada
   function vista(parte = 'cima', acesas = null) {
     const w = X1 - SACADA; const h = ALTO;
-    // acesas: junta as janelas que ficam com a luz acesa de noite (js: luzesVista)
-    const predio = (x, y, lg, base, cor, luz, col) => { let j = ''; for (let b = y + 18; b < base - 22; b += 28) for (let a = 0; a < col; a++) if ((a * 7 + b) % 5) { const jx = (x + 11 + a * ((lg - 14) / col)).toFixed(1); const jw = ((lg - 14) / col - 7).toFixed(1); j += `<rect x="${jx}" y="${b}" width="${jw}" height="14" rx="2"/>`; if (acesas && TEMPO.sorte(Math.round(jx * 3 + b * 7)) < 0.62) acesas.push([+jx, b, +jw]); } return `<rect x="${x}" y="${y}" width="${lg}" height="${base - y}" fill="${cor}" stroke="#55788F" stroke-width="3"/><rect x="${x - 4}" y="${y - 7}" width="${lg + 8}" height="11" rx="3" fill="${cor}" stroke="#55788F" stroke-width="3"/><g fill="${luz}">${j}</g>`; };
+    // acesas: junta, na ordem do desenho, os prédios (com as janelas que ficam acesas de noite) e o que fica
+    // na frente deles (árvores, a placa): o js luzesVista usa para nenhuma luz aparecer fora do prédio dela
+    const predio = (x, y, lg, base, cor, luz, col, longe = false) => { let j = ''; const jan = []; for (let b = y + 18; b < base - 22; b += 28) for (let a = 0; a < col; a++) if ((a * 7 + b) % 5) { const jx = (x + 11 + a * ((lg - 14) / col)).toFixed(1); const jw = ((lg - 14) / col - 7).toFixed(1); j += `<rect x="${jx}" y="${b}" width="${jw}" height="14" rx="2"/>`; if (acesas && TEMPO.sorte(Math.round(jx * 3 + b * 7)) < 0.62) jan.push([+jx, b, +jw]); } acesas?.push({ predio: [x, y, lg, base], longe, jan }); return `<rect x="${x}" y="${y}" width="${lg}" height="${base - y}" fill="${cor}" stroke="#55788F" stroke-width="3"/><rect x="${x - 4}" y="${y - 7}" width="${lg + 8}" height="11" rx="3" fill="${cor}" stroke="#55788F" stroke-width="3"/><g fill="${luz}">${j}</g>`; };
     const nuvem = (x, y, s, n) => `<g transform="translate(${x} ${y}) scale(${s})"><path class="esc-nuvem n${n}" d="M20 40q-20 0-18-16t20-14Q30-10 52-6t28 18q26-4 26 14t-22 14z" fill="#fff"/></g>`;
     const passaro = (y, n, s) => `<g transform="translate(-50 ${y})"><g class="esc-voa v${n}"><g transform="scale(${s})"><path class="esc-asa" d="M-18-9Q-8-14 0 0 8-14 18-9" fill="none" stroke="#33505F" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/></g></g></g>`;
-    const copas = (y, r, n, cor, d) => Array.from({ length: n }, (_, i) => { const x = i * (w / (n - 1)) + ((i * d) % 17); const b = y + ((i * 13) % 5) * 5; return `<circle cx="${x.toFixed(0)}" cy="${b}" r="${r + ((i * 7) % 4) * 4}" fill="${cor[i % cor.length]}" stroke="#3F6B34" stroke-width="3"/><path d="M${(x - r * .45).toFixed(0)} ${b - r * .3}q${r * .4}-${r * .45} ${r * .8}-${r * .1}" fill="none" stroke="rgba(255,255,255,.3)" stroke-width="5" stroke-linecap="round"/>`; }).join('');
+    const copas = (y, r, n, cor, d) => { const cs = Array.from({ length: n }, (_, i) => [i * (w / (n - 1)) + ((i * d) % 17), y + ((i * 13) % 5) * 5, r + ((i * 7) % 4) * 4]); acesas?.push({ copas: cs }); return cs.map(([x, b, rr], i) => `<circle cx="${x.toFixed(0)}" cy="${b}" r="${rr}" fill="${cor[i % cor.length]}" stroke="#3F6B34" stroke-width="3"/><path d="M${(x - r * .45).toFixed(0)} ${b - r * .3}q${r * .4}-${r * .45} ${r * .8}-${r * .1}" fill="none" stroke="rgba(255,255,255,.3)" stroke-width="5" stroke-linecap="round"/>`).join(''); };
+    const placa = () => { acesas?.push({ tapa: [772, 588, 92, 48] }); return `<g><rect x="776" y="592" width="84" height="40" rx="5" fill="#5E7A2E" ${traco(3.5)}/><image href="assets/logo.png" x="797" y="595" width="42" height="34"/></g>`; };
     const carro = (y, n, cor, van) => `<g transform="translate(-120 ${y})"><g class="esc-carro c${n}"><ellipse cx="48" cy="33" rx="50" ry="6" fill="rgba(0,0,0,.25)"/>${van ? `<path d="M2 28V-12q0-6 6-6h56q5 0 5 5v5h12q5 0 8 6l7 13v17z" fill="${cor}" ${traco(3.5)}/><path d="M71-2h11l7 13H71z" fill="#CDEBF3" ${traco(2.5)}/><path d="M4 8h62" stroke="#E5645E" stroke-width="7"/>` : `<path d="M2 28V14q0-8 12-9l12-15q3-4 8-4h26q5 0 8 4l12 15 14 4q5 2 5 7v12z" fill="${cor}" ${traco(3.5)}/><path d="M32 4l8-10h20l9 10z" fill="#CDEBF3" ${traco(2.5)}/>`}<circle cx="24" cy="29" r="9" fill="#2D3227" ${traco(3)}/><circle cx="76" cy="29" r="9" fill="#2D3227" ${traco(3)}/><circle cx="24" cy="29" r="3" fill="#C9D8DC"/><circle cx="76" cy="29" r="3" fill="#C9D8DC"/></g></g>`;
     if (parte === 'baixo') {
       const telhado = (x, y, lg, cor) => `<path d="M${x} ${y + 30}l${lg / 2} -30 ${lg / 2} 30z" fill="${cor}" stroke="#55788F" stroke-width="3" stroke-linejoin="round"/><rect x="${x + 6}" y="${y + 30}" width="${lg - 12}" height="46" fill="#F4EBD5" stroke="#55788F" stroke-width="3"/><rect x="${x + lg / 2 - 9}" y="${y + 50}" width="18" height="26" fill="#8A6038"/>`;
@@ -122,10 +124,10 @@ const AmbEscritorio = (() => {
       ${TEMPO.astros(690, 170, w, 470)}
       ${nuvem(70, 90, 1.3, 1)}${nuvem(360, 190, 1, 2)}${nuvem(780, 260, 1.1, 3)}${nuvem(480, 60, .8, 2)}
       <path d="M0 430q110-74 240-26t250-34 240 10 250-30v220H0z" fill="#9CC7B4"/>
-      <g opacity=".6">${[[20, 372, 60], [104, 330, 52], [190, 390, 74], [300, 346, 58], [392, 376, 70], [488, 322, 54], [566, 384, 76], [668, 350, 60], [752, 388, 72], [850, 336, 58], [924, 380, 70]].map(([x, y, l]) => predio(x, y, l, 620, '#A9CFE2', '#D8EEF7', 3)).join('')}</g>
+      <g opacity=".6">${[[20, 372, 60], [104, 330, 52], [190, 390, 74], [300, 346, 58], [392, 376, 70], [488, 322, 54], [566, 384, 76], [668, 350, 60], [752, 388, 72], [850, 336, 58], [924, 380, 70]].map(([x, y, l]) => predio(x, y, l, 620, '#A9CFE2', '#D8EEF7', 3, true)).join('')}</g>
       ${predio(380, 486, 92, 800, '#8DB7CF', '#FFF3C4', 3)}${predio(494, 438, 84, 800, '#C7A58E', '#FFF3C4', 3)}${predio(602, 500, 108, 800, '#9DB8A2', '#E9F6FB', 4)}<path d="M536 431v-52" stroke="#55788F" stroke-width="5"/><circle class="sal-luz" cx="536" cy="376" r="6" fill="#E5645E"/>${predio(732, 452, 80, 800, '#7FA9C4', '#FFF3C4', 3)}${predio(838, 512, 128, 800, '#D9B79A', '#E9F6FB', 4)}
       ${copas(790, 30, 24, ['#7FB765', '#6FA956'], 9)}
-      ${predio(398, 664, 128, 960, '#C98B7A', '#FFF3C4', 4)}${predio(566, 706, 150, 960, '#7FA9C4', '#E9F6FB', 4)}${predio(760, 640, 116, 960, '#E0C48A', '#FFF8EE', 3)}<g><rect x="776" y="592" width="84" height="40" rx="5" fill="#5E7A2E" ${traco(3.5)}/><image href="assets/logo.png" x="797" y="595" width="42" height="34"/></g>${predio(906, 720, 120, 960, '#9DB8A2', '#FFF3C4', 3)}
+      ${predio(398, 664, 128, 960, '#C98B7A', '#FFF3C4', 4)}${predio(566, 706, 150, 960, '#7FA9C4', '#E9F6FB', 4)}${predio(760, 640, 116, 960, '#E0C48A', '#FFF8EE', 3)}${placa()}${predio(906, 720, 120, 960, '#9DB8A2', '#FFF3C4', 3)}
       ${copas(956, 38, 21, ['#6FA956', '#5E9C45', '#83BD69'], 11)}
       <path d="M0 1006H${w}V1112H0z" fill="#6B7478" ${traco(4)}/><path d="M0 1016H${w}M0 1102H${w}" stroke="#D8DDD8" stroke-width="7"/><path d="M0 1059H${w}" stroke="#FFE07A" stroke-width="6" stroke-dasharray="38 26"/>
       ${carro(1026, 1, '#F0A640', 0)}${carro(1024, 2, '#FFF8EE', 1)}${carro(1076, 3, '#5B9BE0', 0)}${carro(1076, 4, '#8A63C9', 0)}
@@ -134,19 +136,43 @@ const AmbEscritorio = (() => {
       ${passaro(120, 1, 1)}${passaro(152, 2, .75)}${passaro(96, 3, .8)}${passaro(262, 4, .62)}${passaro(290, 5, .55)}
       <rect x="-4" width="22" height="${h}" fill="#C9D8DC" ${traco(5)}/>`;
   }
-  /** De noite, por cima do escuro: as janelas acesas dos prédios, a lua, a luz da antena e os faróis dos carros (andam junto com eles). */
+  /** A luz não passa por cima do deck da sacada (ele fica na frente da vista): o recorte da parte de cima. */
+  const corteDeck = (id, parte) => (parte === 'cima' ? `<clipPath id="${id}"><path clip-rule="evenodd" d="M0 0H${X1 - SACADA}V${ALTO}H0zM0 ${DECK.y0 - 92}H${DECK.x - SACADA + 8}V${DECK.y1 + 86}H0z"/></clipPath>` : '');
+  /** De noite, por cima do escuro: as janelas acesas dos prédios (num desenho sem nada que se mexa, pronto uma vez só).
+      Cada prédio acende só as próprias janelas, com uma máscara que tira o que foi desenhado na frente dele (os prédios,
+      as árvores e a placa que vêm depois na ordem do desenho). Assim nenhuma luz fica fora do prédio dela. */
+  function janelasVista(parte = 'cima') {
+    const ops = [];
+    vista(parte, ops);
+    const p = parte === 'cima' ? 'escJc' : 'escJb';
+    const jan = (l, m) => l.map(([x, y, w]) => `<rect x="${(x - m).toFixed(1)}" y="${y - m}" width="${(w + m * 2).toFixed(1)}" height="${14 + m * 2}" rx="${2 + m}"/>`).join('');
+    // o que tapa (na ordem do desenho), com a caixa de cada um para só entrar na máscara de quem ele cobre
+    const tapas = [];
+    ops.forEach((o, i) => {
+      if (o.copas) o.copas.forEach(([x, b, r]) => tapas.push({ i, cx: [x - r - 2, b - r - 2, x + r + 2, b + r + 2], d: `<circle cx="${x.toFixed(0)}" cy="${b}" r="${r + 2}"/>` }));
+      else if (o.tapa) { const [x, y, l, a] = o.tapa; tapas.push({ i, cx: [x, y, x + l, y + a], d: `<rect x="${x}" y="${y}" width="${l}" height="${a}"/>` }); }
+      else { const [x, y, lg, base] = o.predio; tapas.push({ i, cx: [x - 6, y - 9, x + lg + 6, base + 2], d: `<rect x="${x - 2}" y="${y - 2}" width="${lg + 4}" height="${base - y + 4}"/><rect x="${x - 6}" y="${y - 9}" width="${lg + 12}" height="15"/>` }); }
+    });
+    const toca = (a, b) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
+    let mascaras = ''; let janelas = '';
+    ops.forEach((o, i) => {
+      if (!o.predio || !o.jan.length) return;
+      const [x, y, lg, base] = o.predio; const cx = [x - 10, y - 12, x + lg + 10, base + 4];
+      const luz = o.longe ? `<g fill="#FFE7B0" opacity=".45">${jan(o.jan, 0)}</g>` : `<g fill="#FFC24A" opacity=".14">${jan(o.jan, 8)}</g><g fill="#FFD36B" opacity=".34">${jan(o.jan, 3)}</g><g fill="#FFEFB8">${jan(o.jan, 0)}</g>`;
+      const tapam = tapas.filter((t) => t.i > i && toca(t.cx, cx)).map((t) => t.d).join('');
+      if (!tapam) { janelas += luz; return; }
+      mascaras += `<mask id="${p}M${i}" maskUnits="userSpaceOnUse" x="${cx[0]}" y="${cx[1]}" width="${cx[2] - cx[0]}" height="${cx[3] - cx[1]}"><rect x="${cx[0]}" y="${cx[1]}" width="${cx[2] - cx[0]}" height="${cx[3] - cx[1]}" fill="#fff"/>${tapam}</mask>`;
+      janelas += `<g mask="url(#${p}M${i})">${luz}</g>`;
+    });
+    return `<defs>${corteDeck(`${p}C`, parte)}${mascaras}</defs><g class="amb-acende" ${parte === 'cima' ? `clip-path="url(#${p}C)"` : ''}>${janelas}</g>`;
+  }
+  /** De noite, por cima do escuro e das janelas: a lua, a luz da antena e os faróis dos carros (andam junto com eles). */
   function luzesVista(parte = 'cima') {
-    const acesas = [];
-    vista(parte, acesas);
     const p = parte === 'cima' ? 'escNc' : 'escNb';
-    const jan = (m) => acesas.map(([x, y, l]) => `<rect x="${(x - m).toFixed(1)}" y="${y - m}" width="${(l + m * 2).toFixed(1)}" height="${14 + m * 2}" rx="${2 + m}"/>`).join('');
     const carros = (l) => l.map(([y, n, van]) => `<g transform="translate(-120 ${y})"><g class="esc-carro c${n}">${TEMPO.farol(van ? 92 : 96, 17, 5, `${p}F`, `${p}L`, `${p}R`)}</g></g>`).join('');
-    // a luz não passa por cima do deck da sacada (ele fica na frente da vista)
-    const d = DECK.x - SACADA + 8;
-    const corte = parte === 'cima' ? `<clipPath id="${p}C"><path clip-rule="evenodd" d="M0 0H${X1 - SACADA}V${ALTO}H0zM0 ${DECK.y0 - 92}H${d}V${DECK.y1 + 86}H0z"/></clipPath>` : '';
+    const corte = corteDeck(`${p}C`, parte);
     return `<defs>${TEMPO.gradFarol(`${p}F`)}${TEMPO.gradiente(`${p}L`, '#FFE07A')}${TEMPO.gradiente(`${p}R`, '#FF5A4E')}${corte}</defs><g class="amb-acende" ${corte ? `clip-path="url(#${p}C)"` : ''}>
       ${parte === 'cima' ? TEMPO.astrosNoite(690, 170, X1 - SACADA, 470, `${p}Lua`) : ''}
-      <g fill="#FFC24A" opacity=".14">${jan(8)}</g><g fill="#FFD36B" opacity=".34">${jan(3)}</g><g fill="#FFEFB8">${jan(0)}</g>
       ${parte === 'cima' ? `<g class="sal-luz">${TEMPO.luz(536, 376, 22, `${p}R`)}</g>` : ''}
       ${carros(parte === 'cima' ? [[1026, 1, 0], [1024, 2, 1], [1076, 3, 0], [1076, 4, 0]] : [[206, 2, 0], [256, 4, 1]])}</g>`;
   }
@@ -196,9 +222,11 @@ const AmbEscritorio = (() => {
       // a sacada
       movel((SACADA + X1) / 2, ALTO, X1 - SACADA, ALTO, vista(), 1, 'esc-vista'),
       movel((SACADA + X1) / 2, ALTO + VISTA_BAIXO, X1 - SACADA, VISTA_BAIXO, vista('baixo'), 1, 'esc-vista esc-vista-baixo'),
-      // de noite: as luzes por cima do escuro (tempo-sacada fica em 4900)
-      movel((SACADA + X1) / 2, ALTO, X1 - SACADA, ALTO, luzesVista(), 4950, 'esc-vista amb-noite'),
-      movel((SACADA + X1) / 2, ALTO + VISTA_BAIXO, X1 - SACADA, VISTA_BAIXO, luzesVista('baixo'), 4950, 'esc-vista esc-vista-baixo amb-noite'),
+      // de noite: as luzes por cima do escuro (tempo-sacada fica em 4900); as janelas num desenho à parte, sem nada que se mexa
+      movel((SACADA + X1) / 2, ALTO, X1 - SACADA, ALTO, janelasVista(), 4950, 'esc-vista amb-noite'),
+      movel((SACADA + X1) / 2, ALTO + VISTA_BAIXO, X1 - SACADA, VISTA_BAIXO, janelasVista('baixo'), 4950, 'esc-vista esc-vista-baixo amb-noite'),
+      movel((SACADA + X1) / 2, ALTO, X1 - SACADA, ALTO, luzesVista(), 4951, 'esc-vista amb-noite'),
+      movel((SACADA + X1) / 2, ALTO + VISTA_BAIXO, X1 - SACADA, VISTA_BAIXO, luzesVista('baixo'), 4951, 'esc-vista esc-vista-baixo amb-noite'),
       movel((SACADA + DECK.x) / 2 + 3, DECK.y1 + 82, DECK.x - SACADA + 34, DECK.y1 - DECK.y0 + 82, deck(), 2),
       movel((SACADA + DECK.x) / 2, DECK.y0 + 8, DECK.x - SACADA, 92, grade(DECK.x - SACADA), DECK.y0),
       movel(3330, DECK.y0 + 12, 132, 52, `<g class="esc-brisa">${floreira}</g>`, DECK.y0 + 1),

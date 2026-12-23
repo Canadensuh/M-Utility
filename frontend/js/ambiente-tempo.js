@@ -33,7 +33,7 @@ const AmbTempo = (() => {
   }
 
   /** Por cima de um lugar de fora: a cor da hora, a do clima, a chuva, a neve e o relâmpago. */
-  const camada = (x, y, w, h, z, classe = '') => `<div class="tempo-camada ${classe}" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px;z-index:${z}" aria-hidden="true"><i class="tempo-fase"></i><i class="tempo-clima"></i><i class="tempo-chuva"></i><i class="tempo-chuva b"></i><i class="tempo-neve"></i><i class="tempo-neve b"></i><i class="tempo-raio"></i></div>`;
+  const camada = (x, y, w, h, z, classe = '', furado = '') => `<div class="tempo-camada ${classe}" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px;z-index:${z}" aria-hidden="true"><i class="tempo-fase"${furado ? ` style="-webkit-mask:${furado} 0 0/100% 100% no-repeat;mask:${furado} 0 0/100% 100% no-repeat"` : ''}></i><i class="tempo-clima"></i><i class="tempo-chuva"></i><i class="tempo-chuva b"></i><i class="tempo-neve"></i><i class="tempo-neve b"></i><i class="tempo-raio"></i></div>`;
 
   /** O sol, a lua e as estrelas de um céu desenhado em SVG (cada um aparece na sua hora). */
   function astros(x, y, w, h) {
@@ -52,6 +52,16 @@ const AmbTempo = (() => {
   }
   /** O degradê de uma luz acesa (miolo quase branco, halo da cor dela, sumindo nas bordas). */
   const gradiente = (id, cor = '#FFD25E') => `<radialGradient id="${id}"><stop offset="0" stop-color="#FFFBEA" stop-opacity=".95"/><stop offset=".18" stop-color="${cor}" stop-opacity=".62"/><stop offset=".5" stop-color="${cor}" stop-opacity=".2"/><stop offset="1" stop-color="${cor}" stop-opacity="0"/></radialGradient>`;
+  /** Onde as luzes iluminam o chão, as paredes e quem passa: buracos suaves no escuro (a máscara do tempo-fase de um lugar
+      de fora, w × h). Quem está na luz aparece com as cores dele, sem nenhuma tinta por cima.
+      formas: ['e', cx, cy, rx, ry, força] (um halo) ou ['r', x, y, w, h, força] (um retângulo com a borda esfumada). */
+  function furos(w, h, formas) {
+    const f = formas.map(([t, a, b, c, d, k = 0.8]) => (t === 'e'
+      ? `<ellipse cx="${a}" cy="${b}" rx="${c}" ry="${d}" fill="url(#h)" opacity="${k}"/>`
+      : `<rect x="${a}" y="${b}" width="${c}" height="${d}" rx="18" opacity="${k}" filter="url(#b)"/>`)).join('');
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><defs><radialGradient id="h"><stop offset="0"/><stop offset=".45" stop-opacity=".85"/><stop offset="1" stop-opacity="0"/></radialGradient><filter id="b" x="-25%" y="-25%" width="150%" height="150%"><feGaussianBlur stdDeviation="16"/></filter><mask id="m" maskUnits="userSpaceOnUse" x="0" y="0" width="${w}" height="${h}"><rect width="${w}" height="${h}" fill="#fff"/>${f}</mask></defs><rect width="${w}" height="${h}" fill="#fff" mask="url(#m)"/></svg>`;
+    return `url('data:image/svg+xml,${encodeURIComponent(svg)}')`;
+  }
   /** Uma luz: o halo (r) com o degradê id. */
   const luz = (x, y, r, id) => `<circle cx="${x}" cy="${y}" r="${r}" fill="url(#${id})"/>`;
   /** O facho de um farol (para a direita, saindo de x, y) e a lanterna de trás (em tx). id: o degradê do facho. */
@@ -91,7 +101,7 @@ const AmbTempo = (() => {
       <rect class="tempo-vidro-raio" width="${w}" height="${h}"/>`;
   }
 
-  return { agora, camada, tela, vidro, astros, astrosNoite, gradiente, luz, farol, gradFarol, ceu, sorte, estado };
+  return { agora, camada, furos, tela, vidro, astros, astrosNoite, gradiente, luz, farol, gradFarol, ceu, sorte, estado };
 })();
 
 window.AmbTempo = AmbTempo;
