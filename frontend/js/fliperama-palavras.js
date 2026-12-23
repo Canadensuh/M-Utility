@@ -1,9 +1,11 @@
 /* =========================================================
-   fliperama-palavras.js — os jogos de palavras do Ambiente Virtual (a fileira do meio do salão)
+   fliperama-palavras.js — os jogos de palavras do Ambiente Virtual (as máquinas de lado, na parede da esquerda do salão)
    - Termo do Helpy: uma palavra de 5 letras por dia, 6 tentativas e nenhuma dica.
-     Uma chance só: errou, só amanhã.
+     Uma chance só: errou, só amanhã. (Fundo verde-escuro.)
    - Conexo do Helpy: 16 palavras em 4 grupos de 4. Dá para jogar os dias desde o dia 1º
-     do mês passado (o desafio nº 1 é o de 01/11/2026); amanhã libera mais um.
+     do mês passado (o desafio nº 1 é o de 01/11/2026); amanhã libera mais um. (Fundo roxo-escuro.)
+     Marcou a 4ª palavra, o palpite já vale (sem botão de confirmar). Pode errar quantas vezes
+     quiser; acertou, as 4 cartas voam juntas e viram a barra do grupo.
      Clicar na cabeça do Helpy pede uma dica (ele confirma antes): ele pega o pincel e pinta
      duas palavras do mesmo grupo; a 2ª dica pinta a terceira; a 3ª, duas de outro grupo.
    O Helpy de quem joga fica do lado o tempo todo, procurando a resposta junto.
@@ -17,7 +19,6 @@ const FlipPalavras = (() => {
   const INICIO = Date.UTC(2026, 10, 1);   // 01/11/2026: o desafio nº 1
   const DIA = 86400000;
   const TENTATIVAS = 6;
-  const ERROS = 4;
   const DICAS = 3;
   const CORES = ['#6FBF52', '#F2C14E', '#5B9BE0', '#E5645E'];   // os grupos do Conexo, na ordem em que acha
   const TINTAS = ['#F49AC1', '#7FD6CF'];                       // a tinta do pincel (um grupo de cada cor)
@@ -129,7 +130,8 @@ const FlipPalavras = (() => {
       : { d: '', p: [], f: '' };
     const de = dataDe(primeiroDia());
     const conexoOk = {};
-    Object.entries(o.conexo && typeof o.conexo === 'object' ? o.conexo : {}).forEach(([d, v]) => { if (DATA.test(d) && /^[vd][0-4][0-3]$/.test(String(v))) conexoOk[d] = String(v); });
+    // v = resolvido · d = perdido nas regras antigas (4 erros): esse dia volta a dar para jogar
+    Object.entries(o.conexo && typeof o.conexo === 'object' ? o.conexo : {}).forEach(([d, v]) => { if (DATA.test(d) && /^[vd]\d[0-3]$/.test(String(v))) conexoOk[d] = String(v); });
     const andamento = {};
     Object.entries(o.andamento && typeof o.andamento === 'object' ? o.andamento : {}).forEach(([d, v]) => { if (DATA.test(d) && d >= de && v && typeof v === 'object') andamento[d] = v; });
     return { termo: termoOk, conexo: conexoOk, andamento };
@@ -155,7 +157,7 @@ const FlipPalavras = (() => {
     const a = s.termo;
     const b = n.termo;
     if (b.d && (b.d > a.d || (b.d === a.d && !a.f && (b.f || b.p.length > a.p.length)))) { s.termo = b; mudou = true; }
-    Object.entries(n.conexo).forEach(([d, v]) => { if (!s.conexo[d]) { s.conexo[d] = v; mudou = true; } });
+    Object.entries(n.conexo).forEach(([d, v]) => { if (!s.conexo[d] || (s.conexo[d][0] !== 'v' && v[0] === 'v')) { s.conexo[d] = v; mudou = true; } });
     if (mudou) gravar(s);
     return mudou;
   }
@@ -215,7 +217,7 @@ const FlipPalavras = (() => {
     let helpy = null;
     const tentar = () => {
       helpy?.parar();
-      raiz.innerHTML = `<div class="pal-palco pal-espera">${painelHelpy(ctx)}<div class="pal-mesa"><span class="pal-roda">${ctx.icone('relogio')}</span></div></div>`;
+      raiz.innerHTML = `<div class="pal-palco pal-espera pal-${id}">${painelHelpy(ctx)}<div class="pal-mesa"><span class="pal-roda">${ctx.icone('relogio')}</span></div></div>`;
       helpy = criarHelpy(raiz, ctx);
       helpy.pensar('<span class="pal-pensa-txt">…</span>');
       baixar(id).then(() => { if (vivo) { helpy.parar(); depois(); } }).catch(() => {
@@ -444,7 +446,7 @@ const FlipPalavras = (() => {
       const grupos = desafioDe(num);
       const s = ler();
       const a = s.andamento[data] || {};
-      const fim = s.conexo[data] || '';
+      const fim = s.conexo[data]?.[0] === 'v' ? s.conexo[data] : '';   // perdido nas regras antigas: continua de onde parou
       const todas = grupos.flatMap((g) => g.palavras);
       const nums = (l, max) => [...new Set((Array.isArray(l) ? l : []).map(Number).filter((n) => Number.isInteger(n) && n >= 0 && n <= max))];
       const ate = (n, max) => Math.max(0, Math.min(max, Math.round(Number(n) || 0)));
@@ -452,12 +454,13 @@ const FlipPalavras = (() => {
       if (fim === 'v' && achados.length < 4) achados = [...achados, ...[0, 1, 2, 3].filter((i) => !achados.includes(i))];
       jogo = {
         data, num, grupos, achados,
-        erros: fim ? Number(fim[1]) : ate(a.e, ERROS),
+        erros: fim ? Number(fim[1]) : ate(a.e, 999),
         dicas: fim ? Number(fim[2]) : ate(a.h, DICAS),
         tentativas: new Set((Array.isArray(a.t) ? a.t : []).map(String)),
         pintadas: (Array.isArray(a.p) ? a.p : []).map(String).filter((p) => todas.includes(p)),
         dicaGrupos: nums(a.g, 3),
-        fim: fim ? fim[0] : '',
+        fim: fim ? 'v' : '',
+        mostra: null,   // quantas barras aparecem (enquanto as cartas voam, a nova ainda não)
         sel: new Set(),
         ordem: embaralhar(todas, sorteador(num * 31 + 7)),
       };
@@ -468,7 +471,7 @@ const FlipPalavras = (() => {
       ctx.hud(`${ctx.icone('calendario')} <b>nº ${num}</b> · ${data === hoje() ? 'Hoje' : curta(data)}`);
       pintarJogo();
       pintarDicas();
-      if (jogo.fim) helpy.fixar(jogo.fim === 'v' ? 'comemorando' : 'triste');
+      if (jogo.fim) helpy.fixar('comemorando');
       else {
         helpy.fixar('');
         if (!jogo.achados.length && !jogo.erros && !jogo.dicas) {
@@ -481,13 +484,15 @@ const FlipPalavras = (() => {
     }
     const andamentoDe = () => ({ a: [...jogo.achados], e: jogo.erros, h: jogo.dicas, t: [...jogo.tentativas].slice(-40), p: [...jogo.pintadas], g: [...jogo.dicaGrupos] });
     function salvarAndamento() { const s = ler(); s.andamento[jogo.data] = andamentoDe(); gravar(s); }
-    const noTabuleiro = () => jogo.ordem.filter((p) => !jogo.achados.some((gi) => jogo.grupos[gi].palavras.includes(p)));
+    /** Os grupos que já viraram barra na tela (enquanto as cartas voam, o grupo novo ainda não). */
+    const feitos = () => jogo.achados.slice(0, jogo.mostra ?? jogo.achados.length);
+    const noTabuleiro = () => jogo.ordem.filter((p) => !feitos().some((gi) => jogo.grupos[gi].palavras.includes(p)));
     const tintaDe = (p) => { const k = jogo.dicaGrupos.findIndex((gi) => jogo.grupos[gi].palavras.includes(p)); return TINTAS[Math.max(0, k) % TINTAS.length]; };
 
     // ---------- desenhar ----------
-    function barra(gi, cor, revelada = false) {
+    function barra(gi, cor) {
       const g = jogo.grupos[gi];
-      return `<div class="pal-barra ${revelada ? 'revelada' : ''}" style="--cor:${cor}"><b>${ctx.esc(g.nome)}</b><span>${g.palavras.map(ctx.esc).join(' · ')}</span></div>`;
+      return `<div class="pal-barra" style="--cor:${cor}"><b>${ctx.esc(g.nome)}</b><span>${g.palavras.map(ctx.esc).join(' · ')}</span></div>`;
     }
     function carta(p) {
       const sel = jogo.sel.has(p);
@@ -495,24 +500,21 @@ const FlipPalavras = (() => {
       return `<button type="button" class="btn pal-carta ${sel ? 'btn-primary' : ''} ${pint ? 'pintada' : ''}" data-carta="${ctx.esc(p)}" aria-pressed="${sel}" style="--n:${Math.max(6, [...p].length)}${pint ? `;--tinta:${tintaDe(p)}` : ''}">${ctx.esc(p)}</button>`;
     }
     function pintarJogo() {
-      const barras = jogo.achados.map((gi, k) => barra(gi, CORES[k % CORES.length])).join('');
-      const reveladas = jogo.fim === 'd' ? [0, 1, 2, 3].filter((gi) => !jogo.achados.includes(gi)).map((gi) => barra(gi, '#D9CFB4', true)).join('') : '';
+      const barras = feitos().map((gi, k) => barra(gi, CORES[k % CORES.length])).join('');
       const cartas = jogo.fim ? '' : noTabuleiro().map(carta).join('');
       mesa.innerHTML = `<div class="pal-cx">
-        <div class="pal-cx-grade">${barras}${reveladas}${cartas}</div>
+        <div class="pal-cx-grade">${barras}${cartas}</div>
         <div class="pal-acoes">${jogo.fim ? fimHtml() : `
-          <span class="pal-erros" title="Erros"><small>Erros</small>${Array.from({ length: ERROS }, (_, i) => `<i class="${i < jogo.erros ? 'usado' : ''}"></i>`).join('')}</span>
+          <span class="pal-erros" title="Erros"><small>Erros</small><b>${jogo.erros}</b></span>
           <button type="button" class="btn" data-cx="embaralhar">${ctx.icone('atualizar')} Embaralhar</button>
           <button type="button" class="btn" data-cx="desmarcar">${ctx.icone('x')} Desmarcar</button>
-          <button type="button" class="btn btn-primary" data-cx="confirmar">${ctx.icone('check')} Confirmar</button>
           <button type="button" class="btn key--icon" data-cx="dias" aria-label="Outros dias" title="Outros dias">${ctx.icone('calendario')}</button>`}
         </div></div>`;
       pintarBotoes();
     }
     function fimHtml() {
-      const ganhou = jogo.fim === 'v';
       const conta = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
-      return `<span class="pal-resultado ${ganhou ? 'ganhou' : 'perdeu'}">${ctx.icone(ganhou ? 'trofeu' : 'x')} <b>${ganhou ? 'Resolvido!' : 'Não foi dessa vez'}</b>
+      return `<span class="pal-resultado ganhou">${ctx.icone('trofeu')} <b>Resolvido!</b>
         <small>${conta(jogo.erros, 'erro', 'erros')} · ${conta(jogo.dicas, 'dica', 'dicas')}</small></span>
         <button type="button" class="btn btn-primary" data-cx="dias">${ctx.icone('calendario')} Outros dias</button>`;
     }
@@ -524,9 +526,7 @@ const FlipPalavras = (() => {
         c.setAttribute('aria-pressed', String(sel));
       });
       const des = mesa.querySelector('[data-cx="desmarcar"]');
-      const conf = mesa.querySelector('[data-cx="confirmar"]');
       if (des) des.disabled = !n || ocupado;
-      if (conf) conf.disabled = n !== 4 || ocupado;
     }
     function pintarDicas() {
       const usadas = tela === 'jogo' && jogo ? jogo.dicas : 0;
@@ -554,73 +554,120 @@ const FlipPalavras = (() => {
       else return;
       ctx.som.ponto();
       pintarBotoes();
+      // a 4ª palavra marcada já é o palpite (o Helpy espera um tiquinho para a carta aparecer marcada)
+      if (jogo.sel.size === 4) { ocupado = true; pintarBotoes(); depois(() => { ocupado = false; palpite(); }, 280); }
     }
-    function tremerSel() {
+    /** Não era: as 4 tremem e desmarcam sozinhas. */
+    function naoEra() {
+      ocupado = true;
+      pintarBotoes();
       mesa.querySelectorAll('.pal-carta.btn-primary').forEach((c) => { c.classList.remove('treme'); void c.offsetWidth; c.classList.add('treme'); });
+      depois(() => { ocupado = false; jogo.sel.clear(); pintarBotoes(); }, 480);
     }
-    function confirmar() {
+    function palpite() {
       if (ocupado || jogo.fim || jogo.sel.size !== 4) return;
       const sel = [...jogo.sel];
       const chaveSel = sel.map(semAcento).sort().join('|');
-      if (jogo.tentativas.has(chaveSel)) { tremerSel(); helpy.reagir('desconfiado'); helpy.dizer('Essa a gente já tentou 🙈', { ms: 2400 }); return; }
+      if (jogo.tentativas.has(chaveSel)) { naoEra(); helpy.reagir('desconfiado'); helpy.dizer('Essa a gente já tentou 🙈', { ms: 2400 }); return; }
       jogo.tentativas.add(chaveSel);
       const gi = jogo.grupos.findIndex((g) => sel.every((p) => g.palavras.includes(p)));
       if (gi >= 0) { acertou(gi); return; }
       jogo.erros += 1;
       const quase = jogo.grupos.some((g) => sel.filter((p) => g.palavras.includes(p)).length === 3);
       ctx.som.erro();
-      tremerSel();
-      mesa.querySelectorAll('.pal-erros i').forEach((n, i) => n.classList.toggle('usado', i < jogo.erros));
-      if (jogo.erros >= ERROS) { terminar('d'); return; }
+      naoEra();
+      const conta = mesa.querySelector('.pal-erros b');
+      if (conta) { conta.textContent = jogo.erros; conta.classList.remove('soma'); void conta.offsetWidth; conta.classList.add('soma'); }
       salvarAndamento();
-      if (quase) { helpy.reagir('surpreso'); helpy.dizer(escolhe(['Quase! Só uma tá sobrando 👀', 'Opa, três dessas combinam! 🤏']), { ms: 3000 }); } else if (jogo.erros === ERROS - 1) { helpy.reagir('alerta', 2400); helpy.dizer('Só mais um erro e já era 😬', { ms: 3000 }); } else { helpy.reagir('desconfiado'); helpy.dizer(escolhe(['Hmm, não é isso 😅', 'Não foi… mas a gente acha! 💪', 'Essa não 🙈']), { ms: 2600 }); }
+      if (quase) { helpy.reagir('surpreso'); helpy.dizer(escolhe(['Quase! Só uma tá sobrando 👀', 'Opa, três dessas combinam! 🤏']), { ms: 3000 }); } else { helpy.reagir('desconfiado'); helpy.dizer(escolhe(['Hmm, não é isso 😅', 'Não foi… mas a gente acha! 💪', 'Essa não 🙈', 'Tenta outra, sem pressa 😉']), { ms: 2600 }); }
     }
-    function acertou(gi) {
-      ocupado = true;
+    const esperar = (ms) => new Promise((ok) => { depois(ok, ms); });
+    const reduzido = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    /** As 4 cartas do grupo voam para a linha da barra, se juntam no meio e viram a barra; as outras escorregam para o lugar novo. */
+    async function juntar(gi) {
+      const grade = mesa.querySelector('.pal-cx-grade');
+      const k = jogo.achados.indexOf(gi);
+      const cor = CORES[k % CORES.length];
+      const cartas = jogo.grupos[gi].palavras.map((p) => [...grade.querySelectorAll('[data-carta]')].find((c) => c.dataset.carta === p)).filter(Boolean);
+      const antes = new Map([...grade.querySelectorAll('[data-carta]')].map((c) => [c.dataset.carta, c.getBoundingClientRect()]));
+      if (!reduzido() && cartas.length === 4) {
+        const g = grade.getBoundingClientRect();
+        const cs = getComputedStyle(grade);
+        const gx = parseFloat(cs.columnGap) || 0; const gy = parseFloat(cs.rowGap) || 0;
+        const larg = (g.width - gx * 3) / 4; const alto = (g.height - gy * 3) / 4;
+        const topo = g.top + k * (alto + gy);
+        const meio = g.left + (g.width - larg) / 2;
+        const em = (c, x, extra = '') => { const r = antes.get(c.dataset.carta); return `translate(${x - r.left}px, ${topo - r.top}px) ${extra}`; };
+        cartas.forEach((c) => { c.classList.add('voa'); c.style.setProperty('--cor', cor); });
+        ctx.som.mola();
+        // 1) cada uma vai para o seu lugar na linha da barra (subindo um pouco no caminho)
+        await Promise.all(cartas.map((c, i) => { const r = antes.get(c.dataset.carta); const x = g.left + i * (larg + gx); return anima(c, [{ transform: 'none' }, { transform: `translate(${(x - r.left) / 2}px, ${(topo - r.top) / 2 - alto * 0.5}px) scale(1.08)`, offset: 0.5 }, { transform: em(c, x) }], 420, 'cubic-bezier(.45, 0, .2, 1)'); }));
+        // 2) se espremem no meio
+        ctx.som.pulo2();
+        await Promise.all(cartas.map((c, i) => anima(c, [{ transform: em(c, g.left + i * (larg + gx)) }, { transform: em(c, meio, 'scale(.92, 1.06)') }], 220, 'cubic-bezier(.6, 0, .9, .5)')));
+      }
+      if (tela !== 'jogo') return;
+      // 3) vira a barra
+      jogo.mostra = (jogo.mostra ?? 0) + 1;
+      pintarJogo();
+      const nova = mesa.querySelectorAll('.pal-barra')[k];
+      nova?.classList.add('junta');
       ctx.som.moeda();
-      mesa.querySelectorAll('.pal-carta.btn-primary').forEach((c, i) => { c.style.setProperty('--i', i); c.classList.add('certa'); });
+      if (!reduzido()) {
+        mesa.querySelectorAll('[data-carta]').forEach((c) => {
+          const a = antes.get(c.dataset.carta); const b = c.getBoundingClientRect();
+          if (a && (Math.abs(a.left - b.left) > 1 || Math.abs(a.top - b.top) > 1)) anima(c, [{ transform: `translate(${a.left - b.left}px, ${a.top - b.top}px)` }, { transform: 'none' }], 380, 'cubic-bezier(.3, 1.25, .5, 1)');
+        });
+      }
+      await esperar(reduzido() ? 60 : 460);
+    }
+    async function acertou(gi) {
+      ocupado = true;
       pintarBotoes();
-      // já fica guardado (as cartas ainda pulam um pouco antes de virar a barra)
+      // já fica guardado (as cartas ainda voam antes de virar a barra)
+      jogo.mostra = jogo.achados.length;
       jogo.achados.push(gi);
       jogo.sel.clear();
-      if (jogo.achados.length === 3) {   // o que sobrou é o último grupo
-        jogo.achados.push([0, 1, 2, 3].find((i) => !jogo.achados.includes(i)));
-        terminar('v', 520);
+      const resto = jogo.achados.length === 3 ? [0, 1, 2, 3].find((i) => !jogo.achados.includes(i)) : undefined;   // o que sobrou é o último grupo
+      if (resto !== undefined) { jogo.achados.push(resto); guardarFim(); } else salvarAndamento();
+      helpy.reagir('comemorando', 2400);
+      await juntar(gi);
+      if (tela !== 'jogo') return;
+      if (resto !== undefined) {
+        helpy.dizer(`Isso! <b>${ctx.esc(jogo.grupos[gi].nome)}</b>… e o que sobrou vai junto! 🎉`, { ms: 2400 });
+        await esperar(320);
+        await juntar(resto);
+        if (tela !== 'jogo') return;
+        await esperar(420);
+        mostrarFim();
         return;
       }
-      salvarAndamento();
-      depois(() => {
-        ocupado = false;
-        pintarJogo();
-        helpy.reagir('comemorando', 2000);
-        helpy.dizer(escolhe([`Isso! <b>${ctx.esc(jogo.grupos[gi].nome)}</b> 🎉`, `Achamos! <b>${ctx.esc(jogo.grupos[gi].nome)}</b> ✅`, `Boa!! <b>${ctx.esc(jogo.grupos[gi].nome)}</b> 😎`]), { ms: 2800 });
-      }, 520);
+      jogo.mostra = null;
+      ocupado = false;
+      pintarBotoes();
+      helpy.dizer(escolhe([`Isso! <b>${ctx.esc(jogo.grupos[gi].nome)}</b> 🎉`, `Achamos! <b>${ctx.esc(jogo.grupos[gi].nome)}</b> ✅`, `Boa!! <b>${ctx.esc(jogo.grupos[gi].nome)}</b> 😎`]), { ms: 2800 });
     }
-    function terminar(r, ms = r === 'd' ? 600 : 80) {
-      jogo.fim = r;
-      jogo.sel.clear();
+    /** Resolveu: fica guardado na hora e já conta no ranking. */
+    function guardarFim() {
       const s = ler();
-      s.conexo[jogo.data] = `${r}${jogo.erros}${jogo.dicas}`;
+      s.conexo[jogo.data] = `v${Math.min(9, jogo.erros)}${jogo.dicas}`;
       s.andamento[jogo.data] = andamentoDe();
       gravar(s);
-      ctx.venceu(r === 'v');
+      ctx.venceu(true);
       perguntando = false;
-      ocupado = true;
-      depois(() => {
-        ocupado = false;
-        pintarJogo();
-        pintarDicas();
-        pensar();
-        if (r === 'v') {
-          helpy.fixar('comemorando');
-          window.Helpy?.som?.('celebracao', { auto: true });
-          helpy.dizer(escolhe(['Conseguimos!! 🏆🎉', 'Os 4 grupos! Que dupla! 🥳', `Resolvido${jogo.erros ? '' : ' sem errar nada'}! 😎🏆`]), { ms: 5000 });
-        } else {
-          helpy.fixar('triste');
-          ctx.som.fim();
-          helpy.dizer('Ahh, não deu 😢 Olha os grupos que faltaram…', { ms: 5000 });
-        }
-      }, ms);
+    }
+    function mostrarFim() {
+      jogo.fim = 'v';
+      jogo.mostra = null;
+      jogo.sel.clear();
+      ocupado = false;
+      pintarJogo();
+      mesa.querySelector('.pal-resultado')?.classList.add('chega');
+      pintarDicas();
+      pensar();
+      helpy.fixar('comemorando');
+      window.Helpy?.som?.('celebracao', { auto: true });
+      helpy.dizer(escolhe(['Conseguimos!! 🏆🎉', 'Os 4 grupos! Que dupla! 🥳', `Resolvido${jogo.erros ? '' : ' sem errar nada'}! 😎🏆`]), { ms: 5000 });
     }
     function embaralharCartas() {
       if (ocupado || jogo.fim) return;
@@ -733,8 +780,8 @@ const FlipPalavras = (() => {
           mes = d.slice(0, 7);
         }
         const r = s.conexo[d];
-        const st = r ? (r[0] === 'v' ? 'ganhou' : 'perdeu') : s.andamento[d] ? 'jogando' : '';
-        const ico = { ganhou: 'trofeu', perdeu: 'x', jogando: 'relogio' }[st];
+        const st = r?.[0] === 'v' ? 'ganhou' : r || s.andamento[d] ? 'jogando' : '';
+        const ico = { ganhou: 'trofeu', jogando: 'relogio' }[st];
         html += `<button type="button" class="btn pal-dia ${st} ${n === ultimo ? 'hoje' : ''}" data-cx-dia="${d}"><b>${n === ultimo ? 'Hoje' : curta(d)}</b><small>nº ${n}</small>${ico ? `<span class="pal-dia-st">${ctx.icone(ico)}</span>` : ''}</button>`;
       }
       mesa.innerHTML = `<div class="pal-arquivo">${html}</div></div>`;
@@ -756,17 +803,14 @@ const FlipPalavras = (() => {
       else if (a === 'dica-sim') darDica();
       else if (a === 'dica-nao') negarDica();
       else if (a === 'embaralhar') embaralharCartas();
-      else if (a === 'desmarcar') { if (!ocupado) { jogo.sel.clear(); pintarBotoes(); } } else if (a === 'confirmar') confirmar();
+      else if (a === 'desmarcar') { if (!ocupado) { jogo.sel.clear(); pintarBotoes(); } }
       else if (a === 'dias') { if (!ocupado) pintarDias(); }
     });
 
     abrirDia(hoje());
 
     return {
-      tecla(e) {
-        if (e.key === 'Enter' && tela === 'jogo' && jogo && !jogo.fim && !perguntando && !e.target.closest?.('button')) { if (!e.repeat) confirmar(); return true; }
-        return false;
-      },
+      tecla() { return false; },
       voltar() {
         if (perguntando) { negarDica(); return true; }
         if (tela === 'jogo') { if (!ocupado) pintarDias(); return true; }

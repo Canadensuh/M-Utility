@@ -497,6 +497,7 @@ const Escritorio = {
       carregar('script', { src: 'js/ambiente-gato.js', async: false }),
       carregar('script', { src: 'js/ambiente-escritorio.js', async: false }),
       carregar('script', { src: 'js/ambiente-andares.js', async: false }),
+      carregar('script', { src: 'js/ambiente-comodos.js', async: false }),
       carregar('script', { src: 'js/fliperama-salao.js', async: false }),
       carregar('script', { src: 'js/fliperama.js', async: false }),
     ]).catch((e) => { baixandoFliperama = null; throw e; });

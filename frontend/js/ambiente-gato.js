@@ -1,7 +1,7 @@
 /* =========================================================
    ambiente-gato.js — o gatinho do escritório
-   Ele passeia sozinho (sala dos sofás, escritório e sacada), come no potinho perto do quadro do
-   ranking e dorme por aí, quase sempre no tapete da sacada. Nada disso passa pela rede: o dia dele
+   Ele passeia sozinho (sala dos sofás, escritório e sacada), come no potinho do canto da sala (perto do vaso,
+   à direita do quadro do ranking) e dorme por aí, quase sempre no tapete da sacada. Nada disso passa pela rede: o dia dele
    sai do relógio, em pedacinhos de 50 s, então todo mundo vê o gato no mesmo lugar.
    Uso (js/fliperama-salao.js): const gato = AmbGato.criar({ livre, caixa, tapete, comer });
    gato.em(Date.now()) → { x, y, estado, vista } · AmbGato.svg(estado) → o desenho.

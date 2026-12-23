@@ -5,6 +5,8 @@
    O desenho de cada lugar usa as classes daqui (tempo-sol, tempo-lua, ceu-a…); o css/fliperama.css
    troca as cores por [data-fase] (dia, tarde, noite) e [data-clima] (limpo, nublado, chuva,
    tempestade, calor, neve), que o salão põe no .sal.
+   De noite, o escuro (tempo-fase) cai por cima dos lugares de fora: o que acende (janelas, postes,
+   faróis, a lua) vai numa camada .amb-noite por cima dele (gradiente, luz e farol daqui).
    ========================================================= */
 
 const AmbTempo = (() => {
@@ -41,18 +43,33 @@ const AmbTempo = (() => {
       <g class="tempo-lua"><circle cx="${x}" cy="${y}" r="70" fill="#F4F1DC" opacity=".18"/><circle cx="${x}" cy="${y}" r="42" fill="#F4F1DC" stroke="#C9C3A3" stroke-width="3"/><circle cx="${x - 12}" cy="${y - 8}" r="8" fill="#DDD7BC"/><circle cx="${x + 14}" cy="${y + 12}" r="6" fill="#DDD7BC"/></g>`;
   }
 
-  /** O céu em volta do prédio: o andar do salão é alto, então lá fora só tem nuvens e vento. */
-  function ceu(w, h) {
+  /** Por cima do escuro da noite: as mesmas estrelas do astros() mais fortes e a lua brilhando (id: o do halo, único na página). */
+  function astrosNoite(x, y, w, h, id) {
+    const estrelas = Array.from({ length: Math.round((w * h) / 9000) }, (_, i) => `<circle cx="${(sorte(i * 2 + 11) * w).toFixed(0)}" cy="${(sorte(i * 2 + 12) * h).toFixed(0)}" r="${(1.2 + sorte(i + 99) * 2).toFixed(1)}"/>`).join('');
+    return `<defs><radialGradient id="${id}"><stop offset="0" stop-color="#FFF6D2" stop-opacity=".7"/><stop offset=".3" stop-color="#E9EEFF" stop-opacity=".26"/><stop offset=".62" stop-color="#C9D4FF" stop-opacity=".08"/><stop offset="1" stop-color="#C9D4FF" stop-opacity="0"/></radialGradient></defs>
+      <g class="tempo-estrela" fill="#FFFBEA">${estrelas}</g>
+      <g class="tempo-lua"><circle cx="${x}" cy="${y}" r="210" fill="url(#${id})"/><circle cx="${x}" cy="${y}" r="44" fill="#FFFBEA" stroke="#EDE3BC" stroke-width="3"/><circle cx="${x - 12}" cy="${y - 8}" r="8" fill="#EFE7C8"/><circle cx="${x + 14}" cy="${y + 12}" r="6" fill="#EFE7C8"/><circle cx="${x + 8}" cy="${y - 20}" r="4" fill="#EFE7C8"/></g>`;
+  }
+  /** O degradê de uma luz acesa (miolo quase branco, halo da cor dela, sumindo nas bordas). */
+  const gradiente = (id, cor = '#FFD25E') => `<radialGradient id="${id}"><stop offset="0" stop-color="#FFFBEA" stop-opacity=".95"/><stop offset=".18" stop-color="${cor}" stop-opacity=".62"/><stop offset=".5" stop-color="${cor}" stop-opacity=".2"/><stop offset="1" stop-color="${cor}" stop-opacity="0"/></radialGradient>`;
+  /** Uma luz: o halo (r) com o degradê id. */
+  const luz = (x, y, r, id) => `<circle cx="${x}" cy="${y}" r="${r}" fill="url(#${id})"/>`;
+  /** O facho de um farol (para a direita, saindo de x, y) e a lanterna de trás (em tx). id: o degradê do facho. */
+  const farol = (x, y, tx, id, idLuz, idRe) => `<path d="M${x} ${y - 4}L${x + 150} ${y - 26}Q${x + 162} ${y + 1} ${x + 150} ${y + 30}L${x} ${y + 6}z" fill="url(#${id})"/>${luz(x, y, 13, idLuz)}${luz(tx, y + 2, 9, idRe)}`;
+  const gradFarol = (id) => `<linearGradient id="${id}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#FFF3C4" stop-opacity=".75"/><stop offset=".45" stop-color="#FFE07A" stop-opacity=".25"/><stop offset="1" stop-color="#FFE07A" stop-opacity="0"/></linearGradient>`;
+
+  /** O céu em volta do prédio: o andar do salão é alto, então lá fora só tem nuvens e vento. x0: onde ele começa (à esquerda do mapa). */
+  function ceu(w, h, x0 = 0) {
     const nuvens = Array.from({ length: 52 }, (_, i) => {
-      const x = Math.round(sorte(i * 3 + 1) * w); const y = Math.round(sorte(i * 3 + 2) * h); const s = 0.9 + sorte(i * 3 + 3) * 1.6;
+      const x = Math.round(x0 + sorte(i * 3 + 1) * (w - x0)); const y = Math.round(sorte(i * 3 + 2) * h); const s = 0.9 + sorte(i * 3 + 3) * 1.6;
       return `<svg class="tempo-nuvem n${i % 3}" style="left:${x}px;top:${y}px;width:${Math.round(110 * s)}px;height:${Math.round(50 * s)}px" viewBox="0 0 110 50" aria-hidden="true"><path d="M20 46q-20 0-18-16t20-14Q30-4 52 0t28 18q26-4 26 14t-22 14z"/></svg>`;
     }).join('');
     const ventos = Array.from({ length: 14 }, (_, i) => {
-      const x = Math.round(sorte(i * 5 + 300) * w); const y = Math.round(sorte(i * 5 + 301) * h);
+      const x = Math.round(x0 + sorte(i * 5 + 300) * (w - x0)); const y = Math.round(sorte(i * 5 + 301) * h);
       return `<svg class="tempo-vento" style="left:${x}px;top:${y}px" width="420" height="80" viewBox="0 0 420 80" aria-hidden="true"><path class="esc-vento${i % 3 ? ` w${(i % 3) + 1}` : ''}" pathLength="100" d="M6 50q110-40 220-6t180-14q30-16 12-30-16-8-24 8" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/></svg>`;
     }).join('');
-    const estrelas = Array.from({ length: Math.round((w * h) / 26000) }, (_, i) => `<circle cx="${(sorte(i * 2 + 501) * w).toFixed(0)}" cy="${(sorte(i * 2 + 502) * h).toFixed(0)}" r="${(1.2 + sorte(i + 777) * 1.8).toFixed(1)}"/>`).join('');
-    return `<div class="tempo-ceu" style="width:${w}px;height:${h}px" aria-hidden="true"><svg class="tempo-estrela" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" fill="#FFF8D8">${estrelas}</svg>${nuvens}${ventos}</div>`;
+    const estrelas = Array.from({ length: Math.round(((w - x0) * h) / 26000) }, (_, i) => `<circle cx="${(x0 + sorte(i * 2 + 501) * (w - x0)).toFixed(0)}" cy="${(sorte(i * 2 + 502) * h).toFixed(0)}" r="${(1.2 + sorte(i + 777) * 1.8).toFixed(1)}"/>`).join('');
+    return `<div class="tempo-ceu" style="left:${x0}px;width:${w - x0}px;height:${h}px" aria-hidden="true"><svg class="tempo-estrela" width="${w - x0}" height="${h}" viewBox="${x0} 0 ${w - x0} ${h}" fill="#FFF8D8">${estrelas}</svg>${nuvens.replace(/left:(-?\d+)px/g, (m, v) => `left:${v - x0}px`)}${ventos.replace(/left:(-?\d+)px/g, (m, v) => `left:${v - x0}px`)}</div>`;
   }
 
   /** A chuva, a neve e o relâmpago do céu em volta do prédio (fica atrás do mapa, do tamanho da tela). */
@@ -74,7 +91,7 @@ const AmbTempo = (() => {
       <rect class="tempo-vidro-raio" width="${w}" height="${h}"/>`;
   }
 
-  return { agora, camada, tela, vidro, astros, ceu, sorte, estado };
+  return { agora, camada, tela, vidro, astros, astrosNoite, gradiente, luz, farol, gradFarol, ceu, sorte, estado };
 })();
 
 window.AmbTempo = AmbTempo;

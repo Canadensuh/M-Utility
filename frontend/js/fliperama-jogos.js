@@ -8,9 +8,9 @@
    - Sobe, Helpy! (subida): pula de plataforma em plataforma, da terra até a lua.
    - Guitarra do Helpy: as notas descem pelo braço da guitarra (A S D ← →); umas é só tocar,
      outras é segurar. A energia sobe com os acertos e desce com os erros.
-   - Termo do Helpy e Conexo do Helpy (palavras: true): a fileira do meio do salão. Não usam o
-     canvas; ficam em js/fliperama-palavras.js (aqui só o nome, a cor e a arte da máquina).
-     Desligados por enquanto (PALAVRAS = false): somem do salão e do ranking; os dados ficam guardados.
+   - Termo do Helpy e Conexo do Helpy (palavras: true): as máquinas de lado, na parede da esquerda do
+     salão. Não usam o canvas; ficam em js/fliperama-palavras.js (aqui só o nome, a cor e a arte da máquina).
+     PALAVRAS = false tira os dois do salão e do ranking (os dados ficam guardados).
    Cada fábrica recebe a "api" da partida (js/fliperama.js): pontos, extra, heroi, rival,
    fim (acabou sozinho), caiu (perdeu o duelo) e duelo ({ semente, enviar } ou null).
    A música e os sons são gerados pelo navegador (sem arquivos).
@@ -20,7 +20,7 @@ const FlipJogos = (() => {
   const W = 960;
   const H = 540;
   const TINTA = '#23291B';
-  const PALAVRAS = false;   // Termo e Conexo: true = voltam para a fileira do meio do salão
+  const PALAVRAS = true;    // Termo e Conexo (false = somem do salão e do ranking; os dados ficam guardados)
 
   const JOGOS = [
     { id: 'ritmo', nome: 'Esteira Maluca', cor: '#E39B3B', teclas: ['←', '↓', '↑', '→'], unidade: 'segundos', solo: 'Contra a CPU', duelo: true, cpu: true },

@@ -6,7 +6,7 @@
    - ELEVADOR: no canto esquerdo do escritório. Um andar por vez: para cima a COBERTURA
      (churrasqueira, mesas, piscina com escada e trampolim), para baixo o TÉRREO (a porta do
      prédio, a calçada e a rua, onde o entregador de moto deixa o pedido).
-   - O telefone (perto da mesa do mapa) e os potinhos do gato (perto do quadro do ranking).
+   - O telefone (perto da mesa do mapa) e os potinhos do gato (no canto direito da sala dos sofás, perto do vaso).
    Os andares ficam no mesmo mapa, bem longe um do outro: a câmera só mostra o andar de quem joga.
    Aqui só tem o desenho e as medidas; quem anda e usa é o js/fliperama-salao.js.
    ========================================================= */
@@ -60,7 +60,7 @@ const AmbAndares = (() => {
   const TELEFONE = { x: 2800, y: 1066 };
   /** O computador do NC, no estoque (x do meio e y da base, como as mesas do escritório). */
   const NC = { x: 2840, y: 1610, tela: 'nc', cor: '#E5645E', nome: 'Controle de NC' };
-  const GATO = { caixa: [1380, 300, 3480, 1120], tapete: { x: 3335, y: 684 }, comer: { x: 1528, y: 318, vista: 'direita' } };
+  const GATO = { caixa: [1380, 300, 3480, 1120], tapete: { x: 3335, y: 684 }, comer: { x: 1666, y: 318, vista: 'direita' } };
 
   // o que dá para pegar (entra junto com o café e o cookie); "so: 'sala'" = só dá para comer na mesinha da sala dos sofás
   Object.assign(ESC.COMIDAS, {
@@ -93,7 +93,7 @@ const AmbAndares = (() => {
 
   const PAREDES = [
     // escritório: o telefone e os potinhos do gato
-    [2752, 1086, 96, 46], [1556, 300, 90, 30],
+    [2752, 1086, 96, 46], [1694, 300, 90, 30],
     // estoque
     [1720, 1380, 290, 64],                     // prateleira
     [1876, 1690, 208, 62], [2226, 1690, 208, 62],   // pallets
@@ -214,7 +214,7 @@ const AmbAndares = (() => {
     let ladrilhos = '';
     for (let x = P.x0 - 40; x <= P.x1 + 40; x += 45) ladrilhos += `M${x} ${P.y0 - 40}v${ph + 80}`;
     for (let y = P.y0 - 40; y <= P.y1 + 40; y += 45) ladrilhos += `M${P.x0 - 40} ${y}h${pw + 80}`;
-    const luzes = Array.from({ length: 19 }, (_, i) => `<circle class="sal-luz l${i % 4}" cx="${40 + i * 74}" cy="${70 + Math.sin(i * 1.4) * 6}" r="7" fill="#FFE07A" ${traco(2.5)}/>`).join('');
+    const luzes = Array.from({ length: 19 }, (_, i) => `<circle class="sal-luz l${i % 4}" cx="${40 + i * 74}" cy="${(70 + Math.sin(i * 1.4) * 6).toFixed(1)}" r="7" fill="${['#FFE07A', '#7FD6FF', '#9FE870', '#FF8A8A'][i % 4]}" ${traco(2.5)}/>`).join('');
     const ex = PISCINA.escada.x - COB.x0;
     return `<svg class="sal-fundo" style="left:${COB.x0}px;top:${COB.y0}px" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true">
       <defs><linearGradient id="cobCeu" x1="0" y1="0" x2="0" y2="1"><stop class="ceu-a" offset="0" stop-color="#3F9FE0"/><stop class="ceu-b" offset=".7" stop-color="#A8DCF5"/><stop class="ceu-c" offset="1" stop-color="#E9F7FC"/></linearGradient>
@@ -299,15 +299,36 @@ const AmbAndares = (() => {
       ${[[140, 1180], [430, 1240], [980, 1210], [1290, 1260], [1660, 1190]].map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="70" ry="38" fill="#6FA956" stroke="#3F6B34" stroke-width="4"/><ellipse cx="${x - 20}" cy="${y - 10}" rx="26" ry="12" fill="#83BD69"/>`).join('')}
     </svg>`;
   }
-  /** As janelas e as vitrines do térreo acesas (só aparecem de tarde e de noite, por cima do escuro). */
+  /** De tarde e de noite, por cima do escuro: as janelas e as vitrines acesas, as lâmpadas da porta,
+      os postes (com a luz no chão) e os faróis dos carros (andam junto com eles). */
   function luzesTerreo() {
-    const w = TER.x1 - TER.x0; const px = TER.porta - TER.x0;
-    const janelas = Array.from({ length: 12 }, (_, i) => (i === 5 || i === 6 ? '' : `<rect x="${i * 150 + 34}" y="20" width="82" height="54" rx="3"/>`)).join('');
-    return `<g fill="#FFE9A8" opacity=".5">${janelas}<rect x="64" y="136" width="${px - 208}" height="152"/><rect x="${px + 144}" y="136" width="${w - px - 208}" height="152"/></g>`;
+    const w = TER.x1 - TER.x0; const h = TER.y1 - TER.y0; const px = TER.porta - TER.x0; const meio = (rua.y0 + rua.y1) / 2;
+    const janelas = (m) => Array.from({ length: 12 }, (_, i) => (i === 5 || i === 6 ? '' : `<rect x="${i * 150 + 34 - m}" y="${20 - m}" width="${82 + m * 2}" height="${54 + m * 2}" rx="${3 + m}"/>`)).join('');
+    const postes = [2030, 3570].map((x) => x + 21 - TER.x0);
+    const pista = (y, inv, ks) => ks.map((k) => `<g transform="translate(${inv ? w + 260 : -260} ${y}) scale(${inv ? -2.2 : 2.2} 2.2)"><g class="amb-carro ${k}">${TEMPO.farol(94, 16, 5, 'terNF', 'terNL', 'terNR')}</g></g>`).join('');
+    return `<defs>${TEMPO.gradiente('terNL', '#FFD25E')}${TEMPO.gradiente('terNR', '#FF5A4E')}${TEMPO.gradFarol('terNF')}
+      <radialGradient id="terNC"><stop offset="0" stop-color="#FFE7A0" stop-opacity=".5"/><stop offset=".6" stop-color="#FFD25E" stop-opacity=".16"/><stop offset="1" stop-color="#FFD25E" stop-opacity="0"/></radialGradient>
+      <linearGradient id="terNV" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE9A8" stop-opacity=".62"/><stop offset="1" stop-color="#FFC96B" stop-opacity=".38"/></linearGradient></defs>
+      <g class="amb-acende">
+        <g fill="#FFC24A" opacity=".22">${janelas(8)}</g><g fill="#FFEDB0" opacity=".95">${janelas(0)}</g>
+        <rect x="64" y="136" width="${px - 208}" height="152" fill="url(#terNV)"/><rect x="${px + 144}" y="136" width="${w - px - 208}" height="152" fill="url(#terNV)"/>
+        <rect x="${px - 128}" y="126" width="256" height="190" fill="#FFE2A0" opacity=".3"/>
+        <ellipse cx="${px}" cy="${TER.yp - TER.y0 + 40}" rx="230" ry="46" fill="url(#terNC)"/>
+        ${[-200, 200].map((dx) => TEMPO.luz(px + dx, 146, 46, 'terNL')).join('')}
+        ${postes.map((x) => `<ellipse cx="${x}" cy="592" rx="150" ry="44" fill="url(#terNC)"/>${TEMPO.luz(x, 334, 86, 'terNL')}`).join('')}
+        ${pista(meio - 100, false, ['k1', 'k2', 'k3'])}${pista(meio + 82, true, ['k4', 'k5', 'k6'])}
+      </g>`;
+  }
+  /** A cobertura de noite: o pisca-pisca da parede brilhando, a brasa da churrasqueira e a lua (por cima do escuro). */
+  function luzesCobertura() {
+    const w = COB.x1 - COB.x0;
+    const ceu = COB.deckX - COB.x0 + 20;   // o céu só aparece à direita do deck (as estrelas não passam por cima do piso)
+    const pisca = Array.from({ length: 19 }, (_, i) => `<g class="sal-luz l${i % 4}">${TEMPO.luz(40 + i * 74, (70 + Math.sin(i * 1.4) * 6).toFixed(1), 30, `cobN${i % 4}`)}</g>`).join('');
+    return `<defs>${['#FFD25E', '#7FD6FF', '#9FE870', '#FF8A8A'].map((c, i) => TEMPO.gradiente(`cobN${i}`, c)).join('')}${TEMPO.gradiente('cobNB', '#FF8A3D')}</defs>
+      <g class="amb-acende"><g transform="translate(${ceu} 0)">${TEMPO.astrosNoite(1700 - ceu, 200, w - ceu, 860, 'cobNLua')}</g>${pisca}<ellipse cx="530" cy="186" rx="120" ry="50" fill="url(#cobNB)"/></g>`;
   }
   const banco = `<ellipse cx="95" cy="94" rx="88" ry="7" fill="rgba(0,0,0,.25)"/><path d="M22 70v24M168 70v24" ${traco(8)}/><rect x="10" y="6" width="170" height="40" rx="8" fill="#A9774A" ${traco(4)}/><path d="M18 20h154M18 33h154" stroke="rgba(0,0,0,.18)" stroke-width="3"/><rect x="4" y="44" width="182" height="28" rx="7" fill="#C98B5A" ${traco(4)}/><path d="M14 56h162" stroke="rgba(255,255,255,.3)" stroke-width="4" stroke-linecap="round"/>`;
   const poste = `<ellipse cx="35" cy="284" rx="18" ry="5" fill="rgba(0,0,0,.25)"/><rect x="24" y="268" width="22" height="16" rx="4" fill="#3C4334" ${traco(3)}/><rect x="31" y="40" width="8" height="230" fill="#3C4334" ${traco(2.5)}/><path d="M35 44q0-24 20-24" fill="none" ${traco(6)}/><path d="M44 20h24l-4 14H48z" fill="#FFE07A" ${traco(3)}/>`;
-  const brilho = `<circle cx="70" cy="70" r="66" fill="#FFE07A" opacity=".22"/><circle cx="70" cy="70" r="34" fill="#FFF3C4" opacity=".4"/>`;
   const cerca = (h) => `<rect x="10" y="4" width="18" height="${h - 8}" rx="5" fill="#FFF8EE" ${traco(4)}/><path d="${Array.from({ length: Math.floor((h - 30) / 40) }, (_, i) => `M12 ${22 + i * 40}h14v18H12z`).join('')}" fill="#E5645E"/><path d="M4 ${h - 30}l15-40 15 40z" fill="#F0A640" ${traco(3)}/><path d="M10 ${h - 46}h18" stroke="#fff" stroke-width="5"/>`;
   const saguao = `<rect x="22" y="18" width="256" height="196" fill="#4A6670"/><rect x="40" y="120" width="120" height="50" rx="6" fill="#8A6038" ${traco(3)}/><rect x="36" y="112" width="128" height="12" rx="4" fill="#D9A56E" ${traco(3)}/><path d="M22 196h256" stroke="#3C4F57" stroke-width="30"/><rect x="200" y="60" width="60" height="110" rx="4" fill="#7C8C90" ${traco(3)}/>`;
   const portaPredio = `<path d="M6 4h288v210H6zM22 18v196h256V18z" fill="#3C4334" fill-rule="evenodd" ${traco(5)}/>${portas('terreo', 22, 18, 256, 196, true)}<rect x="22" y="18" width="256" height="196" fill="none" ${traco(3)}/>`;
@@ -320,12 +341,11 @@ const AmbAndares = (() => {
     <path d="M46 104L62 52" ${traco(8)}/><path d="M50 50h22" ${traco(8)}/><circle cx="46" cy="66" r="9" fill="#FFE07A" ${traco(3)}/><rect x="168" y="96" width="34" height="9" rx="4" fill="#9AA5A8" ${traco(2.5)}/>` };
 
   function moveis(movel) {
-    const comBrilho = (x, y) => movel(x + 22, y - 200, 140, 140, brilho, 4950, 'tempo-brilho');
     return [
       // escritório: o elevador, o telefone e os potinhos do gato
       elevador('escritorio', movel),
       movel(TELEFONE.x, 1134, 120, 130, mesaTelefone, 1134, 'amb-telefone'),
-      movel(1600, 334, 120, 40, potes),
+      movel(1738, 334, 120, 40, potes),
       // estoque
       movel(1865, 1446, 300, 270, prateleira()),
       movel(1980, 1756, 220, 230, pallet('PALLET', 'DE FORA', '#E5645E')), movel(2330, 1756, 220, 230, pallet('PALLET', 'DE DENTRO', '#5E9C45')),
@@ -337,16 +357,17 @@ const AmbAndares = (() => {
       movel(2430, COB.yp + 32, 240, 290, churrasqueira), movel(2660, COB.yp + 26, 230, 110, bancada), movel(2840, 2602, 100, 80, caixaTermica),
       ...MESAS.flatMap((m) => [movel(m.x, m.y - 80, 250, 40, bancoMesa, m.y - 110), movel(m.x, m.y + 4, 250, 150, mesaComer, m.y)]),
       movel(PISCINA.trampolim.x + 106, PISCINA.trampolim.y + 25, 260, 80, trampolim, PISCINA.trampolim.y - 30, 'amb-trampolim'),
+      movel((COB.x0 + COB.x1) / 2, COB.y1, COB.x1 - COB.x0, COB.y1 - COB.y0, luzesCobertura(), 4950, 'amb-noite'),
       movel(1955, 3250, 90, 122, planta), movel(3290, 2625, 90, 122, planta),
       movel((COB.x0 + COB.deckX) / 2, COB.deckY + 8, COB.deckX - COB.x0 + 4, 92, grade(COB.deckX - COB.x0 + 4), COB.deckY + 10),
       movel(COB.deckX, COB.deckY + 14, 26, COB.deckY - COB.yp + 84, `<rect x="4" y="4" width="18" height="${COB.deckY - COB.yp + 76}" rx="7" fill="#7C8C90" ${traco(5)}/><path d="M13 16v${COB.deckY - COB.yp + 40}" stroke="#CDEBF3" stroke-width="5" stroke-linecap="round"/>`, COB.deckY + 12),
       // térreo
-      movel((TER.x0 + TER.x1) / 2, TER.y0 + 300, TER.x1 - TER.x0, 300, luzesTerreo(), 4950, 'tempo-brilho'),
+      movel((TER.x0 + TER.x1) / 2, TER.y1, TER.x1 - TER.x0, TER.y1 - TER.y0, luzesTerreo(), 4950, 'amb-noite'),
       movel(TER.porta, TER.yp + 2, 300, 214, saguao, TER.yp - 40), movel(TER.porta, TER.yp + 2, 300, 214, portaPredio, TER.yp - 4, 'amb-elevador amb-ele-terreo'),
       movel(2620, TER.yp + 72, 90, 122, planta), movel(2980, TER.yp + 72, 90, 122, planta),
       movel(2300, TER.yp + 92, 190, 100, banco, TER.yp + 50), movel(3300, TER.yp + 92, 190, 100, banco, TER.yp + 50),
       ...[2150, 2500, 3100, 3450].map((x) => movel(x, TER.y0 + 598, 200, 300, arvore)),
-      movel(2030, TER.y0 + 596, 70, 290, poste), movel(3570, TER.y0 + 596, 70, 290, poste), comBrilho(2030, TER.y0 + 596), comBrilho(3570, TER.y0 + 596),
+      movel(2030, TER.y0 + 596, 70, 290, poste), movel(3570, TER.y0 + 596, 70, 290, poste),
       movel(1966, TER.y0 + 582, 40, 268, cerca(268)), movel(3634, TER.y0 + 582, 40, 268, cerca(268)),
     ].join('');
   }

@@ -638,7 +638,7 @@ const Banco = (() => {
         const t = objeto(p.termo);
         return {
           termo: dia(t.d) ? { d: String(t.d), p: (Array.isArray(t.p) ? t.p : []).map(String).filter((x) => /^[A-Z]{5}$/.test(x)).slice(0, 6), f: t.f === 'v' || t.f === 'd' ? t.f : '' } : null,
-          conexo: Object.fromEntries(Object.entries(objeto(p.conexo)).filter(([d, r]) => dia(d) && /^[vd][0-4][0-3]$/.test(String(r))).map(([d, r]) => [d, String(r)]).sort().slice(-400)),
+          conexo: Object.fromEntries(Object.entries(objeto(p.conexo)).filter(([d, r]) => dia(d) && /^[vd]\d[0-3]$/.test(String(r))).map(([d, r]) => [d, String(r)]).sort().slice(-400)),
         };
       };
       const antes = conta.jogos?.palavras;

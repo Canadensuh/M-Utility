@@ -8,7 +8,9 @@
      chat e desafios. "fora" = a pessoa não está com o ambiente aberto agora.
    - Para não encher a rede, cada um avisa quando MUDA de direção; os outros
      computadores continuam o movimento sozinhos.
-   - Os outros cômodos (estoque, cobertura, térreo e o elevador) vêm do js/ambiente-andares.js.
+   - Os outros cômodos (estoque, cobertura, térreo e o elevador) vêm do js/ambiente-andares.js;
+     o banheiro (à esquerda do salão) e a cozinha (embaixo, pelo tapete), do js/ambiente-comodos.js.
+   - Em cima da cabeça fica o que o Helpy está fazendo (Trabalhando…, Jogando…, Almoçando…, Descansando…).
      No elevador, seta para cima sobe e seta para baixo desce (um andar por vez).
    - O céu e o clima vêm do js/ambiente-tempo.js; o gatinho, do js/ambiente-gato.js.
    Uso (js/fliperama.js): const salao = FlipSalao.criar({ ... }); salao.entrar(); salao.montar(el);
@@ -19,6 +21,7 @@ const FlipSalao = (() => {
   const AND = window.AmbAndares;      // estoque, cobertura e térreo (js/ambiente-andares.js)
   const TEMPO = window.AmbTempo;      // a hora do dia e o clima (js/ambiente-tempo.js)
   const GATO = window.AmbGato;        // o gatinho do escritório (js/ambiente-gato.js)
+  const COM = window.AmbComodos;      // o banheiro e a cozinha (js/ambiente-comodos.js)
   const L = ESC.X1;          // o tamanho do ambiente
   const L0 = 420;            // onde ele começa: a parede da esquerda (para o salão de jogos crescer, é só diminuir)
   const SALA = ESC.X0;       // onde a sala dos sofás acaba e o escritório começa
@@ -30,11 +33,14 @@ const FlipSalao = (() => {
   const LIMITE_CHAT = 100;
   const TAM = 112;           // o tamanho do Helpy
 
-  /** As máquinas (y = a base): a fileira do fundo e, no meio do salão, a dos jogos de palavras (só as que estão ligadas no js/fliperama-jogos.js). */
+  /** As máquinas (y = a base): a fileira do fundo (centralizada na parede) e, de lado na parede da esquerda,
+      as dos jogos de palavras (só as que estão ligadas no js/fliperama-jogos.js). */
   const MAQUINAS = [
-    ...[{ id: 'guitarra', x: 504 }, { id: 'ritmo', x: 668 }, { id: 'torre', x: 850 }, { id: 'entregador', x: 1032 }, { id: 'subida', x: 1214 }].map((m) => ({ ...m, y: 372 })),
-    ...[{ id: 'termo', x: 745 }, { id: 'conexo', x: 975 }].map((m) => ({ ...m, y: 572 })),   // dá para passar entre as duas
+    ...['guitarra', 'ritmo', 'torre', 'entregador', 'subida'].map((id, i) => ({ id, x: (L0 + 1350) / 2 + (i - 2) * 180, y: 372 })),
+    ...[{ id: 'termo', y: 620 }, { id: 'conexo', y: 860 }].map((m) => ({ ...m, x: L0 + 65, lado: true })),
   ].filter((m) => window.FlipJogos.JOGOS.some((j) => j.id === m.id));
+  /** Onde se fica para jogar (a máquina de lado é usada pela direita). */
+  const pertoDaMaquina = (m, x, y) => (m.lado ? Math.hypot(x - (m.x + 100), (y - (m.y - 44)) * 1.1) : Math.hypot(x - m.x, (y - m.y - 43) * 1.1));
   const LANCHES = { x: 1440, y: 370 };   // a máquina de lanche fica na sala dos sofás
   const RANKING = { x: 1620, y: 300 };
 
@@ -44,28 +50,31 @@ const FlipSalao = (() => {
     ...[848, 938].map((y) => ({ x: 1446, y, z: y, sx: 1532, sy: y + 6, vista: 'direita' })),
     ...[848, 938].map((y) => ({ x: 1794, y, z: y, sx: 1708, sy: y + 6, vista: 'esquerda' })),
     { x: 1540, y: 1072, z: 1074, sx: 1540, sy: 1112 }, { x: 1700, y: 1072, z: 1074, sx: 1700, sy: 1112 },
-    ...[555, 645].map((x) => ({ x, y: 984, z: 1002, sx: x, sy: 1050 })),
+    ...[1125, 1215].map((x) => ({ x, y: 984, z: 1002, sx: x, sy: 1050 })),
     ...ESC.LUGARES,                            // as cadeiras dos computadores (pc)
     ...AND.LUGARES,                            // sempre no fim: o número de cada lugar fica guardado
+    ...COM.LUGARES,                            // a cozinha, o vaso e o chuveiro
   ].map((l, i) => ({ ...l, id: i }));
+  const CHUVEIRO = LUGARES.findIndex((l) => l.banho);
 
   // onde não dá para pisar (x, y, largura, altura), pela altura dos pés
   const PAREDES = [
-    ...ESC.PAREDES, ...AND.PAREDES,
-    ...MAQUINAS.map((m) => [m.x - 78, m.y - 122, 156, 122]),
+    ...ESC.PAREDES, ...AND.PAREDES, ...COM.PAREDES,
+    ...MAQUINAS.map((m) => (m.lado ? [L0, m.y - 112, 124, 112] : [m.x - 78, m.y - 122, 156, 122])),
     [LANCHES.x - 62, 250, 124, 116],          // máquina de lanche
     [1336, 250, 28, 312],                      // a meia parede da sala
     [1470, 560, 300, 78],                      // sofá do fundo
     [1376, 742, 118, 224], [1746, 742, 118, 224],   // sofás dos lados
     [1580, 846, 80, 46],                      // mesinha
     [1494, 1034, 92, 40], [1654, 1034, 92, 40],   // pufes
-    [495, 938, 210, 76],                       // sofá da entrada
-    [515, 640, 290, 120],                      // mesa de hóquei
+    [1065, 938, 210, 76],                      // sofá da entrada
+    [655, 640, 290, 120],                      // mesa de hóquei
     [1055, 660, 150, 90],                       // garra
     [1256, 1080, 70, 50], [1800, 280, 60, 50], [442, 1080, 70, 50],   // plantas
   ];
-  const AREAS = [[L0 + 40, 292, L - 40, A - 26], ...AND.AREAS];
-  const PONTOS = [...ESC.PONTOS, ...AND.PONTOS];
+  const AREAS = [[L0 + 40, 292, L - 40, A - 26], ...AND.AREAS, ...COM.AREAS];
+  const PONTOS = [...ESC.PONTOS, ...AND.PONTOS, ...COM.PONTOS];
+  const X_MIN = COM.BAN.x0;   // a parede da esquerda do banheiro (o mapa começa aqui)
   /** Dá para pisar aqui? (agua: quem está dentro da piscina só nada nela) */
   const livre = (x, y, agua) => (agua ? AND.naPiscina(x, y) : AREAS.some(([a, b, c, d]) => x > a && x < c && y > b && y < d) && !PAREDES.some(([px, py, pw, ph]) => x > px - 24 && x < px + pw + 24 && y > py && y < py + ph + 10));
   const PIS = AND.PISCINA;
@@ -112,11 +121,26 @@ const FlipSalao = (() => {
       <g transform="translate(1756 50)"><svg width="104" height="122" viewBox="0 0 104 122">${TEMPO.vidro(104, 122)}</svg><rect width="104" height="122" rx="8" fill="none" ${traco(6)}/><path d="M52 0v122M0 61h104" ${traco(5)}/></g>
       <ellipse cx="1620" cy="868" rx="208" ry="152" fill="#A5473F" ${traco()}/><ellipse cx="1620" cy="868" rx="176" ry="124" fill="none" stroke="#F2D27A" stroke-width="7"/><ellipse cx="1620" cy="868" rx="140" ry="95" fill="#C4625A"/>
       <g transform="translate(885 1096)"><rect x="-120" y="-22" width="240" height="62" rx="12" fill="#3C4334" ${traco()}/><path d="M-100 -4h200M-100 12h200" stroke="#5D674F" stroke-width="5" stroke-dasharray="14 9"/></g>
-      <path d="M1686 ${A - 4}H${L}M${L - 4} ${PAREDE}V${A}" ${traco(9)}/>${AND.vidroFora(`M${L0 + 4} 0V${A - 4}H1364`)}
-    </svg>${AND.fundo()}`;
+      <path d="M1686 ${A - 4}H${L}M${L - 4} ${PAREDE}V${A}" ${traco(9)}/>${AND.vidroFora(`M${L0 + 4} 0V${COM.BAN.y0}`)}
+    </svg>${AND.fundo()}${COM.fundo()}`;
   }
   /** Um móvel: fica na frente ou atrás dos Helpys conforme a base (y). */
   const movel = (x, base, w, h, svg, z = base, extra = '') => `<svg class="sal-movel ${extra}" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" style="left:${x - w / 2}px;top:${base - h}px;z-index:${Math.round(z)}" aria-hidden="true">${svg}</svg>`;
+  /** A máquina de lado, encostada na parede da esquerda (a tela fica virada para a direita). */
+  function maquinaLado(j, arte) {
+    const nome = j.nome.replace(/[!,]/g, '').toUpperCase();
+    const tela = (sx, sy) => `<g transform="matrix(.42 .13 ${sx} ${sy} 0 0)">`;
+    return `<ellipse cx="64" cy="252" rx="60" ry="8" fill="rgba(0,0,0,.35)"/>
+      <path d="M8 6h78q10 0 10 10v34L78 118l40 20v32l-20 8v72H8z" fill="${j.cor}" ${traco(5)}/>
+      <path d="M8 6h16v244H8z" fill="rgba(0,0,0,.22)"/><path d="M24 40h56L68 110H24z" fill="rgba(255,255,255,.12)"/>
+      <path d="M8 6h78q10 0 10 10v22H8z" fill="#FFF3C4" ${traco(4)}/><path d="M14 12h70q6 0 6 6v14H14z" fill="${j.cor}"/>
+      <text x="0" y="0" transform="translate(58 112) rotate(-90)" text-anchor="middle" class="sal-letreiro" ${nome.length > 13 ? 'textLength="128" lengthAdjust="spacingAndGlyphs"' : ''}>${nome}</text>
+      <g transform="translate(96 50)">${tela(-0.27, 0.98)}<rect width="62" height="70" fill="#12180D"/><svg width="62" height="70" viewBox="0 0 120 80" preserveAspectRatio="xMidYMid slice">${arte}</svg><rect width="62" height="70" fill="none" ${traco(5)}/></g></g>
+      <g transform="translate(96 16)">${tela(0, 1)}<rect width="62" height="22" fill="#FFF3C4" ${traco(5)}/><rect x="6" y="5" width="50" height="12" fill="${j.cor}"/></g></g>
+      <path d="M78 118l40 20 12-4-38-19z" fill="#3C4334" ${traco(3.5)}/><path d="M104 128v-14" ${traco(5)}/><circle cx="104" cy="112" r="7" fill="#E5645E" ${traco(3)}/>
+      <path d="M98 178l14-4v70l-14 6z" fill="rgba(0,0,0,.3)" ${traco(3)}/><path d="M104 196v14" stroke="#F2C14E" stroke-width="3" stroke-linecap="round"/>
+      <rect x="24" y="196" width="50" height="40" rx="6" fill="#2D3227" ${traco(3.5)}/><path d="M38 208v12M60 208v12" stroke="#F2C14E" stroke-width="4" stroke-linecap="round"/>`;
+  }
   function maquina(j, arte) {
     const nome = j.nome.replace(/[!,]/g, '').toUpperCase();
     return `<ellipse cx="80" cy="250" rx="76" ry="9" fill="rgba(0,0,0,.35)"/>
@@ -138,7 +162,7 @@ const FlipSalao = (() => {
   function moveis(jogos, artes) {
     const de = (id) => jogos.find((j) => j.id === id);
     return [
-      ...MAQUINAS.map((m) => movel(m.x, m.y + 6, 160, 262, maquina(de(m.id), artes[m.id]), m.y, 'sal-maquina')),
+      ...MAQUINAS.map((m) => (m.lado ? movel(m.x, m.y + 6, 130, 262, maquinaLado(de(m.id), artes[m.id]), m.y, 'sal-maquina sal-de-lado') : movel(m.x, m.y + 6, 160, 262, maquina(de(m.id), artes[m.id]), m.y, 'sal-maquina'))),
       // máquina de lanche
       movel(LANCHES.x, LANCHES.y, 128, 236, `<ellipse cx="64" cy="228" rx="60" ry="8" fill="rgba(0,0,0,.35)"/><rect x="5" y="5" width="118" height="222" rx="12" fill="#D9534F" ${traco(5)}/><rect x="15" y="18" width="70" height="146" rx="6" fill="#DDF0F7" ${traco(3.5)}/>${[0, 1, 2, 3].map((l) => `<path d="M16 ${52 + l * 34}h68" ${traco(3)}/>${[0, 1, 2].map((c) => `<rect x="${21 + c * 21}" y="${32 + l * 34}" width="15" height="19" rx="3" fill="${['#F2C14E', '#5E9C45', '#4F86C6', '#E39B3B', '#8A63C9'][(l * 2 + c) % 5]}" ${traco(2)}/>`).join('')}`).join('')}<rect x="93" y="40" width="21" height="32" rx="4" fill="#23291B"/><path d="M97 52h13M97 61h13" stroke="#9FE870" stroke-width="3"/><rect x="22" y="178" width="56" height="26" rx="5" fill="#23291B"/>`),
       // a meia parede entre o salão e a sala
@@ -151,12 +175,12 @@ const FlipSalao = (() => {
       movel(1620, 900, 144, 78, `<g transform="scale(.8)"><ellipse cx="90" cy="86" rx="80" ry="8" fill="rgba(0,0,0,.25)"/><path d="M26 50v32M154 50v32" ${traco(9)}/><rect x="5" y="14" width="170" height="46" rx="20" fill="#C98B5A" ${traco()}/><path d="M22 26h136" stroke="rgba(255,255,255,.3)" stroke-width="5" stroke-linecap="round"/><rect x="40" y="16" width="20" height="20" rx="4" fill="#FFF8EE" ${traco(3)}/><path d="M60 21q9 5 0 10" fill="none" ${traco(3)}/><path d="M104 20h38l6 20h-50z" fill="#5B9BE0" ${traco(3)}/></g>`),
       ...[[1540, '#E39B3B'], [1700, '#8A63C9']].map(([x, cor]) => movel(x, 1080, 112, 70, `<ellipse cx="56" cy="60" rx="52" ry="8" fill="rgba(0,0,0,.25)"/><path d="M6 46q2-38 50-38t50 38q0 18-50 18T6 46z" fill="${cor}" ${traco()}/><ellipse cx="56" cy="30" rx="34" ry="13" fill="rgba(0,0,0,.14)"/>`, 1034)),
       // sofá da entrada
-      movel(600, 1016, 210, 104, sofa(210, '#E39B3B'), 960), movel(600, 1022, 210, 40, frente(210, '#E39B3B'), 1016, 'sal-frente'),
+      movel(1170, 1016, 210, 104, sofa(210, '#E39B3B'), 960), movel(1170, 1022, 210, 40, frente(210, '#E39B3B'), 1016, 'sal-frente'),
       // mesa de hóquei de ar
-      movel(660, 770, 300, 168, `<ellipse cx="150" cy="156" rx="140" ry="10" fill="rgba(0,0,0,.3)"/><path d="M32 100v52M268 100v52" ${traco(16)}/><rect x="5" y="30" width="290" height="96" rx="18" fill="#4F86C6" ${traco(5)}/><rect x="5" y="8" width="290" height="96" rx="18" fill="#3A6AA6" ${traco(5)}/><rect x="18" y="19" width="264" height="74" rx="10" fill="#F4FAFF" ${traco(3)}/><path d="M150 19v74" stroke="#E5645E" stroke-width="4"/><circle cx="150" cy="56" r="17" fill="none" stroke="#5B9BE0" stroke-width="4"/><circle cx="60" cy="56" r="13" fill="#E5645E" ${traco(3)}/><circle cx="238" cy="46" r="13" fill="#6FBF52" ${traco(3)}/><circle class="sal-disco" cx="120" cy="66" r="8" fill="#23291B"/>`),
+      movel(800, 770, 300, 168, `<ellipse cx="150" cy="156" rx="140" ry="10" fill="rgba(0,0,0,.3)"/><path d="M32 100v52M268 100v52" ${traco(16)}/><rect x="5" y="30" width="290" height="96" rx="18" fill="#4F86C6" ${traco(5)}/><rect x="5" y="8" width="290" height="96" rx="18" fill="#3A6AA6" ${traco(5)}/><rect x="18" y="19" width="264" height="74" rx="10" fill="#F4FAFF" ${traco(3)}/><path d="M150 19v74" stroke="#E5645E" stroke-width="4"/><circle cx="150" cy="56" r="17" fill="none" stroke="#5B9BE0" stroke-width="4"/><circle cx="60" cy="56" r="13" fill="#E5645E" ${traco(3)}/><circle cx="238" cy="46" r="13" fill="#6FBF52" ${traco(3)}/><circle class="sal-disco" cx="120" cy="66" r="8" fill="#23291B"/>`),
       // a máquina de garra
       movel(1130, 758, 156, 246, `<ellipse cx="78" cy="238" rx="72" ry="8" fill="rgba(0,0,0,.35)"/><rect x="6" y="6" width="144" height="230" rx="12" fill="#C58CF0" ${traco(5)}/><rect x="17" y="36" width="122" height="112" rx="6" fill="#E8F6FC" ${traco()}/><path d="M18 128q30-20 60-6t60-6v32H18z" fill="#F2D27A"/>${[[36, 124, '#E5645E'], [62, 132, '#5B9BE0'], [90, 126, '#6FBF52'], [118, 132, '#F0A640']].map(([x, y, c]) => `<circle cx="${x}" cy="${y}" r="13" fill="${c}" ${traco(3)}/><circle cx="${x - 4}" cy="${y - 2}" r="2" fill="${TINTA}"/><circle cx="${x + 4}" cy="${y - 2}" r="2" fill="${TINTA}"/>`).join('')}<g class="sal-garra"><path d="M78 38v30M78 68l-13 10v11M78 68l13 10v11" fill="none" ${traco(4)}/></g><text x="78" y="28" text-anchor="middle" class="sal-letreiro">PELÚCIAS</text><path d="M12 154h132v24H12z" fill="#3C4334" ${traco()}/><path d="M44 166v-13" ${traco(5)}/><circle cx="44" cy="152" r="7" fill="#E5645E" ${traco(3)}/><circle cx="104" cy="166" r="7" fill="#9FE870" ${traco(3)}/><rect x="28" y="192" width="44" height="30" rx="5" fill="#23291B"/>`),
-      ESC.moveis(movel), AND.moveis(movel),
+      ESC.moveis(movel), AND.moveis(movel), COM.moveis(movel),
       ...[[1290, 1136], [1830, 336], [476, 1136]].map(([x, y]) => movel(x, y, 90, 122, planta)),
     ].join('');
   }
@@ -305,7 +329,7 @@ const FlipSalao = (() => {
     const cracha = (p) => `<i class="sal-cracha" title="${Sessao.ROTULOS[p.perfil] || ''}">${icone(Avatar.ICONES[p.perfil] || Avatar.ICONES.usuario)}</i>`;   // o tipo de crachá, ao lado do nick
     function mover(p, d) {
       const num = (v, a, b, padrao) => (Number.isFinite(v) ? Math.max(a, Math.min(b, v)) : padrao);
-      const x = num(d.x, L0 + 41, L, p.x); const y = num(d.y, 0, AND.ALTURA, p.y);
+      const x = num(d.x, X_MIN + 36, L, p.x); const y = num(d.y, 0, AND.ALTURA, p.y);
       // a correção é suave (se estava longe, vai direto)
       const longe = p.x === undefined || Math.hypot(p.x - x, p.y - y) > 260;
       p.ex = longe ? 0 : (p.x + (p.ex || 0)) - x; p.ey = longe ? 0 : (p.y + (p.ey || 0)) - y;
@@ -504,11 +528,33 @@ const FlipSalao = (() => {
       corpo.innerHTML = `<div class="sal-p-in">${dep.desenho(quem, 'feliz', true)}</div>`;
       const rotulo = document.createElement('div');
       rotulo.className = 'sal-rotulo';
-      rotulo.innerHTML = `<div class="sal-fala" hidden></div><span class="sal-nome ${p === eu ? 'eu' : ''} ${p.fora ? 'fora' : ''}">${cracha(quem)}${esc(nomeDe(quem))}</span>`;
+      rotulo.innerHTML = `<div class="sal-fala" hidden></div><span class="sal-status" hidden></span><span class="sal-nome ${p === eu ? 'eu' : ''} ${p.fora ? 'fora' : ''}">${cracha(quem)}${esc(nomeDe(quem))}</span>`;
       mundo.append(corpo, rotulo);
-      f = { corpo, rotulo, dentro: corpo.querySelector('.sal-p-in'), bot: corpo.querySelector('.helpy-avatar'), fala: rotulo.querySelector('.sal-fala'), nome: rotulo.querySelector('.sal-nome') };
+      f = { corpo, rotulo, dentro: corpo.querySelector('.sal-p-in'), bot: corpo.querySelector('.helpy-avatar'), fala: rotulo.querySelector('.sal-fala'), status: rotulo.querySelector('.sal-status'), nome: rotulo.querySelector('.sal-nome') };
       figuras.set(p.sid, f);
       return f;
+    }
+    /** O que ele está fazendo (aparece em cima da cabeça, para todo mundo): l = o lugar onde está sentado. */
+    function statusDe(p, l) {
+      const j = p.jogo && jogos.find((x) => x.id === p.jogo);
+      if (j) return `Jogando ${j.nome}...`;
+      if (!l) return '';
+      if (l.pc >= 0 || l.modulo) return 'Trabalhando...';
+      if (l.cozinha) return 'Almoçando...';
+      if (l.banho) return 'Tomando banho...';
+      if (l.vaso) return 'No banheiro...';
+      return 'Descansando...';
+    }
+    /** No chuveiro ele fica com a skin de verão (e os óculos de sol no lugar do chapéu); saiu, volta tudo como era. */
+    function banho(f, sim) {
+      if (!!f.banho === sim) return;
+      f.banho = sim;
+      const c = f.bot.classList;
+      const trocar = (de, para) => { if (de) c.remove(de); if (para) c.add(para); };
+      if (sim) {
+        f.antes = ['skin-', 'm-ch-'].map((k) => [...c].find((x) => x.startsWith(k)) || '');
+        trocar(f.antes[1], 'm-ch-verao'); trocar(f.antes[0], 'skin-verao');
+      } else { trocar('m-ch-verao', f.antes[1]); trocar('skin-verao', f.antes[0]); }
     }
     function andar(p, dt) {
       if (p.rota) { seguirRota(p, dt); return; }
@@ -671,7 +717,9 @@ const FlipSalao = (() => {
       const ar = p.ar; const h = ar?.h || 0; const nada = !!p.agua && !ar && !l;
       f.corpo.style.transform = `translate(${x}px, ${y - h}px)`;
       f.corpo.style.zIndex = Math.round(l ? l.z : y);
-      f.corpo.classList.toggle('sentado', !!l);
+      const senta = !!l && !l.empe;   // no chuveiro ele fica em pé
+      f.corpo.classList.toggle('sentado', senta);
+      f.corpo.classList.toggle('no-banho', !!l?.banho);
       f.corpo.classList.toggle('na-agua', nada);
       f.corpo.classList.toggle('no-ar', !!ar);
       const giro = Math.round(ar?.g || 0);
@@ -681,7 +729,10 @@ const FlipSalao = (() => {
       const sono = anda || p.jogo ? 0 : p.sono || 0;
       let vista = vistaDe(p, l);
       if (vista === 'costas' && !anda && (humor || sono)) vista = p.vista = 'frente';   // de costas ninguém vê a cara dele
-      vestir(f, { vista, anda: !!anda, sentado: !!l, afk: sono > 0, humor: humor || ['feliz', 'sonolento', 'dormindo'][sono] });
+      vestir(f, { vista, anda: !!anda, sentado: senta, afk: sono > 0, humor: humor || ['feliz', 'sonolento', 'dormindo'][sono] });
+      banho(f, !!l?.banho);
+      const st = statusDe(p, l);
+      if (f.st !== st) { f.st = st; f.status.textContent = st; f.status.hidden = !st; }
       f.rotulo.style.transform = `translate(${x}px, ${y - h - TAM - 2 + (nada ? 20 : 0)}px)`;
       f.rotulo.style.zIndex = 5000 + Math.round(y);
       f.corpo.classList.toggle('jogando', !!p.jogo);
@@ -706,12 +757,13 @@ const FlipSalao = (() => {
         return Math.hypot(eu.x - E.x, eu.y - E.dentro) < 90 ? { tipo: 'subir', id: 'piscina', x: E.x, y: E.dentro - TAM - 56, rotulo: 'Subir' } : null;
       }
       const l0 = LUGARES[eu.sentado] || eu;
-      const lanche = eu.item && podeComer(eu.item) ? { tipo: 'consumir', id: eu.item, x: l0.x, y: l0.y - TAM - 142, rotulo: comida(eu.item).usar } : null;
+      const st = eu.sentado >= 0 ? 28 : 0;   // sentado, tem o status em cima da cabeça: a dica sobe
+      const lanche = eu.item && podeComer(eu.item) ? { tipo: 'consumir', id: eu.item, x: l0.x, y: l0.y - TAM - 142 - st, rotulo: comida(eu.item).usar } : null;
       if (lanche && eu.sentado >= 0) return lanche;
-      if (eu.sentado >= 0 && LUGARES[eu.sentado].pc >= 0) { const l = LUGARES[eu.sentado]; return { tipo: 'pc', id: l.pc, x: l.x, y: l.y - TAM - 76, rotulo: 'Usar computador' }; }
-      if (eu.sentado >= 0 && LUGARES[eu.sentado].modulo) { const l = LUGARES[eu.sentado]; return { tipo: 'modulo', id: l.modulo, nome: l.rotulo, x: l.x, y: l.y - TAM - 76, rotulo: 'Usar computador' }; }
-      if (eu.sentado >= 0) return { tipo: 'levantar', x: LUGARES[eu.sentado].x, y: LUGARES[eu.sentado].y - TAM - 78, rotulo: 'Levantar' };
-      const opcoes = MAQUINAS.map((m) => ({ tipo: 'jogo', id: m.id, dist: Math.hypot(eu.x - m.x, (eu.y - m.y - 43) * 1.1), raio: 100, x: m.x, y: m.y - 282, rotulo: jogos.find((j) => j.id === m.id).nome }));
+      if (eu.sentado >= 0 && LUGARES[eu.sentado].pc >= 0) { const l = LUGARES[eu.sentado]; return { tipo: 'pc', id: l.pc, x: l.x, y: l.y - TAM - 76 - st, rotulo: 'Usar computador' }; }
+      if (eu.sentado >= 0 && LUGARES[eu.sentado].modulo) { const l = LUGARES[eu.sentado]; return { tipo: 'modulo', id: l.modulo, nome: l.rotulo, x: l.x, y: l.y - TAM - 76 - st, rotulo: 'Usar computador' }; }
+      if (eu.sentado >= 0) return { tipo: 'levantar', x: LUGARES[eu.sentado].x, y: LUGARES[eu.sentado].y - TAM - 78 - st, rotulo: LUGARES[eu.sentado].sair || 'Levantar' };
+      const opcoes = MAQUINAS.map((m) => ({ tipo: 'jogo', id: m.id, dist: pertoDaMaquina(m, eu.x, eu.y), raio: m.lado ? 92 : 100, x: m.x + (m.lado ? 14 : 0), y: m.y - 282, rotulo: jogos.find((j) => j.id === m.id).nome }));
       opcoes.push({ tipo: 'ranking', dist: Math.hypot(eu.x - RANKING.x, eu.y - RANKING.y), raio: 120, x: RANKING.x, y: 34, rotulo: 'Ranking' });
       PONTOS.forEach((p) => { if (!(eu.item && p.tipo === 'pegar')) opcoes.push({ tipo: p.tipo, id: p.id, dist: Math.hypot(Math.max(0, Math.abs(eu.x - p.x) - (p.larg || 0)), eu.y - p.y), raio: p.raio, x: p.x, y: p.topo, rotulo: p.rotulo }); });
       const ocupados = new Set(naTela().map((p) => p.sentado));
@@ -721,7 +773,7 @@ const FlipSalao = (() => {
         const quem = l && naTela().find((o) => o.sentado === l.id);
         if (quem) opcoes.push({ tipo: 'puxar', id: l.id, alvo: quem.sid, dist: Math.hypot(eu.x - l.sx, eu.y - l.sy), raio: (l.raio || 74) + 12, x: l.x, y: l.y - TAM - 76, rotulo: 'Puxar da cadeira' });
       });
-      LUGARES.forEach((l) => { if (!ocupados.has(l.id)) opcoes.push({ tipo: 'sentar', id: l.id, dist: Math.hypot(eu.x - l.sx, eu.y - l.sy), raio: l.raio || 74, x: l.x, y: l.y - 74, rotulo: 'Sentar' }); });
+      LUGARES.forEach((l) => { if (!ocupados.has(l.id)) opcoes.push({ tipo: 'sentar', id: l.id, dist: Math.hypot(eu.x - l.sx, eu.y - l.sy), raio: l.raio || 74, x: l.x, y: l.y - (l.empe ? TAM + 40 : 74), rotulo: l.acao || 'Sentar' }); });
       const g = gatoAgora;
       if (g && g.estado !== 'anda') opcoes.push({ tipo: 'gato', id: 'gato', dist: Math.hypot(eu.x - g.x, (eu.y - g.y) * 1.2), raio: 92, x: g.x, y: g.y - 96, rotulo: 'Carinho' });
       if (motos.get(sid)?.fase === 'parada' && !eu.item) opcoes.push({ tipo: 'moto', id: 'pedido', dist: Math.hypot(Math.max(0, Math.abs(eu.x - AND.MOTO.x) - 90), eu.y - AND.MOTO.y), raio: 96, x: AND.MOTO.x, y: AND.MOTO.y - 236, rotulo: 'Pegar pedido' });
@@ -731,7 +783,8 @@ const FlipSalao = (() => {
     }
     /** O pedido só se come na sala dos sofás (sentado no sofá ou num pufe, ou em pé perto da mesinha). */
     const naSala = () => (eu.sentado >= 0 ? eu.sentado <= 8 : Math.hypot(eu.x - MESINHA.x, eu.y - MESINHA.y) < 170);
-    const podeComer = (id) => comida(id)?.so !== 'sala' || naSala();
+    const naCozinha = () => eu.sentado >= 0 && !!LUGARES[eu.sentado].cozinha;
+    const podeComer = (id) => (comida(id)?.so === 'sala' ? naSala() : comida(id)?.so === 'cozinha' ? naCozinha() : true);
     function interagir() {
       const p = perto;
       if (!p || p.tipo === 'cabine') return;
@@ -946,6 +999,7 @@ const FlipSalao = (() => {
       if ((eu.dx || eu.dy) && !eu.rota && agora - ultimoEnvio > 1000) avisar();
       verDonos();
       mundo.querySelectorAll('.esc-monitor').forEach((m) => { const i = LUGARES.findIndex((l) => String(l.pc ?? l.tela) === m.dataset.monitor); m.classList.toggle('ligado', donos.has(i)); });
+      mundo.querySelector('.amb-chuveiro')?.classList.toggle('ligado', donos.has(CHUVEIRO));
       gente.forEach((p) => {
         if ((p.dx || p.dy) && agora - p.visto > 2600) { p.dx = 0; p.dy = 0; }   // parou de avisar
         andar(p, dt);
@@ -961,7 +1015,7 @@ const FlipSalao = (() => {
       const w = v.clientWidth; const h = v.clientHeight;
       const l = LUGARES[eu.sentado] || eu;
       const s = Math.max(0.62, Math.min(1.25, h / 700));
-      const caixa = AND.camera(l.x, l.y) || [L0 - 300, 0, L, AND.CEU];
+      const caixa = AND.camera(l.x, l.y) || [X_MIN - 300, 0, L, AND.CEU];
       const [x0, y0, x1, y1] = caixa;
       const alvoX = (x1 - x0) * s < w ? (x0 + x1) / 2 * s - w / 2 : Math.max(x0 * s, Math.min(x1 * s - w, l.x * s - w / 2));
       const alvoY = (y1 - y0) * s < h ? (y0 + y1) / 2 * s - h / 2 : Math.max(y0 * s, Math.min(y1 * s - h, (l.y - 60) * s - h / 2));
@@ -1031,7 +1085,7 @@ const FlipSalao = (() => {
       // a sacada tem duas: a de sempre e a de baixo (a rua que só aparece olhando da sacada)
       const fora = [[ESC.SACADA + 14, 0, L - ESC.SACADA - 14, A, 'tempo-sacada'], [ESC.SACADA + 14, A, L - ESC.SACADA - 14, ESC.VISTA_BAIXO, 'tempo-sacada-baixo'], ...AND.FORA].map(([x, y, w, h, c]) => TEMPO.camada(x, y, w, h, 4900, c)).join('');
       raiz.innerHTML = `<div class="sal" data-fase="${t.fase}" data-clima="${t.clima}">
-        <div class="sal-visao">${TEMPO.tela()}<div class="sal-mundo" style="width:${L}px;height:${AND.ALTURA}px">${TEMPO.ceu(L, AND.CEU)}${fundo()}${moveis(jogos, artes)}${fora}<button type="button" class="sal-dica" tabindex="-1" hidden></button></div>
+        <div class="sal-visao">${TEMPO.tela()}<div class="sal-mundo" style="width:${L}px;height:${AND.ALTURA}px">${TEMPO.ceu(L, AND.CEU, X_MIN - 420)}${fundo()}${moveis(jogos, artes)}${fora}<button type="button" class="sal-dica" tabindex="-1" hidden></button></div>
           <div class="sal-roda" role="menu" aria-label="Emotes" hidden>${EMOTES.map((m, i) => `<button type="button" role="menuitem" tabindex="-1" data-emote="${i}" style="--a:${i * 360 / EMOTES.length}deg" aria-label="${m.nome}" title="${m.nome}"><span class="skin-mini">${dep.desenho(dep.eu(), m.humor)}</span></button>`).join('')}</div></div>
         <aside class="sal-lado">
           <header class="sal-cab">${icone('equipe')} No ambiente <b class="sal-quantos">1</b><span class="sal-rede"></span></header>

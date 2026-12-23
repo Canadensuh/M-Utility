@@ -98,9 +98,10 @@ const AmbEscritorio = (() => {
 
   /** A vista: a cidade lá embaixo, o sol, nuvens, pássaros e os carros na avenida (só isso se mexe). */
   const VISTA_BAIXO = 440;   // a continuação da cidade, que só aparece olhando da sacada
-  function vista(parte = 'cima') {
+  function vista(parte = 'cima', acesas = null) {
     const w = X1 - SACADA; const h = ALTO;
-    const predio = (x, y, lg, base, cor, luz, col) => { let j = ''; for (let b = y + 18; b < base - 22; b += 28) for (let a = 0; a < col; a++) if ((a * 7 + b) % 5) j += `<rect x="${(x + 11 + a * ((lg - 14) / col)).toFixed(1)}" y="${b}" width="${((lg - 14) / col - 7).toFixed(1)}" height="14" rx="2"/>`; return `<rect x="${x}" y="${y}" width="${lg}" height="${base - y}" fill="${cor}" stroke="#55788F" stroke-width="3"/><rect x="${x - 4}" y="${y - 7}" width="${lg + 8}" height="11" rx="3" fill="${cor}" stroke="#55788F" stroke-width="3"/><g fill="${luz}">${j}</g>`; };
+    // acesas: junta as janelas que ficam com a luz acesa de noite (js: luzesVista)
+    const predio = (x, y, lg, base, cor, luz, col) => { let j = ''; for (let b = y + 18; b < base - 22; b += 28) for (let a = 0; a < col; a++) if ((a * 7 + b) % 5) { const jx = (x + 11 + a * ((lg - 14) / col)).toFixed(1); const jw = ((lg - 14) / col - 7).toFixed(1); j += `<rect x="${jx}" y="${b}" width="${jw}" height="14" rx="2"/>`; if (acesas && TEMPO.sorte(Math.round(jx * 3 + b * 7)) < 0.62) acesas.push([+jx, b, +jw]); } return `<rect x="${x}" y="${y}" width="${lg}" height="${base - y}" fill="${cor}" stroke="#55788F" stroke-width="3"/><rect x="${x - 4}" y="${y - 7}" width="${lg + 8}" height="11" rx="3" fill="${cor}" stroke="#55788F" stroke-width="3"/><g fill="${luz}">${j}</g>`; };
     const nuvem = (x, y, s, n) => `<g transform="translate(${x} ${y}) scale(${s})"><path class="esc-nuvem n${n}" d="M20 40q-20 0-18-16t20-14Q30-10 52-6t28 18q26-4 26 14t-22 14z" fill="#fff"/></g>`;
     const passaro = (y, n, s) => `<g transform="translate(-50 ${y})"><g class="esc-voa v${n}"><g transform="scale(${s})"><path class="esc-asa" d="M-18-9Q-8-14 0 0 8-14 18-9" fill="none" stroke="#33505F" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/></g></g></g>`;
     const copas = (y, r, n, cor, d) => Array.from({ length: n }, (_, i) => { const x = i * (w / (n - 1)) + ((i * d) % 17); const b = y + ((i * 13) % 5) * 5; return `<circle cx="${x.toFixed(0)}" cy="${b}" r="${r + ((i * 7) % 4) * 4}" fill="${cor[i % cor.length]}" stroke="#3F6B34" stroke-width="3"/><path d="M${(x - r * .45).toFixed(0)} ${b - r * .3}q${r * .4}-${r * .45} ${r * .8}-${r * .1}" fill="none" stroke="rgba(255,255,255,.3)" stroke-width="5" stroke-linecap="round"/>`; }).join('');
@@ -133,6 +134,23 @@ const AmbEscritorio = (() => {
       ${passaro(120, 1, 1)}${passaro(152, 2, .75)}${passaro(96, 3, .8)}${passaro(262, 4, .62)}${passaro(290, 5, .55)}
       <rect x="-4" width="22" height="${h}" fill="#C9D8DC" ${traco(5)}/>`;
   }
+  /** De noite, por cima do escuro: as janelas acesas dos prédios, a lua, a luz da antena e os faróis dos carros (andam junto com eles). */
+  function luzesVista(parte = 'cima') {
+    const acesas = [];
+    vista(parte, acesas);
+    const p = parte === 'cima' ? 'escNc' : 'escNb';
+    const jan = (m) => acesas.map(([x, y, l]) => `<rect x="${(x - m).toFixed(1)}" y="${y - m}" width="${(l + m * 2).toFixed(1)}" height="${14 + m * 2}" rx="${2 + m}"/>`).join('');
+    const carros = (l) => l.map(([y, n, van]) => `<g transform="translate(-120 ${y})"><g class="esc-carro c${n}">${TEMPO.farol(van ? 92 : 96, 17, 5, `${p}F`, `${p}L`, `${p}R`)}</g></g>`).join('');
+    // a luz não passa por cima do deck da sacada (ele fica na frente da vista)
+    const d = DECK.x - SACADA + 8;
+    const corte = parte === 'cima' ? `<clipPath id="${p}C"><path clip-rule="evenodd" d="M0 0H${X1 - SACADA}V${ALTO}H0zM0 ${DECK.y0 - 92}H${d}V${DECK.y1 + 86}H0z"/></clipPath>` : '';
+    return `<defs>${TEMPO.gradFarol(`${p}F`)}${TEMPO.gradiente(`${p}L`, '#FFE07A')}${TEMPO.gradiente(`${p}R`, '#FF5A4E')}${corte}</defs><g class="amb-acende" ${corte ? `clip-path="url(#${p}C)"` : ''}>
+      ${parte === 'cima' ? TEMPO.astrosNoite(690, 170, X1 - SACADA, 470, `${p}Lua`) : ''}
+      <g fill="#FFC24A" opacity=".14">${jan(8)}</g><g fill="#FFD36B" opacity=".34">${jan(3)}</g><g fill="#FFEFB8">${jan(0)}</g>
+      ${parte === 'cima' ? `<g class="sal-luz">${TEMPO.luz(536, 376, 22, `${p}R`)}</g>` : ''}
+      ${carros(parte === 'cima' ? [[1026, 1, 0], [1024, 2, 1], [1076, 3, 0], [1076, 4, 0]] : [[206, 2, 0], [256, 4, 1]])}</g>`;
+  }
+
   /** O deck: o piso, o tapete e a espessura embaixo (ele "sai" da parede do prédio). */
   function deck() {
     const l = DECK.x - SACADA; const a = DECK.y1 - DECK.y0;
@@ -178,6 +196,9 @@ const AmbEscritorio = (() => {
       // a sacada
       movel((SACADA + X1) / 2, ALTO, X1 - SACADA, ALTO, vista(), 1, 'esc-vista'),
       movel((SACADA + X1) / 2, ALTO + VISTA_BAIXO, X1 - SACADA, VISTA_BAIXO, vista('baixo'), 1, 'esc-vista esc-vista-baixo'),
+      // de noite: as luzes por cima do escuro (tempo-sacada fica em 4900)
+      movel((SACADA + X1) / 2, ALTO, X1 - SACADA, ALTO, luzesVista(), 4950, 'esc-vista amb-noite'),
+      movel((SACADA + X1) / 2, ALTO + VISTA_BAIXO, X1 - SACADA, VISTA_BAIXO, luzesVista('baixo'), 4950, 'esc-vista esc-vista-baixo amb-noite'),
       movel((SACADA + DECK.x) / 2 + 3, DECK.y1 + 82, DECK.x - SACADA + 34, DECK.y1 - DECK.y0 + 82, deck(), 2),
       movel((SACADA + DECK.x) / 2, DECK.y0 + 8, DECK.x - SACADA, 92, grade(DECK.x - SACADA), DECK.y0),
       movel(3330, DECK.y0 + 12, 132, 52, `<g class="esc-brisa">${floreira}</g>`, DECK.y0 + 1),
