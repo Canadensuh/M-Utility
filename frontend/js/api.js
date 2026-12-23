@@ -653,7 +653,7 @@ const Banco = (() => {
       // o Termo dos outros não vai junto (os palpites de quem já acertou entregariam a palavra do dia)
       const jogosDe = (c) => { if (!c.jogos || c.id === eu.id) return c.jogos || null; const { palavras, ...resto } = c.jogos; return resto; };
       return db.contas.filter((c) => c.ativo).map((c) => ({
-        id: c.id, nome: c.nome, perfil: c.perfil, jogos: jogosDe(c),
+        id: c.id, nome: c.nome, perfil: c.perfil, jogos: jogosDe(c), ...(Sessao.recurso(c, 'ambiente') ? {} : { semAmbiente: true }),
         helpy: { ...(c.helpy || {}), visual: { ...(c.helpy?.visual || {}), skin: c.helpy?.visual?.skin || (c.perfil === 'suporte' || /^(totalguest|crossetr)@/i.test(c.email || '') ? 'total' : 'padrao') } },
       }));
     },

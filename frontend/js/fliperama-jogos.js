@@ -10,6 +10,7 @@
      outras é segurar. A energia sobe com os acertos e desce com os erros.
    - Termo do Helpy e Conexo do Helpy (palavras: true): a fileira do meio do salão. Não usam o
      canvas; ficam em js/fliperama-palavras.js (aqui só o nome, a cor e a arte da máquina).
+     Desligados por enquanto (PALAVRAS = false): somem do salão e do ranking; os dados ficam guardados.
    Cada fábrica recebe a "api" da partida (js/fliperama.js): pontos, extra, heroi, rival,
    fim (acabou sozinho), caiu (perdeu o duelo) e duelo ({ semente, enviar } ou null).
    A música e os sons são gerados pelo navegador (sem arquivos).
@@ -19,6 +20,7 @@ const FlipJogos = (() => {
   const W = 960;
   const H = 540;
   const TINTA = '#23291B';
+  const PALAVRAS = false;   // Termo e Conexo: true = voltam para a fileira do meio do salão
 
   const JOGOS = [
     { id: 'ritmo', nome: 'Esteira Maluca', cor: '#E39B3B', teclas: ['←', '↓', '↑', '→'], unidade: 'segundos', solo: 'Contra a CPU', duelo: true, cpu: true },
@@ -28,7 +30,7 @@ const FlipJogos = (() => {
     { id: 'guitarra', nome: 'Guitarra do Helpy', cor: '#D64C62', teclas: ['A', 'S', 'D', '←', '→'], unidade: 'pontos', solo: 'Jogar' },
     { id: 'termo', nome: 'Termo do Helpy', cor: '#2E8C7C', teclas: ['A–Z', 'Enter', '⌫'], unidade: 'vitórias', solo: 'Jogar', palavras: true },
     { id: 'conexo', nome: 'Conexo do Helpy', cor: '#B8487E', teclas: ['Mouse'], unidade: 'vitórias', solo: 'Jogar', palavras: true },
-  ];
+  ].filter((j) => PALAVRAS || !j.palavras);
 
   // ---------- utilidades ----------
   const aleat = (a, b) => a + Math.random() * (b - a);

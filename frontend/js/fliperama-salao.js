@@ -30,11 +30,11 @@ const FlipSalao = (() => {
   const LIMITE_CHAT = 100;
   const TAM = 112;           // o tamanho do Helpy
 
-  /** As máquinas (y = a base): a fileira do fundo e, no meio do salão, a dos jogos de palavras. */
+  /** As máquinas (y = a base): a fileira do fundo e, no meio do salão, a dos jogos de palavras (só as que estão ligadas no js/fliperama-jogos.js). */
   const MAQUINAS = [
     ...[{ id: 'guitarra', x: 504 }, { id: 'ritmo', x: 668 }, { id: 'torre', x: 850 }, { id: 'entregador', x: 1032 }, { id: 'subida', x: 1214 }].map((m) => ({ ...m, y: 372 })),
     ...[{ id: 'termo', x: 745 }, { id: 'conexo', x: 975 }].map((m) => ({ ...m, y: 572 })),   // dá para passar entre as duas
-  ];
+  ].filter((m) => window.FlipJogos.JOGOS.some((j) => j.id === m.id));
   const LANCHES = { x: 1440, y: 370 };   // a máquina de lanche fica na sala dos sofás
   const RANKING = { x: 1620, y: 300 };
 
@@ -170,6 +170,7 @@ const FlipSalao = (() => {
     const gente = new Map();   // sid → pessoa
     let presentes = new Set();
     const ignorados = new Set();   // eu mesmo, em outra aba
+    const barrados = new Set();    // uid dos crachás com o Ambiente Virtual desligado (Crachás › Recursos)
     let conversa = [];         // { id, uid, nome, txt, sistema }
     let lembrado = false;      // já sei onde eu tinha ficado (antes disso não guarda nada)
     let mexi = false;          // já andei ou sentei depois de entrar
@@ -236,6 +237,8 @@ const FlipSalao = (() => {
       voltarAoLugar(daqui);
       const [g, contas] = await Promise.all([window.Nuvem?.ambiente?.ler?.(), dep.contas()]);
       if (!vivo) return;
+      contas.forEach((c) => { if (c?.semAmbiente) barrados.add(c.id); });
+      for (const [k, p] of gente) if (barrados.has(p.uid)) { ignorados.add(k); tirar(k, true); }
       const minha = g?.gente.find((p) => p.uid === meu.uid);
       if (minha && !mexi && String(minha.em || '') > String(daqui?.em || '')) { voltarAoLugar(minha); avisar(); }
       if (!minha && !daqui && !mexi) { const i = dep.mesas().findIndex((m) => m?.id === meu.uid); if (i >= 0) { voltarAoLugar({ x: 0, y: 0, s: LUGARES.findIndex((l) => l.pc === i) }); avisar(); } }
@@ -248,6 +251,7 @@ const FlipSalao = (() => {
         if ([...gente.values()].some((p) => p.uid === d.uid)) return;
         const conta = contas.find((c) => c.id === d.uid);
         if (!conta && contas.length > 1) return;   // crachá suspenso ou apagado
+        if (barrados.has(d.uid)) return;           // o crachá não tem o Ambiente Virtual
         const p = { sid: `u${d.uid}`, fora: true, em: String(d.em || ''), ...limpo({ ...d, helpy: conta?.helpy || d.helpy, perfil: conta?.perfil || d.perfil }) };
         const l = LUGARES[d.s] || (livre(d.x, d.y) ? null : { sx: 780 + (d.uid % 5) * 60, sy: 1040 });   // onde parou não existe mais: na entrada
         mover(p, { x: l ? l.sx : d.x, y: l ? l.sy : d.y, s: d.s });
@@ -318,6 +322,7 @@ const FlipSalao = (() => {
       const de = texto(d.de, 40);
       if (!de || de === sid || ignorados.has(de)) return;
       if (d.t === 'oi') {
+        if (barrados.has(Number(d.eu?.uid))) { ignorados.add(de); return; }
         const novo = !gente.has(de);
         const p = gente.get(de) || { sid: de };
         Object.assign(p, limpo(d.eu));
