@@ -473,6 +473,11 @@ const Nuvem = (() => {
         if (data?.length) await cliente.from(TABELA).delete().eq('colecao', 'ambiente-chat').in('id', data.map((l) => l.id));
       } catch { /* a mensagem já foi para quem está na sala */ }
     },
+    /** Apaga de vez uma mensagem (a tela só oferece apagar as próprias). */
+    async apagar(id) {
+      if (!ligado() || !id) return;
+      try { await cliente.from(TABELA).delete().eq('colecao', 'ambiente-chat').eq('id', String(id)); } catch { /* já sumiu para quem está na sala */ }
+    },
   };
 
   // ---------- salas ao vivo (o Ambiente Virtual) ----------

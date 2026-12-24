@@ -4,13 +4,17 @@
    - Mesa: todas as etiquetas que o Helpy pegou (é o histórico),
      vistas como ETIQUETAS ou como TABELA, com busca, caixinha + X
      para excluir e a planilha.
-   - Gerar etiqueta: a impressora (mesmo desenho da impressora do
+   - Gerar etiqueta: dois cards, Etiqueta Master e Etiqueta de Identificação.
+   - Master: a impressora (mesmo desenho da impressora do
      HelpIA) no meio da mesa. A engrenagem em cima dela muda a ROTA
      e a PRÓXIMA etiqueta (com o PIN). As teclas 1 e 4: 1 etiqueta
      ou 4 etiquetas com o MESMO código. Ela sai, vai para a mão do
      Helpy e segue para a Zebra de verdade.
    - O código é progressivo e nunca repete: se a próxima já estiver
      na mesa, pula para a seguinte livre.
+   - Identificação: a mesma impressora, com o visor virando um campo. O que
+     se escreve sai no meio de uma etiqueta toda preta, com a logo da Total
+     no canto (sem código, data nem local). Não vai para a mesa.
    - Administrador: painel com o PIN, a próxima etiqueta e os números.
    O desenho da etiqueta (HTML e ZPL) fica em js/etiqueta-cross.js.
    ========================================================= */
@@ -33,18 +37,20 @@ const apelido = () => esc(Helpy.apelido(usuario?.nome));
 const ROTAS = ['SAO', 'ETR', 'TZX'];
 const CHAVE_ROTA = `mutility-cross-rota:${usuario?.id || 'anon'}`;
 const CHAVE_VISAO = 'mutility-cross-visao';
+const CHAVE_ID = `mutility-cross-identificacao:${usuario?.id || 'anon'}`;   // a última identificação escrita
 const rotaValida = (r) => /^[A-Z0-9]{2,10}$/.test(String(r || ''));
 
 let etiquetas = [];        // mais novas primeiro
 let proximo = null;        // número da próxima etiqueta (já pulando as que existem)
 let prefixo = BASE.prefixo || 'etr';
 let pinAtual = '';         // só o administrador recebe
-let etapa = 'mesa';        // mesa | impressora | ver
+let etapa = 'mesa';        // mesa | escolha (os dois cards) | impressora (master) | identificacao | ver
 let vista = null;          // id da etiqueta aberta
 let imprimindo = false;
 let visao = lerPreferencia(CHAVE_VISAO, 'etiquetas') === 'tabela' ? 'tabela' : 'etiquetas';
 let mostrar = 48;          // quantas etiquetas aparecem na mesa (o resto em "Mostrar mais")
 let rota = (() => { const r = lerPreferencia(CHAVE_ROTA, 'SAO'); return rotaValida(r) ? r : 'SAO'; })();
+let idTexto = EtiquetaCross.limparId(lerPreferencia(CHAVE_ID, ''));
 const selecionados = new Set();
 
 const tecla = (classe, atributos, html) => `<button type="button" class="btn ${classe}" ${atributos}>${html}</button>`;
@@ -87,6 +93,7 @@ async function atualizar() {
   placar();
   if (!mudou || imprimindo) return;
   if (etapa === 'impressora') { atualizarImpressora(); desenharAdmin(); return; }   // não redesenha a impressora
+  if (etapa === 'escolha' || etapa === 'identificacao') return;                    // nada da mesa aparece aqui
   desenhar();
 }
 window.atualizar = atualizar;   // o banco online chama quando outro computador imprime
@@ -130,9 +137,12 @@ function cabecalho() {
           `data-excluir-marcados aria-label="${n ? `Excluir ${plural(n, 'etiqueta marcada', 'etiquetas marcadas')}` : 'Excluir etiquetas marcadas'}" title="${n ? 'Excluir as etiquetas marcadas' : 'Marque a caixinha de uma etiqueta para excluir'}"`,
           `${ic('x')}${n ? `<span class="excluir-qtd">${n}</span>` : ''}`));
     }
-  } else if (etapa === 'impressora') {
+  } else if (etapa === 'escolha') {
     elTitulo.innerHTML = `${ic('impressora')} Gerar etiqueta <span class="titulo-filtro">· ${esc(BASE.titulo)}</span>`;
     esq.push(tecla('btn-voltar', 'data-ir="mesa"', '← Voltar para a mesa'));
+  } else if (etapa === 'impressora' || etapa === 'identificacao') {
+    elTitulo.innerHTML = `${ic('impressora')} ${etapa === 'impressora' ? 'Etiqueta Master' : 'Etiqueta de Identificação'} <span class="titulo-filtro">· ${esc(BASE.titulo)}</span>`;
+    esq.push(tecla('btn-voltar', 'data-ir="escolha"', '← Voltar'));
   } else if (etapa === 'ver') {
     const e = etiquetas.find((x) => x.id === vista);
     elTitulo.innerHTML = `${ic('etiqueta')} Etiqueta ${esc(e?.codigo || '')}`;
@@ -158,6 +168,8 @@ function desenhar() {
   cabecalho();
   document.body.dataset.crossEtapa = etapa;
   if (etapa === 'impressora') desenharImpressora();
+  else if (etapa === 'escolha') desenharEscolha();
+  else if (etapa === 'identificacao') desenharIdentificacao();
   else if (etapa === 'ver') desenharVer();
   else desenharMesa();
 }
@@ -416,26 +428,7 @@ async function imprimir(qtd) {
     zebra.classList.remove('imprimindo');
     await espera(350);
     // 2) jogando para a mão do Helpy
-    const escritorioEl = document.querySelector('.escritorio');
-    const helpyEl = escritorioEl?.querySelector('.helpy-avatar') || escritorioEl;
-    helpy.humor('acenando');
-    const papeis = [...saida.querySelectorAll('.zebra-papel')].reverse();
-    await Promise.all(papeis.map((p, i) => espera(i * 150).then(async () => {
-      if (!helpyEl) return;
-      const voo = Efeitos.voar(p.querySelector('.etqx') || p, helpyEl, { duracao: 900, escalaFinal: .16 });
-      p.style.visibility = 'hidden';
-      await voo;
-    })));
-    if (escritorioEl) {
-      const mao = document.createElement('span');
-      mao.className = 'ticket-na-mao';
-      mao.innerHTML = `${ic('etiqueta')} ${esc(e.codigo)}${copiasDe(e) > 1 ? ` ×${copiasDe(e)}` : ''}`;
-      escritorioEl.appendChild(mao);
-      escritorioEl.classList.remove('pegou'); void escritorioEl.offsetWidth; escritorioEl.classList.add('pegou');
-      setTimeout(() => mao.remove(), 2200);
-    }
-    helpy.humor('comemorando', 1400);
-    saida.innerHTML = '';
+    await entregarAoHelpy(saida, `${ic('etiqueta')} ${esc(e.codigo)}${copiasDe(e) > 1 ? ` ×${copiasDe(e)}` : ''}`);
     document.getElementById('visorCodigo').textContent = codigoDe(proximo);
     // 3) e daí direto para a Zebra
     const resultado = await EtiquetaCross.imprimir([e]).catch((erro) => ({ ok: false, erro: erro.message }));
@@ -447,6 +440,31 @@ async function imprimir(qtd) {
     travar(false);
     document.getElementById('zebra')?.classList.remove('imprimindo');
   }
+}
+
+/** Os papéis que saíram da impressora voam para a mão do Helpy, e ele mostra o que pegou (naMao). */
+async function entregarAoHelpy(saida, naMao) {
+  const espera = (ms) => new Promise((ok) => setTimeout(ok, ms));
+  const escritorioEl = document.querySelector('.escritorio');
+  const helpyEl = escritorioEl?.querySelector('.helpy-avatar') || escritorioEl;
+  helpy.humor('acenando');
+  const papeis = [...saida.querySelectorAll('.zebra-papel')].reverse();
+  await Promise.all(papeis.map((p, i) => espera(i * 150).then(async () => {
+    if (!helpyEl) return;
+    const voo = Efeitos.voar(p.querySelector('.etqx') || p, helpyEl, { duracao: 900, escalaFinal: .16 });
+    p.style.visibility = 'hidden';
+    await voo;
+  })));
+  if (escritorioEl) {
+    const mao = document.createElement('span');
+    mao.className = 'ticket-na-mao';
+    mao.innerHTML = naMao;
+    escritorioEl.appendChild(mao);
+    escritorioEl.classList.remove('pegou'); void escritorioEl.offsetWidth; escritorioEl.classList.add('pegou');
+    setTimeout(() => mao.remove(), 2200);
+  }
+  helpy.humor('comemorando', 1400);
+  saida.innerHTML = '';
 }
 
 /** Conta como foi a impressão física (Zebra, janela do navegador ou erro). */
@@ -462,6 +480,152 @@ function avisarResultado(r, e) {
     humor: 'alerta', tipo: 'alerta', segurar: true,
     acoes: [
       { rotulo: `${ic('impressora')} Tentar de novo`, destaque: true, fn: async () => avisarResultado(await EtiquetaCross.imprimir([e]).catch((erro) => ({ ok: false, erro: erro.message })), e) },
+      { rotulo: `${ic('ferramenta')} Ajustar a impressora`, fn: () => abrirConfig() },
+    ],
+  });
+}
+
+/* ---------- Gerar etiqueta: os dois cards (iguais aos do Controle de NC) ---------- */
+function desenharEscolha() {
+  const t = EtiquetaCross.tamanho();
+  const k = 210 / t.w;
+  const master = { codigo: codigoDe(proximo), numero: proximo, rota, base: BASE.id, em: new Date().toISOString() };
+  elPalco.innerHTML = `
+    <section class="cross-escolha entra-dir">
+      <div class="etapa-cabeca">
+        <span class="saudacao"><span class="mao"><i class="ic ic-aceno" aria-hidden="true"></i></span> Olá, ${apelido()}!</span>
+        <h1>Qual <span class="acento">etiqueta</span> você vai imprimir?</h1>
+      </div>
+      <div class="nc-locais cross-tipos">
+        <button type="button" class="nc-local" data-ir="impressora" style="--i:0">
+          <span class="nc-local-cena cross-tipo-cena"><span class="cross-tipo-papel">${EtiquetaCross.html(master, { tamanho: t, pxPorMm: k })}</span></span>
+          <strong>Imprimir Etiqueta Master</strong>
+        </button>
+        <button type="button" class="nc-local" data-ir="identificacao" style="--i:1">
+          <span class="nc-local-cena cross-tipo-cena"><span class="cross-tipo-papel" id="cardId">${EtiquetaCross.htmlId(idTexto.trim() || 'EXPRESSO', { tamanho: t, pxPorMm: k })}</span></span>
+          <strong>Imprimir Etiqueta de Identificação</strong>
+        </button>
+      </div>
+    </section>`;
+  // a letra da etiqueta ainda carregando: redesenha a do card quando chegar
+  if (!EtiquetaCross.fonteCarregada()) EtiquetaCross.fontePronta().then(() => { const el = document.getElementById('cardId'); if (el && etapa === 'escolha') el.innerHTML = EtiquetaCross.htmlId(idTexto.trim() || 'EXPRESSO', { tamanho: t, pxPorMm: k }); });
+}
+
+/* ---------- Etiqueta de identificação: a mesma impressora, o visor vira o campo ---------- */
+function desenharIdentificacao() {
+  elPalco.innerHTML = `
+    <section class="cross-imp cross-id entra-dir">
+      <div class="cross-imp-palco">
+        <div class="aparelho aparelho-impressora cross-zebra" id="zebra">
+          <div class="imp-papel-entrada" aria-hidden="true"></div>
+          <div class="imp-corpo">
+            <div class="imp-painel">
+              <label class="imp-visor cross-id-visor">
+                <span class="visor-rotulo">Identificação</span>
+                <input class="cross-id-campo" id="idTexto" maxlength="${EtiquetaCross.MAX_ID}" autocomplete="off" spellcheck="false" value="${esc(idTexto)}" aria-label="Identificação: o que sai escrito no meio da etiqueta" />
+              </label>
+              <div class="imp-botoes cross-botoes" role="group" aria-label="Botões da impressora">
+                <span class="cross-leds cross-leds-largo" aria-hidden="true"><span class="led ok"></span><span class="led" id="ledImp"></span></span>
+                <button type="button" class="imp-tecla cross-tecla" data-imprimir-id="1" title="1 etiqueta" aria-label="Imprimir 1 etiqueta">1</button>
+                <button type="button" class="imp-tecla cross-tecla" data-imprimir-id="4" title="4 etiquetas iguais" aria-label="Imprimir 4 etiquetas iguais">4</button>
+                <label class="cross-qtd" title="Outra quantidade: digite e aperte Enter (ou a tecla ao lado)"><span class="sr-only">Quantas etiquetas</span><input class="tk-mono" id="idQtd" inputmode="numeric" maxlength="2" placeholder="Qtd" autocomplete="off" /></label>
+                <button type="button" class="imp-tecla cross-tecla cross-tecla-qtd" data-imprimir-id-qtd title="Imprimir a quantidade digitada" aria-label="Imprimir a quantidade digitada">${ic('impressora')}</button>
+              </div>
+            </div>
+            <div class="imp-fenda" aria-hidden="true"></div>
+            <span class="aparelho-etiqueta" aria-hidden="true"><small>ETIQUETA</small><b>ID</b><i class="barras"></i></span>
+          </div>
+          <div class="imp-bandeja" aria-hidden="true"><span class="imp-folha"></span></div>
+        </div>
+        <div class="zebra-saida" id="zebraSaida" aria-hidden="true"></div>
+        <p class="zebra-status" id="zebraStatus" aria-live="polite"></p>
+      </div>
+    </section>`;
+  pintarPreviaId();
+  if (!EtiquetaCross.fonteCarregada()) EtiquetaCross.fontePronta().then(pintarPreviaId);
+  const campo = document.getElementById('idTexto');
+  campo.focus(); campo.setSelectionRange(campo.value.length, campo.value.length);
+}
+
+/** A etiqueta como vai sair, embaixo da impressora (muda enquanto escreve). */
+function pintarPreviaId() {
+  const saida = document.getElementById('zebraSaida');
+  if (etapa !== 'identificacao' || imprimindo || !saida) return;
+  const t = EtiquetaCross.tamanho();
+  saida.innerHTML = `<div class="zebra-papel cross-previa ${idTexto.trim() ? '' : 'vazia'}">${EtiquetaCross.htmlId(idTexto, { tamanho: t, pxPorMm: 260 / t.w })}</div>`;
+}
+function escreverId(campo) {
+  const antes = campo.value;
+  const novo = EtiquetaCross.limparId(antes);
+  if (novo !== antes) { const pos = Math.max(0, (campo.selectionStart ?? novo.length) - (antes.length - novo.length)); campo.value = novo; campo.setSelectionRange(pos, pos); }
+  if (novo === idTexto) return;
+  idTexto = novo;
+  salvarPreferencia(CHAVE_ID, idTexto);
+  pintarPreviaId();
+}
+
+function imprimirIdQtd() {
+  const campo = document.getElementById('idQtd');
+  const n = qtdValida(campo?.value);
+  if (!n) { helpy.dizer('Digita no campo <strong>Qtd</strong> quantas etiquetas (de 1 a 99) 😉', { humor: 'pensando', atraso: 150 }); campo?.focus(); return; }
+  imprimirId(n);
+}
+
+/** Tecla 1 ou 4 (ou a quantidade): sai da impressora, vai para o Helpy e segue para a Zebra. */
+async function imprimirId(qtd) {
+  if (imprimindo || etapa !== 'identificacao') return;
+  const texto = idTexto.trim();
+  if (!texto) { helpy.dizer('Escreve no visor da impressora o que vai na etiqueta 😉', { humor: 'pensando', atraso: 150 }); document.getElementById('idTexto')?.focus(); return; }
+  imprimindo = true;
+  const espera = (ms) => new Promise((ok) => setTimeout(ok, ms));
+  const zebra = document.getElementById('zebra');
+  const saida = document.getElementById('zebraSaida');
+  const status = document.getElementById('zebraStatus');
+  const travar = (sim) => document.querySelectorAll('[data-imprimir-id], [data-imprimir-id-qtd], #idQtd, #idTexto, [data-ir]').forEach((b) => { b.disabled = sim; });
+  travar(true);
+  helpy.calar();
+  try {
+    await EtiquetaCross.fontePronta();
+    zebra.classList.add('imprimindo');
+    status.textContent = '';
+    const t = EtiquetaCross.tamanho();
+    const papelHtml = EtiquetaCross.htmlId(texto, { tamanho: t, pxPorMm: 260 / t.w });
+    saida.innerHTML = '';
+    for (let i = 0; i < Math.min(4, qtd); i++) {   // na tela saem no máximo 4 papéis (a Zebra imprime todas)
+      const papel = document.createElement('div');
+      papel.className = 'zebra-papel';
+      papel.style.setProperty('--i', i);
+      papel.innerHTML = papelHtml;
+      saida.appendChild(papel);
+      await espera(qtd > 1 ? 520 : 1000);
+    }
+    zebra.classList.remove('imprimindo');
+    await espera(350);
+    await entregarAoHelpy(saida, `${ic('etiqueta')} ${esc(texto)}${qtd > 1 ? ` ×${qtd}` : ''}`);
+    const resultado = await EtiquetaCross.imprimirId(texto, { copias: qtd }).catch((erro) => ({ ok: false, erro: erro.message }));
+    avisarResultadoId(resultado, texto, qtd);
+    status.innerHTML = resultado.ok ? '' : `${ic('alerta')} A etiqueta não saiu na Zebra.`;
+  } finally {
+    imprimindo = false;
+    travar(false);
+    document.getElementById('zebra')?.classList.remove('imprimindo');
+    const q = document.getElementById('idQtd'); if (q) q.value = '';
+    pintarPreviaId();
+  }
+}
+
+function avisarResultadoId(r, texto, qtd) {
+  const qual = `${qtd > 1 ? `as <strong>${qtd}</strong> etiquetas` : 'a etiqueta'} de identificação <strong>${esc(texto)}</strong>`;
+  if (r.ok) {
+    if (r.via === 'zebra') Efeitos.toast(`Etiqueta <b>${esc(texto)}</b>${qtd > 1 ? ` (×${qtd})` : ''} enviada para <b>${esc(r.impressora)}</b>`, { icone: ic('impressora'), tipo: 'sucesso' });
+    else if (r.via === 'janela') Efeitos.toast(`Etiqueta <b>${esc(texto)}</b> enviada para a janela de impressão`, { icone: ic('impressora'), tipo: 'sucesso' });
+    helpy.dizer(`Peguei ${qual} ✅`, { humor: 'feliz', tipo: 'sucesso' });
+    return;
+  }
+  helpy.dizer(`<p>${ic('alerta')} ${qual.charAt(0).toUpperCase()}${qual.slice(1)} <strong>${qtd > 1 ? 'não saíram' : 'não saiu'} na Zebra</strong>.</p><p>${esc(r.erro || '')}</p>`, {
+    humor: 'alerta', tipo: 'alerta', segurar: true,
+    acoes: [
+      { rotulo: `${ic('impressora')} Tentar de novo`, destaque: true, fn: async () => avisarResultadoId(await EtiquetaCross.imprimirId(texto, { copias: qtd }).catch((erro) => ({ ok: false, erro: erro.message })), texto, qtd) },
       { rotulo: `${ic('ferramenta')} Ajustar a impressora`, fn: () => abrirConfig() },
     ],
   });
@@ -863,10 +1027,12 @@ document.addEventListener('click', (e) => {
   const alvo = (s) => e.target.closest(s);
   if (alvo('dialog')) return;
   if (alvo('.tkp-caixa, .email-caixa')) return;   // a caixinha (change cuida)
-  if (alvo('[data-gerar]')) irPara('impressora');
+  if (alvo('[data-gerar]')) irPara('escolha');
   else if (alvo('[data-ir]')) irPara(alvo('[data-ir]').dataset.ir);
   else if (alvo('[data-imp-config]')) oferecerConfigImpressora();
   else if (alvo('[data-imprimir-qtd]')) imprimirQtd();
+  else if (alvo('[data-imprimir-id-qtd]')) imprimirIdQtd();
+  else if (alvo('[data-imprimir-id]')) imprimirId(Number(alvo('[data-imprimir-id]').dataset.imprimirId));
   else if (alvo('[data-imprimir]')) imprimir(Number(alvo('[data-imprimir]').dataset.imprimir));
   else if (alvo('[data-copiar-codigo]')) copiarCodigo(alvo('[data-copiar-codigo]'));
   else if (alvo('[data-foto-etiqueta]')) baixarImagem(alvo('[data-foto-etiqueta]'));
@@ -898,14 +1064,18 @@ document.addEventListener('keydown', (e) => {
   if (document.querySelector('dialog[open]') || e.ctrlKey || e.metaKey || e.altKey) return;
   const digitando = e.target.matches?.('input, textarea, select');
   if (e.key === 'Enter' && e.target.id === 'impQtd') { e.preventDefault(); imprimirQtd(); return; }
+  if (e.key === 'Enter' && e.target.id === 'idQtd') { e.preventDefault(); imprimirIdQtd(); return; }
+  if (e.key === 'Enter' && e.target.id === 'idTexto') { e.preventDefault(); imprimirIdQtd(); return; }   // Qtd vazio = 1
+  if (e.key === 'Escape' && e.target.id === 'idTexto') { e.preventDefault(); e.target.blur(); return; }
   if (etapa === 'impressora' && !digitando && (e.key === '1' || e.key === '4')) { e.preventDefault(); imprimir(Number(e.key)); return; }
   if (e.key === 'Enter' && e.target.matches?.('tr[data-ver]')) irPara('ver', { id: e.target.dataset.ver });
   if (e.key === 'Escape') {
-    if (!digitando && etapa !== 'mesa' && !imprimindo) irPara('mesa');
+    if (!digitando && etapa !== 'mesa' && !imprimindo) irPara(etapa === 'impressora' || etapa === 'identificacao' ? 'escolha' : 'mesa');
   }
 });
 document.addEventListener('input', (e) => {
-  if (e.target.id === 'impQtd' || e.target.matches?.('.cross-qtd-helpy')) e.target.value = e.target.value.replace(/[^0-9]/g, '').slice(0, 2);
+  if (e.target.id === 'idTexto') escreverId(e.target);
+  else if (e.target.id === 'impQtd' || e.target.id === 'idQtd' || e.target.matches?.('.cross-qtd-helpy')) e.target.value = e.target.value.replace(/[^0-9]/g, '').slice(0, 2);
   else if (e.target.id === 'admNovoPin') e.target.value = e.target.value.replace(/\D/g, '').slice(0, 4);
   else if (e.target.id === 'admNumero') e.target.value = e.target.value.replace(/\D/g, '').slice(0, 9);
 });
@@ -919,9 +1089,10 @@ document.addEventListener('input', (e) => {
   helpy.dizer(`<p>Oi, <strong>${apelido()}</strong>! 👋 Tudo pronto para as etiquetas de rota da <strong>${esc(BASE.titulo)}</strong>.</p>
     <p>A próxima sai como <strong>${esc(codigoDe(proximo))}</strong>.</p>`, {
     humor: 'acenando', atraso: 400,
-    acoes: [{ rotulo: `${ic('mais')} Gerar etiqueta`, destaque: true, fn: () => irPara('impressora') }],
+    acoes: [{ rotulo: `${ic('mais')} Gerar etiqueta`, destaque: true, fn: () => irPara('escolha') }],
   });
   // Jeito de amigo (sem mini jogo nesta tela): horários e lembrete de água
-  helpy.viver({ nome: apelido(), id: usuario.id, podeFalar: () => !imprimindo && etapa !== 'impressora' });
+  helpy.viver({ nome: apelido(), id: usuario.id, podeFalar: () => !imprimindo && etapa !== 'impressora' && etapa !== 'identificacao' });
+  EtiquetaCross.fontePronta();   // a letra da etiqueta de identificação já fica carregada
   setInterval(() => { if (!document.hidden && !imprimindo) atualizar(); }, 8000);
 })();

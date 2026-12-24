@@ -266,3 +266,33 @@
 .cross-zebra.editavel .cross-visor-codigo { border-bottom: 2px dashed rgba(30, 43, 18, .45); }
 .cross-visor-prefixo { opacity: .7; }
 .cross-visor-campo { width: 8ch; padding: 0; border: 0; border-bottom: 3px solid #1E2B12; background: rgba(255, 255, 255, .25); color: inherit; font: inherit; letter-spacing: inherit; outline: none; }
+
+/* ---------- Gerar etiqueta: os dois cards (os mesmos do Controle de NC) ---------- */
+.cross-escolha { padding: clamp(.6rem, 3vh, 2rem) 0 1rem; }
+.cross-tipos { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 780px; }
+.cross-tipo-cena { display: grid; place-items: center; height: 172px; }
+.cross-tipo-papel {
+  display: block; padding: 5px; background: #fff; border-radius: 3px;
+  outline: 1.5px solid var(--tinta); box-shadow: 3px 4px 0 rgba(0, 0, 0, .3);
+  transform: rotate(-2deg); transition: transform .2s cubic-bezier(.2, .9, .3, 1.3);
+}
+.nc-local:nth-child(2) .cross-tipo-papel { transform: rotate(2deg); }
+.nc-local:hover .cross-tipo-papel, .nc-local:focus-visible .cross-tipo-papel { transform: rotate(0) scale(1.05); }
+
+/* ---------- A etiqueta de identificação (a imagem do canvas cobre a etiqueta inteira) ---------- */
+.etqx-id img, .etqx-img { display: block; }
+.etqx-id img { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* o visor da impressora vira o campo */
+.cross-id-visor { min-width: 0; }
+.cross-id-campo {
+  width: 100%; min-width: 0; padding: .05rem .4rem; border: 0; border-bottom: 3px solid #1E2B12; border-radius: 4px 4px 0 0;
+  background: rgba(255, 255, 255, .3); color: #1E2B12;
+  font: 800 2.3rem/1.15 'Barlow Condensed', 'Arial Narrow', sans-serif; letter-spacing: .03em; text-align: center; text-transform: uppercase;
+  outline: none;
+}
+.cross-id-campo:focus { background: rgba(255, 255, 255, .45); }
+.cross-id-campo:disabled { opacity: .7; }
+.cross-leds-largo { grid-column: 1 / -1; }
+/* a prévia embaixo da impressora fica parada (não sai de novo a cada letra) */
+.zebra-papel.cross-previa { animation: none; }
+.zebra-papel.cross-previa.vazia { opacity: .55; }

@@ -6,6 +6,9 @@
      pega um café ou um cookie e depois toma ou come). Segurar R abre a roda de emotes.
    - Tempo real pela Nuvem.sala (só repassa mensagens): posição, sofá, quem está jogando,
      chat e desafios. "fora" = a pessoa não está com o ambiente aberto agora.
+   - O jogo ocupa a mesa toda; o botão do chat (canto de cima, à direita) abre o chat empurrando o
+     jogo para o lado. Fechado, o botão mostra quantas mensagens chegaram sem eu ver. Cada um apaga
+     as próprias mensagens (some para todos e do banco).
    - Para não encher a rede, cada um avisa quando MUDA de direção; os outros
      computadores continuam o movimento sozinhos.
    - Os outros cômodos (estoque, cobertura, térreo e o elevador) vêm do js/ambiente-andares.js;
@@ -229,6 +232,13 @@ const FlipSalao = (() => {
     let convite = null;        // o que chegou: { mid, sid, jogo }
     let micro = null;          // o micro-ondas: { dono (sid), fim (performance.now), avisou }
     let escala = 1;            // o zoom do mundo neste quadro
+    // o chat recolhe para o lado: { aberto, visto (o "em" da última mensagem que eu vi) } ficam guardados
+    const K_CHAT = `mutility-ambiente-chat-${meu.uid || 'local'}`;
+    const chatGuardado = (() => { try { return JSON.parse(localStorage.getItem(K_CHAT) || 'null') || {}; } catch { return {}; } })();
+    let chatAberto = chatGuardado.aberto === true;
+    let vistoAte = String(chatGuardado.visto || '') || new Date().toISOString();   // na primeira vez, o que já estava lá conta como visto
+    const gravando = new Map();   // id → a mensagem ainda indo para o banco (apagar espera ela chegar lá)
+    const guardarChat = () => { try { localStorage.setItem(K_CHAT, JSON.stringify({ aberto: chatAberto, visto: vistoAte })); } catch { /* sem storage */ } };
 
     // ---------- rede ----------
     const estado = () => ({ x: Math.round(eu.x), y: Math.round(eu.y), dx: eu.dx, dy: eu.dy, s: eu.sentado, j: eu.jogo, w: eu.espera, i: eu.item, z: eu.sono || 0, n: eu.agua ? 1 : 0 });
@@ -385,6 +395,7 @@ const FlipSalao = (() => {
       } else if (d.t === 'acao') { if (comida(d.a)) { p.item = ''; dizer(p, comida(d.a).fala); } }
       else if (d.t === 'mesa') { if (comida(d.a)?.usar) porNaMesa(p, d.a); }
       else if (d.t === 'pban') trocarPorta(d.a === 1, true);
+      else if (d.t === 'apaga') { const m = conversa.find((x) => x.id === texto(d.id, 40)); if (m && !m.sistema && p.uid && m.uid === p.uid) tirarMensagem(p, m); }   // só quem mandou apaga
       else if (d.t === 'lixo') { if (COM.LIXEIRAS[d.a] && comida(d.i)) jogarNoLixo(p, d.a, d.i); }
       else if (d.t === 'micro') { if (d.a === 1) micro = { dono: de, fim: performance.now() + Math.max(0, Math.min(10000, Number(d.f) || 0)) }; else if (micro?.dono === de) micro = null; }
       else if (d.t === 'emote') { if (EMOTES[d.e] && performance.now() - (p.reagiu || 0) > 250) { p.reagiu = performance.now(); reagir(p, EMOTES[d.e]); if (raiz) som.ponto(); } }
@@ -478,9 +489,24 @@ const FlipSalao = (() => {
       const nome = nomeDe(dep.eu());
       const em = new Date().toISOString();
       enviar({ t: 'chat', id, txt: t });
-      window.Nuvem?.ambiente?.falar(id, { uid: meu.uid, nome, txt: t, em });
+      gravando.set(id, Promise.resolve(window.Nuvem?.ambiente?.falar(id, { uid: meu.uid, nome, txt: t, em })).catch(() => {}).finally(() => gravando.delete(id)));
       dizer(eu, t); registrar({ id, uid: meu.uid, nome, txt: t, em });
       return true;
+    }
+    const podeApagar = (m) => !m.sistema && !!m.id && !!meu.uid && m.uid === meu.uid;
+    /** Apaga uma mensagem minha: some aqui, para quem está na sala e do banco. */
+    function apagar(id) {
+      const m = conversa.find((x) => x.id === id);
+      if (!m || !podeApagar(m)) return;
+      tirarMensagem(eu, m);
+      enviar({ t: 'apaga', id });
+      const nuvem = window.Nuvem?.ambiente;
+      if (nuvem?.apagar) Promise.resolve(gravando.get(id)).finally(() => nuvem.apagar(id));
+    }
+    function tirarMensagem(p, m) {
+      conversa = conversa.filter((x) => x !== m);
+      if (p.fala?.txt === m.txt) p.fala.ate = 0;   // o balão em cima do Helpy some junto
+      pintarConversa(true);
     }
     function dizer(p, txt) { p.fala = { txt, ate: performance.now() + 4200 + txt.length * 45, novo: true }; }
     // ---------- a roda de emotes (segurar R) ----------
@@ -494,7 +520,7 @@ const FlipSalao = (() => {
       ultimoEmote = performance.now();
       reagir(eu, EMOTES[i]); som.ponto(); enviar({ t: 'emote', e: i });
     }
-    const linha = (m) => (m.sistema ? `<li class="sistema">${esc(m.txt)}</li>` : `<li class="${m.uid === meu.uid ? 'eu' : ''}"><b>${esc(m.nome)}</b><span class="${SO_EMOJI.test(m.txt) ? 'grande' : ''}">${esc(m.txt)}</span>${horaDe(m.em) ? `<time>${horaDe(m.em)}</time>` : ''}</li>`);
+    const linha = (m) => (m.sistema ? `<li class="sistema">${esc(m.txt)}</li>` : `<li class="${m.uid === meu.uid ? 'eu' : ''}"><b>${esc(m.nome)}</b><span class="${SO_EMOJI.test(m.txt) ? 'grande' : ''}">${esc(m.txt)}</span>${horaDe(m.em) ? `<time>${horaDe(m.em)}</time>` : ''}${podeApagar(m) ? `<button type="button" class="sal-apagar" data-apagar="${esc(m.id)}" aria-label="Apagar mensagem" title="Apagar">${icone('x')}</button>` : ''}</li>`);
     const dataDe = (em) => { const d = new Date(em || NaN); return Number.isNaN(+d) ? null : d; };
     const horaDe = (em) => dataDe(em)?.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) || '';
     function nomeDoDia(d) {
@@ -513,11 +539,40 @@ const FlipSalao = (() => {
         return corte + linha(m);
       }).join('');
     }
-    function pintarConversa() {
+    /** manter: não desce até o fim (apagou uma mensagem lá em cima). */
+    function pintarConversa(manter) {
       const ul = raiz?.querySelector('.sal-conversa');
       if (!ul) return;
+      const antes = ul.scrollTop;
       ul.innerHTML = htmlConversa();
-      ul.scrollTop = ul.scrollHeight;
+      ul.scrollTop = manter ? antes : ul.scrollHeight;
+      verLidas();
+    }
+    /** O número vermelho no botão do chat: as mensagens dos outros que chegaram depois da última que eu vi. */
+    function verLidas() {
+      if (!raiz) return;
+      if (chatAberto) {
+        const ultima = conversa.reduce((a, m) => (String(m.em || '') > a ? String(m.em) : a), vistoAte);
+        if (ultima !== vistoAte) { vistoAte = ultima; guardarChat(); }
+      }
+      const n = chatAberto ? 0 : conversa.filter((m) => !m.sistema && m.uid !== meu.uid && String(m.em || '') > vistoAte).length;
+      const b = raiz.querySelector('.sal-chat-n');
+      if (b.textContent !== String(n) && n) { b.style.animation = 'none'; void b.offsetWidth; b.style.animation = ''; }   // pula a cada mensagem nova
+      b.hidden = !n; b.textContent = n > 99 ? '99+' : String(n);
+      raiz.querySelector('.sal-chat-btn').setAttribute('aria-label', n ? `Chat: ${n} ${n === 1 ? 'mensagem nova' : 'mensagens novas'}` : 'Chat');
+    }
+    /** O botão do chat (canto de cima, à direita): abre empurrando o jogo para o lado; de novo, recolhe. */
+    function abrirChat(sim) {
+      chatAberto = sim;
+      guardarChat();
+      const sal = raiz?.querySelector('.sal');
+      if (!sal) return;
+      const lado = sal.querySelector('.sal-lado');
+      sal.classList.toggle('chat-aberto', sim);
+      lado.inert = !sim;
+      sal.querySelector('.sal-chat-btn').setAttribute('aria-expanded', String(sim));
+      if (sim) { const ul = lado.querySelector('.sal-conversa'); ul.scrollTop = ul.scrollHeight; } else lado.querySelector('.sal-emojis').hidden = true;
+      verLidas();
     }
     function pintarGente() {
       const el = raiz?.querySelector('.sal-gente');
@@ -1091,7 +1146,7 @@ const FlipSalao = (() => {
       if (e.code === 'KeyR') { if (solto || !e.repeat) abrirRoda(!solto); return true; }
       if (solto) return false;
       if (e.code === 'KeyE') { if (!e.repeat) interagir(); return true; }
-      if (e.key === 'Enter') { parar(); raiz?.querySelector('.sal-campo')?.focus(); return true; }
+      if (e.key === 'Enter') { parar(); if (!chatAberto) abrirChat(true); raiz?.querySelector('.sal-campo')?.focus({ preventScroll: true }); return true; }
       return false;
     }
 
@@ -1152,6 +1207,7 @@ const FlipSalao = (() => {
 
     // ---------- entrar, montar, sair ----------
     function entrar() {
+      guardarChat();   // a partir de agora as mensagens que chegarem contam como novas
       lembrar();
       rede = window.Nuvem?.sala?.(CANAL, {
         chave: sid,
@@ -1195,10 +1251,10 @@ const FlipSalao = (() => {
       const t = TEMPO.agora();
       // a sacada tem duas: a de sempre e a de baixo (a rua que só aparece olhando da sacada)
       const fora = [[ESC.SACADA + 14, 0, L - ESC.SACADA - 14, A, 'tempo-sacada'], [ESC.SACADA + 14, A, L - ESC.SACADA - 14, ESC.VISTA_BAIXO, 'tempo-sacada-baixo'], ...AND.FORA].map(([x, y, w, h, c, furos]) => TEMPO.camada(x, y, w, h, 4900, c, furos)).join('');
-      raiz.innerHTML = `<div class="sal" data-fase="${t.fase}" data-clima="${t.clima}">
+      raiz.innerHTML = `<div class="sal ${chatAberto ? 'chat-aberto' : ''}" data-fase="${t.fase}" data-clima="${t.clima}">
         <div class="sal-visao">${TEMPO.tela()}<div class="sal-mundo" style="width:${L}px;height:${AND.ALTURA}px">${TEMPO.ceu(L, AND.CEU, X_MIN - 420)}${fundo()}${moveis(jogos, artes)}${fora}<button type="button" class="sal-dica" tabindex="-1" hidden></button></div>
           <div class="sal-roda" role="menu" aria-label="Emotes" hidden>${EMOTES.map((m, i) => `<button type="button" role="menuitem" tabindex="-1" data-emote="${i}" style="--a:${i * 360 / EMOTES.length}deg" aria-label="${m.nome}" title="${m.nome}"><span class="skin-mini">${dep.desenho(dep.eu(), m.humor)}</span></button>`).join('')}</div></div>
-        <aside class="sal-lado">
+        <aside class="sal-lado"${chatAberto ? '' : ' inert'}>
           <header class="sal-cab">${icone('equipe')} No ambiente <b class="sal-quantos">1</b><span class="sal-rede"></span></header>
           <ul class="sal-gente"></ul>
           <ol class="sal-conversa" aria-live="polite"></ol>
@@ -1206,7 +1262,8 @@ const FlipSalao = (() => {
           <form class="sal-form"><button type="button" class="btn key--icon btn-sm" data-sal="emojis" aria-label="Emojis" title="Emojis">${icone('sorriso')}</button>
             <input class="sal-campo" type="text" maxlength="160" autocomplete="off" aria-label="Mensagem" data-livre />
             <button type="submit" class="btn btn-primary key--icon btn-sm" aria-label="Enviar" title="Enviar">${icone('enviar')}</button></form>
-        </aside></div>`;
+        </aside>
+        <button type="button" class="btn key--icon sal-chat-btn" data-sal="chat" aria-expanded="${chatAberto}" aria-label="Chat" title="Chat">${icone('chat')}<b class="sal-chat-n" aria-hidden="true" hidden></b></button></div>`;
       mundo = raiz.querySelector('.sal-mundo');
       figuras.clear();
       perto = null; camera = null; gatoEl = null; tempoVisto = performance.now();
@@ -1222,6 +1279,16 @@ const FlipSalao = (() => {
       });
       campo.addEventListener('focus', parar);
       raiz.querySelector('[data-sal="emojis"]').addEventListener('click', (e) => { emojis.hidden = !emojis.hidden; e.currentTarget.blur(); });
+      raiz.querySelector('[data-sal="chat"]').addEventListener('click', (e) => { abrirChat(!chatAberto); e.currentTarget.blur(); });
+      // apagar: o primeiro clique arma (fica vermelho), o segundo apaga
+      raiz.querySelector('.sal-conversa').addEventListener('click', (e) => {
+        const b = e.target.closest('[data-apagar]');
+        if (!b) return;
+        b.blur();
+        if (b.classList.contains('armado')) { apagar(b.dataset.apagar); return; }
+        b.classList.add('armado'); b.title = 'Apagar de vez';
+        setTimeout(() => { b.classList.remove('armado'); b.title = 'Apagar'; }, 2600);
+      });
       emojis.addEventListener('click', (e) => {
         const b = e.target.closest('[data-emoji]');
         if (!b || campo.disabled) return;

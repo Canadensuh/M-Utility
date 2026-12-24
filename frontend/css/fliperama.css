@@ -229,7 +229,29 @@
 .flip-rpts small { display: block; font-size: .6rem; font-weight: 800; text-transform: uppercase; color: #6B6A55; }
 
 /* ---------- o salão ---------- */
-.sal { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 264px; gap: .8rem; }
+/* o jogo ocupa tudo; o chat entra pela direita empurrando o jogo (fechado, ele fica escondido fora da caixa) */
+.sal { --chat: 264px; --vao: .8rem; position: relative; flex: 1; min-height: 0; display: flex; overflow-x: clip; }
+.sal > .sal-visao { flex: 1; min-width: 0; }
+.sal > .sal-lado {
+  flex: none; width: var(--chat); margin: 0 calc(-1 * (var(--chat) + var(--vao))) 0 var(--vao); visibility: hidden;
+  transition: margin-right .32s cubic-bezier(.3, .9, .35, 1), visibility 0s linear .32s;
+}
+.sal.chat-aberto > .sal-lado { margin-right: 0; visibility: visible; transition: margin-right .32s cubic-bezier(.3, .9, .35, 1); }
+.sal.chat-aberto .sal-cab { padding-right: 46px; }   /* o botão do chat fica por cima, no canto */
+.flip .sal-chat-btn.btn { position: absolute; top: 9px; right: 10px; z-index: 25; width: 40px; min-width: 40px; height: 38px; margin: 0; }
+.sal-chat-btn .ic { width: 20px; height: 20px; }
+.flip .sal.chat-aberto .sal-chat-btn.btn {   /* aberto: a tecla fica afundada e verde, igual às outras teclas ligadas */
+  --k-top: #b4cd7c; --k-top-2: #8fa858; --k-side: #5f7536; --k-edge: #3d4c22; --k-text: #141a0d;
+  transform: translateY(var(--key-depth));
+  box-shadow: 0 0 0 var(--k-side), 0 1px 0 var(--k-edge), inset 0 2px 4px rgba(0, 0, 0, .14);
+}
+.sal-chat-n {
+  position: absolute; top: -9px; right: -9px; min-width: 22px; height: 22px; padding: 0 5px;
+  border: 2px solid #23291B; border-radius: 11px; background: #E5484D; color: #fff;
+  font: 900 12px/18px system-ui, sans-serif; letter-spacing: 0; text-align: center; box-shadow: 0 2px 0 #23291B;
+  animation: flip-entra .3s cubic-bezier(.3, 1.4, .5, 1);
+}
+.sal-chat-n[hidden] { display: none; }
 .flip[data-vista="salao"] .flip-corpo { position: relative; overflow: hidden; }
 .sal-visao { position: relative; min-height: 0; overflow: hidden; border: 3px solid #23291B; border-radius: 16px; background: linear-gradient(var(--ceu1), var(--ceu2) 70%, var(--ceu3)); box-shadow: 0 6px 0 #0E130A; }
 .sal-mundo { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; }
@@ -434,6 +456,18 @@
 .sal-conversa li b { display: block; font-size: .7rem; color: #4F86C6; }
 .sal-conversa li.eu { align-self: flex-end; border-radius: 10px 10px 3px 10px; background: #D5EDC8; }
 .sal-conversa li.eu b { display: none; }
+/* apagar a minha mensagem: o × aparece no canto do balão; o primeiro clique arma (vermelho), o segundo apaga */
+.sal-conversa li.eu { position: relative; }
+.sal-apagar {
+  position: absolute; top: -7px; left: -8px; display: grid; place-items: center; width: 22px; height: 22px; padding: 0;
+  border: 2px solid #23291B; border-radius: 50%; background: #FFF8EE; color: #23291B; box-shadow: 0 2px 0 #23291B;
+  cursor: pointer; opacity: 0; transition: opacity .12s, transform .12s, background .12s, color .12s;
+}
+.sal-apagar .ic { width: 11px; height: 11px; }
+.sal-conversa li:hover .sal-apagar, .sal-apagar:focus-visible { opacity: 1; }
+.sal-apagar:hover { transform: scale(1.12); background: #FBD9D3; }
+.sal-apagar.armado { opacity: 1; background: #E5484D; color: #fff; animation: sal-armado .5s ease-in-out infinite alternate; }
+@keyframes sal-armado { to { transform: scale(1.18); } }
 .sal-conversa li.sistema { align-self: center; padding: 0; background: none; color: #8B836B; font-size: .74rem; font-weight: 700; }
 .sal-conversa li time { display: block; margin-top: .1rem; text-align: right; font-size: .64rem; font-weight: 700; line-height: 1; color: #8B836B; }
 .sal-conversa li.sistema time { display: inline; margin-left: .3rem; font-size: inherit; opacity: .75; }
@@ -452,7 +486,7 @@
 /* telas menores */
 @media (max-width: 1250px) {
   .flip[data-vista="salao"] .flip-topo { justify-content: flex-start; }
-  .sal { grid-template-columns: minmax(0, 1fr) 216px; gap: .6rem; }
+  .sal { --chat: 216px; --vao: .6rem; }
   .flip-rank-corpo { grid-template-columns: minmax(0, 1fr); }
   .flip-podio { min-height: 200px; }
 }

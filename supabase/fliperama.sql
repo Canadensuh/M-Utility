@@ -8,7 +8,8 @@
 -- 2) O que fica guardado (na mutility_registros): onde cada Helpy parou (colecao 'ambiente',
 --    uma linha por pessoa) e as últimas 100 mensagens do chat (colecao 'ambiente-chat').
 --    A equipe já lê e grava pelas regras do seguranca.sql. Aqui o SUPORTE ganha acesso só a
---    essas duas coleções: lê, escreve no chat e guarda o lugar do PRÓPRIO Helpy.
+--    essas duas coleções: lê, escreve no chat, apaga as PRÓPRIAS mensagens e guarda o lugar do
+--    PRÓPRIO Helpy.
 --
 -- Como usar: rode antes o seguranca.sql; depois cole este arquivo em Supabase › SQL Editor › Run.
 -- O seguranca.sql apaga as regras da tabela: sempre que rodar ele de novo, rode este depois.
@@ -51,6 +52,7 @@ grant execute on function public.mutility_minha_conta() to authenticated;
 drop policy if exists "ambiente: suporte lê"         on public.mutility_registros;
 drop policy if exists "ambiente: suporte escreve"    on public.mutility_registros;
 drop policy if exists "ambiente: suporte muda o seu" on public.mutility_registros;
+drop policy if exists "ambiente: suporte apaga o seu" on public.mutility_registros;
 
 create policy "ambiente: suporte lê" on public.mutility_registros
   for select to authenticated
@@ -68,5 +70,10 @@ create policy "ambiente: suporte muda o seu" on public.mutility_registros
   for update to authenticated
   using ((select public.mutility_meu_acesso()) = 'suporte' and colecao = 'ambiente' and id = (select public.mutility_minha_conta()))
   with check (length(dados::text) < 2000 and colecao = 'ambiente' and id = (select public.mutility_minha_conta()));
+
+-- cada um apaga só as mensagens que ele mesmo mandou no chat
+create policy "ambiente: suporte apaga o seu" on public.mutility_registros
+  for delete to authenticated
+  using ((select public.mutility_meu_acesso()) = 'suporte' and colecao = 'ambiente-chat' and dados ->> 'uid' = (select public.mutility_minha_conta()));
 
 commit;
