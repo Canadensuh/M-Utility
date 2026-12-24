@@ -628,7 +628,6 @@ const DesafioAgua = {
     function montarGarrafa() {
       const mesa = document.querySelector('.escritorio');
       if (!mesa || mesa.querySelector('.garrafa-agua')) return;
-      mesa.querySelector('.caneca')?.remove();
       mesa.insertAdjacentHTML('beforeend', `
         <button type="button" class="garrafa-agua" title="Desafio da Água" aria-label="Abrir o Desafio da Água">
           ${garrafaSvg('m')}

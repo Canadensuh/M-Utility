@@ -1933,8 +1933,6 @@ body.seq-escuro .seq-pacote-helpy {
   background: #FFFCF2; color: #23291B; border: 2px solid var(--tinta); font: 800 .72rem var(--font-display); box-shadow: 2px 2px 0 rgba(0, 0, 0, .35);
 }
 .seq-mini-ticket .ic { width: .8rem; height: .8rem; }
-/* garrafa e caneca não brigam com o pacote na mesinha */
-body.seq-escuro .escritorio .caneca { display: none; }
 
 
 @media (prefers-reduced-motion: reduce) {

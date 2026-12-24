@@ -3,7 +3,7 @@
    Carregar depois de painel.css (e de chat.css, no colaborador).
    - Ticket padrão (.tkp): mesmo tamanho, só a faixa muda de cor.
    - Layout: título fora da mesa, SCORE no alto da direita,
-     escritório do Helpy (mesinha, café, configurações) embaixo.
+     escritório do Helpy (mesinha, garrafa, configurações) embaixo.
    - Helpy em foco (dicas) e painel de configurações.
    ========================================================= */
 
@@ -347,7 +347,6 @@
     linear-gradient(180deg, #8A6A3A, #6B4F28);
   box-shadow: inset 0 4px 0 rgba(255, 230, 180, .25);
 }
-.escritorio .caneca { position: absolute; right: 40px; bottom: 26px; transform: scale(.85); transform-origin: bottom; }
 
 /* ---------- Helpy em foco (dicas): resto da tela escuro e desfocado ---------- */
 /* Raio do círculo nítido: registrado para poder ser animado (efeito íris) */
@@ -510,26 +509,6 @@
 /* Score com 4 indicadores (2 × 2) */
 .score-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .score-item.cheio .score-valor { color: #F08C74; text-shadow: 0 0 8px rgba(240, 140, 116, .55); }
-
-/* Caneca de café (a mesma da mesa do analista; o gestor não carrega painel.css) */
-.lateral-comando .caneca {
-  position: absolute; width: 46px; height: 52px;
-  border-radius: 6px 6px 14px 14px;
-  background: linear-gradient(90deg, var(--primary-dark), var(--primary));
-}
-.lateral-comando .caneca::after {
-  content: ''; position: absolute; right: -16px; top: 10px;
-  width: 16px; height: 24px; border: 5px solid var(--primary-dark); border-left: 0; border-radius: 0 12px 12px 0;
-}
-.lateral-comando .vapor {
-  position: absolute; bottom: 100%; width: 4px; height: 18px; border-radius: 4px;
-  background: var(--muted); opacity: 0;
-  animation: vapor-comando 2.6s ease-in-out infinite;
-}
-.lateral-comando .vapor:nth-child(1) { left: 10px; }
-.lateral-comando .vapor:nth-child(2) { left: 21px; animation-delay: .7s; }
-.lateral-comando .vapor:nth-child(3) { left: 32px; animation-delay: 1.4s; }
-@keyframes vapor-comando { 0% { transform: translateY(4px) scaleY(.6); opacity: 0; } 40% { opacity: .45; } 100% { transform: translateY(-22px) scaleY(1.2) skewX(10deg); opacity: 0; } }
 
 @media (max-width: 1180px) {
   .comando-com-lateral { grid-template-columns: minmax(0, 1fr); }

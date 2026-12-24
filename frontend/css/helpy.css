@@ -205,7 +205,7 @@ body.com-carregando { overflow: hidden; }
 .hg-agua { fill: #4FA8E0; }
 .hg-tampa { fill: #2F6FB3; stroke: #23291B; stroke-width: 1.5; }
 
-/* A garrafa na mesinha (no lugar do café) */
+/* A garrafa na mesinha */
 .garrafa-agua {
   --nivel: 0;
   position: absolute; right: 30px; bottom: 18px; z-index: 2;

@@ -621,6 +621,9 @@ const Escritorio = {
 
   // ---------- Palavra do dia (no lugar do lembrete da parede) ----------
   const quadro = mesa?.querySelector('.quadro-aviso');
+  // a barra do humor só existe quando dá para mexer nele: com o Desafio da Água ou com o Ambiente Virtual
+  const quem = window.Sessao?.usuario?.();
+  const comHumor = !(quem && window.Helpy?.semAgua?.() && window.Sessao?.semAmbiente?.(quem));
   if (quadro) {
     const inicio = new Date(new Date().getFullYear(), 0, 0);
     const diaDoAno = Math.floor((Date.now() - inicio) / 86400000);
@@ -628,6 +631,8 @@ const Escritorio = {
     quadro.classList.add('palavra-dia');
     quadro.innerHTML = `<small>Palavra do dia</small><strong>${palavra}</strong><span>${frase}</span>`;
     quadro.title = `Palavra do dia: ${palavra}. ${frase}`;
+  }
+  if (quadro && comHumor) {
     // ao lado: a barra do humor do Helpy (em cima = feliz, embaixo = triste)
     const cara = (boca) => `<svg class="humor-cara" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.6" fill="#F2C14E" stroke="#23291B" stroke-width="1.6"/><circle cx="5.8" cy="6.6" r="1" fill="#23291B"/><circle cx="10.2" cy="6.6" r="1" fill="#23291B"/><path d="${boca}" fill="none" stroke="#23291B" stroke-width="1.5" stroke-linecap="round"/></svg>`;
     const barra = document.createElement('div');

@@ -562,6 +562,11 @@ class Helpy {
     if (typeof b === 'boolean') return b;
     return /^(manoelass|crossetr)@/i.test(String(conta?.email || ''));
   }
+  /** Crachá sem o Desafio da Água (o suporte e quem o administrador desligou, o pessoal da Total): a garrafa da mesinha é a da Total. */
+  static semAgua() {
+    const u = window.Sessao?.usuario?.();
+    return !!u && (u.perfil === 'suporte' || Helpy.aguaDesligada(u));
+  }
   /** A conversa do Helpy (Crachás › Recursos). Desligada: ele só fala para ajudar no módulo da tela. */
   static conversa() {
     const u = window.Sessao?.usuario?.();
@@ -1317,6 +1322,8 @@ class Helpy {
 
     // Desafio da Água (js/agua.js): a garrafa na mesinha e os convites ao longo do dia
     // Crachá sério (suporte, jogo desligado): sem o jogo, só um lembrete de se hidratar de vez em quando (nada, sem a conversa)
+    // e a garrafa fica na mesinha só de enfeite (não abre nada)
+    if (Helpy.serio() || !window.DesafioAgua) this._garrafaEnfeite();
     const agua = Helpy.serio() ? (Helpy.conversa() ? this._lembretesAgua(nome) : null) : window.DesafioAgua ? DesafioAgua.ligar(this, { nome, chave: usuarioId }) : null;
     this.agua = agua;
 
@@ -1346,15 +1353,6 @@ class Helpy {
     const MIN = 60000;
     const sorteio = (de, ate) => (de + Math.random() * (ate - de)) * MIN;
     let proximo = Date.now() + sorteio(25, 45);
-    // a garrafa continua na mesinha (no lugar do café), só de enfeite: sem o mini jogo
-    const mesa = this.raiz?.querySelector('.escritorio') || document.querySelector('.escritorio');
-    if (mesa && !mesa.querySelector('.garrafa-agua')) {
-      mesa.querySelector('.caneca')?.remove();
-      mesa.insertAdjacentHTML('beforeend', `
-        <span class="garrafa-agua garrafa-enfeite" style="--nivel:.75" aria-hidden="true">
-          ${Helpy.garrafaSvg('e')}
-        </span>`);
-    }
     const FRASES = [
       '💧 Lembrete rápido: já bebeu água nesta última hora?',
       `💧 Pausa de 10 segundos${nome ? `, ${nome}` : ''}: um copo de água e a gente segue.`,
@@ -1369,6 +1367,20 @@ class Helpy {
         this.dizer(Helpy.sortear(FRASES), { humor: 'piscando' });
       },
     };
+  }
+
+  /**
+   * A garrafa na mesinha só de enfeite (sem o Desafio da Água: não dá para clicar).
+   * Quem não tem o desafio no crachá fica com a garrafa da Total, que o Vestiário não troca.
+   */
+  _garrafaEnfeite() {
+    const mesa = this.raiz?.querySelector('.escritorio') || document.querySelector('.escritorio');
+    if (!mesa || mesa.querySelector('.garrafa-agua')) return;
+    const total = Helpy.semAgua();
+    mesa.insertAdjacentHTML('beforeend', `
+      <span class="garrafa-agua garrafa-enfeite" style="--nivel:.75" aria-hidden="true"${total ? ' data-genero-fixo' : ''}>
+        ${Helpy.garrafaSvg('e', total ? 'total' : Helpy.visualAtual().garrafa)}
+      </span>`);
   }
 
   /**
