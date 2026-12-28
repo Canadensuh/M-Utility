@@ -1,7 +1,7 @@
 /* =========================================================
    validacao-volume.js — Validação de volume (Minha Mesa)
    Parecida com o Registro em sequência, mas as DANFEs JÁ SÃO tickets:
-     1) Apenas DANFE ou DANFE e pedido (tela seqregra)
+     1) Apenas DANFE, DANFE e pedido ou DANFE e NF (tela seqregra)
      2) o cliente (tela seqcliente, sem "Qualquer cliente")
      3) o tipo de validação: Tratado (Crossdocking) ou Devolução (seqvalidar)
      4) bipagem de DANFE + AWB (valbipagem): cada DANFE acha o ticket dela
@@ -21,10 +21,18 @@ const tituloValidacao = () => `${ic('check-circulo')} Validação de volume`;
 let valExplicou = false;
 let valTipoNovo = '';           // tipo de NC das DANFEs sem ticket que forem registradas
 
-/** Os tickets da DANFE (ou do pedido): os que ainda estão no setor primeiro, depois os que já saíram (mais novo primeiro). */
+/** Os tickets da DANFE (ou do pedido, ou da NF): os que ainda estão no setor primeiro, depois os que já saíram (mais novo primeiro). */
 function ticketsDaDanfe(d) {
   const chave = String(d.chave || '').toUpperCase();
-  const achados = volumes.filter((v) => (d.pedido ? String(v.pedido || '').toUpperCase() : String(v.chave || '')) === chave);
+  const nfDe = (v) => (v.nf ? String(Number(v.nf)) : '');
+  const cnpjDe = (v) => Catalogo.somenteDigitos(v.cnpj);
+  // nº da NF: a mesma NF do cliente escolhido (pelo nome ou pelo CNPJ: outro cliente pode ter a mesma NF)
+  const cli = clienteSeq();
+  const doCliente = (v) => !cli || cli.geral || nomeCli(v.cliente_nome) === cli.nome || (!!d.cnpj && cnpjDe(v) === d.cnpj);
+  const achados = volumes.filter((v) => (d.soNf ? nfDe(v) === d.nf && doCliente(v)
+    : d.pedido ? String(v.pedido || '').toUpperCase() === chave
+      // DANFE: o ticket da chave, ou o registrado só com o nº da NF (mesma NF e mesmo CNPJ)
+      : String(v.chave || '') === chave || (!v.chave && !v.pedido && nfDe(v) === String(Number(d.nf)) && cnpjDe(v) === d.cnpj)));
   return [...achados.filter((v) => !Catalogo.saiu(v)), ...achados.filter((v) => Catalogo.saiu(v))];
 }
 const ticketDaDanfe = (d) => ticketsDaDanfe(d)[0] || null;
@@ -100,7 +108,7 @@ function telaValBipagem() {
       <div class="seq-galpao-dir nc-bipagem seq-bipagem">
         <span class="seq-chip">${chipValidacao()}</span>
         <div class="seq-visores duplo" id="seqVisor">
-          ${telinha('seqDanfe', 'DANFE', 60)}
+          ${telinha('seqDanfe', rotuloVisorSeq(), 60)}
           ${telinha('seqAwb', 'AWB', 20)}
           <span class="nc-leitura seq-leitura" id="seqLeitura" aria-live="polite"></span>
         </div>
@@ -166,7 +174,7 @@ function adicionarVal(d, awb) {
     leituraVal('ok', `${ic('check')} ${ref} já estava na lista <span class="seq-repete">já bipada</span>`, 'ja-bipado');
     return;
   }
-  seqItens.push({ danfe: d.chave, awb, nf: d.pedido ? '' : String(Number(d.nf)), cnpj: d.cnpj, pedido: !!d.pedido, estado: 'ok', numero: t?.numero ?? null, registrar: false });
+  seqItens.push({ danfe: d.chave, awb, nf: d.pedido ? '' : String(Number(d.nf)), cnpj: d.cnpj, pedido: !!d.pedido, soNf: !!d.soNf, estado: 'ok', numero: t?.numero ?? null, registrar: false });
   const item = seqItens[seqItens.length - 1];
   leituraVal('ok', `${ic('check')} Peça ${seqItens.length}: ${item.pedido ? ref : `${ref} · ${quemSeq(item)}`}${t ? '' : ' <span class="seq-repete">sem ticket</span>'}`, t ? 'encontrado' : 'ja-bipado');
   imprimirTicketVal(item, seqItens.length - 1, t);
@@ -213,7 +221,7 @@ function renderizarVal(novo = false) {
   const alvo = validacaoAtual();
   // igual à lista do Registro em sequência: a DANFE, a NF, o cliente e a AWB
   lista.innerHTML = seqItens.length ? seqItens.map((x, i) => {
-    const info = `${x.pedido ? 'Pedido' : `NF <b>${esc(x.nf)}</b> · ${quemSeq(x)}`}${x.awb ? ` · AWB <b>${esc(x.awb)}</b>` : ''}${x.numero == null ? ' <span class="seq-repete">sem ticket</span>' : ''}`;
+    const info = `${x.pedido ? 'Pedido' : x.soNf ? `NF · ${quemSeq(x)}` : `NF <b>${esc(x.nf)}</b> · ${quemSeq(x)}`}${x.awb ? ` · AWB <b>${esc(x.awb)}</b>` : ''}${x.numero == null ? ' <span class="seq-repete">sem ticket</span>' : ''}`;
     return `
       <li class="seq-item ok ${novo && i === seqItens.length - 1 ? 'chegou' : ''}" style="order:${seqItens.length - i}">
         <span class="seq-n">${String(i + 1).padStart(2, '0')}</span>
@@ -276,7 +284,7 @@ function ticketsDoGiro(x, i, t) {
     numero: -(i + 1), codigo: `PEÇA ${String(i + 1).padStart(2, '0')}`, tipo: tipoPalpite(), tipo_titulo: Catalogo.tipo(tipoPalpite())?.titulo || '',
     status: st.id, status_titulo: st.titulo, local: local.id, local_titulo: local.titulo,
     cliente_nome: cli?.nome || clienteSeq()?.nome || '', cliente_cor: cli?.cor,
-    nf: x.pedido ? '' : x.nf, pedido: x.pedido ? x.danfe : '', awb: x.awb, chave: x.pedido ? '' : x.danfe, codigo_caixa: x.danfe, cnpj: x.cnpj || '',
+    nf: x.pedido ? '' : x.nf, pedido: x.pedido ? x.danfe : '', awb: x.awb, chave: x.pedido || x.soNf ? '' : x.danfe, codigo_caixa: x.soNf ? '' : x.danfe, cnpj: x.cnpj || '',
     criado_por: usuario?.nome || '', data_entrada: agora, data_saida: st.saida ? agora : null,
   };
   return { frente: null, verso: TicketUI.padrao(peca, opcoes) };
@@ -367,7 +375,7 @@ LIGAR_EXTRAS.valbipagem = () => {
     if (!inDanfe.value.trim()) { leituraVal('', ''); return; }
     if (n.length === 44 && Catalogo.danfe(n)?.valida) setTimeout(lerDanfeVal, 40);
     else if (Catalogo.AWB.test(inDanfe.value.trim())) setTimeout(lerDanfeVal, 40);
-    else leituraVal('', `${ic('relogio')} ${n.length >= 30 ? `${n.length} de 44 dígitos` : clienteSeq()?.pedido ? 'DANFE (44 dígitos) ou nº do pedido + Enter' : 'DANFE (44 dígitos)'}`);
+    else leituraVal('', dicaVisorSeq(n.length));
   });
   inAwb.addEventListener('input', () => { if (Catalogo.AWB.test(inAwb.value.trim())) setTimeout(lerAwbVal, 40); });
   elSeq('seqLista').addEventListener('click', (e) => {
@@ -379,7 +387,7 @@ LIGAR_EXTRAS.valbipagem = () => {
   });
   if (valExplicou) return;
   valExplicou = true;
-  helpy.dizer(`Pode bipar a <strong>DANFE</strong> e a <strong>AWB</strong> de cada peça do <strong>${esc(clienteSeq()?.nome || '')}</strong> 🔫 Eu acho o ticket de cada uma, de qualquer pacote. No fim, clica em <strong>Revisar</strong>!`).then(() => sumirFalaSeq(12000));
+  helpy.dizer(`Pode bipar a <strong>DANFE</strong>${clienteSeq()?.pedido ? ' (ou o nº do pedido)' : clienteSeq()?.nf ? ' (ou o nº da NF)' : ''} e a <strong>AWB</strong> de cada peça do <strong>${esc(clienteSeq()?.nome || '')}</strong> 🔫 Eu acho o ticket de cada uma, de qualquer pacote. No fim, clica em <strong>Revisar</strong>!`).then(() => sumirFalaSeq(12000));
 };
 
 /* ---------- Tela: revisão (a tabela antes de concluir) ---------- */
@@ -445,7 +453,7 @@ function telaValRevisao() {
               <tr class="${it.marcado ? 'marcada' : ''}">
                 ${caixa(i, `a NF ${it.nf || it.danfe}`)}
                 <td>${esc(it.pedido ? it.danfe : it.nf)}</td>
-                <td class="mono">${esc(it.pedido ? '' : it.danfe)}</td>
+                <td class="mono">${esc(it.pedido || it.soNf ? '' : it.danfe)}</td>
                 <td class="tk-mono">${esc(it.awb)}</td>
                 <td><label class="val-registrar" title="Registrar como ${esc(st.titulo)}"><input type="checkbox" data-registrar-val="${i}" ${it.registrar ? 'checked' : ''} aria-label="Registrar a NF ${esc(it.nf || it.danfe)}" /> Registrar</label></td>
               </tr>`).join('')}</tbody>
@@ -555,7 +563,7 @@ async function concluirValidacao() {
           tela.passo(passo++, total, `Registrando a NF ${x.nf || x.danfe}`);
           const cli = clienteSeq();
           const r = await API.inserirVolume({
-            tipo, status: alvo.status, local, codigo_caixa: x.danfe, awb: x.awb,
+            tipo, status: alvo.status, local, ...(x.soNf ? { nf: x.nf } : { codigo_caixa: x.danfe }), awb: x.awb,
             cliente_nome: dadosClienteSeq(cli.nome)?.nome || cli.nome, ...(pacote ? { pacote } : {}),
           });
           if (r.ok) { registrados.push(r.dados); x.estado = 'feito'; } else { falhas.push(`NF ${x.nf || x.danfe}: ${r.dados.erro}`); x.estado = 'falha'; }

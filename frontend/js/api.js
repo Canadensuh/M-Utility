@@ -517,7 +517,8 @@ const Banco = (() => {
       if (entrada) throw invalido(`Esse volume só pode ir para: ${Catalogo.locaisPermitidos(v.tipo, v.status).map((l) => l.titulo).join(', ')}.`);
       if (locais.length) v.local = locais[0];        // só quando o local não vale mais (ex.: saiu como Devolução)
     }
-    if (!v.chave && !v.pedido) throw invalido('Bipe a DANFE ou digite o número do pedido.');
+    // sem DANFE nem pedido, vale o nº da NF sozinho (Registro em sequência com "DANFE e NF")
+    if (!v.chave && !v.pedido && !v.nf) throw invalido('Bipe a DANFE ou digite o número do pedido.');
     if (v.cliente_id && !db.clientes.some((c) => c.id === v.cliente_id)) throw invalido('Cliente não encontrado.');
     if (v.cnpj && v.cnpj.length !== 14) throw invalido('O CNPJ precisa ter 14 dígitos.');
 

@@ -39,23 +39,29 @@ const MODOS_SEQUENCIA = [
   },
 ];
 // Registro em sequência:
-//   1) a regra de bipar: "Apenas DANFE" ou "DANFE e pedido" (aceita o nº do pedido no lugar da DANFE);
+//   1) a regra de bipar: "Apenas DANFE", "DANFE e pedido" (aceita o nº do pedido no lugar da DANFE)
+//      ou "DANFE e NF" (aceita o nº da nota fiscal: o CNPJ vem do cadastro do cliente, não da DANFE);
 //   2) o cliente: os cartões vêm do cadastro de Clientes (cliente novo já aparece aqui).
 //      "Qualquer cliente" (GERAL): o cliente de cada peça vem do CNPJ da DANFE.
 const SEQ_GERAL = '*GERAL*';
 const REGRAS_SEQUENCIA = [
-  { id: 'danfe', titulo: 'Apenas DANFE', sub: 'Bipa a chave de 44 dígitos', descricao: 'A NF, a série e o CNPJ saem da DANFE. Pedido não é aceito.', ic: 'codigo-barras' },
+  { id: 'danfe', titulo: 'Apenas DANFE', sub: 'Bipa a chave de 44 dígitos', descricao: 'A NF, a série e o CNPJ saem da DANFE. Pedido e nº da NF não são aceitos.', ic: 'codigo-barras' },
   { id: 'pedido', titulo: 'DANFE e pedido', sub: 'DANFE ou o nº do pedido', descricao: 'Aceita a DANFE e também o número do pedido no lugar dela.', ic: 'documento' },
+  { id: 'nf', titulo: 'DANFE e NF', sub: 'DANFE ou o nº da NF', descricao: 'Aceita a DANFE e também o número da nota fiscal no lugar dela.', ic: 'nota' },
 ];
 let seq = { regra: null, cliente: null, modo: null, local: null };
 const nomeSeq = (c) => String(c?.nome || '').trim().toUpperCase();
-/** O cliente escolhido, com a regra de bipar: { nome, pedido, regra, geral? }. */
+/** O cliente escolhido, com a regra de bipar: { nome, pedido, nf, regra, geral? }. */
 const clienteSeq = () => {
   if (!seq.cliente) return null;
   const pedido = seq.regra === 'pedido';
-  const regra = pedido ? 'DANFE ou nº do pedido' : 'só DANFE';
-  return seq.cliente === SEQ_GERAL ? { nome: 'GERAL', geral: true, pedido, regra } : { nome: seq.cliente, pedido, regra };
+  const nf = seq.regra === 'nf';
+  const regra = pedido ? 'DANFE ou nº do pedido' : nf ? 'DANFE ou nº da NF' : 'só DANFE';
+  return seq.cliente === SEQ_GERAL ? { nome: 'GERAL', geral: true, pedido, nf, regra } : { nome: seq.cliente, pedido, nf, regra };
 };
+/** O nome do visor e a dica embaixo dele, pela regra de bipar. */
+const rotuloVisorSeq = () => (seq.regra === 'pedido' ? 'DANFE / Pedido' : seq.regra === 'nf' ? 'DANFE / NF' : 'DANFE');
+const dicaVisorSeq = (n) => `${ic('relogio')} ${n >= 30 ? `${n} de 44 dígitos` : seq.regra === 'pedido' ? 'DANFE (44 dígitos) ou nº do pedido + Enter' : seq.regra === 'nf' ? 'DANFE (44 dígitos) ou nº da NF + Enter' : 'DANFE (44 dígitos)'}`;
 const dadosClienteSeq = (nome) => clientes.find((c) => nomeSeq(c) === nome) || null;
 /** Os clientes do CNPJ da peça (pode ter mais de um no mesmo CNPJ). */
 const donosSeq = (x) => Catalogo.donosDoCnpj(clientes, x?.cnpj);
@@ -101,7 +107,7 @@ async function iniciarSequencia(opcoes) {
   irPara('seqregra');
 }
 
-// Tela 0: como bipar (Apenas DANFE · DANFE e pedido)
+// Tela 0: como bipar (Apenas DANFE · DANFE e pedido · DANFE e NF)
 function telaSeqRegra() {
   return `
     <div class="etapa-cabeca">
@@ -128,7 +134,7 @@ LIGAR_EXTRAS.seqregra = () => {
     seq.regra = b.dataset.regraSeq;
     irPara('seqcliente');
   }));
-  helpy.dizer(seq.validacao ? 'Bora validar! ✅ As peças vêm só com <strong>DANFE</strong> ou também com o <strong>nº do pedido</strong>?' : 'Bora registrar em sequência! 📦 As peças vêm só com <strong>DANFE</strong> ou também com o <strong>nº do pedido</strong>?', { acoes: Helpy.acoesDaTela('[data-regra-seq]', { raiz: elPalco }) });
+  helpy.dizer(seq.validacao ? 'Bora validar! ✅ As peças vêm só com <strong>DANFE</strong>, com o <strong>nº do pedido</strong> ou com o <strong>nº da NF</strong>?' : 'Bora registrar em sequência! 📦 As peças vêm só com <strong>DANFE</strong>, com o <strong>nº do pedido</strong> ou com o <strong>nº da NF</strong>?', { acoes: Helpy.acoesDaTela('[data-regra-seq]', { raiz: elPalco }) });
 };
 
 // Tela 1: o cliente (cartões do cadastro de Clientes, com busca)
@@ -300,7 +306,7 @@ function telaBipagem() {
     </label>`;
   const visor = `
     <div class="seq-visores ${m.awb ? 'duplo' : ''}" id="seqVisor">
-      ${telinha('seqDanfe', 'DANFE', 60)}
+      ${telinha('seqDanfe', rotuloVisorSeq(), 60)}
       ${m.awb ? telinha('seqAwb', 'AWB', 20) : ''}
       <span class="nc-leitura seq-leitura" id="seqLeitura" aria-live="polite"></span>
     </div>`;
@@ -341,7 +347,7 @@ function volumeSeq(x, i) {
   const m = modoSeq();
   const d = destinoSeq();
   const cli = clienteSeq();
-  // no GERAL, o cliente do ticket é o dono do CNPJ da DANFE (pedido: sem cliente)
+  // no GERAL, o cliente do ticket é o dono do CNPJ da DANFE (pedido e nº da NF: sem cliente)
   const dados = cli?.geral ? donoSeq(x) : cli ? dadosClienteSeq(cli.nome) : null;
   return {
     numero: -(i + 1), codigo: `PEÇA ${String(i + 1).padStart(2, '0')}`,
@@ -350,7 +356,7 @@ function volumeSeq(x, i) {
     local: d.local, local_titulo: Catalogo.local(d.local)?.titulo || '',
     cliente_nome: dados?.nome || (cli?.geral ? '' : cli?.nome) || '', cliente_cor: dados?.cor,
     nf: x.pedido ? '' : x.nf, pedido: x.pedido ? x.danfe : '', awb: x.awb || '',
-    chave: x.pedido ? '' : x.danfe, codigo_caixa: x.danfe, cnpj: x.cnpj || '', criado_por: usuario?.nome || '',
+    chave: x.pedido || x.soNf ? '' : x.danfe, codigo_caixa: x.soNf ? '' : x.danfe, cnpj: x.cnpj || '', criado_por: usuario?.nome || '',
     data_entrada: new Date().toISOString(), data_saida: Catalogo.statusDe(d.status)?.saida ? new Date().toISOString() : null,
   };
 }
@@ -499,8 +505,10 @@ const elSeq = (id) => document.getElementById(id);
 
 /** Nome do cliente pela DANFE (CNPJ), ou o CNPJ formatado. */
 function quemSeq(item) {
-  const cli = donoSeq(item);
-  return cli ? `<b class="cliente-ponto" style="--cor:${cli.cor}"></b> ${esc(cli.nome)}` : `CNPJ ${esc(Catalogo.formatarCnpj(item.cnpj))}`;
+  // nº da NF sem CNPJ (cliente sem CNPJ no cadastro): vale o cliente escolhido; no "Qualquer cliente", fica sem
+  const cli = donoSeq(item) || (!item?.cnpj && !clienteSeq()?.geral ? dadosClienteSeq(clienteSeq()?.nome) : null);
+  if (cli) return `<b class="cliente-ponto" style="--cor:${cli.cor}"></b> ${esc(cli.nome)}`;
+  return item?.cnpj ? `CNPJ ${esc(Catalogo.formatarCnpj(item.cnpj))}` : 'sem cliente';
 }
 
 /** Visor: mensagem embaixo do campo e a cor da borda (ok / erro). */
@@ -526,19 +534,27 @@ function conferirDanfeSeq() {
   const bruto = digitos(texto);
   const cli = clienteSeq();
   const aceitaPedido = !!cli?.pedido;   // MUNDIAL: só DANFE · NEWELL BRANDS: DANFE ou pedido
-  const oQue = aceitaPedido ? 'a <b>DANFE</b> ou o nº do <b>pedido</b>' : 'a <b>DANFE</b>';
+  const aceitaNf = !!cli?.nf;           // DANFE ou o nº da nota fiscal
+  const oQue = aceitaPedido ? 'a <b>DANFE</b> ou o nº do <b>pedido</b>' : aceitaNf ? 'a <b>DANFE</b> ou o nº da <b>NF</b>' : 'a <b>DANFE</b>';
   if (!texto) { leituraSeq('', ''); return null; }
   if (Catalogo.AWB.test(texto)) { leituraSeq('erro', `${ic('alerta')} Isso é uma AWB. Aqui vai ${oQue}.`); return null; }
-  // Número de PEDIDO (mais curto que a DANFE): vale como está, sem NF/CNPJ.
-  // Perto de 44 dígitos é DANFE bipada pela metade: aí é erro, não pedido.
+  // Perto de 44 dígitos é DANFE bipada pela metade: aí é erro, não pedido nem NF.
   const pareceDanfe = bruto.length === 44 || (bruto.length >= 40 && bruto.length <= 48);
-  if (!pareceDanfe && bruto.length >= 4 && /^[A-Z0-9][A-Z0-9_/.-]{2,29}$/i.test(texto)) {
+  // Número da NF: só números (ponto e espaço valem), até 9 dígitos. O CNPJ é o do cliente escolhido.
+  if (aceitaNf && !pareceDanfe && /^[\d.\s-]+$/.test(texto) && bruto.length <= 9 && Number(bruto) > 0) {
+    const nf = String(Number(bruto));
+    return { chave: nf, nf, cnpj: cli.geral ? '' : Catalogo.somenteDigitos(dadosClienteSeq(cli.nome)?.cnpj), soNf: true };
+  }
+  // Número de PEDIDO (mais curto que a DANFE): vale como está, sem NF/CNPJ. Tem pedido com 2 caracteres só.
+  if (!pareceDanfe && /^[A-Z0-9][A-Z0-9_/.-]{1,29}$/i.test(texto)) {
     if (aceitaPedido) return { chave: texto.toUpperCase(), nf: '', cnpj: '', pedido: true };
-    leituraSeq('erro', `${ic('alerta')} Você escolheu <b>Apenas DANFE</b> (44 dígitos): o nº do pedido não vale aqui. Para aceitar pedido, volte e escolha <b>DANFE e pedido</b>.`);
+    leituraSeq('erro', aceitaNf
+      ? `${ic('alerta')} Isso não é um nº de NF (só números, até 9). Bipe ${oQue}.`
+      : `${ic('alerta')} Você escolheu <b>Apenas DANFE</b> (44 dígitos): pedido e nº da NF não valem aqui. Para aceitar, volte e troque a bipagem.`);
     return null;
   }
   const d = Catalogo.danfe(bruto);
-  if (!d) { leituraSeq('erro', `${ic('alerta')} Código inválido: bipe ${oQue}${aceitaPedido ? '' : ' (44 dígitos)'}.`); return null; }
+  if (!d) { leituraSeq('erro', `${ic('alerta')} Código inválido: bipe ${oQue}${aceitaPedido || aceitaNf ? '' : ' (44 dígitos)'}.`); return null; }
   if (!d.valida) { leituraSeq('erro', `${ic('alerta')} Essa DANFE não confere (dígito verificador). Bipe de novo.`); return null; }
   // DANFE de OUTRO cliente cadastrado (pelo CNPJ): não entra na lista deste cliente
   const outro = outroDonoSeq(d);
@@ -555,7 +571,7 @@ function vezesSeq(chave, ate = seqItens.length) {
 
 /** Joga a peça do visor para a lista e limpa o visor para a próxima. */
 function adicionarSeq(d, awb = '') {
-  seqItens.push({ danfe: d.chave, awb, nf: d.pedido ? '' : String(Number(d.nf)), cnpj: d.cnpj, pedido: !!d.pedido, estado: 'ok' });
+  seqItens.push({ danfe: d.chave, awb, nf: d.pedido ? '' : String(Number(d.nf)), cnpj: d.cnpj, pedido: !!d.pedido, soNf: !!d.soNf, estado: 'ok' });
   const item = seqItens[seqItens.length - 1];
   const vezes = vezesSeq(d.chave);
   elSeq('seqDanfe').value = '';
@@ -613,7 +629,7 @@ function renderizarSeq(novo = false) {
     const vezes = vezesSeq(x.danfe, i + 1);
     const info = x.estado === 'feito' ? `${ic('check')} <b>${esc(x.codigo)}</b> registrado`
       : x.estado === 'falha' ? `${ic('alerta')} ${esc(x.erro || 'Não registrou')}`
-        : `${x.pedido ? 'Pedido' : `NF <b>${esc(x.nf)}</b> · ${quemSeq(x)}`}${m.awb && x.awb ? ` · AWB <b>${esc(x.awb)}</b>` : ''}${vezes > 1 ? ` <span class="seq-repete">${vezes}ª vez</span>` : ''}`;
+        : `${x.pedido ? 'Pedido' : x.soNf ? `NF · ${quemSeq(x)}` : `NF <b>${esc(x.nf)}</b> · ${quemSeq(x)}`}${m.awb && x.awb ? ` · AWB <b>${esc(x.awb)}</b>` : ''}${vezes > 1 ? ` <span class="seq-repete">${vezes}ª vez</span>` : ''}`;
     const escolher = clienteSeq()?.geral && x.estado !== 'feito' && donosSeq(x).length > 1;
     return `
       <li class="seq-item ${x.estado} ${novo && i === seqItens.length - 1 ? 'chegou' : ''}" style="order:${seqItens.length - i}">
@@ -661,7 +677,7 @@ LIGAR_EXTRAS.bipagem = () => {
     // leitor sem "Enter": a DANFE completa (44 dígitos válidos) já segue sozinha
     if (n.length === 44 && Catalogo.danfe(n)?.valida) setTimeout(lerDanfeSeq, 40);
     else if (inAwb && Catalogo.AWB.test(inDanfe.value.trim())) setTimeout(lerDanfeSeq, 40);
-    else leituraSeq('', `${ic('relogio')} ${n.length >= 30 ? `${n.length} de 44 dígitos` : clienteSeq()?.pedido ? 'DANFE (44 dígitos) ou nº do pedido + Enter' : 'DANFE (44 dígitos)'}`);
+    else leituraSeq('', dicaVisorSeq(n.length));
   });
   inAwb?.addEventListener('input', () => {
     if (Catalogo.AWB.test(inAwb.value.trim())) setTimeout(lerAwbSeq, 40);
@@ -699,7 +715,7 @@ LIGAR_EXTRAS.bipagem = () => {
     inDanfe.focus();
   });
   const cli = clienteSeq();
-  const oQue = cli?.pedido ? 'a DANFE (ou o nº do pedido)' : 'a DANFE';
+  const oQue = cli?.pedido ? 'a DANFE (ou o nº do pedido)' : cli?.nf ? 'a DANFE (ou o nº da NF)' : 'a DANFE';
   // a explicação aparece UMA vez por registro em sequência e depois some (aí ele volta às falas normais)
   if (seqExplicou) return;
   seqExplicou = true;
@@ -745,7 +761,8 @@ async function registrarSequencia() {
       for (const [i, x] of pendentes.entries()) {
         tela.passo(i, pendentes.length, `Peça ${i + 1} de ${pendentes.length}`);
         const r = await API.inserirVolume({
-          tipo: m.tipo, status: d.status, local: d.local, codigo_caixa: x.danfe, pacote,
+          // nº da NF: vai só a NF (sem DANFE nem pedido); o CNPJ sai do cadastro do cliente
+          tipo: m.tipo, status: d.status, local: d.local, ...(x.soNf ? { nf: x.nf } : { codigo_caixa: x.danfe }), pacote,
           // GERAL: sem cliente fixo (o sistema acha o cliente pelo CNPJ da DANFE)
           ...(clienteSeq() && !clienteSeq().geral ? { cliente_nome: dadosClienteSeq(clienteSeq().nome)?.nome || clienteSeq().nome } : donosSeq(x).length > 1 ? { cliente_nome: donoSeq(x).nome } : {}),
           ...(m.awb ? { awb: x.awb } : {}),
