@@ -6,7 +6,7 @@
      Ao inserir um volume, o passo a passo acontece aqui dentro;
    - direita: Score e o Helpy com o café.
    Fluxo: Tipo de NC → Status → Dados (DANFE/Pedido, NF, série, CNPJ,
-   cliente, AWB) → Local (prateleira / pallet de dentro / pallet de fora)
+   cliente, AWB; na Outra transportadora, o nome dela no lugar da AWB) → Local (prateleira / pallet de dentro / pallet de fora)
    → Nota (opcional) → Revisão → ticket impresso e entregue ao Helpy.
    ========================================================= */
 
@@ -74,7 +74,7 @@ let estado = novoEstado();
 let etapaAtual = null;
 
 function novoEstado() {
-  return { tipo: null, status: null, local: null, codigo: '', nf: '', serie: '', cnpj: '', cliente_id: null, cliente_nome: '', awb: '', nota: '', anexos: [] };
+  return { tipo: null, status: null, local: null, codigo: '', nf: '', serie: '', cnpj: '', cliente_id: null, cliente_nome: '', awb: '', transportadora: '', nota: '', anexos: [] };
 }
 
 const esc = (texto) => escaparHtml(String(texto ?? ''));
@@ -935,6 +935,7 @@ const proximaDepois = (etapa) => { const ids = idsPassos(); return ids[ids.index
 const anteriorA = (etapa) => { const ids = idsPassos(); return ids[ids.indexOf(etapa) - 1]; };
 
 // ---------- Mesa: volumes no setor ----------
+const FILTRO_TRANSP = 'outra-transportadora';
 /* ---------- Minha Mesa: filtro por local (o botão Menu volta para a escolha) ----------
    Além dos lugares do setor, cada mês fechado que ainda tem volume no setor vira
    uma opção ("Mês de Outubro"): os tickets que passaram do mês anterior. */
@@ -943,6 +944,8 @@ const FILTROS_BASE = [
   { id: 'pallet-fora', titulo: 'Pallet de fora', descricao: 'Aguardando entrega realizada' },
   { id: 'prateleira', titulo: 'Prateleira', descricao: 'Caixas menores' },
   { id: 'pallet-dentro', titulo: 'Pallet de dentro', descricao: 'Caixas maiores' },
+  // não é um lugar: são só os tickets de Outra transportadora, estejam onde estiverem
+  { id: FILTRO_TRANSP, titulo: 'Outra transportadora', descricao: 'Caixas de outras transportadoras' },
 ];
 const filtroDoMes = (ciclo) => ({
   id: `mes:${ciclo}`, ciclo, titulo: `Mês de ${Catalogo.nomeMes(ciclo)}`,
@@ -958,7 +961,8 @@ const CHAVE_VISAO = 'mutility-mesa-visao';
 const filtroSalvo = lerPreferencia(CHAVE_FILTRO);
 let filtroLocal = FILTROS_BASE.some((f) => f.id === filtroSalvo) || /^mes:\d{4}-\d{2}$/.test(filtroSalvo) ? filtroSalvo : 'todos';
 let visaoMesa = lerPreferencia(CHAVE_VISAO, 'tickets') === 'tabela' ? 'tabela' : 'tickets';
-const combinaFiltro = (v, id) => (id === 'todos' || (id.startsWith('mes:') ? v.anterior && v.ciclo === id.slice(4) : v.local === id));
+const combinaFiltro = (v, id) => (id === 'todos' || (id === FILTRO_TRANSP ? Catalogo.daTransportadora(v.tipo)
+  : id.startsWith('mes:') ? v.anterior && v.ciclo === id.slice(4) : v.local === id));
 // Filtro da mesinha do Helpy em TRÊS linhas que se somam:
 //   1ª (filtroTipo):    Apenas pacotes · Apenas tickets
 //   2ª (filtroCliente): o cliente
@@ -1215,11 +1219,20 @@ const desenhoMes = (ciclo) => `
     <i class="lc-cx a1"></i><i class="lc-cx a2"></i><i class="lc-teia"></i>
   </span>`;
 
-/** A tela "anterior" da Minha Mesa: Todos, Pallet de fora, Prateleira, Pallet de dentro (e os meses anteriores). */
+/** Desenho do cartão "Outra transportadora": um caminhão de outra cor na rua, com a caixa saindo. */
+const DESENHO_TRANSP = `
+  <span class="lc-transp" aria-hidden="true">
+    <i class="lc-rua"></i><i class="lc-faixa-rua"></i>
+    <i class="lc-bau"><b>OUTRA</b></i><i class="lc-cabine"></i><i class="lc-janela"></i>
+    <i class="lc-roda r1"></i><i class="lc-roda r2"></i>
+    <i class="lc-cx tr"></i>
+  </span>`;
+
+/** A tela "anterior" da Minha Mesa: Todos, Pallet de fora, Prateleira, Pallet de dentro, Outra transportadora (e os meses anteriores). */
 function telaLocais() {
   const desenho = (f) => (f.id === 'todos'
     ? `<span class="lc-todos" aria-hidden="true">${DESENHO_LOCAL['pallet-fora']}${DESENHO_LOCAL.prateleira}${DESENHO_LOCAL['pallet-dentro']}</span>`
-    : f.ciclo ? desenhoMes(f.ciclo) : DESENHO_LOCAL[f.id]);
+    : f.ciclo ? desenhoMes(f.ciclo) : f.id === FILTRO_TRANSP ? DESENHO_TRANSP : DESENHO_LOCAL[f.id]);
   return `
     <div class="etapa-cabeca">
       <span class="saudacao"><span class="mao"><i class="ic ic-aceno" aria-hidden="true"></i></span> Olá, ${esc(primeiroNome())}!</span>
@@ -1641,8 +1654,9 @@ function telaVer() {
             <select class="input" id="editTipo">${Catalogo.tipos.map((t) => `<option value="${t.id}" ${t.id === v.tipo ? 'selected' : ''}>${esc(t.titulo)}</option>`).join('')}</select></label>
           <label class="campo">Local
             <select class="input" id="editLocal">${locais.map((l) => `<option value="${l.id}" ${l.id === v.local ? 'selected' : ''}>${l.titulo}</option>`).join('')}</select></label>
-          <label class="campo nc-awb-campo"><span>AWB <span class="campo-ajuda" id="ajudaAwb">${Catalogo.exigeAwb(statusAtual, v.tipo) ? 'obrigatória' : 'opcional'}</span></span>
+          <label class="campo nc-awb-campo" ${Catalogo.daTransportadora(v.tipo) ? 'hidden' : ''}><span>AWB <span class="campo-ajuda" id="ajudaAwb">${Catalogo.exigeAwb(statusAtual, v.tipo) ? 'obrigatória' : 'opcional'}</span></span>
             <input class="input tk-mono" id="editAwb" maxlength="60" value="${esc(v.awb)}" placeholder="TXAQ123456789tx" autocomplete="off" /></label>
+          ${campoTranspHtml('editTransp', v.transportadora, '').replace('class="campo nc-transp-campo ', `${Catalogo.daTransportadora(v.tipo) ? '' : 'hidden '}class="campo nc-transp-campo `)}
           <label class="campo dois">DANFE / Pedido
             <input class="input tk-mono" id="editCaixa" maxlength="60" value="${esc(caixa)}" placeholder="Chave de 44 dígitos ou nº do pedido" autocomplete="off" /></label>
           <label class="campo">Nota fiscal
@@ -1703,6 +1717,15 @@ function ligarEditar() {
   const tipoEscolhido = () => elTipo.value;
   const clienteEdit = { nome: v.cliente_nome || '', id: v.cliente_id ?? null };
   ligarCampoCliente(document.getElementById('editCliente'), (nome, cli) => { clienteEdit.nome = nome; clienteEdit.id = cli?.id ?? null; });
+  // Outra transportadora: o nome dela aparece no lugar da AWB
+  const elTranspEdit = document.getElementById('editTransp');
+  const transpEdit = { nome: v.transportadora || '' };
+  ligarCampoTransp(elTranspEdit, (nome) => { transpEdit.nome = nome; });
+  const ehTransp = () => Catalogo.daTransportadora(tipoEscolhido());
+  const mostrarTransp = () => {
+    elAwb.closest('.nc-awb-campo').hidden = ehTransp();
+    elTranspEdit.closest('.nc-transp-campo').hidden = !ehTransp();
+  };
 
   /** Status, AWB e locais acompanham o tipo e o status escolhidos. */
   function atualizarDependentes({ avisar = false } = {}) {
@@ -1735,6 +1758,8 @@ function ligarEditar() {
     if (!validos.includes(statusEscolhido)) statusEscolhido = validos[0];
     elStatus.innerHTML = cartoesStatus(tipoEscolhido(), statusEscolhido);
     atualizarDependentes();
+    mostrarTransp();
+    if (ehTransp() && !elTranspEdit.value.trim()) elTranspEdit.focus();
   });
 
   elCnpj.addEventListener('input', () => {
@@ -1806,6 +1831,12 @@ function ligarEditar() {
       elAwb.focus();
       return;
     }
+    if (ehTransp() && !transpEdit.nome.trim()) {
+      erro.textContent = 'Escreva o nome da transportadora.';
+      erro.hidden = false;
+      elTranspEdit.focus();
+      return;
+    }
     botao.disabled = true;
     const antes = v.status;
     const caixaNova = document.getElementById('editCaixa').value.trim();
@@ -1814,6 +1845,7 @@ function ligarEditar() {
       tipo: tipoEscolhido(),
       status: statusEscolhido,
       awb: elAwb.value,
+      transportadora: ehTransp() ? transpEdit.nome.trim() : '',
       local: elLocal.value,
       nf: document.getElementById('editNf').value,
       serie: document.getElementById('editSerie').value,
@@ -1940,10 +1972,10 @@ function botaoDoCard(etapa, extra = '') {
 const pedeAwb = () => !Catalogo.tipo(estado.tipo)?.semAwb && (Catalogo.exigeAwb(estado.status, estado.tipo) || (!Catalogo.statusDe(estado.status)?.saida && estado.tipo !== 'sem-integracao'));
 
 /* ---------- Campo Cliente: texto livre com sugestões dos clientes cadastrados ---------- */
-function campoClienteHtml(id, valor) {
+function campoClienteHtml(id, valor, { opcional = false } = {}) {
   return `
     <div class="campo nc-cliente">
-      <label for="${id}">Cliente</label>
+      <label for="${id}">Cliente${opcional ? ' <span class="campo-ajuda">opcional</span>' : ''}</label>
       <input class="input" id="${id}" value="${esc(valor || '')}" maxlength="60" autocomplete="off" spellcheck="false"
         placeholder="Escreva o nome do cliente" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="${id}Lista" />
       <span class="nc-cliente-cor" aria-hidden="true"></span>
@@ -2012,6 +2044,72 @@ function ligarCampoCliente(input, aoMudar) {
   return { definir(nome) { input.value = nome; pintar(); } };
 }
 
+/* ---------- Campo Transportadora (Outra transportadora): texto livre com as que já apareceram ---------- */
+function campoTranspHtml(id, valor, classe = 'inteiro') {
+  return `
+    <div class="campo nc-transp-campo ${classe}">
+      <label for="${id}">Transportadora <span class="campo-ajuda">obrigatória</span></label>
+      <span class="nc-transp-entrada">
+        <input class="input" id="${id}" value="${esc(valor || '')}" maxlength="60" autocomplete="off" spellcheck="false"
+          placeholder="Nome da transportadora" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="${id}Lista" />
+        <span class="nc-transp-ico" aria-hidden="true">${ic('caminhao')}</span>
+      </span>
+      <ul class="nc-sugestoes" id="${id}Lista" role="listbox" hidden></ul>
+    </div>`;
+}
+
+/** As transportadoras que já apareceram nos volumes (a mais usada primeiro). */
+function transportadorasConhecidas() {
+  const n = new Map();
+  volumes.forEach((v) => { if (v.transportadora) n.set(v.transportadora, (n.get(v.transportadora) || 0) + 1); });
+  return [...n.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'pt-BR')).map(([nome, qtd]) => ({ nome, qtd }));
+}
+
+/** Liga o campo: mostra as transportadoras já usadas enquanto digita. aoMudar(nome) · aoEnter() com a lista fechada. */
+function ligarCampoTransp(input, aoMudar, aoEnter = null) {
+  const lista = document.getElementById(`${input.id}Lista`);
+  let marcado = -1;
+  const fechar = () => { lista.hidden = true; input.setAttribute('aria-expanded', 'false'); marcado = -1; };
+  const mostrar = () => {
+    const termo = Busca.normalizar(input.value);
+    const achados = transportadorasConhecidas()
+      .filter((t) => (!termo || Busca.normalizar(t.nome).includes(termo)) && Busca.normalizar(t.nome) !== termo).slice(0, 8);
+    if (!achados.length) { fechar(); return; }
+    lista.innerHTML = achados.map((t, i) => `
+      <li role="option" id="${input.id}Op${i}" data-transp="${esc(t.nome)}" class="${i === marcado ? 'marcado' : ''}">
+        ${ic('caminhao')}<b>${esc(t.nome)}</b><small>${t.qtd} volume${t.qtd > 1 ? 's' : ''}</small>
+      </li>`).join('');
+    lista.hidden = false;
+    input.setAttribute('aria-expanded', 'true');
+    lista.classList.remove('pra-cima');
+    const limite = (input.closest('.palco') || document.body).getBoundingClientRect().bottom;
+    if (lista.getBoundingClientRect().bottom > limite - 4 && input.getBoundingClientRect().top - lista.offsetHeight > 80) lista.classList.add('pra-cima');
+  };
+  const escolher = (nome) => { input.value = nome; fechar(); aoMudar(nome); };
+  input.addEventListener('input', () => { marcado = -1; mostrar(); aoMudar(input.value.trim()); });
+  input.addEventListener('focus', mostrar);
+  input.addEventListener('blur', () => setTimeout(fechar, 120));
+  input.addEventListener('keydown', (e) => {
+    const itens = [...lista.querySelectorAll('li')];
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      if (lista.hidden) mostrar();
+      if (!itens.length) return;
+      e.preventDefault();
+      marcado = (marcado + (e.key === 'ArrowDown' ? 1 : -1) + itens.length) % itens.length;
+      itens.forEach((li, i) => li.classList.toggle('marcado', i === marcado));
+      input.setAttribute('aria-activedescendant', itens[marcado].id);
+    } else if (e.key === 'Enter') {
+      if (!lista.hidden && marcado >= 0) { e.preventDefault(); escolher(itens[marcado].dataset.transp); return; }
+      if (aoEnter) { e.preventDefault(); fechar(); aoEnter(); }
+    } else if (e.key === 'Escape') fechar();
+  });
+  lista.addEventListener('mousedown', (e) => {          // mousedown: antes do blur fechar a lista
+    const li = e.target.closest('[data-transp]');
+    if (li) { e.preventDefault(); escolher(li.dataset.transp); }
+  });
+  aoMudar(input.value.trim());
+}
+
 /** Botões com os clientes do mesmo CNPJ (o escolhido fica aceso). */
 const donosHtml = (donos, escolhido) => donos.map((c) => `
   <button type="button" class="btn ${c.id === escolhido ? 'btn-primary' : ''}" data-dono="${c.id}" aria-pressed="${c.id === escolhido}"><span class="cliente-ponto" style="--cor:${esc(c.cor)}"></span>${esc(c.nome)}</button>`).join('');
@@ -2019,11 +2117,12 @@ const donosHtml = (donos, escolhido) => donos.map((c) => `
 function telaDados() {
   if (Catalogo.tipo(estado.tipo)?.semDanfe) return telaDadosSemId();
   const saida = Catalogo.exigeAwb(estado.status, estado.tipo);
+  const transp = Catalogo.daTransportadora(estado.tipo);
   return `
     <div class="etapa-cabeca">
       ${migalha()}
       <h1>Bipe a <span class="acento">DANFE</span> da caixa</h1>
-      <p>A chave de 44 dígitos já traz a nota fiscal, a série e o CNPJ. Sem DANFE? Digite o número do pedido.</p>
+      <p>${transp ? 'A chave de 44 dígitos já traz a nota fiscal, a série e o CNPJ. Embaixo, o nome da transportadora.' : 'A chave de 44 dígitos já traz a nota fiscal, a série e o CNPJ. Sem DANFE? Digite o número do pedido.'}</p>
     </div>
     <div class="bloco nc-bipagem">
       <label class="nc-leitor">
@@ -2037,9 +2136,9 @@ function telaDados() {
         <label class="campo">Nota fiscal (NF)<input class="input" id="campoNf" inputmode="numeric" maxlength="12" value="${esc(estado.nf)}" autocomplete="off" /></label>
         <label class="campo">Série<input class="input" id="campoSerie" inputmode="numeric" maxlength="5" value="${esc(estado.serie)}" autocomplete="off" /></label>
         <label class="campo">CNPJ<input class="input" id="campoCnpj" inputmode="numeric" maxlength="18" value="${esc(estado.cnpj ? Catalogo.formatarCnpj(estado.cnpj) : '')}" placeholder="00.000.000/0000-00" autocomplete="off" /></label>
-        ${campoClienteHtml('campoCliente', estado.cliente_nome)}
+        ${campoClienteHtml('campoCliente', estado.cliente_nome, { opcional: transp })}
         <div class="donos-cnpj inteiro" id="donosCnpj" role="group" aria-label="Cliente deste CNPJ" hidden></div>
-        ${pedeAwb() ? `<label class="campo inteiro">AWB ${saida ? '<span class="campo-ajuda" title="O volume já sai do NC">obrigatória</span>' : '<span class="campo-ajuda">opcional</span>'}
+        ${transp ? campoTranspHtml('campoTransp', estado.transportadora) : pedeAwb() ? `<label class="campo inteiro">AWB ${saida ? '<span class="campo-ajuda" title="O volume já sai do NC">obrigatória</span>' : '<span class="campo-ajuda">opcional</span>'}
           <input class="input tk-mono" id="campoAwb" maxlength="60" value="${esc(estado.awb)}" placeholder="Código da transportadora" autocomplete="off" /></label>`
           : estado.status === 'gris' ? '' : `<p class="nc-sem-awb inteiro">${ic('relogio')} Sem integração ainda não tem AWB. Ela entra quando o arquivo integrar, na hora de dar saída.</p>`}
       </div>
@@ -2140,6 +2239,15 @@ function ligarDados() {
     return cli;
   };
   campos.awb = document.getElementById('campoAwb');   // não existe em Sem integração
+  // Outra transportadora: no lugar da AWB, o nome da transportadora (Enter nele já revisa)
+  const elTransp = document.getElementById('campoTransp');
+  if (elTransp) {
+    ligarCampoTransp(elTransp, (nome) => { estado.transportadora = nome; }, () => avancarDe('dados'));
+    // Enter no cliente (sem sugestão marcada): vai para a transportadora
+    document.getElementById('campoCliente').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.defaultPrevented) { e.preventDefault(); elTransp.focus(); }
+    });
+  }
   const travar = (sim) => ['nf', 'serie', 'cnpj'].forEach((k) => { campos[k].readOnly = sim; campos[k].classList.toggle('nc-auto', sim); });
 
   function ler() {
@@ -2175,7 +2283,7 @@ function ligarDados() {
   }
 
   elCodigo.addEventListener('input', ler);
-  elCodigo.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); (campos.awb || document.getElementById('campoCliente')).focus(); } });
+  elCodigo.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); (campos.awb || elTransp || document.getElementById('campoCliente')).focus(); } });
   campos.nf.addEventListener('input', () => { estado.nf = campos.nf.value.trim(); });
   campos.serie.addEventListener('input', () => { estado.serie = campos.serie.value.trim(); });
   campos.cnpj.addEventListener('input', () => {
@@ -2312,6 +2420,8 @@ function ticketHtml(codigo = null, dataEntrada = null) {
   const st = Catalogo.statusDe(estado.status);
   const quando = dataEntrada ? TicketUI.dataHoraBr(dataEntrada) : 'agora';
   const fotos = estado.anexos.length;
+  const transp = Catalogo.daTransportadora(estado.tipo);
+  const nomeTransp = String(estado.transportadora || '').trim();
   return TicketUI.grande({
     compacto: true,
     codigo,
@@ -2319,6 +2429,9 @@ function ticketHtml(codigo = null, dataEntrada = null) {
     status: estado.status,
     clienteCor: cli || null,
     clienteNome: cli?.nome || estado.cliente_nome,
+    transportadora: transp ? nomeTransp : '',
+    aviso: TicketUI.seloTransp({ tipo: estado.tipo, transportadora: nomeTransp }),
+    extra: transp ? 'nc-transp' : '',
     dados: [
       ['DATA (E)', quando],
       ['DATA (S)', st.saida ? quando : '—'],
@@ -2326,7 +2439,7 @@ function ticketHtml(codigo = null, dataEntrada = null) {
       ['CNPJ', esc(estado.cnpj ? Catalogo.formatarCnpj(estado.cnpj) : '—')],
       ['Nota fiscal', esc(estado.nf || '—')],
       ['Série', esc(estado.serie || '—')],
-      ['AWB', esc((pedeAwb() && Catalogo.formatarAwb(estado.awb)) || '—')],
+      transp ? ['Transportadora', esc(nomeTransp || '—')] : ['AWB', esc((pedeAwb() && Catalogo.formatarAwb(estado.awb)) || '—')],
       ['Local', esc(Catalogo.local(estado.local)?.titulo || '—')],
       ['Inserido por', esc(usuario.nome)],
       fotos ? ['Imagens', `${ic('documento')} ${fotos} anexada${fotos > 1 ? 's' : ''}`] : null,
@@ -2394,15 +2507,19 @@ function avancarDe(etapa) {
   if (etapa === 'dados') {
     const erro = document.getElementById('erroDados');
     const d = Catalogo.danfe(estado.codigo);
+    const transp = Catalogo.daTransportadora(estado.tipo);
     let problema = '';
     if (!estado.codigo) problema = Catalogo.tipo(estado.tipo)?.semDanfe ? 'Dê um número de referência para a caixa (pode ser a data de hoje).' : 'Bipe a DANFE ou digite o número do pedido.';
     else if (d && !d.valida) problema = 'Essa chave DANFE não confere (dígito verificador). Bipe de novo.';
     else if (estado.cnpj && estado.cnpj.length !== 14) problema = 'O CNPJ precisa ter 14 dígitos.';
-    else if (!Catalogo.tipo(estado.tipo)?.semDanfe && !estado.cliente_nome && Catalogo.donosDoCnpj(clientes, estado.cnpj).length > 1) problema = 'Esse CNPJ é de mais de um cliente. Escolha de quem é a caixa.';
+    else if (transp && !String(estado.transportadora || '').trim()) problema = 'Escreva o nome da transportadora.';
+    // na Outra transportadora o cliente é opcional (pode ficar sem, mesmo com o CNPJ de mais de um cliente)
+    else if (!transp && !Catalogo.tipo(estado.tipo)?.semDanfe && !estado.cliente_nome && Catalogo.donosDoCnpj(clientes, estado.cnpj).length > 1) problema = 'Esse CNPJ é de mais de um cliente. Escolha de quem é a caixa.';
     else if (Catalogo.exigeAwb(estado.status, estado.tipo) && !estado.awb) problema = `Para ${Catalogo.statusDe(estado.status).titulo} a AWB é obrigatória: sem ela o volume não sai do NC.`;
     if (problema) {
       erro.textContent = problema;
       erro.hidden = false;
+      if (transp && !String(estado.transportadora || '').trim()) document.getElementById('campoTransp')?.focus();
       helpy.dizer(problema, { tipo: 'alerta', humor: 'alerta', atraso: 300 });
       return;
     }
@@ -2427,6 +2544,7 @@ function falarSobre(etapa) {
       bloqueio: 'Bloqueio: a peça fica parada até liberarem ou virar devolução.',
       extravio: 'Extravio é caso crítico: a peça vai para o <strong>setor GRIS</strong> (segurança). <i class="ic ic-sirene" aria-hidden="true"></i>',
       operacional: 'Problema operacional: conte o que tem de estranho na nota.',
+      'outra-transportadora': 'Caixa de <strong>outra transportadora</strong> 🚚 Já já eu peço a DANFE e o nome dela.',
     };
     helpy.dizer(`<p>${frases[estado.tipo] || ''}</p><p><strong>Qual o status atual da encomenda?</strong></p>`, {
       humor: estado.tipo === 'extravio' ? 'alerta' : 'feliz',
@@ -2434,7 +2552,9 @@ function falarSobre(etapa) {
     });
   }
   if (etapa === 'dados') {
-    helpy.dizer(Catalogo.tipo(estado.tipo)?.semDanfe
+    helpy.dizer(Catalogo.daTransportadora(estado.tipo)
+      ? 'Bipe a <strong>DANFE</strong> que eu puxo NF, série e CNPJ sozinho 🔫 O <strong>cliente</strong> é opcional; embaixo, escreve o nome da <strong>transportadora</strong> 🚚'
+      : Catalogo.tipo(estado.tipo)?.semDanfe
       ? 'Caixa sem etiqueta: dê um <strong>número de referência</strong> (o botão usa a data de hoje), o <strong>cliente</strong> se souber e a <strong>AWB</strong> que o sistema gerou pra essa referência 📦'
       : 'Bipe o código de barras da <strong>DANFE</strong> (44 dígitos) e eu preencho NF, série e CNPJ sozinho. Se for <strong>pedido</strong>, digite e complete o que tiver.');
   }
@@ -2473,6 +2593,7 @@ function falarDoTicket(v) {
     bloqueio: 'é um ticket de bloqueio',
     operacional: 'é um problema operacional',
     'sem-identificacao': 'é uma caixa sem identificação',
+    'outra-transportadora': `é uma caixa da <strong>${esc(v.transportadora || 'outra transportadora')}</strong> 🚚`,
     extravio: 'é um extravio 🚨',
   }[v.tipo] || `é ${esc(v.tipo_titulo)}`;
   const naLocal = { prateleira: 'ali na <strong>Prateleira</strong>', 'setor-devolucao': 'lá no setor de <strong>Devolução</strong>' }[v.local]
@@ -2678,6 +2799,7 @@ function atalho(tipo) {
       <li><strong>Reimpressão</strong>: etiqueta rasgada ou ilegível.</li>
       <li><strong>Sem integração</strong>: arquivo pendente (prazo de ${Catalogo.PRAZO_DIAS} dias).</li>
       <li><strong>Ticket de bloqueio</strong>: pediram para bloquear.</li>
+      <li><strong>Outra transportadora</strong>: a caixa é de outra transportadora 🚚</li>
       <li><strong>Extravio</strong>: crítico, vai para o setor GRIS.</li>
       <li><strong>Problemas operacionais</strong>: qualquer coisa estranha com a peça.</li></ul>`, { humor: 'pensando', atraso: 250 });
   }
@@ -2710,6 +2832,7 @@ async function gerarTicket() {
     cliente_id: estado.cliente_id,
     cliente_nome: estado.cliente_nome,
     awb: pedeAwb() ? estado.awb : '',
+    transportadora: Catalogo.daTransportadora(estado.tipo) ? String(estado.transportadora || '').trim() : '',
     nota: estado.nota.trim(),
     anexos: estado.anexos.map(({ url, ...ref }) => ref),
     ...(estado.pacote ? { pacote: estado.pacote } : {}),

@@ -379,7 +379,8 @@ LIGAR_EXTRAS.valbipagem = () => {
 
 /* ---------- Tela: revisão (a tabela antes de concluir) ---------- */
 function tiposParaRegistrar() {
-  return Catalogo.tipos.filter((t) => !t.semDanfe && Catalogo.statusDaEntrada(t.id).some((s) => s.id === seq.status));
+  // Outra transportadora fica de fora: cada peça precisaria do nome da transportadora
+  return Catalogo.tipos.filter((t) => !t.semDanfe && !t.transportadora && Catalogo.statusDaEntrada(t.id).some((s) => s.id === seq.status));
 }
 /** O tipo mais comum entre os tickets achados (é o palpite para as DANFEs sem ticket). */
 function tipoPalpite() {

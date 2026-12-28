@@ -57,6 +57,13 @@
 .ico-outro .ico-interrogacao { color: var(--primary); animation: ico-balanca 2.4s ease-in-out infinite; }
 @keyframes ico-balanca { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-12deg); } 75% { transform: rotate(12deg); } }
 
+/* Outra transportadora: caminhão sacolejando e a estrada passando embaixo */
+.ico-transp .ico-bau { fill: var(--primary-soft); }
+.ico-transp .ico-caminhao { animation: ico-sacode .8s ease-in-out infinite; }
+.ico-transp .ico-estrada { stroke-dasharray: 9 9; animation: ico-estrada 1.1s linear infinite; }
+@keyframes ico-sacode { 50% { transform: translateY(-1.6px); } }
+@keyframes ico-estrada { to { stroke-dashoffset: 18; } }
+
 /* Hover/foco no cartão: tudo mais rápido */
 .ativo-ico .ico * { animation-duration: .9s !important; }
 

@@ -56,7 +56,7 @@ const Impressao = {
       rotuloData: saiu ? 'SAÍDA DA NC' : 'ENTRADA NA NC',
       data: `${p(d.getDate())}/${p(d.getMonth() + 1)}/${d.getFullYear()} ${p(d.getHours())}:${p(d.getMinutes())}`,
       cliente: v.cliente_nome || 'SEM CLIENTE',
-      tipo: v.tipo_titulo || Catalogo.tipo(v.tipo)?.titulo || '',
+      tipo: `${v.tipo_titulo || Catalogo.tipo(v.tipo)?.titulo || ''}${v.transportadora ? ` · ${v.transportadora}` : ''}`,
       status: Catalogo.statusDe(statusId)?.titulo || v.status_titulo || '',
       critico: !!Catalogo.tipo(v.tipo)?.critico,
       local: v.local_titulo || Catalogo.local(v.local)?.titulo || '',

@@ -17,7 +17,8 @@ const Planilha = {
     { titulo: 'DANFE/PEDIDO', valor: (v) => v.chave || v.pedido || '' },
     { titulo: 'CLIENTE', valor: (v) => v.cliente_nome || '' },
     { titulo: 'CNPJ', valor: (v) => (v.cnpj ? Catalogo.formatarCnpj(v.cnpj) : '') },
-    { titulo: 'TIPO DE NC', valor: (v) => v.tipo_titulo },
+    // Outra transportadora leva o nome dela junto: "Outra transportadora (Jadlog)"
+    { titulo: 'TIPO DE NC', valor: (v) => (v.transportadora ? `${v.tipo_titulo} (${v.transportadora})` : v.tipo_titulo) },
     { titulo: 'STATUS', valor: (v) => v.status_titulo },
     { titulo: 'AWB', valor: (v) => v.awb || '' },
     { titulo: 'DATA (S)', valor: (v) => Planilha.dataBr(v.data_saida) },
@@ -151,7 +152,11 @@ Planilha.volumeDaLinha = function volumeDaLinha(l, cicloDoArquivo, indice) {
     return m ? new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1]), Number(m[4] || 12), Number(m[5] || 0)).toISOString() : null;
   };
   const porTitulo = (lista, txt) => lista.find((x) => Busca.normalizar(x.titulo) === Busca.normalizar(txt));
-  const tipo = porTitulo(Catalogo.tipos, pega('TIPO DE NC'));
+  // "Outra transportadora (Jadlog)": o tipo e, entre parênteses, o nome da transportadora
+  const tipoTxt = pega('TIPO DE NC');
+  const comTransp = /^(.*?)\s*\((.+)\)\s*$/.exec(tipoTxt);
+  const tipoTransp = comTransp && porTitulo(Catalogo.tipos, comTransp[1]);
+  const tipo = tipoTransp?.transportadora ? tipoTransp : porTitulo(Catalogo.tipos, tipoTxt);
   const status = porTitulo(Catalogo.status, pega('STATUS'));
   const local = porTitulo(Catalogo.locais, pega('LOCAL'));
   const codigo = pega('#ID');
@@ -165,7 +170,8 @@ Planilha.volumeDaLinha = function volumeDaLinha(l, cicloDoArquivo, indice) {
     nf: pega('NOTA FISCAL'), serie: pega('SÉRIE', 'SERIE'),
     chave: /^\d{44}$/.test(ref) ? ref : '', pedido: /^\d{44}$/.test(ref) ? '' : ref,
     cliente_nome: pega('CLIENTE'), cnpj: Catalogo.somenteDigitos(pega('CNPJ')),
-    tipo: tipo?.id || '', tipo_titulo: tipo?.titulo || pega('TIPO DE NC'),
+    tipo: tipo?.id || '', tipo_titulo: tipo?.titulo || tipoTxt,
+    transportadora: tipo?.transportadora && comTransp ? comTransp[2].trim() : '',
     status: status?.id || '', status_titulo: status?.titulo || pega('STATUS'),
     local: local?.id || '', local_titulo: local?.titulo || pega('LOCAL'),
     awb: pega('AWB'), nota: pega('NOTA'), criado_por: pega('INSERIDO POR'), cliente_cor: '',

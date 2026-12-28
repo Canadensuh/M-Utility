@@ -448,6 +448,12 @@ const Banco = (() => {
     if ('status' in campos) v.status = campos.status;
     if ('local' in campos) v.local = campos.local;
     if ('awb' in campos) v.awb = Catalogo.formatarAwb(texto(campos.awb, 60));
+    if ('transportadora' in campos) {
+      v.transportadora = texto(campos.transportadora, 60).replace(/\s+/g, ' ');
+      // a mesma transportadora escrita de outro jeito ("jadlog", "JADLOG"): fica com o nome que já existe
+      const igual = v.transportadora && db.volumes.find((x) => x.transportadora && chaveEmail(x.transportadora) === chaveEmail(v.transportadora));
+      if (igual) v.transportadora = igual.transportadora;
+    }
     if ('nota' in campos) v.nota = texto(campos.nota, 1000);
     if ('anexos' in campos) {
       v.anexos = (Array.isArray(campos.anexos) ? campos.anexos : []).slice(0, 4)
@@ -495,6 +501,9 @@ const Banco = (() => {
     if (!Catalogo.tipo(v.tipo)) throw invalido('Escolha o tipo de não conformidade.');
     if (!Catalogo.statusDe(v.status)) throw invalido('Escolha o status atual da encomenda.');
     if (!Catalogo.local(v.local)) throw invalido('Escolha para onde o volume vai.');
+    // Outra transportadora: o nome dela é obrigatório; nos outros tipos o campo não existe
+    if (Catalogo.daTransportadora(v.tipo)) { if (!v.transportadora) throw invalido('Escreva o nome da transportadora.'); }
+    else v.transportadora = '';
     if (entrada && !Catalogo.statusDaEntrada(v.tipo).some((s) => s.id === v.status)) {
       throw invalido(`${Catalogo.tipo(v.tipo).titulo} só entra como: ${Catalogo.statusDaEntrada(v.tipo).map((s) => s.titulo).join(' ou ')}.`);
     }
@@ -520,7 +529,7 @@ const Banco = (() => {
   /** "pct-031" → "PCT 031" (linha do tempo e auditoria). */
   const nomePacote = (id) => { const m = /^pct-(\d+)$/.exec(String(id || '')); return m ? `PCT ${m[1]}` : 'pacote'; };
   const ROTULOS_CAMPO = {
-    id_ciclo: '#ID', status: 'Status', tipo: 'Tipo', local: 'Local', awb: 'AWB', nota: 'Nota', nf: 'NF', serie: 'Série',
+    id_ciclo: '#ID', status: 'Status', tipo: 'Tipo', local: 'Local', awb: 'AWB', transportadora: 'Transportadora', nota: 'Nota', nf: 'NF', serie: 'Série',
     cnpj: 'CNPJ', cliente_nome: 'Cliente', chave: 'DANFE', pedido: 'Pedido', data_saida: 'DATA (S)',
   };
   function valorLegivel(db, campo, valor) {
@@ -851,7 +860,7 @@ const Banco = (() => {
       const conta = contaDoToken(db, token); naoSuporte(conta, 'O crachá de suporte não insere volumes.');
       const v = normalizar(db, {
         tipo: null, status: null, local: null, chave: '', pedido: '', nf: '', serie: '', cnpj: '',
-        cliente_id: null, cliente_nome: '', awb: '', nota: '', anexos: [], data_entrada: agora(), data_saida: null, oculto_bandeja: false,
+        cliente_id: null, cliente_nome: '', awb: '', transportadora: '', nota: '', anexos: [], data_entrada: agora(), data_saida: null, oculto_bandeja: false,
       }, dados, { entrada: true });
       db.seq.volume += 1;
       v.numero = db.seq.volume;
@@ -878,7 +887,7 @@ const Banco = (() => {
       }
       db.volumes.push(v);
       registrar(db, conta, 'Inseriu um volume', cod(v),
-        `${Catalogo.tipo(v.tipo).titulo} · ${Catalogo.statusDe(v.status).titulo} · ${Catalogo.local(v.local).titulo}`);
+        `${Catalogo.tipo(v.tipo).titulo}${v.transportadora ? ` (${v.transportadora})` : ''} · ${Catalogo.statusDe(v.status).titulo} · ${Catalogo.local(v.local).titulo}`);
       return volumeDict(db, v);
     },
 

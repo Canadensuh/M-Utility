@@ -49,7 +49,7 @@ const Busca = {
     if (!termos.length) return true;
     const palavras = this.normalizar([
       v.codigo, v.tipo_titulo, v.status_titulo, v.local_titulo, v.cliente_nome, v.nf, v.serie, v.cnpj,
-      v.chave, v.pedido, v.awb, v.nota, v.criado_por, Catalogo.prazo(v) === 'vencido' ? 'vencido' : '',
+      v.chave, v.pedido, v.awb, v.transportadora, v.nota, v.criado_por, Catalogo.prazo(v) === 'vencido' ? 'vencido' : '',
     ].filter(Boolean).join(' ')).split(' ');
     return termos.every((q) => this.termoCombina(v, q, palavras));
   },
@@ -139,7 +139,14 @@ const TicketUI = {
     return [
       prazo && prazo !== 'ok' ? `prazo-${prazo}` : '',
       Catalogo.tipo(v.tipo)?.critico && !Catalogo.saiu(v) ? 'nc-critico' : '',
+      Catalogo.daTransportadora(v.tipo) ? 'nc-transp' : '',
     ].join(' ');
+  },
+
+  /** Selo dos tickets de outra transportadora (o caminhãozinho e o aviso). */
+  seloTransp(v) {
+    if (!Catalogo.daTransportadora(v.tipo)) return '';
+    return `<span class="nc-transp-selo" title="Caixa de outra transportadora${v.transportadora ? `: ${this.esc(v.transportadora)}` : ''}">${ic('caminhao')}Outra transportadora</span>`;
   },
 
   /** Carimbo de saída: só o status e a data. */
@@ -233,6 +240,9 @@ const TicketUI = {
        └───────────────────────────────────────────────────────└───────────────────┘──┘ */
     const ref = v.nf ? `NF ${v.nf}` : v.pedido ? `Pedido ${v.pedido}` : 'NF —';
     const nomeCliente = v.cliente_nome || 'Sem cliente';
+    // outra transportadora: o nome dela no lugar do tipo (o selo embaixo diz que é de outra transportadora)
+    const transp = Catalogo.daTransportadora(v.tipo);
+    const titulo = transp ? (v.transportadora || v.tipo_titulo) : v.tipo_titulo;
     const dias = Catalogo.dias(v);
     const quanto = Catalogo.saiu(v)
       ? (dias === 0 ? 'saiu no mesmo dia' : `ficou ${dias} dia${dias > 1 ? 's' : ''}`)
@@ -245,7 +255,7 @@ const TicketUI = {
     const mesHtml = this.marcaMes(v, mes);
     const mesNaFaixa = mesHtml && !v.anterior ? mesHtml : '';
     const mesCarimbo = mesHtml && v.anterior ? mesHtml : '';
-    const prazo = enxuto ? '' : this.aviso(v);
+    const prazo = enxuto ? '' : (this.aviso(v) || this.seloTransp(v));
     return `
       <li class="tkp-item ${comCarimbo ? 'tkp-hist' : ''} ${enxuto ? 'tkp-enxuto' : ''} ${marcado ? 'marcado' : ''} ${v.anterior && !comCarimbo ? 'tkp-antigo' : ''} ${this.classesExtras(v)} ${classe}" style="--i:${i}; --giro:${giro}deg" data-numero="${v.numero}">
         <div class="tkp-sombra">
@@ -255,7 +265,7 @@ const TicketUI = {
             <div class="tkp-corpo ${prazo ? 'com-prazo' : ''}">
               <div class="tkp-tipo-linha">
                 <span class="mini-ico">${Catalogo.icone(v.tipo)}</span>
-                <div class="tkp-tipo"><strong title="${esc(v.tipo_titulo)}">${esc(v.tipo_titulo)}</strong><span class="tk-mono">${esc(ref)}</span></div>
+                <div class="tkp-tipo"><strong title="${esc(transp ? `${v.tipo_titulo}: ${titulo}` : titulo)}">${esc(titulo)}</strong><span class="tk-mono">${esc(ref)}</span></div>
               </div>
               ${this.logoNoCorpo(v)}
               <span class="tkp-prazo">${prazo}</span>
@@ -404,14 +414,14 @@ const TicketUI = {
       ['CNPJ', esc(v.cnpj ? Catalogo.formatarCnpj(v.cnpj) : '—')],
       ['Nota fiscal', esc(v.nf || '—')],
       ['Série', esc(v.serie || '—')],
-      ['AWB', esc(v.awb || '—')],
+      Catalogo.daTransportadora(v.tipo) ? ['Transportadora', esc(v.transportadora || '—')] : ['AWB', esc(v.awb || '—')],
       ['Local', esc(v.local_titulo)],
       ['Inserido por', esc(v.criado_por || '—')],
     ];
   },
 
   /**
-   * Ticket grande. d: { codigo, tipo, status, local?, clienteCor (a cor, o cliente ou o volume), clienteNome, dados, nota, carimbo, compacto, aviso }
+   * Ticket grande. d: { codigo, tipo, status, local?, clienteCor (a cor, o cliente ou o volume), clienteNome, dados, nota, carimbo, compacto, aviso, transportadora? }
    */
   grande(d) {
     const esc = this.esc;
@@ -430,6 +440,7 @@ const TicketUI = {
             <div class="tk-tipo">
               <span class="mini-ico">${Catalogo.icone(d.tipo)}</span>
               <div><strong>${esc(Catalogo.tipo(d.tipo)?.titulo || '')}</strong>
+                ${d.transportadora ? `<b class="tk-transp-nome">${esc(d.transportadora)}</b>` : ''}
                 <span class="tk-st">${this.statusIcone(d.status)}</span></div>
             </div>
           </div>
@@ -448,7 +459,8 @@ const TicketUI = {
       compacto, codigo: v.codigo, tipo: v.tipo, status: v.status,
       clienteCor: v, clienteNome: v.cliente_nome,
       dados: this.dadosDe(v), nota: v.nota, carimbo: this.carimbo(v, true), codigoCaixa: this.codigoDe(v),
-      aviso: this.aviso(v) + this.marcaMes(v), extra: `${this.classesExtras(v)} ${v.anterior && !Catalogo.saiu(v) ? 'tk-antigo' : ''}`,
+      transportadora: Catalogo.daTransportadora(v.tipo) ? v.transportadora : '',
+      aviso: this.aviso(v) + this.seloTransp(v) + this.marcaMes(v), extra: `${this.classesExtras(v)} ${v.anterior && !Catalogo.saiu(v) ? 'tk-antigo' : ''}`,
     });
   },
 

@@ -48,7 +48,7 @@ const PacoteEditar = {
           <label class="campo">Tipo de NC
             <select class="input" id="pacEditTipo">
               ${tipo ? '' : '<option value="" selected>Manter o tipo de cada ticket</option>'}
-              ${Catalogo.tipos.map((t) => `<option value="${t.id}" ${t.id === tipo ? 'selected' : ''}>${esc(t.titulo)}</option>`).join('')}
+              ${Catalogo.tipos.filter((t) => !t.transportadora || t.id === tipo).map((t) => `<option value="${t.id}" ${t.id === tipo ? 'selected' : ''}>${esc(t.titulo)}</option>`).join('')}
             </select></label>
           <label class="campo">Local
             <select class="input" id="pacEditLocal">${this.opcoesLocal(tipoBase, status || membros[0].status, local, !local)}</select></label>

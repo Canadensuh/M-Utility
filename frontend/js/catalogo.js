@@ -53,6 +53,18 @@ const ICONES_NC = {
     <rect class="ico-traco ico-semid-etq" x="13" y="33" width="14" height="10" rx="1.5"/>
     <circle class="ico-ponto ico-semid-lupa" cx="45" cy="40" r="2.4"/></svg>`,
 
+  // caminhão de outra transportadora andando (a estrada passa embaixo)
+  'outra-transportadora': `<svg viewBox="0 0 64 64" class="ico ico-transp" aria-hidden="true">
+    <g class="ico-caminhao">
+      <rect class="ico-traco ico-bau" x="4" y="16" width="34" height="26" rx="2.5"/>
+      <path class="ico-traco ico-bau-faixa" d="M10 29h22"/>
+      <path class="ico-traco ico-cabine" d="M38 24h10.5l8.5 9.5V42H38z"/>
+      <path class="ico-traco" d="M43 28h4.5l4 4.5H43z"/>
+      <circle class="ico-traco ico-roda" cx="15" cy="46" r="5"/>
+      <circle class="ico-traco ico-roda" cx="47" cy="46" r="5"/>
+    </g>
+    <path class="ico-traco ico-estrada" d="M4 58h56"/></svg>`,
+
   operacional: `<svg viewBox="0 0 64 64" class="ico ico-pedido" aria-hidden="true">
     <rect class="ico-traco" x="12" y="30" width="40" height="26" rx="3"/>
     <g class="ico-tampa"><rect class="ico-traco ico-tampa-fundo" x="8" y="21" width="48" height="9" rx="2"/></g>
@@ -90,6 +102,10 @@ const TIPOS_NC = [
     status: STATUS_PADRAO, locais: destinos({ tratado: ['prateleira', 'pallet-dentro', 'crossdocking', 'setor-devolucao'], devolucao: ['prateleira', 'pallet-dentro', 'crossdocking', 'setor-devolucao'] }) },
   // sem DANFE (vai um número de referência), mas COM AWB: a etiqueta AWB é gerada no sistema da empresa a partir da referência
   { id: 'sem-identificacao', titulo: 'Sem identificação', descricao: 'Só a caixa, sem nenhuma etiqueta', semDanfe: true,
+    status: STATUS_PADRAO, locais: destinos() },
+  // caixa de OUTRA transportadora que veio parar aqui: a DANFE, o cliente (se souber) e o nome da transportadora.
+  // Não tem AWB da empresa (semAwb): Tratado e Devolução saem sem ela.
+  { id: 'outra-transportadora', titulo: 'Outra transportadora', descricao: 'A caixa é de outra transportadora', transportadora: true, semAwb: true,
     status: STATUS_PADRAO, locais: destinos() },
   { id: 'extravio', titulo: 'Extravio', descricao: 'Caso crítico: segue para o setor GRIS', critico: true,   // sempre por último
     status: ['gris', ...STATUS_PADRAO.filter((s) => s !== 'gris')], locais: destinos() },
@@ -147,6 +163,8 @@ const Catalogo = {
   statusDe(id) { return STATUS_NC.find((s) => s.id === id) || null; },
   local(id) { return LOCAIS_NC.find((l) => l.id === id) || null; },
   saiu(v) { return !!this.statusDe(v?.status)?.saida; },
+  /** O tipo é "Outra transportadora" (o volume leva o nome da transportadora no lugar da AWB). */
+  daTransportadora(tipoId) { return !!this.tipo(tipoId)?.transportadora; },
 
   /** Status com que o volume pode ENTRAR, conforme o tipo de NC. */
   statusDaEntrada(tipoId) {
