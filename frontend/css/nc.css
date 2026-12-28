@@ -6,6 +6,9 @@
 /* ---------- Ícones de interface que faltavam (mesmo estilo de simbolos.css) ---------- */
 .ic-terminal { --ic: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><rect x='2' y='4' width='20' height='16' rx='2'/><path d='m6 9 3 3-3 3M12 15h6'/></svg>"); }
 .ic-caminhao { --ic: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M10 17h4V5H2v12h3M14 9h4l4 4v4h-2'/><circle cx='7.5' cy='17.5' r='2.5'/><circle cx='17.5' cy='17.5' r='2.5'/></svg>"); }
+/* Aguardando coleta (ampulheta) e Mesa azul (mesa com a caixa em cima): Outra transportadora */
+.ic-ampulheta { --ic: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M6 2h12M6 22h12M7 2v4l5 6-5 6v4M17 2v4l-5 6 5 6v4'/><path d='M9.5 19.5h5'/></svg>"); }
+.ic-mesa { --ic: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M2 13h20M4 13v8M20 13v8'/><path d='M6 13V6h12v7M10 9.5h4'/></svg>"); }
 .ic-codigo-barras { --ic: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'><path d='M3 5v14M7 5v14M10 5v14M14 5v14M17 5v14M21 5v14'/></svg>"); }
 .ic-download { --ic: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3'/></svg>"); }
 .ic-planilha { --ic: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z'/><path d='M14 3v6h6M8 13h8M8 17h8M12 13v4'/></svg>"); }
@@ -64,6 +67,9 @@
 .tag-st-tratado   { background: rgba(79, 159, 67, .18);   color: #2F6A28; border: 1.5px solid rgba(79, 159, 67, .6); }
 .tag-st-devolucao { background: rgba(156, 127, 214, .18); color: #5B3FA0; border: 1.5px solid rgba(156, 127, 214, .6); }
 .tag-st-aberto    { background: rgba(214, 76, 98, .15);   color: #9E2238; border: 1.5px solid rgba(214, 76, 98, .6); }
+/* Outra transportadora: Aguardando coleta = papelão (guardada na caixa) · Devolvido = verde-azulado */
+.tag-st-coleta    { background: rgba(160, 113, 79, .18);  color: #6B4426; border: 1.5px solid rgba(160, 113, 79, .65); }
+.tag-st-devolvido { background: rgba(42, 157, 143, .16);  color: #1C6B61; border: 1.5px solid rgba(42, 157, 143, .6); }
 
 /* ---------- Ticket com a cor do cliente ---------- */
 .tkp-cliente {
@@ -356,6 +362,8 @@
 .nc-st.st-tratado           { --st: #4F9F43; --st-tinta: #1B4514; }
 .nc-st.st-devolucao         { --st: #9C7FD6; --st-tinta: #36206E; }
 .nc-st.st-ticket-aberto     { --st: #D64C62; --st-tinta: #5C0D1B; }
+.nc-st.st-aguardando-coleta { --st: #A0714F; --st-tinta: #3A2414; }
+.nc-st.st-devolvido         { --st: #2A9D8F; --st-tinta: #0E3B35; }
 .opcao.nc-st {
   border-color: color-mix(in srgb, var(--st) 70%, var(--tinta));
   background: color-mix(in srgb, var(--st) 14%, var(--surface));
@@ -451,6 +459,23 @@
 .etq-baixa .etq-campos div { margin-top: calc(1.2mm * var(--e)); }
 .etq-baixa .etq-campos small { font-size: calc(3mm * var(--e)); }
 .etq-baixa .etq-campos b { font-size: calc(5mm * var(--e)); }
+/* Outra transportadora: os campos mais juntos e a TRANSPORTADORA num quadro com a tarja preta à esquerda */
+.etq-transp .etq-campos div { margin-top: calc(1.4mm * var(--e)); }
+.etq-transp .etq-campos small { font-size: calc(3mm * var(--e)); }
+.etq-transp .etq-campos b { font-size: calc(7mm * var(--e)); }
+.etq-campos .etq-transp-caixa {
+  margin-top: calc(2.4mm * var(--e));
+  padding: calc(.9mm * var(--e)) 2.5mm calc(1.1mm * var(--e));
+  border: .7mm solid #000; border-left-width: 4mm;
+}
+.etq-campos .etq-transp-caixa b { font-size: calc(6mm * var(--e)); font-weight: 800; }
+.etq-transp .etq-status { margin-top: calc(2.4mm * var(--e)); padding: calc(2.6mm * var(--e)) 3mm; font-size: calc(6.5mm * var(--e)); }
+.etq-baixa.etq-transp .etq-campos div { margin-top: calc(.6mm * var(--e)); }
+.etq-baixa.etq-transp .etq-campos small { font-size: calc(2.8mm * var(--e)); }
+.etq-baixa.etq-transp .etq-campos b { font-size: calc(4.4mm * var(--e)); }
+.etq-baixa .etq-campos .etq-transp-caixa { margin-top: calc(.8mm * var(--e)); padding: 0 0 0 1.5mm; border: 0; border-left: 2mm solid #000; }
+.etq-baixa .etq-campos .etq-transp-caixa b { font-size: calc(4.6mm * var(--e)); }
+.etq-baixa.etq-transp .etq-status { margin-top: calc(1mm * var(--e)); padding: calc(1.6mm * var(--e)) 2mm; font-size: calc(5.5mm * var(--e)); }
 .etq-baixa .etq-status { grid-column: 1 / -1; margin-top: calc(1.5mm * var(--e)); padding: calc(1.6mm * var(--e)) 2mm; font-size: calc(5.5mm * var(--e)); }
 
 /* Só a etiqueta vai para o papel */
@@ -532,7 +557,8 @@
 .tk-carimbo.carimbo-tratado { border-color: #4F9F43; color: #4F9F43; }
 .tk-carimbo.carimbo-devolucao { border-color: #7A5CC0; color: #7A5CC0; }
 .tk-carimbo.carimbo-gris { border-color: #C4452C; color: #C4452C; }
-.carimbo-tratado.grande, .carimbo-devolucao.grande, .carimbo-gris.grande { background: color-mix(in srgb, var(--surface) 82%, transparent); }
+.carimbo-devolvido, .tk-carimbo.carimbo-devolvido { border-color: #1F8A7D; color: #1F8A7D; }
+.carimbo-tratado.grande, .carimbo-devolucao.grande, .carimbo-gris.grande, .carimbo-devolvido.grande { background: color-mix(in srgb, var(--surface) 82%, transparent); }
 
 /* Destinos: até 4 cartões lado a lado */
 .nc-locais { grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); }
@@ -2512,39 +2538,21 @@ body.seq-escuro .seq-galpao .seq-item small .tag { background: #F4EBC8; font-wei
 .donos-cnpj .btn[aria-pressed="true"] { background: linear-gradient(180deg, #8CCB72, #6DB85A); color: #14210E; }
 
 /* =========================================================
-   Outra transportadora: o ticket parece uma etiqueta de despacho de fora
-   - papel azul-acinzentado, com a fita zebrada (amarelo e preto) na borda esquerda
+   Outra transportadora: ticket branco como os outros, com
+   - a fita zebrada (amarelo e preto) na borda esquerda
+   - o ícone do caminhão no quadradinho escuro (caminhão amarelo)
    - o nome da transportadora em letra de forma, no lugar do tipo
-   - o selo "Outra transportadora" embaixo dele (no lugar dos dias restantes)
    ========================================================= */
 .nc-transp .tkp.tkp-v2 {
-  background:
-    repeating-linear-gradient(-45deg, #F2C14E 0 6px, #23291B 6px 12px) left top / 7px 100% no-repeat,
-    repeating-linear-gradient(0deg, rgba(35, 41, 27, .04) 0 1px, transparent 1px 8px),
-    #E3EAEE;
+  background: repeating-linear-gradient(-45deg, #F2C14E 0 6px, #23291B 6px 12px) left top / 7px 100% no-repeat, var(--surface);
 }
 .nc-transp .tkp-v2 .tkp-tipo strong { text-transform: uppercase; letter-spacing: .05em; }
 .nc-transp .tkp-tipo-linha .mini-ico, .tk.nc-transp .tk-tipo .mini-ico { background: #23291B; color: #F2C14E; }
 .nc-transp .mini-ico .ico-transp .ico-bau { fill: rgba(242, 193, 78, .22); }
-.nc-transp-selo {
-  display: inline-flex; align-items: center; gap: .3rem; max-width: 100%; min-width: 0;
-  padding: .14rem .5rem; border-radius: 6px;
-  background: #23291B; color: #F2C14E;
-  font-size: .62rem; font-weight: 900; letter-spacing: .08em; text-transform: uppercase; white-space: nowrap;
-  box-shadow: 2px 2px 0 rgba(35, 41, 27, .22);
-  transform: rotate(-1.5deg);
-}
-.nc-transp-selo .ic { flex: none; width: .95rem; height: .95rem; }
-/* no ticket pequeno o selo usa a largura toda do corpo (a logo do cliente fica só na parte de cima) */
-.nc-transp .tkp-v2 .tkp-prazo { grid-column: 1 / -1; position: relative; z-index: 3; }
-.tkp-prazo .nc-transp-selo { overflow: hidden; text-overflow: ellipsis; }
 
 /* ticket grande (aberto, revisão e impressão na tela) */
 .card.tk.nc-transp {
-  background:
-    repeating-linear-gradient(-45deg, #F2C14E 0 8px, #23291B 8px 16px) left top / 9px 100% no-repeat,
-    repeating-linear-gradient(0deg, rgba(35, 41, 27, .035) 0 1px, transparent 1px 9px),
-    #E3EAEE;
+  background: repeating-linear-gradient(-45deg, #F2C14E 0 8px, #23291B 8px 16px) left top / 9px 100% no-repeat, var(--surface);
 }
 .tk-transp-nome {
   display: inline-block; margin: .2rem .4rem .1rem 0; padding: .05rem .55rem;
@@ -2552,7 +2560,6 @@ body.seq-escuro .seq-galpao .seq-item small .tag { background: #F4EBC8; font-wei
   font-family: var(--font-display); font-size: 1.05rem; letter-spacing: .06em; text-transform: uppercase;
   box-shadow: 2px 2px 0 var(--sombra);
 }
-.tk-faixa .tk-lado .nc-transp-selo { font-size: .7rem; padding: .2rem .6rem; }
 
 /* campo Transportadora (Inserir volume e edição): o caminhãozinho dentro, à esquerda */
 .nc-transp-campo { position: relative; }
@@ -2589,4 +2596,46 @@ body.seq-escuro .seq-galpao .seq-item small .tag { background: #F4EBC8; font-wei
 @keyframes lc-sacode { 50% { transform: translateY(-2px); } }
 @media (prefers-reduced-motion: reduce) {
   .lc-transp i { animation: none !important; }
+}
+
+/* =========================================================
+   Mesa azul (Para onde vai o volume? · Outra transportadora)
+   A grande mesa azul com as duas caixas abertas em cima, com a etiqueta
+   "OUTRA TRANSPORTADORA": as caixas pequenas ficam guardadas dentro delas.
+   ========================================================= */
+.nc-locais.nc-locais-um { grid-template-columns: minmax(0, 460px); justify-content: center; }
+.nc-locais-um .nc-local-cena { height: 210px; }
+.lc-mesa-azul { position: absolute; inset: 0; background: linear-gradient(180deg, #E4ECF5 0 74%, #CDBF9C 74% 100%); }
+.lc-tampo {
+  left: 6%; right: 6%; bottom: 36%; height: 9%; z-index: 3;
+  background: #3C6FD1; border: 2px solid var(--tinta); border-radius: 4px;
+  box-shadow: inset 0 -4px 0 rgba(0, 0, 0, .2), inset 0 3px 0 rgba(255, 255, 255, .25);
+}
+.lc-perna-mesa { bottom: 8%; width: 5%; height: 29%; z-index: 2; background: #2C56A8; border: 2px solid var(--tinta); border-top: 0; }
+.lc-perna-mesa.e { left: 11%; } .lc-perna-mesa.d { right: 11%; }
+.lc-caixao {
+  bottom: 45%; width: 36%; height: 40%; z-index: 4;
+  display: grid !important; place-items: center;
+  background: linear-gradient(180deg, rgba(0, 0, 0, .28) 0 7%, transparent 7%), #C9965A;
+  border: 2px solid var(--tinta); border-radius: 3px;
+}
+.lc-caixao.k1 { left: 10%; } .lc-caixao.k2 { right: 10%; }
+/* as abas da caixa aberta, uma para cada lado */
+.lc-aba { top: -11px; width: 24%; height: 9px; background: #B58247; border: 2px solid var(--tinta); border-radius: 2px; }
+.lc-aba.e { right: calc(100% - 2px); transform: rotate(58deg); transform-origin: right bottom; }
+.lc-aba.d { left: calc(100% - 2px); transform: rotate(-58deg); transform-origin: left bottom; }
+.lc-caixao b {
+  padding: 2px 5px; border: 1.5px solid var(--tinta); border-radius: 3px;
+  background: #FFFDF6; color: var(--tinta); text-align: center;
+  font: 800 .46rem/1.2 var(--font-mono); letter-spacing: .04em;
+}
+.nc-locais-um .lc-caixao b { font-size: .56rem; }
+/* as caixas pequenas guardadas: aparece só a parte de cima, saindo da caixa grande */
+.lc-mesa-azul .lc-cai { top: 5%; width: 13%; height: 17%; z-index: 3; }
+.lc-cai.c1 { left: 20%; rotate: -7deg; } .lc-cai.c2 { right: 21%; rotate: 6deg; }
+.nc-local:hover .lc-mesa-azul .lc-cai, .nc-local.selecionada .lc-mesa-azul .lc-cai { animation: lc-guarda 1.4s ease-in-out infinite; }
+.nc-local:hover .lc-mesa-azul .lc-cai.c2, .nc-local.selecionada .lc-mesa-azul .lc-cai.c2 { animation-delay: .7s; }
+@keyframes lc-guarda { 0%, 100% { transform: none; } 35% { transform: translateY(-45%) rotate(-6deg); } 70% { transform: translateY(30%); } }
+@media (prefers-reduced-motion: reduce) {
+  .lc-mesa-azul i { animation: none !important; }
 }

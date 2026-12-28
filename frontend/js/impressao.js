@@ -56,7 +56,9 @@ const Impressao = {
       rotuloData: saiu ? 'SAÍDA DA NC' : 'ENTRADA NA NC',
       data: `${p(d.getDate())}/${p(d.getMonth() + 1)}/${d.getFullYear()} ${p(d.getHours())}:${p(d.getMinutes())}`,
       cliente: v.cliente_nome || 'SEM CLIENTE',
-      tipo: `${v.tipo_titulo || Catalogo.tipo(v.tipo)?.titulo || ''}${v.transportadora ? ` · ${v.transportadora}` : ''}`,
+      // Outra transportadora: o tipo abreviado ("Outra Transp.") e o nome dela num campo só dela
+      tipo: Catalogo.tipo(v.tipo)?.curto || v.tipo_titulo || Catalogo.tipo(v.tipo)?.titulo || '',
+      transportadora: Catalogo.daTransportadora(v.tipo) ? (v.transportadora || '—') : '',
       status: Catalogo.statusDe(statusId)?.titulo || v.status_titulo || '',
       critico: !!Catalogo.tipo(v.tipo)?.critico,
       local: v.local_titulo || Catalogo.local(v.local)?.titulo || '',
@@ -114,7 +116,38 @@ const Impressao = {
     const z = ['^XA', '^CI28', `^PW${W}`, `^LL${H}`, '^LH0,0', `^PQ${Math.max(1, Number(cfg.copias) || 1)}`];
     const codigoBarras = `NC${String(d.numero).padStart(6, '0')}`;
 
-    if (t.h >= 90) {
+    if (t.h >= 90 && d.transportadora) {
+      // Outra transportadora (alta): os campos mais juntos para caber a TRANSPORTADORA, num quadro com a
+      // tarja preta à esquerda (como a fita do ticket); o tipo vai abreviado ("Outra Transp.")
+      const e = t.h / 150;
+      const y = (v150) => v150 * e;
+      const xq = m + mm(6.5);                               // texto do quadro, depois da tarja
+      // campo com tudo na escala (no 100×100 os campos juntos não se encostam)
+      const campoT = (y150, rotulo, valor) => [
+        `^FO${m},${mm(y(y150))}^A0N,${mm(y(3))},${mm(y(3))}^FD${rotulo}^FS`,
+        `^FO${m},${mm(y(y150 + 3.8))}^A0N,${mm(y(7))},${mm(y(7))}^FD${this.textoZpl(valor, cabe(y(7), t.w - 8))}^FS`,
+      ].join('\n');
+      z.push(
+        this.logoZpl(m, mm(y(2)), mm(y(11))).zpl,
+        `^FO${m + mm(y(11) * 360 / 281 + 3)},${mm(y(2.6))}^A0N,${mm(y(6.5))},${mm(y(6.5))}^FDM-UTILITY^FS`,
+        `^FO${m + mm(y(11) * 360 / 281 + 3)},${mm(y(9.6))}^A0N,${mm(y(3.4))},${mm(y(3.4))}^FDCONTROLE NC^FS`,
+        `^FO0,${mm(y(14.6))}^GB${W},${Math.max(3, mm(.6))},${Math.max(3, mm(.6))}^FS`,
+        `^FO${m},${mm(y(17))}^A0N,${mm(y(30))},${mm(y(26))}^FD${d.codigo}^FS`,
+        `^FO${m},${mm(y(50))}^GB${W - 2 * m},3,3^FS`,
+        campoT(52, d.rotuloData, d.data),
+        campoT(64, 'CLIENTE', d.cliente),
+        campoT(76, 'TIPO DE NC', d.tipo),
+        `^FO${m},${mm(y(88.5))}^GB${W - 2 * m},${mm(y(11.5))},${Math.max(3, mm(.7))}^FS`,
+        `^FO${m},${mm(y(88.5))}^GB${mm(4)},${mm(y(11.5))},${mm(4)}^FS`,
+        `^FO${xq},${mm(y(89.8))}^A0N,${mm(y(3))},${mm(y(3))}^FDTRANSPORTADORA^FS`,
+        `^FO${xq},${mm(y(93.2))}^A0N,${mm(y(6))},${mm(y(6))}^FD${this.textoZpl(d.transportadora.toUpperCase(), cabe(y(6), t.w - 17))}^FS`,
+        `^FO${m},${mm(y(102))}^GB${W - 2 * m},${mm(y(15))},${mm(y(15))}^FS`,
+        `^FO${m + mm(3)},${mm(y(103.4))}^A0N,${mm(y(3.2))},${mm(y(3.2))}^FR^FDSTATUS^FS`,
+        `^FO${m + mm(3)},${mm(y(107.6))}^A0N,${mm(y(6.2))},${mm(y(6.2))}^FR^FD${this.textoZpl(d.status, cabe(y(6.2), t.w - 14))}^FS`,
+        `^FO${mm(14)},${mm(y(120))}^BY${Math.max(2, Math.round(k * .375))},3,${mm(y(15))}^BCN,${mm(y(15))},N,N,N^FD${codigoBarras}^FS`,
+        `^FO${m},${mm(y(139))}^A0N,${mm(y(3.6))},${mm(y(3.6))}^FD${codigoBarras}   ${this.textoZpl(d.local, 20)}   impresso ${new Date().toLocaleString('pt-BR').slice(0, 17)}^FS`,
+      );
+    } else if (t.h >= 90) {
       // Etiqueta alta (100×150, 100×100): faixa preta, #ID gigante, campos, status em destaque e código de barras
       const e = t.h / 150;                                  // escala vertical
       const y = (v150) => v150 * e;
@@ -145,10 +178,27 @@ const Impressao = {
         `^FO${m},${mm(y(10))}^A0N,${mm(y(15))},${mm(y(12))}^FD${d.codigo}^FS`,
         `^FO${m},${mm(y(27))}^A0N,${mm(y(3))},${mm(y(3))}^FD${d.rotuloData}^FS`,
         `^FO${m},${mm(y(30.5))}^A0N,${mm(y(4.2))},${mm(y(4.2))}^FD${d.data}^FS`,
-        `^FO${mm(44)},${mm(y(10))}^A0N,${mm(y(3))},${mm(y(3))}^FDCLIENTE^FS`,
-        `^FO${mm(44)},${mm(y(13.5))}^A0N,${mm(y(5))},${mm(y(5))}^FD${this.textoZpl(d.cliente, cabe(y(5), 52))}^FS`,
-        `^FO${mm(44)},${mm(y(20))}^A0N,${mm(y(3))},${mm(y(3))}^FDTIPO DE NC^FS`,
-        `^FO${mm(44)},${mm(y(23.5))}^A0N,${mm(y(5))},${mm(y(5))}^FD${this.textoZpl(d.tipo, cabe(y(5), 52))}^FS`,
+      );
+      if (d.transportadora) {
+        // Outra transportadora (baixa): cliente e tipo menores e a TRANSPORTADORA com a tarja preta à esquerda
+        z.push(
+          `^FO${mm(44)},${mm(y(9.6))}^A0N,${mm(y(2.8))},${mm(y(2.8))}^FDCLIENTE^FS`,
+          `^FO${mm(44)},${mm(y(12.8))}^A0N,${mm(y(4.4))},${mm(y(4.4))}^FD${this.textoZpl(d.cliente, cabe(y(4.4), 52))}^FS`,
+          `^FO${mm(44)},${mm(y(18.4))}^A0N,${mm(y(2.8))},${mm(y(2.8))}^FDTIPO DE NC^FS`,
+          `^FO${mm(44)},${mm(y(21.6))}^A0N,${mm(y(4.4))},${mm(y(4.4))}^FD${this.textoZpl(d.tipo, cabe(y(4.4), 52))}^FS`,
+          `^FO${mm(44)},${mm(y(27.4))}^GB${mm(2)},${mm(y(8.8))},${mm(2)}^FS`,
+          `^FO${mm(47.5)},${mm(y(27.6))}^A0N,${mm(y(2.8))},${mm(y(2.8))}^FDTRANSPORTADORA^FS`,
+          `^FO${mm(47.5)},${mm(y(30.8))}^A0N,${mm(y(4.6))},${mm(y(4.6))}^FD${this.textoZpl(d.transportadora.toUpperCase(), cabe(y(4.6), 48))}^FS`,
+        );
+      } else {
+        z.push(
+          `^FO${mm(44)},${mm(y(10))}^A0N,${mm(y(3))},${mm(y(3))}^FDCLIENTE^FS`,
+          `^FO${mm(44)},${mm(y(13.5))}^A0N,${mm(y(5))},${mm(y(5))}^FD${this.textoZpl(d.cliente, cabe(y(5), 52))}^FS`,
+          `^FO${mm(44)},${mm(y(20))}^A0N,${mm(y(3))},${mm(y(3))}^FDTIPO DE NC^FS`,
+          `^FO${mm(44)},${mm(y(23.5))}^A0N,${mm(y(5))},${mm(y(5))}^FD${this.textoZpl(d.tipo, cabe(y(5), 52))}^FS`,
+        );
+      }
+      z.push(
         `^FO${m},${mm(y(37))}^GB${W - 2 * m},${mm(y(10))},${mm(y(10))}^FS`,
         `^FO${m + mm(2)},${mm(y(40.4))}^A0N,${mm(y(3))},${mm(y(3))}^FR^FDSTATUS^FS`,
         `^FO${mm(21)},${mm(y(39.4))}^A0N,${mm(y(4.6))},${mm(y(4.6))}^FR^FD${this.textoZpl(d.status, cabe(y(4.6), t.w - 27))}^FS`,
@@ -213,8 +263,10 @@ const Impressao = {
     const d = this.dados(v);
     const e = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
     const baixa = t.h < 90;
+    // Outra transportadora: o nome dela num quadro com a tarja preta à esquerda (como a fita do ticket)
+    const transp = d.transportadora ? `<div class="etq-transp-caixa"><small>TRANSPORTADORA</small><b>${e(d.transportadora.toUpperCase())}</b></div>` : '';
     return `
-      <div class="etq-zebra ${baixa ? 'etq-baixa' : ''}" style="--etq-w:${t.w}mm; --etq-h:${t.h}mm; --e:${baixa ? t.h / 50 : t.h / 150}">
+      <div class="etq-zebra ${baixa ? 'etq-baixa' : ''} ${transp ? 'etq-transp' : ''}" style="--etq-w:${t.w}mm; --etq-h:${t.h}mm; --e:${baixa ? t.h / 50 : t.h / 150}">
         <div class="etq-faixa"><img class="etq-logo" src="assets/logo.png" alt="" /><span class="etq-marca"><b>M-UTILITY</b><small>CONTROLE NC</small></span></div>
         ${baixa ? `
         <div class="etq-esq">
@@ -224,12 +276,14 @@ const Impressao = {
         <div class="etq-campos">
           <div><small>CLIENTE</small><b>${e(d.cliente)}</b></div>
           <div><small>TIPO DE NC</small><b>${e(d.tipo)}${d.critico ? ' · GRIS' : ''}</b></div>
+          ${transp}
         </div>` : `
         <div class="etq-id">${e(d.codigo)}</div>
         <div class="etq-campos">
           <div><small>${e(d.rotuloData)}</small><b>${e(d.data)}</b></div>
           <div><small>CLIENTE</small><b>${e(d.cliente)}</b></div>
           <div><small>TIPO DE NC</small><b>${e(d.tipo)}${d.critico ? ' · SETOR GRIS' : ''}</b></div>
+          ${transp}
         </div>`}
         <div class="etq-status"><small>STATUS</small><b>${e(d.status)}</b></div>
         ${baixa ? '' : `<div class="etq-rodape">NC${String(d.numero).padStart(6, '0')} · ${e(d.local)}</div>`}
@@ -323,7 +377,7 @@ const Impressao = {
       barras: String(v.pacote || 'PACOTE').toUpperCase().replace(/[^A-Z0-9]/g, ''),
       qtd: membros.length,
       data: `${p(d.getDate())}/${p(d.getMonth() + 1)}/${d.getFullYear()} ${p(d.getHours())}:${p(d.getMinutes())}`,
-      tipo: unicos(membros.map((x) => x.tipo_titulo || Catalogo.tipo(x.tipo)?.titulo)),
+      tipo: unicos(membros.map((x) => Catalogo.tipo(x.tipo)?.curto || x.tipo_titulo || Catalogo.tipo(x.tipo)?.titulo)),
       status: unicos(membros.map(statusDe)),
       local: unicos(membros.map((x) => x.local_titulo || Catalogo.local(x.local)?.titulo)),
       codigos,

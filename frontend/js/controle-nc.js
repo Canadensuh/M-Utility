@@ -926,7 +926,10 @@ function irPara(etapa, direcao = 'dir', { falar = true } = {}) {
 function passosVisiveis() {
   return PASSOS.filter((p) => {
     if (p.id === 'status') return !estado.tipo || Catalogo.statusDaEntrada(estado.tipo).length > 1;
-    if (p.id === 'local') return !estado.tipo || !estado.status || Catalogo.locaisPermitidos(estado.tipo, estado.status).length > 1;
+    if (p.id === 'local') {
+      const ls = !estado.tipo || !estado.status ? null : Catalogo.locaisPermitidos(estado.tipo, estado.status);
+      return !ls || ls.length > 1 || !!ls[0]?.mostrar;   // a Mesa azul aparece mesmo sendo a única opção
+    }
     return true;
   });
 }
@@ -1046,7 +1049,8 @@ function escolherTipo(id) {
   const oque = filtroTipo === FILTRO_PACOTES ? 'os <strong>pacotes de tickets</strong> 📦' : filtroTipo === FILTRO_TICKETS ? 'os <strong>tickets soltos</strong> 🎫' : 'os tickets';
   const partes = [`só ${oque}`];
   if (filtroCliente !== 'todos') partes.push(`de <strong>${esc(tituloFiltroTipo(filtroCliente))}</strong> 🏢`);
-  if (filtroNc !== 'todos') partes.push(`em <strong>${esc(tituloFiltroTipo(filtroNc))}</strong> 🔍`);
+  if (filtroNc === FILTRO_TRANSP) partes.push('de <strong>outra transportadora</strong> 🚚');
+  else if (filtroNc !== 'todos') partes.push(`em <strong>${esc(tituloFiltroTipo(filtroNc))}</strong> 🔍`);
   helpy.dizer(`Pronto! Na mesa agora: ${partes.join(' ')} (${n}).`, { humor: 'piscando', atraso: 250 });
 }
 
@@ -1075,14 +1079,19 @@ function oferecerFiltroTipo() {
     rotulo: `${ic('predio')} ${filtroCliente !== 'todos' ? `Cliente: ${esc(tituloFiltroTipo(filtroCliente))} ✓` : `Cliente (${nClientes})`}`,
     destaque: filtroCliente !== 'todos', fn: () => oferecerFiltroCliente(),
   }] : [];
-  // 3ª linha: tipo de NC
+  // 3ª linha: tipo de NC (Outra transportadora tem a linha dela, logo abaixo)
   const baseNc = filtrarCom(aqui, { nc: 'todos' }, aqui);
   const tipos = Catalogo.tipos
+    .filter((t) => !t.transportadora)
     .map((t) => ({ t, n: baseNc.filter((v) => v.tipo === t.id).length }))
     .filter((x) => x.n || x.t.id === filtroNc)
     .sort((a, b) => b.n - a.n)   // o tipo com mais volumes primeiro
     .map((x) => ({ rotulo: `${esc(x.t.titulo)} (${x.n})${marca(x.t.id === filtroNc)}`, destaque: x.t.id === filtroNc, fn: () => escolherTipo(x.t.id) }));
-  const linhas = [forma, cliente, tipos].filter((l) => l.length);
+  // 4ª linha: só as caixas de outra transportadora
+  const nTransp = baseNc.filter((v) => v.tipo === FILTRO_TRANSP).length;
+  const transp = nTransp || filtroNc === FILTRO_TRANSP
+    ? [{ rotulo: `${ic('caminhao')} Outra transportadora (${nTransp})${marca(filtroNc === FILTRO_TRANSP)}`, destaque: filtroNc === FILTRO_TRANSP, fn: () => escolherTipo(FILTRO_TRANSP) }] : [];
+  const linhas = [forma, cliente, tipos, transp].filter((l) => l.length);
   const ligados = titulosFiltros();
   helpy.dizer(`<p>Filtrar a mesa por quê? 🔍</p><p>${ligados.length ? `Agora tá filtrado em <strong>${ligados.map(esc).join(' + ')}</strong>.` : 'Escolhe aí:'}</p>`, {
     humor: 'piscando', atraso: 150, layout: 'coluna',
@@ -1635,7 +1644,7 @@ function telaVer() {
   if (!modoEdicao) {
     return `<div class="nc-ver">${TicketUI.grandeDe(v)}${extras}</div>`;
   }
-  const statusAtual = v.status;
+  const statusAtual = Catalogo.statusParaEditar(v);
   const locais = Catalogo.locaisDaEdicao(v.tipo, statusAtual);
   const caixa = v.chave || v.pedido || '';
   return `
@@ -1694,7 +1703,7 @@ function telaVer() {
 
 /** Cartões de status válidos para o tipo (a lista muda quando o tipo muda na edição). */
 function cartoesStatus(tipo, atual) {
-  return Catalogo.statusDaEdicao().map((s) => `
+  return Catalogo.statusDaEdicao(tipo).map((s) => `
     <button type="button" class="opcao nc-st st-${s.id} ${s.id === atual ? 'selecionada' : ''}" role="radio" aria-checked="${s.id === atual}" data-novo-status="${s.id}">
       <span class="opcao-emoji">${ic(s.ic)}</span><span><strong>${s.titulo}</strong></span>
     </button>`).join('');
@@ -1708,7 +1717,7 @@ function ligarVer() {
 function ligarEditar() {
   const v = volumeVisto();
   if (!v) return;
-  let statusEscolhido = v.status;
+  let statusEscolhido = Catalogo.statusParaEditar(v);
   const elAwb = document.getElementById('editAwb');
   const elLocal = document.getElementById('editLocal');
   const elTipo = document.getElementById('editTipo');
@@ -1754,7 +1763,7 @@ function ligarEditar() {
   });
 
   elTipo.addEventListener('change', () => {
-    const validos = Catalogo.statusDaEdicao().map((s) => s.id);
+    const validos = Catalogo.statusDaEdicao(tipoEscolhido()).map((s) => s.id);
     if (!validos.includes(statusEscolhido)) statusEscolhido = validos[0];
     elStatus.innerHTML = cartoesStatus(tipoEscolhido(), statusEscolhido);
     atualizarDependentes();
@@ -1878,7 +1887,7 @@ function ligarEditar() {
       irPara('ver', 'dir', { falar: false });
       Efeitos.toast(`${esc(dados.codigo)} carimbado como <b>${esc(dados.status_titulo)}</b>`, { icone: ic('carimbo'), tipo: 'sucesso' });
       setTimeout(() => Efeitos.confete(elPalco.querySelector('.carimbo-resolvido'), 40), 450);
-      helpy.dizer(`<p>Carimbado! <strong>${esc(dados.codigo)}</strong> saiu como <strong>${esc(dados.status_titulo)}</strong>${dados.awb ? ` com a AWB <strong>${esc(dados.awb)}</strong>` : ''}.</p>
+      helpy.dizer(`<p>Carimbado! <strong>${esc(dados.codigo)}</strong> saiu como <strong>${esc(dados.status_titulo)}</strong>${dados.status === 'devolvido' && dados.transportadora ? `: a <strong>${esc(dados.transportadora)}</strong> buscou a caixa 🚚` : dados.awb ? ` com a AWB <strong>${esc(dados.awb)}</strong>` : ''}.</p>
         <p>${pacoteAberto && dados.pacote === pacoteAberto && membrosDoPacote(pacoteAberto).length
           ? `Ele saiu do pacote <strong>${esc(TicketUI.codigoPacote(pacoteAberto))}</strong> (que continua na mesa com ${membrosDoPacote(pacoteAberto).length > 1 ? `${membrosDoPacote(pacoteAberto).length} tickets` : '1 ticket'}) e foi sozinho para o`
           : 'Ele saiu da mesa e está no'} <a href="historico.html">Histórico de Tickets</a>.</p>`, { humor: 'comemorando', tipo: 'sucesso' });
@@ -2329,16 +2338,27 @@ const DESENHO_LOCAL = {
     <span class="lc-gris" aria-hidden="true">
       <i class="lc-escudo"></i><i class="lc-cx gr"></i><i class="lc-placa">GRIS</i><i class="lc-luz"></i>
     </span>`,
+  // Outra transportadora: a grande mesa azul com as duas caixas abertas em cima (as caixas pequenas caem dentro)
+  'mesa-azul': `
+    <span class="lc-mesa-azul" aria-hidden="true">
+      <i class="lc-cx lc-cai c1"></i><i class="lc-cx lc-cai c2"></i>
+      <i class="lc-caixao k1"><i class="lc-aba e"></i><i class="lc-aba d"></i><b>OUTRA<br>TRANSPORTADORA</b></i>
+      <i class="lc-caixao k2"><i class="lc-aba e"></i><i class="lc-aba d"></i><b>OUTRA<br>TRANSPORTADORA</b></i>
+      <i class="lc-tampo"></i><i class="lc-perna-mesa e"></i><i class="lc-perna-mesa d"></i>
+    </span>`,
+  // Devolvido: o caminhão da transportadora levando a caixa
+  transportadora: DESENHO_TRANSP,
 };
 function telaLocal() {
+  const locais = Catalogo.locaisPermitidos(estado.tipo, estado.status);
   return `
     <div class="etapa-cabeca">
       ${migalha()}
       <h1>Para onde vai o <span class="acento">volume</span>?</h1>
       <p>${esc(Catalogo.tipo(estado.tipo)?.titulo || '')}${estado.status ? ` · ${esc(Catalogo.statusDe(estado.status).titulo)}` : ''}: toque no lugar para onde a caixa vai.</p>
     </div>
-    <div class="nc-locais">
-      ${Catalogo.locaisPermitidos(estado.tipo, estado.status).map((l, i) => `
+    <div class="nc-locais ${locais.length === 1 ? 'nc-locais-um' : ''}">
+      ${locais.map((l, i) => `
         <button type="button" class="nc-local ${estado.local === l.id ? 'selecionada' : ''}" data-local="${l.id}" style="--i:${i}">
           <span class="nc-local-cena">${DESENHO_LOCAL[l.id]}</span>
           <strong>${l.titulo}</strong>
@@ -2430,7 +2450,6 @@ function ticketHtml(codigo = null, dataEntrada = null) {
     clienteCor: cli || null,
     clienteNome: cli?.nome || estado.cliente_nome,
     transportadora: transp ? nomeTransp : '',
-    aviso: TicketUI.seloTransp({ tipo: estado.tipo, transportadora: nomeTransp }),
     extra: transp ? 'nc-transp' : '',
     dados: [
       ['DATA (E)', quando],
@@ -2544,7 +2563,7 @@ function falarSobre(etapa) {
       bloqueio: 'Bloqueio: a peça fica parada até liberarem ou virar devolução.',
       extravio: 'Extravio é caso crítico: a peça vai para o <strong>setor GRIS</strong> (segurança). <i class="ic ic-sirene" aria-hidden="true"></i>',
       operacional: 'Problema operacional: conte o que tem de estranho na nota.',
-      'outra-transportadora': 'Caixa de <strong>outra transportadora</strong> 🚚 Já já eu peço a DANFE e o nome dela.',
+      'outra-transportadora': 'Caixa de <strong>outra transportadora</strong> 🚚 Ela fica <strong>Aguardando coleta</strong> na Mesa azul até buscarem. Se já levaram, é <strong>Devolvido</strong>.',
     };
     helpy.dizer(`<p>${frases[estado.tipo] || ''}</p><p><strong>Qual o status atual da encomenda?</strong></p>`, {
       humor: estado.tipo === 'extravio' ? 'alerta' : 'feliz',
@@ -2596,7 +2615,8 @@ function falarDoTicket(v) {
     'outra-transportadora': `é uma caixa da <strong>${esc(v.transportadora || 'outra transportadora')}</strong> 🚚`,
     extravio: 'é um extravio 🚨',
   }[v.tipo] || `é ${esc(v.tipo_titulo)}`;
-  const naLocal = { prateleira: 'ali na <strong>Prateleira</strong>', 'setor-devolucao': 'lá no setor de <strong>Devolução</strong>' }[v.local]
+  const naLocal = { prateleira: 'ali na <strong>Prateleira</strong>', 'setor-devolucao': 'lá no setor de <strong>Devolução</strong>',
+    'mesa-azul': 'guardada nas caixas da <strong>Mesa azul</strong>' }[v.local]
     || `ali no <strong>${esc(v.local_titulo)}</strong>`;
 
   const partes = [];
@@ -2618,6 +2638,7 @@ function falarDoTicket(v) {
     if (v.status === 'enviar-email') partes.push('Ah, e o e-mail ainda não foi enviado, hein! 📧 Mandou? É só trocar para <strong>E-mail enviado</strong>.');
     if (v.status === 'aguardando-entrega') partes.push('Quando sair a entrega realizada, ele vira devolução 📦');
     if (v.status === 'ticket-aberto') partes.push('Ah, esse volume tem um <strong>ticket aberto</strong> 🎫 Dá uma conferida se já responderam!');
+    if (v.status === 'aguardando-coleta') partes.push(`Tá esperando a <strong>${esc(v.transportadora || 'transportadora')}</strong> vir buscar ⏳ Quando coletarem, é só trocar pra <strong>Devolvido</strong> que eu carimbo!`);
     if (v.tipo === 'extravio') humor = 'alerta';
   }
   helpy.dizer(partes.map((p) => `<p>${p}</p>`).join(''), { humor });

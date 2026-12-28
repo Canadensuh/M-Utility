@@ -157,6 +157,11 @@ function adicionarVal(d, awb) {
   const usados = new Set(seqItens.map((x) => x.numero).filter((n) => n != null));
   const todos = ticketsDaDanfe(d);
   const t = todos.find((v) => !usados.has(v.numero)) || null;
+  // caixa de outra transportadora não vira Tratado nem Devolução: ela sai como Devolvido, no próprio ticket
+  if (t && Catalogo.daTransportadora(t.tipo)) {
+    leituraVal('erro', `${ic('alerta')} ${ref} é o <b>${esc(t.codigo)}</b>, de <b>outra transportadora</b>: troque para Devolvido no próprio ticket`, 'invalido');
+    return;
+  }
   if (todos.length ? !t : seqItens.some((x) => x.danfe === d.chave)) {
     leituraVal('ok', `${ic('check')} ${ref} já estava na lista <span class="seq-repete">já bipada</span>`, 'ja-bipado');
     return;

@@ -75,7 +75,8 @@ const ICONES_NC = {
 /* ---------- Tipos de não conformidade ----------
    status: com quais status o volume pode ENTRAR (na edição dá para trocar depois).
    locais(status): para onde o volume pode ir. Uma opção só = a etapa é preenchida e pulada. */
-/* Todos os tipos aceitam: Enviar e-mail · E-mail enviado · Aguardando entrega realizada · Ticket aberto · Tratado · Devolução.
+/* Todos os tipos aceitam: Enviar e-mail · E-mail enviado · Aguardando entrega realizada · Ticket aberto · Tratado · Devolução
+   (menos Outra transportadora, que só tem os dela: Aguardando coleta · Devolvido).
    GRIS também vale para todos; no Extravio é a primeira opção.
    O destino padrão de cada status (quando o tipo não define um próprio):
      e-mail (enviar/enviado) → Prateleira ou Pallet de dentro · Tratado → Crossdocking · Devolução → setor de Devolução */
@@ -104,9 +105,10 @@ const TIPOS_NC = [
   { id: 'sem-identificacao', titulo: 'Sem identificação', descricao: 'Só a caixa, sem nenhuma etiqueta', semDanfe: true,
     status: STATUS_PADRAO, locais: destinos() },
   // caixa de OUTRA transportadora que veio parar aqui: a DANFE, o cliente (se souber) e o nome da transportadora.
-  // Não tem AWB da empresa (semAwb): Tratado e Devolução saem sem ela.
-  { id: 'outra-transportadora', titulo: 'Outra transportadora', descricao: 'A caixa é de outra transportadora', transportadora: true, semAwb: true,
-    status: STATUS_PADRAO, locais: destinos() },
+  // Não tem AWB da empresa (semAwb). Tem só os DOIS status dela: Aguardando coleta (guardada nas caixas
+  // da Mesa azul) e Devolvido (a transportadora buscou: carimbado, sai da mesa e vai para o Histórico).
+  { id: 'outra-transportadora', titulo: 'Outra transportadora', curto: 'Outra Transp.', descricao: 'A caixa é de outra transportadora', transportadora: true, semAwb: true,
+    status: ['aguardando-coleta', 'devolvido'], locais: (st) => (st === 'devolvido' ? ['transportadora'] : ['mesa-azul']) },
   { id: 'extravio', titulo: 'Extravio', descricao: 'Caso crítico: segue para o setor GRIS', critico: true,   // sempre por último
     status: ['gris', ...STATUS_PADRAO.filter((s) => s !== 'gris')], locais: destinos() },
 ];
@@ -129,6 +131,11 @@ const STATUS_NC = [
     descricao: 'Virou devolução e foi para o setor Devolução' },
   { id: 'gris', titulo: 'GRIS', ic: 'escudo', tag: 'tag-st-gris', saida: true,
     descricao: 'Encaminhado ao setor GRIS (segurança)' },
+  // doTipo: status que só existem nesse tipo de NC (e o tipo só aceita os dele)
+  { id: 'aguardando-coleta', titulo: 'Aguardando coleta', ic: 'ampulheta', tag: 'tag-st-coleta', doTipo: 'outra-transportadora',
+    descricao: 'Fica guardada na Mesa azul até a transportadora vir buscar' },
+  { id: 'devolvido', titulo: 'Devolvido', ic: 'caminhao', tag: 'tag-st-devolvido', saida: true, doTipo: 'outra-transportadora',
+    descricao: 'A transportadora já buscou a caixa' },
 ];
 
 /* ---------- Para onde o volume vai ---------- */
@@ -139,6 +146,9 @@ const LOCAIS_NC = [
   { id: 'crossdocking', titulo: 'Crossdocking', descricao: 'Tratado: segue para o Crossdocking' },
   { id: 'setor-devolucao', titulo: 'Devolução', descricao: 'Segue para o setor de Devolução' },
   { id: 'gris', titulo: 'Setor GRIS', descricao: 'Segurança' },
+  // Outra transportadora: guardada nas caixas grandes em cima da Mesa azul (mostrar: a etapa aparece mesmo sendo a única opção)
+  { id: 'mesa-azul', titulo: 'Mesa azul', descricao: 'Nas caixas de Outra Transportadora, aguardando a coleta', mostrar: true },
+  { id: 'transportadora', titulo: 'Transportadora', descricao: 'Devolvido: a transportadora levou a caixa' },
 ];
 
 /* Paleta para os clientes (cor da faixa do ticket) */
@@ -171,8 +181,20 @@ const Catalogo = {
     const t = this.tipo(tipoId);
     return (t?.status || []).map((id) => this.statusDe(id)).filter(Boolean);
   },
-  /** Status para TROCAR na edição: todos, em qualquer tipo (inclusive GRIS). */
-  statusDaEdicao() { return STATUS_NC; },
+  /**
+   * Status para TROCAR na edição: todos, em qualquer tipo (inclusive GRIS), menos os que são de um tipo só.
+   * O tipo que tem status próprios (Outra transportadora) só troca entre os dele.
+   */
+  statusDaEdicao(tipoId) {
+    const proprios = STATUS_NC.filter((s) => s.doTipo && s.doTipo === tipoId);
+    return proprios.length ? proprios : STATUS_NC.filter((s) => !s.doTipo);
+  },
+  /** O status vale para esse tipo? (Aguardando coleta e Devolvido só em Outra transportadora, e ela só com eles.) */
+  statusValeNoTipo(statusId, tipoId) { return this.statusDaEdicao(tipoId).some((s) => s.id === statusId); },
+  /** O status do volume, ou o primeiro que vale para o tipo (volume antigo com um status que o tipo não tem mais). */
+  statusParaEditar(v) { return this.statusValeNoTipo(v.status, v.tipo) ? v.status : this.statusDaEdicao(v.tipo)[0]?.id; },
+  /** Nome do tipo na etiqueta impressa ("Outra Transp."). */
+  tituloCurto(tipoId) { const t = this.tipo(tipoId); return t?.curto || t?.titulo || ''; },
   /** Para onde o volume pode ir, conforme tipo e status. */
   locaisPermitidos(tipoId, statusId) {
     const ids = this.tipo(tipoId)?.locais?.(statusId) || [];
@@ -185,7 +207,8 @@ const Catalogo = {
    */
   locaisDaEdicao(tipoId, statusId) {
     const permitidos = this.locaisPermitidos(tipoId, statusId);
-    if (this.statusDe(statusId)?.saida) return permitidos;
+    // Outra transportadora tem o lugar dela (a Mesa azul): não vai para a prateleira nem para os pallets
+    if (this.statusDe(statusId)?.saida || this.statusDaEdicao(tipoId).some((s) => s.doTipo)) return permitidos;
     const noSetor = ['pallet-fora', 'prateleira', 'pallet-dentro'].map((id) => this.local(id));
     return [...permitidos, ...noSetor.filter((l) => !permitidos.includes(l))];
   },

@@ -501,6 +501,11 @@ const Banco = (() => {
     if (!Catalogo.tipo(v.tipo)) throw invalido('Escolha o tipo de não conformidade.');
     if (!Catalogo.statusDe(v.status)) throw invalido('Escolha o status atual da encomenda.');
     if (!Catalogo.local(v.local)) throw invalido('Escolha para onde o volume vai.');
+    // Aguardando coleta e Devolvido são só de Outra transportadora (e ela só tem esses dois).
+    // Só confere quando o status ou o tipo mudam: um volume antigo continua podendo ir para um pacote, sair da bandeja…
+    if (('status' in campos || 'tipo' in campos) && !Catalogo.statusValeNoTipo(v.status, v.tipo)) {
+      throw invalido(`${Catalogo.tipo(v.tipo).titulo} não fica como ${Catalogo.statusDe(v.status).titulo}. Os status desse tipo: ${Catalogo.statusDaEdicao(v.tipo).map((s) => s.titulo).join(', ')}.`);
+    }
     // Outra transportadora: o nome dela é obrigatório; nos outros tipos o campo não existe
     if (Catalogo.daTransportadora(v.tipo)) { if (!v.transportadora) throw invalido('Escreva o nome da transportadora.'); }
     else v.transportadora = '';

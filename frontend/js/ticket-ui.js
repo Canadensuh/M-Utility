@@ -143,12 +143,6 @@ const TicketUI = {
     ].join(' ');
   },
 
-  /** Selo dos tickets de outra transportadora (o caminhãozinho e o aviso). */
-  seloTransp(v) {
-    if (!Catalogo.daTransportadora(v.tipo)) return '';
-    return `<span class="nc-transp-selo" title="Caixa de outra transportadora${v.transportadora ? `: ${this.esc(v.transportadora)}` : ''}">${ic('caminhao')}Outra transportadora</span>`;
-  },
-
   /** Carimbo de saída: só o status e a data. */
   carimbo(v, grande = false) {
     if (!Catalogo.saiu(v)) return '';
@@ -240,7 +234,7 @@ const TicketUI = {
        └───────────────────────────────────────────────────────└───────────────────┘──┘ */
     const ref = v.nf ? `NF ${v.nf}` : v.pedido ? `Pedido ${v.pedido}` : 'NF —';
     const nomeCliente = v.cliente_nome || 'Sem cliente';
-    // outra transportadora: o nome dela no lugar do tipo (o selo embaixo diz que é de outra transportadora)
+    // outra transportadora: o nome dela no lugar do tipo (o ícone do caminhão e a fita zebrada já dizem que é de outra transportadora)
     const transp = Catalogo.daTransportadora(v.tipo);
     const titulo = transp ? (v.transportadora || v.tipo_titulo) : v.tipo_titulo;
     const dias = Catalogo.dias(v);
@@ -255,7 +249,7 @@ const TicketUI = {
     const mesHtml = this.marcaMes(v, mes);
     const mesNaFaixa = mesHtml && !v.anterior ? mesHtml : '';
     const mesCarimbo = mesHtml && v.anterior ? mesHtml : '';
-    const prazo = enxuto ? '' : (this.aviso(v) || this.seloTransp(v));
+    const prazo = enxuto ? '' : this.aviso(v);
     return `
       <li class="tkp-item ${comCarimbo ? 'tkp-hist' : ''} ${enxuto ? 'tkp-enxuto' : ''} ${marcado ? 'marcado' : ''} ${v.anterior && !comCarimbo ? 'tkp-antigo' : ''} ${this.classesExtras(v)} ${classe}" style="--i:${i}; --giro:${giro}deg" data-numero="${v.numero}">
         <div class="tkp-sombra">
@@ -460,7 +454,7 @@ const TicketUI = {
       clienteCor: v, clienteNome: v.cliente_nome,
       dados: this.dadosDe(v), nota: v.nota, carimbo: this.carimbo(v, true), codigoCaixa: this.codigoDe(v),
       transportadora: Catalogo.daTransportadora(v.tipo) ? v.transportadora : '',
-      aviso: this.aviso(v) + this.seloTransp(v) + this.marcaMes(v), extra: `${this.classesExtras(v)} ${v.anterior && !Catalogo.saiu(v) ? 'tk-antigo' : ''}`,
+      aviso: this.aviso(v) + this.marcaMes(v), extra: `${this.classesExtras(v)} ${v.anterior && !Catalogo.saiu(v) ? 'tk-antigo' : ''}`,
     });
   },
 
@@ -542,7 +536,7 @@ window.mesmoDia = (iso, ref = new Date()) => {
 /* ---------- DANFE / pedido em cima do código de barras, com botão de copiar ---------- */
 Object.assign(TicketUI, {
   iconeLocal(id) {
-    return { prateleira: 'prateleira', 'pallet-dentro': 'pallet-dentro', 'pallet-fora': 'pallet-fora', crossdocking: 'caminhao', 'setor-devolucao': 'atualizar', gris: 'escudo' }[id] || 'pacote';
+    return { prateleira: 'prateleira', 'pallet-dentro': 'pallet-dentro', 'pallet-fora': 'pallet-fora', crossdocking: 'caminhao', 'setor-devolucao': 'atualizar', gris: 'escudo', 'mesa-azul': 'mesa', transportadora: 'caminhao' }[id] || 'pacote';
   },
   /** { rotulo, texto (formatado), copiar (o que vai para o Ctrl+C) } */
   codigoDe(v) {
