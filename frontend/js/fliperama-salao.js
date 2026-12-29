@@ -264,11 +264,12 @@ const FlipSalao = (() => {
       try { localStorage.setItem(K_LUGAR, JSON.stringify(dados)); } catch { /* sem storage */ }
       window.Nuvem?.ambiente?.guardar(meu.uid, dados);
     }
-    /** Volta para onde eu estava (só se ainda dá para pisar ali). */
+    /** Volta para onde eu estava (só se ainda dá para pisar ali, ou nadar: quem parou na água da piscina continua nadando). */
     function voltarAoLugar(d) {
       if (!d || !Number.isFinite(d.x) || !Number.isFinite(d.y)) return;
       eu.sentado = LUGARES[d.s] ? d.s : -1;
-      if (eu.sentado >= 0) Object.assign(eu, ondeFica(LUGARES[d.s])); else if (livre(d.x, d.y)) { eu.x = d.x; eu.y = d.y; }
+      const nada = eu.sentado < 0 && AND.naPiscina(d.x, d.y);
+      if (eu.sentado >= 0) { Object.assign(eu, ondeFica(LUGARES[d.s])); eu.agua = false; } else if (nada || livre(d.x, d.y)) { eu.x = d.x; eu.y = d.y; eu.agua = nada; }
     }
     async function lembrar() {
       let daqui = null;
@@ -292,8 +293,10 @@ const FlipSalao = (() => {
         if (!conta && contas.length > 1) return;   // crachá suspenso ou apagado
         if (barrados.has(d.uid)) return;           // o crachá não tem o Ambiente Virtual
         const p = { sid: `u${d.uid}`, fora: true, em: String(d.em || ''), ...limpo({ ...d, helpy: conta?.helpy || d.helpy, perfil: conta?.perfil || d.perfil }) };
-        const l = LUGARES[d.s] || (livre(d.x, d.y) ? null : { sx: 780 + (d.uid % 5) * 60, sy: 1040 });   // onde parou não existe mais: na entrada
-        mover(p, { ...(l ? (l.anda ? ondeFica(l) : { x: l.sx, y: l.sy }) : { x: d.x, y: d.y }), s: d.s });
+        // parou na água da piscina: fica nadando lá (para quem anda a piscina é parede, então o "livre" mandava para a entrada)
+        const nada = !LUGARES[d.s] && Number.isFinite(d.x) && Number.isFinite(d.y) && AND.naPiscina(d.x, d.y);
+        const l = LUGARES[d.s] || (nada || livre(d.x, d.y) ? null : { sx: 780 + (d.uid % 5) * 60, sy: 1040 });   // onde parou não existe mais: na entrada
+        mover(p, { ...(l ? (l.anda ? ondeFica(l) : { x: l.sx, y: l.sy }) : { x: d.x, y: d.y }), s: d.s, n: nada ? 1 : 0 });
         gente.set(p.sid, p);
       });
       if (g) {
