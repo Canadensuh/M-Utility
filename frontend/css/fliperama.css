@@ -567,6 +567,29 @@
 .amb-toque b { position: absolute; left: -16px; top: -16px; width: 32px; height: 32px; box-sizing: border-box; display: grid; place-items: center; border-radius: 50%; background: #FFE58A; border: 3px solid #23291B; box-shadow: 0 3px 0 #23291B; color: #23291B; font-weight: 900; font-size: 17px; line-height: 1; }
 .amb-toque.pop b { animation: amb-toque .35s cubic-bezier(.3, 1.6, .5, 1); }
 @keyframes amb-toque { from { scale: 0; } }
+/* o corte: a bola vai brilhando */
+.amb-bola.corte svg { filter: drop-shadow(0 0 5px #FFE58A) drop-shadow(0 0 2px #FF9F43); }
+.amb-mira-alvo.corte { --c: #FF9F43; --f: rgba(255, 159, 67, .32); }
+/* o pulo: a sombra fica no chão e diminui */
+.sal-p.pula .hv-sombra { display: none; }
+.sal-p.pula::after { content: ''; position: absolute; left: -28px; top: -5px; width: 56px; height: 10px; border-radius: 50%; background: rgba(0, 0, 0, .28); transform: translateY(var(--h, 0)) scale(var(--k, 1)); pointer-events: none; }
+/* a barrinha do pulo (segurando o espaço na quadra) */
+.amb-pulo-forca { position: absolute; left: 0; top: 0; width: 0; height: 0; z-index: 5010; pointer-events: none; }
+.amb-pulo-forca::before { content: ''; position: absolute; left: -8px; top: -86px; width: 16px; height: 86px; box-sizing: border-box; border: 3px solid #23291B; border-radius: 6px; background: #2D3227; }
+.amb-pulo-forca i { position: absolute; left: -4px; bottom: 4px; width: 8px; border-radius: 3px; background: #9FE870; }
+.amb-pulo-forca.cheia::before { border-color: #FFE58A; }
+.amb-pulo-forca.cheia i { background: #FFE58A; }
+/* o placar (pendurado no alambrado): o número de cada lado e o rostinho de quem está jogando ali */
+.amb-placar { position: absolute; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 5px; box-sizing: border-box; background: #23291B; border-radius: 14px; box-shadow: inset 0 0 0 3px #5D674F, 0 6px 0 rgba(0, 0, 0, .28); pointer-events: none; }
+.amb-placar-lado { display: grid; grid-template-rows: 1fr auto; justify-items: center; align-items: center; padding: 0 6px 4px; border-radius: 9px; background: #2F5E8C; box-shadow: inset 0 -4px 0 rgba(0, 0, 0, .22); min-width: 0; }
+.amb-placar-lado.d { background: #A8463F; }
+.amb-placar-lado b { font: 900 50px/1 system-ui, sans-serif; color: #FFE58A; text-shadow: 0 3px 0 #23291B; font-variant-numeric: tabular-nums; }
+.amb-placar-lado b.pop { animation: amb-toque .45s cubic-bezier(.3, 1.6, .5, 1); }
+.amb-placar-lado span { display: flex; gap: 4px; align-items: center; height: 46px; }
+.amb-placar-lado i { display: block; width: 46px; height: 46px; border-radius: 50%; overflow: hidden; background: #FFF8EE; border: 3px solid #23291B; box-sizing: border-box; flex: none; }
+.amb-placar-lado i.eu { border-color: #FFE58A; }
+.amb-placar-lado i .flip-helpy { width: 76px; height: 76px; margin: -4px 0 0 -18px; }
+.amb-placar-lado em { font: 900 16px/1 system-ui, sans-serif; color: #FFF8EE; font-style: normal; }
 
 /* o gatinho */
 .amb-gato, .amb-coracoes, .amb-moto { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; }
@@ -844,5 +867,5 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .flip, .flip-aviso-caixa, .flip-selo, .flip-coroa, .flip-contagem, .sal-luz, .sal-disco, .sal-garra, .sal-maquina [class^="arte-"], .esc-ponteiro, .esc-raios, .esc-nuvem, .esc-voa, .esc-carro, .esc-asa, .esc-vento, .esc-folha, .esc-brisa, .esc-vapor, .esc-papel, .esc-bolha, .sal-p.digita .sal-p-in, .amb-agua, .amb-boia, .amb-carro, .amb-porta, .sal-visao::after, .amb-fumaca circle, .amb-brasa, .amb-prancha, .amb-fone, .sal-p.na-agua::before, .sal-p.na-agua::after, .gato-rabo, .gato-pata, .gato-come, .gato-ronrona, .gato-respira, .gato-z, .amb-moto-in, .tempo-nuvem, .tempo-camada > i, .tempo-vidro-chuva path, .tempo-vidro-neve path, .tempo-vidro-raio, .flip-guitarra.toca, .flip-heroi-in.gira, .amb-ducha path, .amb-vapor circle, .sal-status, .amb-na-mao, .amb-prato i, .amb-micro-prato, .amb-micro-luz, .amb-porta-ban, .amb-bola.nasce svg, .sal-p.bate .sal-p-in, .amb-toque.pop b { animation: none; transition: none; }
+  .flip, .flip-aviso-caixa, .flip-selo, .flip-coroa, .flip-contagem, .sal-luz, .sal-disco, .sal-garra, .sal-maquina [class^="arte-"], .esc-ponteiro, .esc-raios, .esc-nuvem, .esc-voa, .esc-carro, .esc-asa, .esc-vento, .esc-folha, .esc-brisa, .esc-vapor, .esc-papel, .esc-bolha, .sal-p.digita .sal-p-in, .amb-agua, .amb-boia, .amb-carro, .amb-porta, .sal-visao::after, .amb-fumaca circle, .amb-brasa, .amb-prancha, .amb-fone, .sal-p.na-agua::before, .sal-p.na-agua::after, .gato-rabo, .gato-pata, .gato-come, .gato-ronrona, .gato-respira, .gato-z, .amb-moto-in, .tempo-nuvem, .tempo-camada > i, .tempo-vidro-chuva path, .tempo-vidro-neve path, .tempo-vidro-raio, .flip-guitarra.toca, .flip-heroi-in.gira, .amb-ducha path, .amb-vapor circle, .sal-status, .amb-na-mao, .amb-prato i, .amb-micro-prato, .amb-micro-luz, .amb-porta-ban, .amb-bola.nasce svg, .sal-p.bate .sal-p-in, .amb-toque.pop b, .amb-placar-lado b.pop { animation: none; transition: none; }
 }

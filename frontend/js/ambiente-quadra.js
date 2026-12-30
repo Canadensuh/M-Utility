@@ -1,9 +1,12 @@
 /* =========================================================
    ambiente-quadra.js — o lado esquerdo da COBERTURA do Ambiente Virtual
-   - A QUADRA DE VÔLEI: as linhas, a rede no meio e, no canto do fundo, o suporte onde a bola sempre aparece.
-     A bola tem física: gravidade, quique, rede, alambrado e grades (por cima delas, cai do prédio e volta
-     para o suporte). Joga-se com o mouse: a bola vai cair onde a pessoa mira (na quadra, a mira fica presa
-     nas linhas). Até 3 toques de cada lado; no chão, a contagem zera.
+   - A QUADRA DE VÔLEI: as linhas, a rede no meio, o placar pendurado no alambrado e um banquinho de cada lado
+     (é onde a bola aparece). A bola tem física: gravidade, quique, rede, alambrado e grades (por cima delas,
+     cai do prédio). Joga-se com o mouse: a bola vai cair onde a pessoa mira (na quadra, a mira fica presa
+     nas linhas). Até 3 toques de cada lado; no chão, a contagem zera. Pulando, alcança mais alto.
+   - O ponto: caiu dentro das linhas, é de quem está do outro lado; caiu fora (ou saiu por cima do alambrado),
+     é de quem não bateu por último. Fora, ela já volta para o banquinho; dentro, fica um pouco no chão e volta
+     para o banquinho de quem fez o ponto.
    - Depois da quadra, um jardinzinho de grama sintética com arbustos e, depois da grade de vidro,
      a cidade lá embaixo (como no lado direito da cobertura).
    Aqui ficam o desenho, as medidas e a conta da bola, em passos fixos (dá o mesmo resultado em todo
@@ -19,22 +22,24 @@ const AmbQuadra = (() => {
   // ---------- medidas (no mapa) ----------
   const X0 = COB.xv;           // a vista da esquerda começa aqui
   const GRADE = COB.xg;        // a grade de vidro da esquerda
-  const JARDIM = 900;          // a grama vai da grade até aqui; daqui até COB.x0 é o piso da quadra
+  const JARDIM = 760;          // a grama vai da grade até aqui; daqui até COB.x0 é o piso da quadra
   const W = COB.x0 - X0; const H = COB.y1 - COB.y0;                       // o tamanho do desenho
-  const QUADRA = { x0: 1000, x1: 1800, y0: 2700, y1: 3100 };              // as linhas
-  const REDE = { x: 1400, y0: 2662, y1: 3138, baixo: 62, alto: 130 };    // os postes (y0, y1) e a faixa da rede (altura de baixo e de cima)
+  const QUADRA = { x0: 850, x1: 1810, y0: 2680, y1: 3120 };               // as linhas
+  const REDE = { x: 1330, y0: 2642, y1: 3158, baixo: 62, alto: 130 };    // os postes (y0, y1) e a faixa da rede (altura de baixo e de cima)
   const POSTE = 148;           // a altura dos postes da rede
   const ANTENA = 210;          // até onde sobem as antenas (nas linhas do lado)
-  const SUPORTE = { x: 952, y: 2623, z: 62 };                              // onde a bola sempre aparece
+  const BANCOS = { e: { x: 960, y: 2628 }, d: { x: 1700, y: 2628 } };   // um banquinho de cada lado (a bola aparece em cima dele)
+  const ASSENTO = 44;          // a altura do assento
+  const PLACAR = { x: REDE.x, y0: 2378, y1: 2502, w: 460, z: COB.yp + 1 };   // pendurado no alambrado, em cima da rede
   const ALAMBRADO = 210;       // a tela atrás da quadra e a do lado do deck
   const VIDRO = 86;            // as grades de vidro
   const LADO = [2694, 3120];   // a tela do lado do deck (de onde até onde): dá para passar atrás dela e na frente
-  const REFLETORES = [900, 1500];   // no alto do alambrado (x no desenho)
-  const POSTES = [{ x: 600, y: 2800 }, { x: 600, y: 3050 }];   // as luzinhas do jardim
+  const REFLETORES = [790, 1470];   // no alto do alambrado (x no desenho)
+  const POSTES = [{ x: 604, y: 2800 }, { x: 604, y: 3050 }];   // as luzinhas do jardim
   const BASE = { grande: 100, flores: 84, alto: 50, vaso: 54 };   // a largura da base de cada arbusto (onde não dá para pisar)
   const ARBUSTOS = [
-    { x: 616, y: 2616, t: 'grande' }, { x: 742, y: 2604, t: 'flores' }, { x: 852, y: 2600, t: 'alto' },
-    { x: 624, y: 3234, t: 'grande' }, { x: 736, y: 3236, t: 'flores' }, { x: 846, y: 3234, t: 'vaso' },
+    { x: 606, y: 2616, t: 'grande' }, { x: 718, y: 2600, t: 'alto' },
+    { x: 614, y: 3234, t: 'flores' }, { x: 718, y: 3234, t: 'vaso' },
   ];
   // no desenho (a partir do canto de cima, à esquerda)
   const gx = GRADE - X0; const gj = JARDIM - X0; const p = COB.yp - COB.y0; const b = COB.deckY - COB.y0; const ft = p - ALAMBRADO;
@@ -42,32 +47,57 @@ const AmbQuadra = (() => {
   // ---------- a bola ----------
   const R = 17;                // o raio
   const G = 1100;              // a gravidade (leve, de bola de vôlei)
+  const G_CORTE = G * 2.4;     // o corte vai com efeito: mergulha mais rápido (até o primeiro quique)
   const PASSO = 1 / 120;       // a conta anda em passos fixos
-  const PARADA = 120 * 10;     // parada no chão por 10 s: volta para o suporte
+  const PARADA = 120 * 10;     // parada no chão por 10 s: volta para o banquinho
   const CAINDO = 120 * 1.2;    // passou por cima da grade ou do alambrado: cai do prédio e volta
+  const VOLTA_FORA = 60;       // caiu fora das linhas: meio segundo depois está no banquinho
+  const VOLTA_PONTO = 300;     // foi ponto (caiu dentro): fica 2,5 s no chão e vai para o banquinho de quem fez o ponto
   const ALCANCE = 78;          // até onde o Helpy pega
   const ALTO_PEGA = 150;       // e até que altura
   const BATE = { raio: 80, z0: 4, z1: 230 };   // onde a bola tem de estar (em volta e na altura) para o clique rebater
-  const CAMERA = [960, 2440, 1840, 3240];      // na quadra a câmera mostra a quadra toda
+  const CAMERA = [790, 2370, 1880, 3240];      // na quadra a câmera mostra a quadra toda (e o placar)
   const LIM = { x0: GRADE + R, x1: COB.x0 - R, y0: COB.yp + 8, y1: COB.deckY - 10 };
 
-  /** Estados: suporte · mao (dono = quem segura) · voa (no ar ou rolando) · chao (parada) · cai (saiu por cima e está caindo). */
+  /** Que lado da rede (e: esquerda, d: direita) e o outro. */
+  const lado = (x) => (x < REDE.x ? 'e' : 'd');
+  const outro = (ld) => (ld === 'e' ? 'd' : 'e');
+  const dentro = (x, y) => x >= QUADRA.x0 && x <= QUADRA.x1 && y >= QUADRA.y0 && y <= QUADRA.y1;
+
+  /** Estados: suporte (no banquinho) · mao (dono = quem segura) · voa (no ar ou rolando) · chao (parada) · cai (saiu por cima e está caindo). */
   //  toques: quantos toques o lado (e: esquerda, d: direita) já deu nela; zera quando ela toca o chão.
-  function noSuporte(bola) { return Object.assign(bola, { est: 'suporte', dono: '', x: SUPORTE.x, y: SUPORTE.y, z: SUPORTE.z, vx: 0, vy: 0, vz: 0, t: 0, toques: 0, lado: '' }); }
-  const nova = () => noSuporte({ n: 0, quem: '', lanc: null });
-  function segurar(bola, dono) { return Object.assign(bola, { est: 'mao', dono, vx: 0, vy: 0, vz: 0, t: 0, toques: 0, lado: '' }); }
-  /** Solta no ar: l = [x, y, z, vx, vy, vz] (o mesmo que vai para os outros). */
-  function lancar(bola, l) { const [x, y, z, vx, vy, vz] = l; return Object.assign(bola, { est: 'voa', dono: '', lanc: l, x, y, z, vx, vy, vz, t: 0, quica: 0 }); }
-  function cair(bola) { Object.assign(bola, { est: 'cai', t: 0, toques: 0, lado: '' }); }
+  //  v: de que lado está quem bateu por último ('': ninguém, ela só caiu da mão; aí não vale ponto) · pousou: já tocou o chão
+  //  (ou saiu por cima) · ponto: de que lado foi o ponto · volta: em quantos passos ela volta para o banquinho · contou: o placar já viu.
+  function noBanco(bola, ld) {
+    const k = ld === 'd' ? 'd' : 'e'; const b = BANCOS[k];
+    return Object.assign(bola, { est: 'suporte', banco: k, dono: '', x: b.x, y: b.y - 14, z: ASSENTO, vx: 0, vy: 0, vz: 0, t: 0, toques: 0, lado: '', v: '', pousou: false, volta: 0 });
+  }
+  const nova = () => noBanco({ n: 0, quem: '', lanc: null }, 'e');
+  function segurar(bola, dono) { return Object.assign(bola, { est: 'mao', dono, vx: 0, vy: 0, vz: 0, t: 0, toques: 0, lado: '', v: '', volta: 0 }); }
+  /** Solta no ar: l = [x, y, z, vx, vy, vz] (o mesmo que vai para os outros) · v: o lado de quem bateu · corte: vai com efeito. */
+  function lancar(bola, l, v = '', corte = false) {
+    const [x, y, z, vx, vy, vz] = l;
+    return Object.assign(bola, { est: 'voa', dono: '', lanc: l, x, y, z, vx, vy, vz, t: 0, quica: 0, v: v === 'e' || v === 'd' ? v : '', corte: !!corte, pousou: false, ponto: '', volta: 0, contou: false });
+  }
+  /** Tocou o chão (ou saiu por cima) pela primeira vez: de quem é o ponto (se valia) e quando volta para o banquinho. */
+  function pousar(o, porCima) {
+    o.pousou = true;
+    const d = !porCima && dentro(o.x, o.y);
+    if (o.v) o.ponto = d ? outro(lado(o.x)) : outro(o.v);
+    o.volta = porCima ? 0 : d ? (o.v ? VOLTA_PONTO : 0) : VOLTA_FORA;
+  }
+  const voltar = (o) => noBanco(o, o.ponto || lado(o.x));
+  function cair(bola) { Object.assign(bola, { est: 'cai', t: 0, toques: 0, lado: '' }); if (!bola.pousou) pousar(bola, true); }
 
   /** Um passo da conta. */
   function passo(bola) {
     const o = bola;
-    if (o.est === 'chao') { if (++o.t >= PARADA) noSuporte(o); return; }
-    if (o.est === 'cai') { o.vz -= G * PASSO; o.x += o.vx * PASSO; o.y += o.vy * PASSO; o.z += o.vz * PASSO; if (++o.t >= CAINDO) noSuporte(o); return; }
+    if (o.est === 'chao') { if ((o.volta > 0 && --o.volta === 0) || ++o.t >= PARADA) voltar(o); return; }
+    if (o.est === 'cai') { o.vz -= G * PASSO; o.x += o.vx * PASSO; o.y += o.vy * PASSO; o.z += o.vz * PASSO; if (++o.t >= CAINDO) voltar(o); return; }
     if (o.est !== 'voa') return;
+    if (o.volta > 0 && --o.volta === 0) { voltar(o); return; }
     const ax = o.x;
-    o.vz -= G * PASSO;
+    o.vz -= (o.corte && !o.pousou ? G_CORTE : G) * PASSO;
     o.x += o.vx * PASSO; o.y += o.vy * PASSO; o.z += o.vz * PASSO;
     // a rede: passou pelo meio na altura da faixa (por baixo dela, passa)
     if ((ax < REDE.x) !== (o.x < REDE.x) && o.y > REDE.y0 && o.y < REDE.y1 && o.z < REDE.alto && o.z + 2 * R > REDE.baixo) {
@@ -88,10 +118,13 @@ const AmbQuadra = (() => {
     if (o.z > 0) return;
     const grama = o.x < JARDIM;
     o.z = 0; o.toques = 0; o.lado = '';
+    if (!o.pousou) pousar(o, false);
+    if (!dentro(o.x, o.y) && !(o.volta > 0 && o.volta <= VOLTA_FORA)) o.volta = VOLTA_FORA;   // no chão fora das linhas: já volta para o banquinho
     if (o.vz < -90) { o.vz *= grama ? -0.45 : -0.62; const k = grama ? 0.6 : 0.82; o.vx *= k; o.vy *= k; o.quica += 1; return; }
     o.vz = 0;
     const v = Math.hypot(o.vx, o.vy); const freio = (grama ? 700 : 240) * PASSO;
-    if (v > freio) { o.vx -= (o.vx / v) * freio; o.vy -= (o.vy / v) * freio; } else Object.assign(o, { est: 'chao', vx: 0, vy: 0, t: 0 });
+    if (v > freio) { o.vx -= (o.vx / v) * freio; o.vy -= (o.vy / v) * freio; return; }
+    Object.assign(o, { est: 'chao', vx: 0, vy: 0, t: 0 });
   }
   /** Anda n passos (para quando a bola deixa de estar solta). */
   function avancar(bola, n) {
@@ -102,10 +135,10 @@ const AmbQuadra = (() => {
   const preso = (v, a, z) => Math.max(a, Math.min(z, v));
   /** O golpe: sai de x, y, z e cai em tx, ty depois de t segundos (a conta é a mesma dos passos, então cai exatamente lá).
       Se passa para o outro lado, sobe o que precisar para passar por cima da rede. */
-  function golpe(x, y, z, tx, ty, t) {
+  function golpe(x, y, z, tx, ty, t, corte = false) {
     x = preso(x, LIM.x0, LIM.x1); y = preso(y, LIM.y0, LIM.y1); z = preso(z, 0, 400);
     tx = preso(tx, LIM.x0, LIM.x1); ty = preso(ty, LIM.y0, LIM.y1);
-    const k = G * PASSO * PASSO / 2;
+    const k = (corte ? G_CORTE : G) * PASSO * PASSO / 2;
     const vzPara = (n) => (k * n * (n + 1) - z) / (n * PASSO);
     let n = Math.max(30, Math.round(t / PASSO));
     if ((x < REDE.x) !== (tx < REDE.x)) {
@@ -122,28 +155,28 @@ const AmbQuadra = (() => {
   const solta = (x, y, z) => [arred(preso(x, LIM.x0, LIM.x1)), arred(preso(y, LIM.y0, LIM.y1)), arred(preso(z, 0, 400)), 0, 0, 90];
   /** De onde sai o saque (da mão de quem está em x, y, virada para tx, ty). */
   function mao(x, y, tx, ty) { const a = Math.atan2(ty - y, tx - x); return [x + Math.cos(a) * 14, y + Math.sin(a) * 8 + 2, 100]; }
-  /** Quanto tempo a bola leva no ar: o saque (p: a barrinha, de 0 a 1; cheia é o mais rápido), o golpe para o outro lado e o toque para o próprio lado (alto, para dar tempo). */
+  /** Quanto tempo a bola leva no ar: o saque (p: a barrinha, de 0 a 1; cheia é o mais rápido), o golpe para o outro lado,
+      o corte (pulando, no 2º ou 3º toque; f: a força do pulo, de 0 a 1) e o toque para o próprio lado (alto, para dar tempo). */
   const tempoSaque = (p) => (p >= 0.95 ? 0.45 : 1.4 - 0.75 * p);
   const tempoGolpe = (x, y, tx, ty) => preso(Math.hypot(tx - x, ty - y) / 700, 0.55, 1.1);
+  const tempoCorte = (f) => 0.46 - 0.16 * preso(f, 0, 1);
   const LEVANTA = 1.05;
-  /** Que lado da rede (e: esquerda, d: direita). */
-  const lado = (x) => (x < REDE.x ? 'e' : 'd');
   /** Na quadra (o piso azul): a câmera mostra a quadra toda e a mira fica presa nas linhas. */
   const naQuadra = (x, y) => x >= JARDIM && x <= COB.x0 && y >= COB.yp && y <= COB.deckY;
   /** Por aqui (a quadra e o jardim): o clique é do vôlei. */
   const perto = (x, y) => x <= COB.x0 + 60 && y >= COB.yp - 20 && y <= COB.deckY + 20;
   /** Para onde dá para mirar: na quadra, dentro das linhas; fora dela, onde a bola pode cair. */
   const prender = (x, y, linhas) => (linhas ? [preso(x, QUADRA.x0, QUADRA.x1), preso(y, QUADRA.y0, QUADRA.y1)] : [preso(x, LIM.x0, LIM.x1), preso(y, LIM.y0, LIM.y1)]);
-  /** Dá para rebater: no ar (antes de tocar o chão), em volta de quem está em x, y e na altura certa. */
-  const alcanca = (bola, x, y) => bola.est === 'voa' && !bola.quica && bola.z >= BATE.z0 && bola.z <= BATE.z1 && Math.hypot(bola.x - x, (bola.y - y) * 1.4) < BATE.raio;
+  /** Dá para rebater: no ar (antes de tocar o chão), em volta de quem está em x, y e na altura certa (h: pulando, alcança mais alto). */
+  const alcanca = (bola, x, y, h = 0) => bola.est === 'voa' && !bola.pousou && bola.z >= BATE.z0 + h / 2 && bola.z <= BATE.z1 + h && Math.hypot(bola.x - x, (bola.y - y) * 1.4) < BATE.raio;
   /** O caminho até o primeiro quique (a mira de quem vai jogar): pts [x, y, z] e onde cai. */
-  function prever(l) {
-    const o = lancar({}, l); const pts = [];
-    for (let i = 0; i < 480 && o.est === 'voa' && !o.quica; i++) { if (i % 5 === 0) pts.push([o.x, o.y, o.z]); passo(o); }
+  function prever(l, corte = false) {
+    const o = lancar({}, l, '', corte); const pts = [];
+    for (let i = 0; i < 480 && o.est === 'voa' && !o.pousou; i++) { if (i % 5 === 0) pts.push([o.x, o.y, o.z]); passo(o); }
     return { pts, x: o.x, y: o.y, fora: o.est === 'cai' };
   }
   /** A distância até quem está em x, y para pegar com o E (Infinity: com alguém, ainda no ar sem ter tocado o chão, alta demais ou caindo do prédio). */
-  const distancia = (bola, x, y) => (bola.est === 'mao' || bola.est === 'cai' || (bola.est === 'voa' && !bola.quica) || bola.z > ALTO_PEGA ? Infinity : Math.hypot(bola.x - x, (bola.y - y) * 1.4));
+  const distancia = (bola, x, y) => (bola.est === 'mao' || bola.est === 'cai' || (bola.est === 'voa' && !bola.pousou) || bola.z > ALTO_PEGA ? Infinity : Math.hypot(bola.x - x, (bola.y - y) * 1.4));
   /** O lançamento que chega de fora (nada passa sem conferir). */
   function limpo(l) {
     if (!Array.isArray(l) || l.length !== 6 || !l.every(Number.isFinite)) return null;
@@ -156,7 +189,7 @@ const AmbQuadra = (() => {
   const PAREDES = [
     [REDE.x - 6, REDE.y0 - 4, 12, REDE.y1 - REDE.y0 + 4],   // a rede
     [COB.x0 - 6, LADO[0], 12, LADO[1] - LADO[0]],           // a tela do lado do deck
-    [SUPORTE.x - 28, SUPORTE.y - 24, 56, 24],               // o suporte da bola
+    ...Object.values(BANCOS).map((q) => [q.x - 70, q.y - 30, 140, 30]),   // os banquinhos
     ...ARBUSTOS.map((a) => [a.x - BASE[a.t] / 2, a.y - 22, BASE[a.t], 22]),
     ...POSTES.map((q) => [q.x - 10, q.y - 14, 20, 14]),
   ];
@@ -167,6 +200,7 @@ const AmbQuadra = (() => {
     ...REFLETORES.map((x) => ['e', x, p + 360, 380, 250, 0.62]),           // a quadra
     ...REFLETORES.map((x) => ['e', x, ft + 14, 110, 70, 0.6]),             // os refletores
     ...POSTES.map((q) => ['e', q.x - X0, q.y - COB.y0 - 30, 150, 90, 0.7]),
+    ['r', PLACAR.x - PLACAR.w / 2 - X0, PLACAR.y0 - COB.y0, PLACAR.w, PLACAR.y1 - PLACAR.y0, 0.9],   // o placar acende
   ];
   const FORA = [[X0, COB.y0, W, H, 'tempo-qua', TEMPO.furos(W, H, FUROS)]];
 
@@ -186,13 +220,14 @@ const AmbQuadra = (() => {
     for (let x = gx; x < gj; x += 60) listras += `M${x} ${p}h30v${b - p}h-30z`;
     let tufos = '';
     for (let i = 0; i < 80; i++) { const x = gx + 12 + TEMPO.sorte(i * 2 + 900) * (gj - gx - 24); const y = p + 16 + TEMPO.sorte(i * 2 + 901) * (b - p - 28); tufos += `M${x.toFixed(0)} ${y.toFixed(0)}l-4-9m4 9l2-11m-2 11l7-7`; }
-    const flores = [[370, 330], [404, 352], [520, 318], [660, 340], [386, 880], [470, 900], [600, 872], [672, 905], [430, 560], [664, 700]]
+    const flores = [[358, 330], [379, 352], [450, 318], [536, 340], [368, 880], [419, 900], [499, 872], [543, 905], [395, 560], [538, 700]]
       .map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="5" fill="${['#F7A8B8', '#FFE07A', '#FFF8EE'][i % 3]}" ${traco(2)}/><circle cx="${x}" cy="${y}" r="1.6" fill="${TINTA}"/>`).join('');
-    const pedras = [[868, 2930], [812, 2946], [756, 2928], [700, 2944], [646, 2930]].map(([x, y]) => `<ellipse cx="${x - X0}" cy="${y - COB.y0 + 6}" rx="25" ry="12" fill="#B9B2A2"/><ellipse cx="${x - X0}" cy="${y - COB.y0}" rx="25" ry="12" fill="#DDD6C6" ${traco(3)}/>`).join('');
+    const pedras = [[730, 2930], [676, 2946], [622, 2928]].map(([x, y]) => `<ellipse cx="${x - X0}" cy="${y - COB.y0 + 6}" rx="25" ry="12" fill="#B9B2A2"/><ellipse cx="${x - X0}" cy="${y - COB.y0}" rx="25" ry="12" fill="#DDD6C6" ${traco(3)}/>`).join('');
     const L = { x0: QUADRA.x0 - X0, x1: QUADRA.x1 - X0, y0: QUADRA.y0 - COB.y0, y1: QUADRA.y1 - COB.y0, r: REDE.x - X0 };
     const ataque = (QUADRA.x1 - QUADRA.x0) / 6;   // a linha de ataque: a 3 m da rede (um terço de cada lado)
     const postes = Array.from({ length: Math.round((W - gj) / 200) + 1 }, (_, i) => gj + i * 200);
     const traves = postes.map((x) => `M${x} ${p}V${ft - 4}`).join('');
+    const pl = PLACAR.x - X0; const pa = PLACAR.w / 2 - 60; const alcas = `M${pl - pa} ${ft}V${PLACAR.y0 - COB.y0 + 12}M${pl + pa} ${ft}V${PLACAR.y0 - COB.y0 + 12}`;   // as alças do placar
     return `<svg class="sal-fundo" style="left:${X0}px;top:${COB.y0}px" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" aria-hidden="true">
       <defs><linearGradient id="quaCeu" x1="0" y1="0" x2="0" y2="1"><stop class="ceu-a" offset="0" stop-color="#3F9FE0"/><stop class="ceu-b" offset=".7" stop-color="#A8DCF5"/><stop class="ceu-c" offset="1" stop-color="#E9F7FC"/></linearGradient>
       <linearGradient id="quaNevoa" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E9F7FC"/><stop offset="1" stop-color="#E9F7FC" stop-opacity="0"/></linearGradient>
@@ -217,6 +252,7 @@ const AmbQuadra = (() => {
       <rect x="${gj}" y="${ft}" width="${W - gj}" height="${ALAMBRADO}" fill="url(#quaTela)"/><rect x="${gj}" y="${p - 40}" width="${W - gj}" height="40" fill="#3E6E52"/><path d="M${gj} ${p - 40}H${W}" ${traco(3)}/>
       <path d="${traves}" stroke="${TINTA}" stroke-width="13" stroke-linecap="round"/><path d="${traves}" stroke="#7C8C90" stroke-width="6" stroke-linecap="round"/>
       <path d="M${gj} ${ft}H${W}" stroke="${TINTA}" stroke-width="11" stroke-linecap="round"/><path d="M${gj} ${ft}H${W}" stroke="#9AA5A8" stroke-width="5" stroke-linecap="round"/>
+      <path d="${alcas}" stroke="${TINTA}" stroke-width="8" stroke-linecap="round"/><path d="${alcas}" stroke="#9AA5A8" stroke-width="3" stroke-dasharray="6 5"/>
       ${REFLETORES.map((x) => `<g transform="translate(${x} ${ft + 26})"><path d="M0-14v-8" ${traco(5)}/><rect x="-30" y="-14" width="60" height="22" rx="6" fill="#3C4334" ${traco(3.5)}/><rect x="-24" y="4" width="48" height="7" rx="3" fill="#FFF3C4" ${traco(2)}/></g>`).join('')}
       <path d="M${gx} ${p}H${W}" ${traco(5)}/>
     </svg>`;
@@ -232,7 +268,10 @@ const AmbQuadra = (() => {
     vaso: { w: 90, h: 142, svg: `<ellipse cx="45" cy="136" rx="34" ry="7" fill="rgba(0,0,0,.25)"/><path d="M45 96V80" stroke="#7A5230" stroke-width="7"/><path d="M24 94h42l-6 40H30z" fill="#C97F52" ${traco()}/><path d="M20 88h50v10H20z" fill="#D9956A" ${traco()}/><circle cx="45" cy="50" r="36" fill="#5E9C45" stroke="#3F6B34" stroke-width="4"/>${brilho('M28 36q10-14 26-10')}` },
   };
   const posteJardim = `<ellipse cx="15" cy="76" rx="11" ry="4" fill="rgba(0,0,0,.25)"/><rect x="10" y="22" width="10" height="54" rx="3" fill="#3C4334" ${traco(2.5)}/><path d="M5 22h20l-3-16H8z" fill="#FFE9A8" ${traco(2.5)}/><path d="M3 6h24" ${traco(5)}/>`;
-  const suporte = `<ellipse cx="30" cy="80" rx="24" ry="6" fill="rgba(0,0,0,.25)"/><path d="M12 82l18-24 18 24" fill="none" ${traco(5)}/><path d="M12 82l18-24 18 24" fill="none" stroke="#9AA5A8" stroke-width="2"/><rect x="26" y="22" width="8" height="40" rx="3" fill="#7C8C90" ${traco(3)}/><ellipse cx="30" cy="22" rx="18" ry="6" fill="#E5645E" ${traco(3.5)}/><ellipse cx="30" cy="20" rx="11" ry="3" fill="#B84A44"/>`;
+  /** O banquinho (160 × 80, os pés da frente em y = 74) com a faixa da cor do time. */
+  const TIME = { e: '#4F86C6', d: '#E5645E' };
+  const banco = (cor) => `<ellipse cx="80" cy="74" rx="74" ry="6" fill="rgba(0,0,0,.25)"/><path d="M22 36v36M138 36v36" ${traco(9)}/><path d="M22 36v36M138 36v36" stroke="#8A6038" stroke-width="4"/>
+    <rect x="6" y="4" width="148" height="28" rx="7" fill="#D9A06A" ${traco(4)}/><path d="M14 18h132" stroke="rgba(60,30,10,.28)" stroke-width="3"/><rect x="6" y="28" width="148" height="12" rx="4" fill="${cor}" ${traco(3.5)}/>`;
   /** O fim da parede do deck (agora a quadra fica do lado dela). */
   const coluna = `<rect x="5" y="4" width="24" height="${p + 2}" rx="3" fill="#D8CBAE" ${traco(4)}/><rect x="7" y="6" width="7" height="${p - 2}" fill="rgba(0,0,0,.12)"/><path d="M5 ${p - 20}h24" ${traco(3)}/>`;
   /** Um poste visto de lado (h = a altura), com a base no chão. */
@@ -281,15 +320,15 @@ const AmbQuadra = (() => {
       // a rede: o poste de trás e a faixa com o poste da frente
       movel(REDE.x, REDE.y0 + 6, 30, POSTE + 14, poste(POSTE), REDE.y0),
       movel(REDE.x, REDE.y1 + 14, 40, REDE.y1 + 20 - QUADRA.y0 + ANTENA, rede(), REDE.y1),
-      movel(SUPORTE.x, SUPORTE.y + 4, 60, 86, suporte, SUPORTE.y),
+      ...Object.entries(BANCOS).map(([k, q]) => movel(q.x, q.y + 6, 160, 80, banco(TIME[k]), q.y - 20)),   // a bola em cima fica na frente dele
       ...ARBUSTOS.map((q) => { const r = ARTE[q.t]; return movel(q.x, q.y + 8, r.w, r.h, r.svg, q.y); }),
       ...POSTES.map((q) => movel(q.x, q.y + 4, 30, 80, posteJardim, q.y)),
       movel(X0 + W / 2, COB.y1, W, H, luzes(), 4950, 'amb-noite'),
     ].join('');
   }
 
-  return { X0, Y0: COB.y0, W, H, AREAS, PAREDES, FORA, QUADRA, REDE, SUPORTE, R, PASSO, ALCANCE, CAMERA, LEVANTA, SVG_BOLA, fundo, moveis,
-    nova, noSuporte, segurar, lancar, golpe, solta, mao, tempoSaque, tempoGolpe, lado, naQuadra, perto, prender, alcanca, avancar, prever, distancia, limpo };
+  return { X0, Y0: COB.y0, W, H, AREAS, PAREDES, FORA, QUADRA, REDE, BANCOS, PLACAR, R, PASSO, ALCANCE, CAMERA, LEVANTA, SVG_BOLA, fundo, moveis,
+    nova, noBanco, segurar, lancar, golpe, solta, mao, tempoSaque, tempoGolpe, tempoCorte, lado, outro, naQuadra, perto, prender, alcanca, avancar, prever, distancia, limpo };
 })();
 
 window.AmbQuadra = AmbQuadra;
