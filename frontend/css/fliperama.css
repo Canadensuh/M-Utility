@@ -534,6 +534,24 @@
 .amb-respingo i:nth-of-type(1) { --dx: -54px; --dy: -86px; } .amb-respingo i:nth-of-type(2) { --dx: -16px; --dy: -120px; } .amb-respingo i:nth-of-type(3) { --dx: 22px; --dy: -104px; } .amb-respingo i:nth-of-type(4) { --dx: 58px; --dy: -78px; }
 @keyframes amb-gota { 50% { transform: translate(var(--dx), var(--dy)); } 100% { transform: translate(calc(var(--dx) * 1.4), 6px); opacity: 0; } }
 
+/* a quadra de vôlei: a bola (gira conforme anda; a sombra fica no chão), o pulinho de quem bate e a mira de quem vai jogar */
+.amb-bola, .amb-bola-sombra { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; will-change: transform; }
+.amb-bola svg { position: absolute; left: -20px; top: -37px; width: 40px; height: 40px; overflow: visible; transform-origin: 20px 20px; }
+.amb-bola.some { opacity: 0; transition: opacity .9s ease-in; }
+.amb-bola.nasce svg { animation: amb-bola-nasce .5s cubic-bezier(.3, 1.6, .5, 1); }
+@keyframes amb-bola-nasce { from { scale: 0; } }
+.amb-bola-sombra { z-index: 3; }
+.amb-bola-sombra::before { content: ''; position: absolute; left: -17px; top: -7px; width: 34px; height: 14px; border-radius: 50%; background: rgba(20, 30, 40, .32); }
+.sal-p.bate .sal-p-in { animation: amb-bate .34s ease-out; }
+@keyframes amb-bate { 40% { transform: translateY(-18px) scaleY(1.05); } }
+.amb-mira { position: absolute; z-index: 4990; pointer-events: none; }
+.amb-mira svg { display: block; overflow: visible; }
+.amb-mira-seta { fill: none; stroke: #FFE58A; stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 2px 0 rgba(35, 41, 27, .6)); }
+.amb-mira-arco { fill: none; stroke: #FFF8EE; stroke-width: 7; stroke-linecap: round; stroke-dasharray: .1 15; filter: drop-shadow(0 2px 0 rgba(35, 41, 27, .6)); }
+.amb-mira-alvo { fill: rgba(255, 229, 138, .35); stroke: #FFE58A; stroke-width: 4; stroke-dasharray: 10 7; }
+.amb-mira-alvo.fora { fill: rgba(229, 100, 94, .3); stroke: #E5645E; }
+.amb-mira-forca rect:first-child { stroke: #23291B; stroke-width: 3; }
+
 /* o gatinho */
 .amb-gato, .amb-coracoes, .amb-moto { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; }
 .amb-gato-in { position: absolute; left: -45px; bottom: -6px; width: 90px; height: 64px; }
@@ -810,5 +828,5 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .flip, .flip-aviso-caixa, .flip-selo, .flip-coroa, .flip-contagem, .sal-luz, .sal-disco, .sal-garra, .sal-maquina [class^="arte-"], .esc-ponteiro, .esc-raios, .esc-nuvem, .esc-voa, .esc-carro, .esc-asa, .esc-vento, .esc-folha, .esc-brisa, .esc-vapor, .esc-papel, .esc-bolha, .sal-p.digita .sal-p-in, .amb-agua, .amb-boia, .amb-carro, .amb-porta, .sal-visao::after, .amb-fumaca circle, .amb-brasa, .amb-prancha, .amb-fone, .sal-p.na-agua::before, .sal-p.na-agua::after, .gato-rabo, .gato-pata, .gato-come, .gato-ronrona, .gato-respira, .gato-z, .amb-moto-in, .tempo-nuvem, .tempo-camada > i, .tempo-vidro-chuva path, .tempo-vidro-neve path, .tempo-vidro-raio, .flip-guitarra.toca, .flip-heroi-in.gira, .amb-ducha path, .amb-vapor circle, .sal-status, .amb-na-mao, .amb-prato i, .amb-micro-prato, .amb-micro-luz, .amb-porta-ban { animation: none; transition: none; }
+  .flip, .flip-aviso-caixa, .flip-selo, .flip-coroa, .flip-contagem, .sal-luz, .sal-disco, .sal-garra, .sal-maquina [class^="arte-"], .esc-ponteiro, .esc-raios, .esc-nuvem, .esc-voa, .esc-carro, .esc-asa, .esc-vento, .esc-folha, .esc-brisa, .esc-vapor, .esc-papel, .esc-bolha, .sal-p.digita .sal-p-in, .amb-agua, .amb-boia, .amb-carro, .amb-porta, .sal-visao::after, .amb-fumaca circle, .amb-brasa, .amb-prancha, .amb-fone, .sal-p.na-agua::before, .sal-p.na-agua::after, .gato-rabo, .gato-pata, .gato-come, .gato-ronrona, .gato-respira, .gato-z, .amb-moto-in, .tempo-nuvem, .tempo-camada > i, .tempo-vidro-chuva path, .tempo-vidro-neve path, .tempo-vidro-raio, .flip-guitarra.toca, .flip-heroi-in.gira, .amb-ducha path, .amb-vapor circle, .sal-status, .amb-na-mao, .amb-prato i, .amb-micro-prato, .amb-micro-luz, .amb-porta-ban, .amb-bola.nasce svg, .sal-p.bate .sal-p-in { animation: none; transition: none; }
 }

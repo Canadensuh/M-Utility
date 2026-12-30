@@ -4,7 +4,8 @@
      e de dentro), a prateleira, o computador do setor NC (abre o Controle de NC) e as caixas com
      tickets (abre o Histórico de Tickets).
    - ELEVADOR: no canto esquerdo do escritório. Um andar por vez: para cima a COBERTURA
-     (churrasqueira, mesas, piscina com escada e trampolim), para baixo o TÉRREO (a porta do
+     (churrasqueira, mesas, piscina com escada e trampolim; à esquerda, a quadra de vôlei e o jardim,
+     no js/ambiente-quadra.js), para baixo o TÉRREO (a porta do
      prédio, a calçada e a rua, onde o entregador de moto deixa o pedido).
    - O telefone (perto da mesa do mapa) e os potinhos do gato (no canto direito da sala dos sofás, perto do vaso).
    Os andares ficam no mesmo mapa, bem longe um do outro: a câmera só mostra o andar de quem joga.
@@ -19,7 +20,8 @@ const AmbAndares = (() => {
 
   // ---------- medidas ----------
   const EST = { x0: 1350, xc: 1700, x1: 3100, y0: 1160, yp: 1390, y1: 1960 };   // corredor (x0..xc), o estoque (xc..x1); a parede vai até yp
-  const COB = { x0: 1900, x1: 3900, y0: 2300, yp: 2540, y1: 3560, deckX: 3340, deckY: 3270 };
+  // xv: onde começa a vista da esquerda · xg: a grade de vidro da esquerda (entre xg e x0, o jardim e a quadra de vôlei: js/ambiente-quadra.js)
+  const COB = { x0: 1900, x1: 3900, y0: 2300, yp: 2540, y1: 3560, deckX: 3340, deckY: 3270, xv: 200, xg: 540 };
   const TER = { x0: 1900, x1: 3700, y0: 3700, yp: 4020, y1: 5000, porta: 2800 };
   const ALTURA = TER.y1;      // a altura do mapa inteiro
   const CEU = 2160;           // até onde vai o céu em volta do andar do salão
@@ -47,7 +49,7 @@ const AmbAndares = (() => {
   /** O pedaço do mapa que a câmera mostra nos andares de cima e de baixo (null = o andar do salão). */
   function camera(x, y) {
     if (y > TER.y0 - 100) return [TER.x0, TER.y0, TER.x1, TER.y1];
-    if (y > COB.y0 - 100) return [COB.x0, COB.y0, COB.x1, COB.y1];
+    if (y > COB.y0 - 100) return [COB.xv, COB.y0, COB.x1, COB.y1];
     return null;
   }
   /** Os lugares de fora (lá a chuva, a neve e a noite caem por cima de tudo). */
@@ -129,7 +131,7 @@ const AmbAndares = (() => {
     ...LUMINARIAS.filter(([x, y]) => x < COB.deckX - 45 && y < COB.deckY - 25).map(([x, y]) => [x - 12, y - 20, 24, 20]),   // as luminárias do meio do deck
     [PISCINA.x0 - 8, PISCINA.y0 - 14, PISCINA.x1 - PISCINA.x0 + 16, PISCINA.y1 - PISCINA.y0 + 14],   // a piscina (para quem está fora)
     ...MESAS.map((m) => [m.x - 115, m.y - 95, 230, 95]),
-    [1920, 3195, 70, 50], [3255, 2570, 70, 50],   // vasos
+    [2065, 3195, 70, 50], [3255, 2570, 70, 50],   // vasos (o da frente fica longe da passagem para a quadra)
     // térreo
     [2585, TER.yp + 25, 70, 50], [2945, TER.yp + 25, 70, 50],   // vasos da porta
     [2210, TER.yp + 25, 180, 60], [3210, TER.yp + 25, 180, 60],   // bancos
@@ -254,7 +256,7 @@ const AmbAndares = (() => {
       <g opacity=".85">${telhados}</g><rect y="${horizonte}" width="${w}" height="120" fill="url(#cobNevoa)" opacity=".85"/>
       ${nuvem(1470, 100, 1.2, 1)}${nuvem(1600, 400, 0.9, 2)}${nuvem(1450, 640, 1.4, 3)}${nuvem(1760, 740, 1, 1)}${nuvem(160, 1060, 1.5, 2)}${nuvem(700, 1120, 1.1, 3)}${nuvem(1180, 1040, 0.9, 2)}
       ${passaro(1400, 250, 1, 1.5)}${passaro(1400, 290, 2, 1.1)}${passaro(1400, 222, 3, 1.2)}${passaro(1400, 520, 4, 1)}${passaro(1400, 552, 5, 0.85)}
-      <path d="M14 ${b + 30}h${d - 40}l-40 46H14z" fill="rgba(30,45,60,.22)"/><rect x="0" y="${b - 4}" width="${d + 22}" height="34" rx="5" fill="#7A5230" ${traco(5)}/><rect x="${d}" y="${p}" width="22" height="${b - p + 20}" fill="#7A5230" ${traco(5)}/>
+      <path d="M-40 ${b + 30}h${d + 14}l-40 46H-40z" fill="rgba(30,45,60,.22)"/><rect x="-40" y="${b - 4}" width="${d + 62}" height="34" rx="5" fill="#7A5230" ${traco(5)}/><rect x="${d}" y="${p}" width="22" height="${b - p + 20}" fill="#7A5230" ${traco(5)}/>
       <rect y="${p}" width="${d}" height="${b - p}" fill="#D9B88E"/><path d="${tabuas}" stroke="rgba(60,30,10,.25)" stroke-width="3" fill="none"/>
       <rect x="${P.x0 - 40}" y="${P.y0 - 40}" width="${pw + 80}" height="${ph + 80}" rx="24" fill="#EAF4F4" ${traco()}/><path d="${ladrilhos}" stroke="#C9DCDC" stroke-width="3"/>
       <rect x="${P.x0}" y="${P.y0}" width="${pw}" height="${ph}" rx="16" fill="url(#cobAgua)" ${traco(5)}/><path d="M${P.x0 + 2} ${P.y0 + 2}h${pw - 4}v28H${P.x0 + 2}z" fill="#2E8FC0" opacity=".7"/>
@@ -395,9 +397,9 @@ const AmbAndares = (() => {
       ...MESAS.flatMap((m) => [movel(m.x, m.y - 80, 250, 40, bancoMesa, m.y - 110), movel(m.x, m.y + 4, 250, 150, mesaComer, m.y)]),
       movel(PISCINA.trampolim.x + 106, PISCINA.trampolim.y + 25, 260, 80, trampolim, PISCINA.trampolim.y - 30, 'amb-trampolim'),
       movel((COB.x0 + COB.x1) / 2, COB.y1, COB.x1 - COB.x0, COB.y1 - COB.y0, luzesCobertura(), 4950, 'amb-noite'),
-      movel(1955, 3250, 90, 122, planta), movel(3290, 2625, 90, 122, planta),
+      movel(2100, 3250, 90, 122, planta), movel(3290, 2625, 90, 122, planta),
       ...LUMINARIAS.map(([x, y]) => movel(x, y, 60, 240, luminaria, y)),
-      movel((COB.x0 + COB.deckX) / 2, COB.deckY + 8, COB.deckX - COB.x0 + 4, 92, grade(COB.deckX - COB.x0 + 4), COB.deckY + 10),
+      movel((COB.xg + COB.deckX) / 2, COB.deckY + 8, COB.deckX - COB.xg + 4, 92, grade(COB.deckX - COB.xg + 4), COB.deckY + 10),   // a grade da frente vai do jardim até o fim do deck
       movel(COB.deckX, COB.deckY + 14, 26, COB.deckY - COB.yp + 84, `<rect x="4" y="4" width="18" height="${COB.deckY - COB.yp + 76}" rx="7" fill="#7C8C90" ${traco(5)}/><path d="M13 16v${COB.deckY - COB.yp + 40}" stroke="#CDEBF3" stroke-width="5" stroke-linecap="round"/>`, COB.deckY + 12),
       // térreo
       movel((TER.x0 + TER.x1) / 2, TER.y1, TER.x1 - TER.x0, TER.y1 - TER.y0, luzesTerreo(), 4950, 'amb-noite'),
@@ -411,7 +413,8 @@ const AmbAndares = (() => {
   }
   const fundo = () => fundoEstoque() + fundoCobertura() + fundoTerreo();
 
-  return { ALTURA, CEU, AREAS, FORA, ANDARES, ELEVADORES, PONTOS, LUGARES, PAREDES, PISCINA, MOTO, TELEFONE, GATO, naPiscina, camera, fundo, moveis, moto, vidroFora };
+  return { ALTURA, CEU, AREAS, FORA, ANDARES, ELEVADORES, PONTOS, LUGARES, PAREDES, PISCINA, MOTO, TELEFONE, GATO, COB, naPiscina, camera, fundo, moveis, moto, vidroFora,
+    pecas: { TINTA, traco, grade, nuvem, passaro } };   // o js/ambiente-quadra.js desenha com as mesmas peças
 })();
 
 window.AmbAndares = AmbAndares;

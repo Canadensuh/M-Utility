@@ -16,6 +16,8 @@
    - Em cima da cabeça fica o que o Helpy está fazendo (Trabalhando…, Jogando…, Almoçando…, Descansando…).
      No elevador, seta para cima sobe e seta para baixo desce (um andar por vez).
    - O céu e o clima vêm do js/ambiente-tempo.js; o gatinho, do js/ambiente-gato.js.
+   - A quadra de vôlei da cobertura vem do js/ambiente-quadra.js (o desenho e a conta da bola): aqui a bola
+     é pega (E perto dela, ou segurando o E quando ela chega), mira com as setas e vai segurando o E (a força).
    Uso (js/fliperama.js): const salao = FlipSalao.criar({ ... }); salao.entrar(); salao.montar(el);
    ========================================================= */
 
@@ -25,6 +27,7 @@ const FlipSalao = (() => {
   const TEMPO = window.AmbTempo;      // a hora do dia e o clima (js/ambiente-tempo.js)
   const GATO = window.AmbGato;        // o gatinho do escritório (js/ambiente-gato.js)
   const COM = window.AmbComodos;      // o banheiro e a cozinha (js/ambiente-comodos.js)
+  const QUA = window.AmbQuadra;       // a quadra de vôlei e o jardim da cobertura (js/ambiente-quadra.js)
   const L = ESC.X1;          // o tamanho do ambiente
   const L0 = 420;            // onde ele começa: a parede da esquerda (para o salão de jogos crescer, é só diminuir)
   const SALA = ESC.X0;       // onde a sala dos sofás acaba e o escritório começa
@@ -62,7 +65,7 @@ const FlipSalao = (() => {
 
   // onde não dá para pisar (x, y, largura, altura), pela altura dos pés
   const PAREDES = [
-    ...ESC.PAREDES, ...AND.PAREDES, ...COM.PAREDES,
+    ...ESC.PAREDES, ...AND.PAREDES, ...QUA.PAREDES, ...COM.PAREDES,
     ...MAQUINAS.map((m) => (m.lado ? [L0, m.y - 112, 124, 112] : [m.x - 78, m.y - 122, 156, 122])),
     [LANCHES.x - 62, 250, 124, 116],          // máquina de lanche
     [1336, 250, 28, 312],                      // a meia parede da sala
@@ -75,7 +78,7 @@ const FlipSalao = (() => {
     [1055, 660, 150, 90],                       // garra
     [1256, 1080, 70, 50], [1800, 280, 60, 50], [442, 1080, 70, 50],   // plantas
   ];
-  const AREAS = [[L0 + 40, 292, L - 40, A - 26], ...AND.AREAS, ...COM.AREAS];
+  const AREAS = [[L0 + 40, 292, L - 40, A - 26], ...AND.AREAS, ...QUA.AREAS, ...COM.AREAS];
   const PONTOS = [...ESC.PONTOS, ...AND.PONTOS, ...COM.PONTOS];
   const X_MIN = COM.BAN.x0;   // a parede da esquerda do banheiro (o mapa começa aqui)
   let portaAberta = false;    // a porta do banheiro (fechada, ninguém passa)
@@ -128,7 +131,7 @@ const FlipSalao = (() => {
       <ellipse cx="1620" cy="868" rx="208" ry="152" fill="#A5473F" ${traco()}/><ellipse cx="1620" cy="868" rx="176" ry="124" fill="none" stroke="#F2D27A" stroke-width="7"/><ellipse cx="1620" cy="868" rx="140" ry="95" fill="#C4625A"/>
       <g transform="translate(885 1096)"><rect x="-120" y="-22" width="240" height="62" rx="12" fill="#3C4334" ${traco()}/><path d="M-100 -4h200M-100 12h200" stroke="#5D674F" stroke-width="5" stroke-dasharray="14 9"/></g>
       <path d="M1686 ${A - 4}H${L}M${L - 4} ${PAREDE}V${A}" ${traco(9)}/>${AND.vidroFora(`M${L0 + 4} 0V${COM.BAN.y0}`)}
-    </svg>${AND.fundo()}${COM.fundo()}`;
+    </svg>${AND.fundo()}${QUA.fundo()}${COM.fundo()}`;
   }
   /** Um móvel: fica na frente ou atrás dos Helpys conforme a base (y). */
   const movel = (x, base, w, h, svg, z = base, extra = '') => `<svg class="sal-movel ${extra}" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" style="left:${x - w / 2}px;top:${base - h}px;z-index:${Math.round(z)}" aria-hidden="true">${svg}</svg>`;
@@ -186,7 +189,7 @@ const FlipSalao = (() => {
       movel(800, 770, 300, 168, `<ellipse cx="150" cy="156" rx="140" ry="10" fill="rgba(0,0,0,.3)"/><path d="M32 100v52M268 100v52" ${traco(16)}/><rect x="5" y="30" width="290" height="96" rx="18" fill="#4F86C6" ${traco(5)}/><rect x="5" y="8" width="290" height="96" rx="18" fill="#3A6AA6" ${traco(5)}/><rect x="18" y="19" width="264" height="74" rx="10" fill="#F4FAFF" ${traco(3)}/><path d="M150 19v74" stroke="#E5645E" stroke-width="4"/><circle cx="150" cy="56" r="17" fill="none" stroke="#5B9BE0" stroke-width="4"/><circle cx="60" cy="56" r="13" fill="#E5645E" ${traco(3)}/><circle cx="238" cy="46" r="13" fill="#6FBF52" ${traco(3)}/><circle class="sal-disco" cx="120" cy="66" r="8" fill="#23291B"/>`),
       // a máquina de garra
       movel(1130, 758, 156, 246, `<ellipse cx="78" cy="238" rx="72" ry="8" fill="rgba(0,0,0,.35)"/><rect x="6" y="6" width="144" height="230" rx="12" fill="#C58CF0" ${traco(5)}/><rect x="17" y="36" width="122" height="112" rx="6" fill="#E8F6FC" ${traco()}/><path d="M18 128q30-20 60-6t60-6v32H18z" fill="#F2D27A"/>${[[36, 124, '#E5645E'], [62, 132, '#5B9BE0'], [90, 126, '#6FBF52'], [118, 132, '#F0A640']].map(([x, y, c]) => `<circle cx="${x}" cy="${y}" r="13" fill="${c}" ${traco(3)}/><circle cx="${x - 4}" cy="${y - 2}" r="2" fill="${TINTA}"/><circle cx="${x + 4}" cy="${y - 2}" r="2" fill="${TINTA}"/>`).join('')}<g class="sal-garra"><path d="M78 38v30M78 68l-13 10v11M78 68l13 10v11" fill="none" ${traco(4)}/></g><text x="78" y="28" text-anchor="middle" class="sal-letreiro">PELÚCIAS</text><path d="M12 154h132v24H12z" fill="#3C4334" ${traco()}/><path d="M44 166v-13" ${traco(5)}/><circle cx="44" cy="152" r="7" fill="#E5645E" ${traco(3)}/><circle cx="104" cy="166" r="7" fill="#9FE870" ${traco(3)}/><rect x="28" y="192" width="44" height="30" rx="5" fill="#23291B"/>`),
-      ESC.moveis(movel), AND.moveis(movel), COM.moveis(movel),
+      ESC.moveis(movel), AND.moveis(movel), QUA.moveis(movel), COM.moveis(movel),
       ...[[1290, 1136], [1830, 336], [476, 1136]].map(([x, y]) => movel(x, y, 90, 122, planta)),
     ].join('');
   }
@@ -377,7 +380,7 @@ const FlipSalao = (() => {
         gente.set(de, p);
         figuras.get(de)?.corpo.remove(); figuras.get(de)?.rotulo.remove(); figuras.delete(de);
         if (novo && !d.r2) { registrar({ sistema: true, txt: `${nomeDe(p)} entrou` }); if (raiz) som.chat(); }
-        if (d.r) apresentar(false);
+        if (d.r) { apresentar(false); contarBola(de); }
         if (d.r2 && (d.pb === 0 || d.pb === 1)) trocarPorta(d.pb === 1, true);   // quem já estava aqui conta como está a porta
         pintarGente(); dep.aoMudar();
         return;
@@ -404,6 +407,7 @@ const FlipSalao = (() => {
       else if (d.t === 'emote') { if (EMOTES[d.e] && performance.now() - (p.reagiu || 0) > 250) { p.reagiu = performance.now(); reagir(p, EMOTES[d.e]); if (raiz) som.ponto(); } }
       else if (d.t === 'tchau') ausentar(de);
       else if (d.t === 'pulo') pularOutro(p, d.s);
+      else if (d.t === 'bola') receberBola(p, d, de);
       else if (d.t === 'porta') { if (Object.hasOwn(AND.ELEVADORES, d.id)) abrirPorta(d.id, d.a === 1, true); }
       else if (d.t === 'gato') { if (performance.now() - (p.afagou || 0) > 1500) { p.afagou = performance.now(); afagar(p); } }
       else if (d.t === 'moto') { if (d.a === 1) chegarMoto(de); else partirMoto(de); }
@@ -421,6 +425,7 @@ const FlipSalao = (() => {
       figuras.get(k)?.corpo.remove(); figuras.get(k)?.rotulo.remove(); figuras.delete(k);
       p.prato?.remove();
       if (micro?.dono === k) micro = null;
+      if (bola.est === 'mao' && bola.dono === k) QUA.noSuporte(bola);   // saiu com a bola na mão: ela volta para o suporte
       tirarMoto(k);
       if (!quieto) registrar({ sistema: true, txt: `${nomeDe(p)} saiu` });
       if (desafio?.sid === k) desafio = null;
@@ -768,6 +773,132 @@ const FlipSalao = (() => {
       parar(); mexi = true;
       seguir([{ x: E.x, y: E.dentro }, { x: E.x, y: PIS.y0 + 12, agua: false }, { x: E.x, y: E.fora }], 150, () => { eu.vista = 'frente'; });
     }
+    // ---------- a bola de vôlei (a quadra da cobertura: js/ambiente-quadra.js) ----------
+    // Cada computador faz a mesma conta a partir do último lançamento. Pegar e jogar vão pela rede com um número (n):
+    // vale o maior (empate: o menor sid). Parada no chão ou caindo do prédio, ela volta sozinha para o suporte.
+    const bola = QUA.nova();   // + t0 (quando foi lançada, aqui) e k (quantos passos da conta já andou)
+    let mira = 0;              // para onde a bola vai (o ângulo no chão): vira com as setas
+    let carga = 0;             // segurando o E com a bola: desde quando (a força vai e volta)
+    let eSegura = 0;           // o E apertado sem a bola (desde quando): a bola que chegar perto vem para a mão
+    let pegouEm = 0;
+    let bolaEl = null; let sombraEl = null; let miraEl = null; let bolaVista = '';
+    const minhaBola = () => bola.est === 'mao' && bola.dono === sid;
+    // (quem acabou de jogar só pega de novo depois de um instante)
+    const podePegar = () => !minhaBola() && !(bola.quem === sid && bola.est === 'voa' && performance.now() - bola.t0 < 450) && !eu.item && eu.sentado < 0 && !eu.agua && !ocupado() && QUA.distancia(bola, eu.x, eu.y) < QUA.ALCANCE;
+    /** A força de agora (de 0 a 1 e de volta, enquanto segura o E). */
+    const forca = () => { const u = ((performance.now() - carga) / 900) % 2; return u < 1 ? u : 2 - u; };
+    function versao(de) { bola.n += 1; bola.quem = de; }
+    function pegarBola() {
+      if (!podePegar()) return;
+      QUA.segurar(bola, sid); versao(sid);
+      enviar({ t: 'bola', a: 'pega', n: bola.n });
+      mira = eu.x < QUA.REDE.x ? 0 : Math.PI;   // começa mirando o outro lado da rede
+      carga = 0; eSegura = 0; pegouEm = performance.now();
+      eu.dx = 0; eu.dy = 0; mexi = true;
+      som.pulo(); avisar();
+    }
+    /** Joga com a força f (de 0 a 1); com null, só deixa a bola cair da mão. */
+    function jogarBola(f) {
+      if (!minhaBola()) return;
+      const l = QUA.lancamento(eu.x, eu.y, mira, f);
+      QUA.lancar(bola, l); bola.t0 = performance.now(); bola.k = 0; versao(sid);
+      enviar({ t: 'bola', a: 'joga', n: bola.n, b: l });
+      carga = 0;
+      if (f !== null) { bater(eu, l); som.baque(); }
+    }
+    /** Quem jogou vira para onde a bola foi e dá um pulinho. */
+    function bater(p, l) {
+      p.vista = Math.abs(l[3]) >= Math.abs(l[4]) ? (l[3] >= 0 ? 'direita' : 'esquerda') : (l[4] > 0 ? 'frente' : 'costas');
+      const f = figuras.get(p.sid);
+      if (!f) return;
+      f.corpo.classList.remove('bate'); void f.corpo.offsetWidth; f.corpo.classList.add('bate');
+    }
+    /** Para quem acabou de chegar: onde está a bola (o lançamento e há quanto tempo). */
+    function contarBola(para) {
+      if (bola.n) enviar({ t: 'bola', a: 'conta', para, n: bola.n, q: bola.quem, s: bola.est, d: bola.dono, b: bola.lanc, e: Math.round(performance.now() - (bola.t0 || 0)) });
+    }
+    function receberBola(p, d, de) {
+      const n = Number(d.n);
+      if (!Number.isInteger(n) || n < 1) return;
+      if (d.a === 'conta') {
+        if (d.para !== sid || n <= bola.n) return;
+        const l = QUA.limpo(d.b);
+        if (d.s === 'mao') QUA.segurar(bola, texto(d.d, 40));
+        else if (['voa', 'chao', 'cai'].includes(d.s) && l) { QUA.lancar(bola, l); bola.t0 = performance.now() - Math.max(0, Math.min(600000, Number(d.e) || 0)); bola.k = 0; }
+        else QUA.noSuporte(bola);
+        bola.n = n; bola.quem = texto(d.q, 40);
+        return;
+      }
+      if (n < bola.n || (n === bola.n && !(de < bola.quem))) return;   // vale o maior número (empate: o menor sid)
+      if (d.a === 'pega') QUA.segurar(bola, de);
+      else if (d.a === 'joga') { const l = QUA.limpo(d.b); if (!l) return; QUA.lancar(bola, l); bola.t0 = performance.now(); bola.k = 0; if (l[5] > 200) bater(p, l); }
+      else return;
+      carga = 0;
+      bola.n = n; bola.quem = de;
+    }
+    /** A cada quadro: anda a conta, vira a mira, pega a bola que chegou (E apertado) e desenha a bola, a sombra e a mira. */
+    function pintarBola(agora, dt) {
+      if (bola.est === 'voa' || bola.est === 'chao' || bola.est === 'cai') {
+        const alvo = Math.floor((agora - bola.t0) / (QUA.PASSO * 1000));
+        if (alvo > bola.k) { QUA.avancar(bola, Math.min(alvo - bola.k, 40000)); bola.k = alvo; }
+      }
+      // na mão de quem não está mais aqui: volta para o suporte
+      if (bola.est === 'mao' && bola.dono !== sid) { const q = gente.get(bola.dono); if (q && !q.fora) bola.sem = 0; else if (!bola.sem) bola.sem = agora; else if (agora - bola.sem > 4000) QUA.noSuporte(bola); }
+      if (minhaBola()) {
+        let ax = 0; let ay = 0;
+        teclas.forEach((k) => { ax += DIRECAO[k][0]; ay += DIRECAO[k][1]; });
+        if (ax || ay) { const a = Math.atan2(ay, ax) - mira; const d = Math.atan2(Math.sin(a), Math.cos(a)); const g = 2.6 * dt; mira = Math.abs(d) <= g ? mira + d : mira + Math.sign(d) * g; mira = Math.atan2(Math.sin(mira), Math.cos(mira)); }
+        const c = Math.cos(mira);
+        eu.vista = Math.abs(c) > 0.6 ? (c > 0 ? 'direita' : 'esquerda') : (Math.sin(mira) > 0 ? 'frente' : 'costas');
+        if (!carga && agora - pegouEm > 20000) jogarBola(null);   // ficou muito tempo parado com ela: cai da mão
+      } else if (eSegura && agora - eSegura < 2500 && podePegar()) pegarBola();
+      if (!bolaEl) {
+        sombraEl = document.createElement('div'); sombraEl.className = 'amb-bola-sombra';
+        bolaEl = document.createElement('div'); bolaEl.className = 'amb-bola';
+        bolaEl.innerHTML = `<svg viewBox="0 0 44 44" aria-hidden="true">${QUA.SVG_BOLA}</svg>`;
+        miraEl = document.createElement('div'); miraEl.className = 'amb-mira'; miraEl.hidden = true;
+        miraEl.style.cssText = `left:${QUA.X0}px;top:${QUA.Y0}px`;
+        miraEl.innerHTML = `<svg viewBox="0 0 ${QUA.W} ${QUA.H}" width="${QUA.W}" height="${QUA.H}" aria-hidden="true"><path class="amb-mira-seta"/><path class="amb-mira-arco"/><ellipse class="amb-mira-alvo" rx="27" ry="12"/><g class="amb-mira-forca"><rect width="16" height="86" rx="6" fill="#2D3227"/><rect class="cheio" x="4" width="8" rx="3" fill="#9FE870"/></g></svg>`;
+        mundo.append(sombraEl, bolaEl, miraEl);
+        bolaVista = '';
+      }
+      const solta = bola.est !== 'mao';
+      bolaEl.hidden = !solta; sombraEl.hidden = !solta || bola.est === 'cai' || bola.est === 'suporte';
+      if (solta) {
+        bolaEl.style.transform = `translate(${bola.x.toFixed(1)}px, ${(bola.y - bola.z).toFixed(1)}px)`;
+        bolaEl.style.zIndex = Math.round(bola.y) + 1;
+        bolaEl.firstChild.style.transform = `rotate(${Math.round(bola.x * 2.4 + bola.y * 1.3) % 360}deg)`;   // gira conforme anda
+        if (!sombraEl.hidden) { const k = Math.max(0.3, 1 - bola.z / 380); sombraEl.style.transform = `translate(${bola.x.toFixed(1)}px, ${bola.y.toFixed(1)}px) scale(${k.toFixed(2)})`; sombraEl.style.opacity = k.toFixed(2); }
+      }
+      if (bolaVista !== bola.est) {   // some caindo do prédio; volta para o suporte com um pulinho
+        bolaEl.classList.toggle('some', bola.est === 'cai');
+        if (bola.est === 'suporte' && bolaVista && bolaVista !== 'mao') { bolaEl.classList.remove('nasce'); void bolaEl.offsetWidth; bolaEl.classList.add('nasce'); }
+        bolaVista = bola.est;
+      }
+      const mirando = minhaBola();
+      if (miraEl.hidden === mirando) miraEl.hidden = !mirando;
+      if (mirando) pintarMira();
+    }
+    /** A mira de quem está com a bola: parado, uma seta no chão; segurando o E, o caminho da bola e onde ela cai. */
+    function pintarMira() {
+      const X = QUA.X0; const Y = QUA.Y0;
+      const s = miraEl.firstChild;
+      const ux = Math.cos(mira); const uy = Math.sin(mira);
+      const seta = s.querySelector('.amb-mira-seta'); const arco = s.querySelector('.amb-mira-arco'); const alvo = s.querySelector('.amb-mira-alvo'); const barra = s.querySelector('.amb-mira-forca');
+      const px = eu.x - X; const py = eu.y - Y;
+      const ponta = [px + ux * 120, py + uy * 120];
+      seta.setAttribute('d', `M${(px + ux * 40).toFixed(1)} ${(py + uy * 40).toFixed(1)}L${ponta[0].toFixed(1)} ${ponta[1].toFixed(1)}M${(ponta[0] - ux * 22 - uy * 16).toFixed(1)} ${(ponta[1] - uy * 22 + ux * 16).toFixed(1)}L${ponta[0].toFixed(1)} ${ponta[1].toFixed(1)}L${(ponta[0] - ux * 22 + uy * 16).toFixed(1)} ${(ponta[1] - uy * 22 - ux * 16).toFixed(1)}`);
+      const f = carga ? forca() : 0;
+      arco.style.display = alvo.style.display = barra.style.display = carga ? '' : 'none';
+      if (!carga) return;
+      const r = QUA.prever(QUA.lancamento(eu.x, eu.y, mira, f));
+      arco.setAttribute('d', r.pts.map(([x, y, z], i) => `${i ? 'L' : 'M'}${(x - X).toFixed(1)} ${(y - z - QUA.R - Y).toFixed(1)}`).join(''));
+      alvo.setAttribute('cx', (r.x - X).toFixed(1)); alvo.setAttribute('cy', (r.y - Y).toFixed(1));
+      alvo.classList.toggle('fora', r.fora);
+      barra.setAttribute('transform', `translate(${(px + 50).toFixed(1)} ${(py - 104).toFixed(1)})`);
+      const cheio = barra.querySelector('.cheio'); const h = Math.max(2, 78 * f);
+      cheio.setAttribute('y', (82 - h).toFixed(1)); cheio.setAttribute('height', h.toFixed(1));
+    }
     /** Para onde ele olha: a última direção apertada; parado, fica como estava. */
     function vistaDe(p, l) {
       const [ax, ay] = [p.vx || 0, p.vy || 0];
@@ -815,7 +946,8 @@ const FlipSalao = (() => {
       f.rotulo.style.transform = `translate(${x}px, ${y - h - TAM - 2 + (nada ? 20 : 0)}px)`;
       f.rotulo.style.zIndex = 5000 + Math.round(y);
       f.corpo.classList.toggle('jogando', !!p.jogo);
-      if ((f.item || '') !== (p.item || '')) { f.item = p.item; const c = comida(p.item); f.bot.segurar(c ? `<g class="amb-na-mao">${c.svg}</g>` : ''); }
+      const naMao = p.item || (bola.est === 'mao' && bola.dono === p.sid ? 'bola' : '');
+      if ((f.item || '') !== naMao) { f.item = naMao; const c = comida(p.item); f.bot.segurar(naMao === 'bola' ? `<g class="amb-na-mao">${QUA.SVG_BOLA}</g>` : c ? `<g class="amb-na-mao">${c.svg}</g>` : ''); }
       if (p.fala?.item && p.fala.item !== p.item) { p.fala = null; f.fala.hidden = true; }
       if (!p.fala && p.item) p.fala = { txt: comida(p.item).emoji, ate: Infinity, novo: true, item: p.item };   // com o lanche na mão, o emoji fica em cima da cabeça
       if (p.fala?.novo) { p.fala.novo = false; f.fala.textContent = p.fala.txt; f.fala.classList.toggle('grande', SO_EMOJI.test(p.fala.txt)); f.fala.hidden = false; f.fala.style.animation = 'none'; void f.fala.offsetWidth; f.fala.style.animation = ''; }
@@ -831,6 +963,7 @@ const FlipSalao = (() => {
         const sobe = AND.ANDARES[i - 1]; const desce = AND.ANDARES[i + 1];
         return { tipo: 'cabine', id: cabine.id, x: e.x, y: e.base - 252, so: true, html: `${sobe ? `<kbd>${icone('seta-cima')}</kbd> ${esc(sobe.nome)}` : ''}${desce ? `<kbd>${icone('seta-baixo')}</kbd> ${esc(desce.nome)}` : ''}<kbd>E</kbd> Sair` };
       }
+      if (minhaBola()) return { tipo: 'bola', id: 'jogar', x: eu.x, y: eu.y - TAM - 78, rotulo: 'Jogar' };
       if (eu.agua) {
         const E = PIS.escada;
         return Math.hypot(eu.x - E.x, eu.y - E.dentro) < 90 ? { tipo: 'subir', id: 'piscina', x: E.x, y: E.dentro - TAM - 56, rotulo: 'Subir' } : null;
@@ -870,6 +1003,7 @@ const FlipSalao = (() => {
       const g = gatoAgora;
       if (g && g.estado !== 'anda') opcoes.push({ tipo: 'gato', id: 'gato', dist: Math.hypot(eu.x - g.x, (eu.y - g.y) * 1.2), raio: 92, x: g.x, y: g.y - 96, rotulo: 'Carinho' });
       if (motos.get(sid)?.fase === 'parada' && !eu.item) opcoes.push({ tipo: 'moto', id: 'pedido', dist: Math.hypot(Math.max(0, Math.abs(eu.x - AND.MOTO.x) - 90), eu.y - AND.MOTO.y), raio: 96, x: AND.MOTO.x, y: AND.MOTO.y - 236, rotulo: 'Pegar pedido' });
+      if (podePegar()) opcoes.push({ tipo: 'bola', id: 'pegar', dist: QUA.distancia(bola, eu.x, eu.y), raio: QUA.ALCANCE, x: bola.x, y: bola.y - bola.z - 96, rotulo: 'Pegar bola' });
       const b = bordaPerto();
       if (b) opcoes.push({ tipo: 'pular', id: 'borda', dist: b.d, raio: 47, x: eu.x, y: eu.y - TAM - 64, rotulo: 'Pular', alvo: b });
       return opcoes.filter((o) => o.dist < o.raio).sort((a, b2) => a.dist - b2.dist)[0] || lanche;
@@ -966,6 +1100,7 @@ const FlipSalao = (() => {
       if (p.tipo === 'subir') { subir(); return; }
       if (p.tipo === 'trampolim') { trampolim(); return; }
       if (p.tipo === 'pular') { pularBorda(p.alvo); return; }
+      if (p.tipo === 'bola') { if (p.id === 'pegar') pegarBola(); else jogarBola(0.45); return; }
       if (p.tipo === 'gato') { afagar(eu); enviar({ t: 'gato' }); window.HelpyHumor?.mudar(4, 'gato'); return; }
       if (p.tipo === 'telefone') { ligar(); return; }
       if (p.tipo === 'puxar') { const o = gente.get(p.alvo); if (o && !o.fora && o.sentado === p.id) { enviar({ t: 'puxa', para: o.sid, lugar: p.id }); tirarDaCadeira(o, p.id); som.pulo(); } return; }
@@ -1116,6 +1251,7 @@ const FlipSalao = (() => {
     const DIRECAO = { KeyW: [0, -1], ArrowUp: [0, -1], KeyS: [0, 1], ArrowDown: [0, 1], KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0] };
     function rumo() {
       if (eu.rota || eu.salto || eu.saltos) return;
+      if (minhaBola()) { if (eu.dx || eu.dy) { eu.dx = 0; eu.dy = 0; avisar(); } return; }   // com a bola na mão, as setas mudam a mira
       let dx = 0; let dy = 0;
       teclas.forEach((k) => { dx += DIRECAO[k][0]; dy += DIRECAO[k][1]; });
       dx = Math.sign(dx); dy = Math.sign(dy);
@@ -1134,9 +1270,10 @@ const FlipSalao = (() => {
       if (sono > (eu.sono || 0)) { eu.sono = sono; abrirRoda(false); avisar(); }
     }
     const GESTOS = ['keydown', 'pointerdown', 'pointermove', 'wheel'];
-    function parar() { abrirRoda(false); teclas.clear(); rumo(); }
+    function parar() { abrirRoda(false); teclas.clear(); carga = 0; eSegura = 0; rumo(); }
     /** Devolve true quando a tecla era do salão. */
     function tecla(e, solto) {
+      if (e.code === 'KeyE' && solto) eSegura = 0;
       if (ocupado() && (DIRECAO[e.code] || e.code === 'KeyE')) {   // no elevador ou andando sozinho
         if (!solto && !e.repeat && cabine?.fase === 'dentro') {
           if (['ArrowUp', 'KeyW'].includes(e.code)) viajar(-1);
@@ -1147,8 +1284,10 @@ const FlipSalao = (() => {
       }
       if (DIRECAO[e.code]) { if (solto) teclas.delete(e.code); else teclas.add(e.code); rumo(); return true; }
       if (e.code === 'KeyR') { if (solto || !e.repeat) abrirRoda(!solto); return true; }
+      // com a bola na mão o E vai carregando a força e, solto, joga
+      if (e.code === 'KeyE' && minhaBola()) { if (!solto && !e.repeat) carga = performance.now(); else if (solto && carga) jogarBola(forca()); return true; }
       if (solto) return false;
-      if (e.code === 'KeyE') { if (!e.repeat) interagir(); return true; }
+      if (e.code === 'KeyE') { if (!e.repeat) { eSegura = performance.now(); interagir(); } return true; }
       if (e.key === 'Enter') { parar(); if (!chatAberto) abrirChat(true); raiz?.querySelector('.sal-campo')?.focus({ preventScroll: true }); return true; }
       return false;
     }
@@ -1178,6 +1317,7 @@ const FlipSalao = (() => {
       pintarGato(agora);
       pintarMotos(agora);
       pintarMicro(agora);
+      pintarBola(agora, dt);
       // a câmera acompanha (no andar do salão dá para ver o céu pelas paredes de vidro)
       const v = raiz.querySelector('.sal-visao');
       const w = v.clientWidth; const h = v.clientHeight;
@@ -1253,7 +1393,7 @@ const FlipSalao = (() => {
       terminarCaminho();
       const t = TEMPO.agora();
       // a sacada tem duas: a de sempre e a de baixo (a rua que só aparece olhando da sacada)
-      const fora = [[ESC.SACADA + 14, 0, L - ESC.SACADA - 14, A, 'tempo-sacada'], [ESC.SACADA + 14, A, L - ESC.SACADA - 14, ESC.VISTA_BAIXO, 'tempo-sacada-baixo'], ...AND.FORA].map(([x, y, w, h, c, furos]) => TEMPO.camada(x, y, w, h, 4900, c, furos)).join('');
+      const fora = [[ESC.SACADA + 14, 0, L - ESC.SACADA - 14, A, 'tempo-sacada'], [ESC.SACADA + 14, A, L - ESC.SACADA - 14, ESC.VISTA_BAIXO, 'tempo-sacada-baixo'], ...AND.FORA, ...QUA.FORA].map(([x, y, w, h, c, furos]) => TEMPO.camada(x, y, w, h, 4900, c, furos)).join('');
       raiz.innerHTML = `<div class="sal ${chatAberto ? 'chat-aberto' : ''}" data-fase="${t.fase}" data-clima="${t.clima}">
         <div class="sal-visao">${TEMPO.tela()}<div class="sal-mundo" style="width:${L}px;height:${AND.ALTURA}px">${TEMPO.ceu(L, AND.CEU, X_MIN - 420)}${fundo()}${moveis(jogos, artes)}${fora}<button type="button" class="sal-dica" tabindex="-1" hidden></button></div>
           <div class="sal-roda" role="menu" aria-label="Emotes" hidden>${EMOTES.map((m, i) => `<button type="button" role="menuitem" tabindex="-1" data-emote="${i}" style="--a:${i * 360 / EMOTES.length}deg" aria-label="${m.nome}" title="${m.nome}"><span class="skin-mini">${dep.desenho(dep.eu(), m.humor)}</span></button>`).join('')}</div></div>
@@ -1269,7 +1409,7 @@ const FlipSalao = (() => {
         <button type="button" class="btn key--icon sal-chat-btn" data-sal="chat" aria-expanded="${chatAberto}" aria-label="Chat" title="Chat">${icone('chat')}<b class="sal-chat-n" aria-hidden="true" hidden></b></button></div>`;
       mundo = raiz.querySelector('.sal-mundo');
       figuras.clear();
-      perto = null; camera = null; gatoEl = null; tempoVisto = performance.now();
+      perto = null; camera = null; gatoEl = null; bolaEl = null; tempoVisto = performance.now();
       [eu, ...gente.values()].forEach((p) => { p.prato = null; });   // o mundo é novo: os lanches da mesa ficaram no antigo
       mundo.querySelector('.amb-porta-ban')?.classList.toggle('aberta', portaAberta);
       motos.forEach((m) => { m.el = null; });
@@ -1309,6 +1449,7 @@ const FlipSalao = (() => {
     }
     function desmontar() {
       if (!raiz) return;
+      if (minhaBola()) jogarBola(null);   // saiu do ambiente com a bola na mão: ela cai
       parar();
       GESTOS.forEach((g) => window.removeEventListener(g, gesto, { capture: true }));
       cancelAnimationFrame(quadro);
