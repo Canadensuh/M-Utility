@@ -2,7 +2,8 @@
    ambiente-quadra.js — o lado esquerdo da COBERTURA do Ambiente Virtual
    - A QUADRA DE VÔLEI: as linhas, a rede no meio e, no canto do fundo, o suporte onde a bola sempre aparece.
      A bola tem física: gravidade, quique, rede, alambrado e grades (por cima delas, cai do prédio e volta
-     para o suporte). Quem pega mira com as setas e joga com o E: quanto mais tempo segurando, mais forte.
+     para o suporte). Joga-se com o mouse: a bola vai cair onde a pessoa mira (na quadra, a mira fica presa
+     nas linhas). Até 3 toques de cada lado; no chão, a contagem zera.
    - Depois da quadra, um jardinzinho de grama sintética com arbustos e, depois da grade de vidro,
      a cidade lá embaixo (como no lado direito da cobertura).
    Aqui ficam o desenho, as medidas e a conta da bola, em passos fixos (dá o mesmo resultado em todo
@@ -40,21 +41,24 @@ const AmbQuadra = (() => {
 
   // ---------- a bola ----------
   const R = 17;                // o raio
-  const G = 1500;              // a gravidade
+  const G = 1100;              // a gravidade (leve, de bola de vôlei)
   const PASSO = 1 / 120;       // a conta anda em passos fixos
   const PARADA = 120 * 10;     // parada no chão por 10 s: volta para o suporte
   const CAINDO = 120 * 1.2;    // passou por cima da grade ou do alambrado: cai do prédio e volta
   const ALCANCE = 78;          // até onde o Helpy pega
   const ALTO_PEGA = 150;       // e até que altura
+  const BATE = { raio: 80, z0: 4, z1: 230 };   // onde a bola tem de estar (em volta e na altura) para o clique rebater
+  const CAMERA = [960, 2440, 1840, 3240];      // na quadra a câmera mostra a quadra toda
   const LIM = { x0: GRADE + R, x1: COB.x0 - R, y0: COB.yp + 8, y1: COB.deckY - 10 };
 
   /** Estados: suporte · mao (dono = quem segura) · voa (no ar ou rolando) · chao (parada) · cai (saiu por cima e está caindo). */
-  function noSuporte(bola) { return Object.assign(bola, { est: 'suporte', dono: '', x: SUPORTE.x, y: SUPORTE.y, z: SUPORTE.z, vx: 0, vy: 0, vz: 0, t: 0 }); }
+  //  toques: quantos toques o lado (e: esquerda, d: direita) já deu nela; zera quando ela toca o chão.
+  function noSuporte(bola) { return Object.assign(bola, { est: 'suporte', dono: '', x: SUPORTE.x, y: SUPORTE.y, z: SUPORTE.z, vx: 0, vy: 0, vz: 0, t: 0, toques: 0, lado: '' }); }
   const nova = () => noSuporte({ n: 0, quem: '', lanc: null });
-  function segurar(bola, dono) { return Object.assign(bola, { est: 'mao', dono, vx: 0, vy: 0, vz: 0, t: 0 }); }
+  function segurar(bola, dono) { return Object.assign(bola, { est: 'mao', dono, vx: 0, vy: 0, vz: 0, t: 0, toques: 0, lado: '' }); }
   /** Solta no ar: l = [x, y, z, vx, vy, vz] (o mesmo que vai para os outros). */
   function lancar(bola, l) { const [x, y, z, vx, vy, vz] = l; return Object.assign(bola, { est: 'voa', dono: '', lanc: l, x, y, z, vx, vy, vz, t: 0, quica: 0 }); }
-  function cair(bola) { bola.est = 'cai'; bola.t = 0; }
+  function cair(bola) { Object.assign(bola, { est: 'cai', t: 0, toques: 0, lado: '' }); }
 
   /** Um passo da conta. */
   function passo(bola) {
@@ -83,7 +87,7 @@ const AmbQuadra = (() => {
     // o chão: quica e depois rola (na grama quica menos e freia mais)
     if (o.z > 0) return;
     const grama = o.x < JARDIM;
-    o.z = 0;
+    o.z = 0; o.toques = 0; o.lado = '';
     if (o.vz < -90) { o.vz *= grama ? -0.45 : -0.62; const k = grama ? 0.6 : 0.82; o.vx *= k; o.vy *= k; o.quica += 1; return; }
     o.vz = 0;
     const v = Math.hypot(o.vx, o.vy); const freio = (grama ? 700 : 240) * PASSO;
@@ -95,20 +99,51 @@ const AmbQuadra = (() => {
     return bola;
   }
   const arred = (v) => Math.round(v * 10) / 10;
-  /** De onde e com que velocidade sai a bola (x, y: os pés de quem joga · mira: o ângulo no chão · forca: 0 a 1; null = só deixa cair). */
-  function lancamento(x, y, mira, forca) {
-    const ux = Math.cos(mira); const uy = Math.sin(mira);
-    const vh = forca === null ? 40 : 240 + 640 * forca; const vz = forca === null ? 140 : 540 + 220 * forca;
-    return [arred(Math.max(LIM.x0, Math.min(LIM.x1, x + ux * 14))), arred(Math.max(LIM.y0, Math.min(LIM.y1, y + uy * 8 + 2))), forca === null ? 60 : 96, arred(ux * vh), arred(uy * vh), arred(vz)];
+  const preso = (v, a, z) => Math.max(a, Math.min(z, v));
+  /** O golpe: sai de x, y, z e cai em tx, ty depois de t segundos (a conta é a mesma dos passos, então cai exatamente lá).
+      Se passa para o outro lado, sobe o que precisar para passar por cima da rede. */
+  function golpe(x, y, z, tx, ty, t) {
+    x = preso(x, LIM.x0, LIM.x1); y = preso(y, LIM.y0, LIM.y1); z = preso(z, 0, 400);
+    tx = preso(tx, LIM.x0, LIM.x1); ty = preso(ty, LIM.y0, LIM.y1);
+    const k = G * PASSO * PASSO / 2;
+    const vzPara = (n) => (k * n * (n + 1) - z) / (n * PASSO);
+    let n = Math.max(30, Math.round(t / PASSO));
+    if ((x < REDE.x) !== (tx < REDE.x)) {
+      for (let i = 0; i < 160; i++) {
+        const m = Math.ceil(n * (REDE.x - x) / (tx - x));   // o passo em que passa pela rede
+        if (z + vzPara(n) * m * PASSO - k * m * (m + 1) >= REDE.alto + 12) break;
+        n += 2;
+      }
+    }
+    const s = n * PASSO;
+    return [arred(x), arred(y), arred(z), arred((tx - x) / s), arred((ty - y) / s), arred(vzPara(n))];
   }
+  /** Só deixa a bola cair dali. */
+  const solta = (x, y, z) => [arred(preso(x, LIM.x0, LIM.x1)), arred(preso(y, LIM.y0, LIM.y1)), arred(preso(z, 0, 400)), 0, 0, 90];
+  /** De onde sai o saque (da mão de quem está em x, y, virada para tx, ty). */
+  function mao(x, y, tx, ty) { const a = Math.atan2(ty - y, tx - x); return [x + Math.cos(a) * 14, y + Math.sin(a) * 8 + 2, 100]; }
+  /** Quanto tempo a bola leva no ar: o saque (p: a barrinha, de 0 a 1; cheia é o mais rápido), o golpe para o outro lado e o toque para o próprio lado (alto, para dar tempo). */
+  const tempoSaque = (p) => (p >= 0.95 ? 0.45 : 1.4 - 0.75 * p);
+  const tempoGolpe = (x, y, tx, ty) => preso(Math.hypot(tx - x, ty - y) / 700, 0.55, 1.1);
+  const LEVANTA = 1.05;
+  /** Que lado da rede (e: esquerda, d: direita). */
+  const lado = (x) => (x < REDE.x ? 'e' : 'd');
+  /** Na quadra (o piso azul): a câmera mostra a quadra toda e a mira fica presa nas linhas. */
+  const naQuadra = (x, y) => x >= JARDIM && x <= COB.x0 && y >= COB.yp && y <= COB.deckY;
+  /** Por aqui (a quadra e o jardim): o clique é do vôlei. */
+  const perto = (x, y) => x <= COB.x0 + 60 && y >= COB.yp - 20 && y <= COB.deckY + 20;
+  /** Para onde dá para mirar: na quadra, dentro das linhas; fora dela, onde a bola pode cair. */
+  const prender = (x, y, linhas) => (linhas ? [preso(x, QUADRA.x0, QUADRA.x1), preso(y, QUADRA.y0, QUADRA.y1)] : [preso(x, LIM.x0, LIM.x1), preso(y, LIM.y0, LIM.y1)]);
+  /** Dá para rebater: no ar (antes de tocar o chão), em volta de quem está em x, y e na altura certa. */
+  const alcanca = (bola, x, y) => bola.est === 'voa' && !bola.quica && bola.z >= BATE.z0 && bola.z <= BATE.z1 && Math.hypot(bola.x - x, (bola.y - y) * 1.4) < BATE.raio;
   /** O caminho até o primeiro quique (a mira de quem vai jogar): pts [x, y, z] e onde cai. */
   function prever(l) {
     const o = lancar({}, l); const pts = [];
     for (let i = 0; i < 480 && o.est === 'voa' && !o.quica; i++) { if (i % 5 === 0) pts.push([o.x, o.y, o.z]); passo(o); }
     return { pts, x: o.x, y: o.y, fora: o.est === 'cai' };
   }
-  /** A distância até quem está em x, y (Infinity: com alguém, alta demais ou caindo do prédio). */
-  const distancia = (bola, x, y) => (bola.est === 'mao' || bola.est === 'cai' || bola.z > ALTO_PEGA ? Infinity : Math.hypot(bola.x - x, (bola.y - y) * 1.4));
+  /** A distância até quem está em x, y para pegar com o E (Infinity: com alguém, ainda no ar sem ter tocado o chão, alta demais ou caindo do prédio). */
+  const distancia = (bola, x, y) => (bola.est === 'mao' || bola.est === 'cai' || (bola.est === 'voa' && !bola.quica) || bola.z > ALTO_PEGA ? Infinity : Math.hypot(bola.x - x, (bola.y - y) * 1.4));
   /** O lançamento que chega de fora (nada passa sem conferir). */
   function limpo(l) {
     if (!Array.isArray(l) || l.length !== 6 || !l.every(Number.isFinite)) return null;
@@ -253,7 +288,8 @@ const AmbQuadra = (() => {
     ].join('');
   }
 
-  return { X0, Y0: COB.y0, W, H, AREAS, PAREDES, FORA, REDE, SUPORTE, R, PASSO, ALCANCE, SVG_BOLA, fundo, moveis, nova, noSuporte, segurar, lancar, lancamento, avancar, prever, distancia, limpo };
+  return { X0, Y0: COB.y0, W, H, AREAS, PAREDES, FORA, QUADRA, REDE, SUPORTE, R, PASSO, ALCANCE, CAMERA, LEVANTA, SVG_BOLA, fundo, moveis,
+    nova, noSuporte, segurar, lancar, golpe, solta, mao, tempoSaque, tempoGolpe, lado, naQuadra, perto, prender, alcanca, avancar, prever, distancia, limpo };
 })();
 
 window.AmbQuadra = AmbQuadra;

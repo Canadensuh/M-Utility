@@ -546,11 +546,27 @@
 @keyframes amb-bate { 40% { transform: translateY(-18px) scaleY(1.05); } }
 .amb-mira { position: absolute; z-index: 4990; pointer-events: none; }
 .amb-mira svg { display: block; overflow: visible; }
-.amb-mira-seta { fill: none; stroke: #FFE58A; stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 2px 0 rgba(35, 41, 27, .6)); }
 .amb-mira-arco { fill: none; stroke: #FFF8EE; stroke-width: 7; stroke-linecap: round; stroke-dasharray: .1 15; filter: drop-shadow(0 2px 0 rgba(35, 41, 27, .6)); }
-.amb-mira-alvo { fill: rgba(255, 229, 138, .35); stroke: #FFE58A; stroke-width: 4; stroke-dasharray: 10 7; }
-.amb-mira-alvo.fora { fill: rgba(229, 100, 94, .3); stroke: #E5645E; }
+.amb-mira-alvo { --c: #FFE58A; --f: rgba(255, 229, 138, .3); filter: drop-shadow(0 2px 0 rgba(35, 41, 27, .65)); }
+.amb-mira-alvo ellipse { fill: var(--f); stroke: var(--c); stroke-width: 4; }
+.amb-mira-alvo path { stroke: var(--c); stroke-width: 4; stroke-linecap: round; }
+.amb-mira-alvo.proprio { --c: #9ED8FF; --f: rgba(158, 216, 255, .3); }
+.amb-mira-alvo.fora { --c: #E5645E; --f: rgba(229, 100, 94, .3); }
 .amb-mira-forca rect:first-child { stroke: #23291B; stroke-width: 3; }
+.amb-mira-forca .cheio { fill: #9FE870; }
+.amb-mira-forca.cheia .cheio { fill: #FFE58A; }
+.amb-mira-forca.cheia rect:first-child { stroke: #FFE58A; }
+/* na quadra o mouse some: fica só a mira, presa nas linhas */
+.sal-visao.volei { cursor: none; }
+.sal-visao.volei :is(button, .sal-roda) { cursor: pointer; }
+/* onde a bola no ar vai cair */
+.amb-bola-cai { position: absolute; left: 0; top: 0; width: 0; height: 0; z-index: 2; pointer-events: none; }
+.amb-bola-cai::before { content: ''; position: absolute; left: -25px; top: -10px; width: 50px; height: 20px; box-sizing: border-box; border-radius: 50%; border: 3px dashed rgba(255, 248, 238, .9); }
+/* o número de toques ao lado da cabeça */
+.amb-toque { position: absolute; left: 0; top: 0; width: 0; height: 0; z-index: 5010; pointer-events: none; }
+.amb-toque b { position: absolute; left: -16px; top: -16px; width: 32px; height: 32px; box-sizing: border-box; display: grid; place-items: center; border-radius: 50%; background: #FFE58A; border: 3px solid #23291B; box-shadow: 0 3px 0 #23291B; color: #23291B; font-weight: 900; font-size: 17px; line-height: 1; }
+.amb-toque.pop b { animation: amb-toque .35s cubic-bezier(.3, 1.6, .5, 1); }
+@keyframes amb-toque { from { scale: 0; } }
 
 /* o gatinho */
 .amb-gato, .amb-coracoes, .amb-moto { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; }
@@ -828,5 +844,5 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .flip, .flip-aviso-caixa, .flip-selo, .flip-coroa, .flip-contagem, .sal-luz, .sal-disco, .sal-garra, .sal-maquina [class^="arte-"], .esc-ponteiro, .esc-raios, .esc-nuvem, .esc-voa, .esc-carro, .esc-asa, .esc-vento, .esc-folha, .esc-brisa, .esc-vapor, .esc-papel, .esc-bolha, .sal-p.digita .sal-p-in, .amb-agua, .amb-boia, .amb-carro, .amb-porta, .sal-visao::after, .amb-fumaca circle, .amb-brasa, .amb-prancha, .amb-fone, .sal-p.na-agua::before, .sal-p.na-agua::after, .gato-rabo, .gato-pata, .gato-come, .gato-ronrona, .gato-respira, .gato-z, .amb-moto-in, .tempo-nuvem, .tempo-camada > i, .tempo-vidro-chuva path, .tempo-vidro-neve path, .tempo-vidro-raio, .flip-guitarra.toca, .flip-heroi-in.gira, .amb-ducha path, .amb-vapor circle, .sal-status, .amb-na-mao, .amb-prato i, .amb-micro-prato, .amb-micro-luz, .amb-porta-ban, .amb-bola.nasce svg, .sal-p.bate .sal-p-in { animation: none; transition: none; }
+  .flip, .flip-aviso-caixa, .flip-selo, .flip-coroa, .flip-contagem, .sal-luz, .sal-disco, .sal-garra, .sal-maquina [class^="arte-"], .esc-ponteiro, .esc-raios, .esc-nuvem, .esc-voa, .esc-carro, .esc-asa, .esc-vento, .esc-folha, .esc-brisa, .esc-vapor, .esc-papel, .esc-bolha, .sal-p.digita .sal-p-in, .amb-agua, .amb-boia, .amb-carro, .amb-porta, .sal-visao::after, .amb-fumaca circle, .amb-brasa, .amb-prancha, .amb-fone, .sal-p.na-agua::before, .sal-p.na-agua::after, .gato-rabo, .gato-pata, .gato-come, .gato-ronrona, .gato-respira, .gato-z, .amb-moto-in, .tempo-nuvem, .tempo-camada > i, .tempo-vidro-chuva path, .tempo-vidro-neve path, .tempo-vidro-raio, .flip-guitarra.toca, .flip-heroi-in.gira, .amb-ducha path, .amb-vapor circle, .sal-status, .amb-na-mao, .amb-prato i, .amb-micro-prato, .amb-micro-luz, .amb-porta-ban, .amb-bola.nasce svg, .sal-p.bate .sal-p-in, .amb-toque.pop b { animation: none; transition: none; }
 }

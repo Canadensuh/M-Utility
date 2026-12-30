@@ -16,8 +16,9 @@
    - Em cima da cabeça fica o que o Helpy está fazendo (Trabalhando…, Jogando…, Almoçando…, Descansando…).
      No elevador, seta para cima sobe e seta para baixo desce (um andar por vez).
    - O céu e o clima vêm do js/ambiente-tempo.js; o gatinho, do js/ambiente-gato.js.
-   - A quadra de vôlei da cobertura vem do js/ambiente-quadra.js (o desenho e a conta da bola): aqui a bola
-     é pega (E perto dela, ou segurando o E quando ela chega), mira com as setas e vai segurando o E (a força).
+   - A quadra de vôlei da cobertura vem do js/ambiente-quadra.js (o desenho e a conta da bola): aqui o vôlei
+     é jogado com o mouse (a mira, presa nas linhas da quadra; o clique rebate; com a bola na mão, segurar o botão
+     enche a barrinha do saque). O E pega a bola do chão (e, com ela na mão, deixa cair).
    Uso (js/fliperama.js): const salao = FlipSalao.criar({ ... }); salao.entrar(); salao.montar(el);
    ========================================================= */
 
@@ -776,46 +777,104 @@ const FlipSalao = (() => {
     // ---------- a bola de vôlei (a quadra da cobertura: js/ambiente-quadra.js) ----------
     // Cada computador faz a mesma conta a partir do último lançamento. Pegar e jogar vão pela rede com um número (n):
     // vale o maior (empate: o menor sid). Parada no chão ou caindo do prédio, ela volta sozinha para o suporte.
-    const bola = QUA.nova();   // + t0 (quando foi lançada, aqui) e k (quantos passos da conta já andou)
-    let mira = 0;              // para onde a bola vai (o ângulo no chão): vira com as setas
-    let carga = 0;             // segurando o E com a bola: desde quando (a força vai e volta)
-    let eSegura = 0;           // o E apertado sem a bola (desde quando): a bola que chegar perto vem para a mão
+    // Joga-se com o mouse: o clique rebate a bola que chega perto (no tempo certo) para onde a mira está; com a bola na
+    // mão, segurar o botão enche a barrinha do saque (cheia: o mais rápido). Até 3 toques de cada lado.
+    const bola = QUA.nova();   // + t0 (quando foi lançada, aqui), k (quantos passos da conta já andou) e lk (os toques do lançamento)
+    let ponteiro = null;       // o mouse em cima da visão (x, y a partir do canto dela)
+    let alvo = null;           // para onde a bola vai (no chão): onde o mouse mira, preso nas linhas na quadra
+    let carga = 0;             // segurando o botão com a bola na mão: desde quando (a barrinha sobe e desce)
+    let golpe = 0;             // clicou para rebater: até quando a bola que chegar perto é rebatida
     let pegouEm = 0;
-    let bolaEl = null; let sombraEl = null; let miraEl = null; let bolaVista = '';
+    const queda = { l: null, x: 0, y: 0, fora: true };   // onde a bola no ar vai cair (a conta é feita uma vez por lançamento)
+    const toque = { sid: '', h: 0, ate: 0 };              // o número ao lado da cabeça de quem tocou
+    let bolaEl = null; let sombraEl = null; let miraEl = null; let caiEl = null; let toqueEl = null; let bolaVista = ''; let voleiVisto = null;
     const minhaBola = () => bola.est === 'mao' && bola.dono === sid;
-    // (quem acabou de jogar só pega de novo depois de um instante)
-    const podePegar = () => !minhaBola() && !(bola.quem === sid && bola.est === 'voa' && performance.now() - bola.t0 < 450) && !eu.item && eu.sentado < 0 && !eu.agua && !ocupado() && QUA.distancia(bola, eu.x, eu.y) < QUA.ALCANCE;
-    /** A força de agora (de 0 a 1 e de volta, enquanto segura o E). */
-    const forca = () => { const u = ((performance.now() - carga) / 900) % 2; return u < 1 ? u : 2 - u; };
+    const livreParaBola = () => !eu.item && eu.sentado < 0 && !eu.agua && !ocupado();
+    const podePegar = () => !minhaBola() && livreParaBola() && QUA.distancia(bola, eu.x, eu.y) < QUA.ALCANCE;
+    // (3 toques do mesmo lado e ela vai cair: desse lado ninguém rebate mais · quem acabou de bater espera um instante)
+    const podeBater = () => livreParaBola() && QUA.alcanca(bola, eu.x, eu.y) && !(bola.lado === QUA.lado(eu.x) && bola.toques >= 3) && !(bola.quem === sid && performance.now() - bola.t0 < 300);
+    /** A barrinha do saque: sobe e desce rápido enquanto segura o botão (de 0 a 1). */
+    const barrinha = () => { const u = (Math.max(0, performance.now() - carga - 120) / 420) % 2; return u < 1 ? u : 2 - u; };
+    const nToques = (v) => (Number.isInteger(v) && v >= 0 && v <= 3 ? v : 0);
+    const nLado = (v) => (v === 'e' || v === 'd' ? v : '');
     function versao(de) { bola.n += 1; bola.quem = de; }
+    /** Onde o mouse mira no chão (na quadra, preso nas linhas); sem mouse, o meio do outro lado. */
+    function mira() {
+      const linhas = QUA.naQuadra(eu.x, eu.y);
+      const Q = QUA.QUADRA;
+      if (ponteiro && camera) alvo = QUA.prender((ponteiro.x + camera.x) / escala, (ponteiro.y + camera.y) / escala, linhas);
+      else alvo = alvo ? QUA.prender(alvo[0], alvo[1], linhas) : [eu.x < QUA.REDE.x ? (QUA.REDE.x + Q.x1) / 2 : (Q.x0 + QUA.REDE.x) / 2, (Q.y0 + Q.y1) / 2];
+      return alvo;
+    }
+    function apontar(e) { const v = e.currentTarget; const r = v.getBoundingClientRect(); ponteiro = { x: e.clientX - r.left - v.clientLeft, y: e.clientY - r.top - v.clientTop }; }
     function pegarBola() {
       if (!podePegar()) return;
       QUA.segurar(bola, sid); versao(sid);
       enviar({ t: 'bola', a: 'pega', n: bola.n });
-      mira = eu.x < QUA.REDE.x ? 0 : Math.PI;   // começa mirando o outro lado da rede
-      carga = 0; eSegura = 0; pegouEm = performance.now();
-      eu.dx = 0; eu.dy = 0; mexi = true;
-      som.pulo(); avisar();
+      carga = 0; golpe = 0; pegouEm = performance.now(); mexi = true;
+      som.pulo();
     }
-    /** Joga com a força f (de 0 a 1); com null, só deixa a bola cair da mão. */
-    function jogarBola(f) {
+    /** Lança (l) e conta para os outros: k e ld (quantos toques e de que lado), h (o número ao lado da cabeça). */
+    function lancarBola(l, k, ld, h) {
+      QUA.lancar(bola, l); bola.toques = k; bola.lado = ld; bola.lk = [k, ld]; bola.t0 = performance.now(); bola.k = 0; versao(sid);
+      enviar({ t: 'bola', a: 'joga', n: bola.n, b: l, k, ld, h });
+      carga = 0; golpe = 0;
+      if (h) mostrarToque(sid, h);
+    }
+    /** Só deixa a bola cair da mão. */
+    function soltarBola() { if (minhaBola()) lancarBola(QUA.solta(eu.x + (eu.vista === 'esquerda' ? -14 : 14), eu.y + 2, 60), 0, '', 0); }
+    /** O saque (com a bola na mão): p é a barrinha (num clique só, 0: vai devagar). Para o próprio lado, sobe para mais um toque. */
+    function sacar(p) {
       if (!minhaBola()) return;
-      const l = QUA.lancamento(eu.x, eu.y, mira, f);
-      QUA.lancar(bola, l); bola.t0 = performance.now(); bola.k = 0; versao(sid);
-      enviar({ t: 'bola', a: 'joga', n: bola.n, b: l });
-      carga = 0;
-      if (f !== null) { bater(eu, l); som.baque(); }
+      const [tx, ty] = mira();
+      const [x, y, z] = QUA.mao(eu.x, eu.y, tx, ty);
+      const meu = QUA.lado(eu.x); const mesmo = QUA.lado(tx) === meu;
+      const l = QUA.golpe(x, y, z, tx, ty, mesmo ? QUA.LEVANTA : QUA.tempoSaque(p));
+      if (mesmo) lancarBola(l, 1, meu, 1); else lancarBola(l, 0, QUA.lado(tx), 0);
+      bater(eu, l[3], l[4]); som.baque();
     }
-    /** Quem jogou vira para onde a bola foi e dá um pulinho. */
-    function bater(p, l) {
-      p.vista = Math.abs(l[3]) >= Math.abs(l[4]) ? (l[3] >= 0 ? 'direita' : 'esquerda') : (l[4] > 0 ? 'frente' : 'costas');
+    /** Rebate a bola que chegou: para o outro lado, ou para o próprio (até o 2º toque; no 3º ela cai). */
+    function rebater() {
+      const [tx, ty] = mira();
+      const meu = QUA.lado(eu.x);
+      const h = bola.lado === meu ? bola.toques + 1 : 1;
+      const mesmo = QUA.lado(tx) === meu;
+      if (mesmo && h >= 3) lancarBola(QUA.solta(bola.x, bola.y, bola.z), 3, meu, 3);
+      else if (mesmo) lancarBola(QUA.golpe(bola.x, bola.y, bola.z, tx, ty, QUA.LEVANTA), h, meu, h);
+      else lancarBola(QUA.golpe(bola.x, bola.y, bola.z, tx, ty, QUA.tempoGolpe(bola.x, bola.y, tx, ty)), 0, QUA.lado(tx), h);
+      bater(eu, tx - eu.x, ty - eu.y); som.baque();
+    }
+    /** O botão do mouse na visão: com a bola na mão, segurar enche a barrinha e soltar saca; sem ela, rebate a bola que chegar perto. */
+    function clicar(e, solto) {
+      if (e.button !== 0) return;
+      if (solto) { if (carga) { const p = performance.now() - carga < 170 ? 0 : barrinha(); carga = 0; sacar(p); } return; }
+      if (!raiz || e.target.closest('button, input, .sal-roda') || !QUA.perto(eu.x, eu.y) || !livreParaBola()) return;
+      apontar(e);
+      e.preventDefault();
+      if (document.activeElement?.matches?.('input, textarea')) document.activeElement.blur();
+      try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* sem captura, o soltar ainda chega aqui */ }
+      if (minhaBola()) { carga = performance.now(); return; }
+      golpe = performance.now() + 280;
+      if (podeBater()) rebater();
+      else { const [tx, ty] = mira(); bater(eu, tx - eu.x, ty - eu.y); }
+    }
+    /** Quem bateu vira para onde a bola foi e dá um pulinho. */
+    function bater(p, dx, dy) {
+      if (dx || dy) p.vista = Math.abs(dx) >= Math.abs(dy) ? (dx >= 0 ? 'direita' : 'esquerda') : (dy > 0 ? 'frente' : 'costas');
       const f = figuras.get(p.sid);
       if (!f) return;
       f.corpo.classList.remove('bate'); void f.corpo.offsetWidth; f.corpo.classList.add('bate');
     }
+    /** O número de toques ao lado da cabeça de quem tocou. */
+    function mostrarToque(k, h) {
+      Object.assign(toque, { sid: k, h, ate: performance.now() + 1700 });
+      if (!toqueEl) return;
+      toqueEl.firstChild.textContent = h;
+      toqueEl.classList.remove('pop'); void toqueEl.offsetWidth; toqueEl.classList.add('pop');
+    }
     /** Para quem acabou de chegar: onde está a bola (o lançamento e há quanto tempo). */
     function contarBola(para) {
-      if (bola.n) enviar({ t: 'bola', a: 'conta', para, n: bola.n, q: bola.quem, s: bola.est, d: bola.dono, b: bola.lanc, e: Math.round(performance.now() - (bola.t0 || 0)) });
+      if (bola.n) enviar({ t: 'bola', a: 'conta', para, n: bola.n, q: bola.quem, s: bola.est, d: bola.dono, b: bola.lanc, k: bola.lk?.[0] || 0, ld: bola.lk?.[1] || '', e: Math.round(performance.now() - (bola.t0 || 0)) });
     }
     function receberBola(p, d, de) {
       const n = Number(d.n);
@@ -824,43 +883,49 @@ const FlipSalao = (() => {
         if (d.para !== sid || n <= bola.n) return;
         const l = QUA.limpo(d.b);
         if (d.s === 'mao') QUA.segurar(bola, texto(d.d, 40));
-        else if (['voa', 'chao', 'cai'].includes(d.s) && l) { QUA.lancar(bola, l); bola.t0 = performance.now() - Math.max(0, Math.min(600000, Number(d.e) || 0)); bola.k = 0; }
+        else if (['voa', 'chao', 'cai'].includes(d.s) && l) { QUA.lancar(bola, l); bola.toques = nToques(d.k); bola.lado = nLado(d.ld); bola.lk = [bola.toques, bola.lado]; bola.t0 = performance.now() - Math.max(0, Math.min(600000, Number(d.e) || 0)); bola.k = 0; }
         else QUA.noSuporte(bola);
         bola.n = n; bola.quem = texto(d.q, 40);
         return;
       }
       if (n < bola.n || (n === bola.n && !(de < bola.quem))) return;   // vale o maior número (empate: o menor sid)
       if (d.a === 'pega') QUA.segurar(bola, de);
-      else if (d.a === 'joga') { const l = QUA.limpo(d.b); if (!l) return; QUA.lancar(bola, l); bola.t0 = performance.now(); bola.k = 0; if (l[5] > 200) bater(p, l); }
-      else return;
-      carga = 0;
+      else if (d.a === 'joga') {
+        const l = QUA.limpo(d.b);
+        if (!l) return;
+        QUA.lancar(bola, l); bola.toques = nToques(d.k); bola.lado = nLado(d.ld); bola.lk = [bola.toques, bola.lado]; bola.t0 = performance.now(); bola.k = 0;
+        if (l[3] || l[4]) bater(p, l[3], l[4]);
+        if (nToques(d.h)) mostrarToque(de, nToques(d.h));
+      } else return;
+      carga = 0; golpe = 0;
       bola.n = n; bola.quem = de;
     }
-    /** A cada quadro: anda a conta, vira a mira, pega a bola que chegou (E apertado) e desenha a bola, a sombra e a mira. */
-    function pintarBola(agora, dt) {
+    /** A cada quadro: anda a conta, rebate (se clicou e a bola chegou), desenha a bola, a sombra, onde ela vai cair, a mira e os toques. */
+    function pintarBola(agora) {
       if (bola.est === 'voa' || bola.est === 'chao' || bola.est === 'cai') {
-        const alvo = Math.floor((agora - bola.t0) / (QUA.PASSO * 1000));
-        if (alvo > bola.k) { QUA.avancar(bola, Math.min(alvo - bola.k, 40000)); bola.k = alvo; }
+        const alvoN = Math.floor((agora - bola.t0) / (QUA.PASSO * 1000));
+        if (alvoN > bola.k) { QUA.avancar(bola, Math.min(alvoN - bola.k, 40000)); bola.k = alvoN; }
       }
       // na mão de quem não está mais aqui: volta para o suporte
       if (bola.est === 'mao' && bola.dono !== sid) { const q = gente.get(bola.dono); if (q && !q.fora) bola.sem = 0; else if (!bola.sem) bola.sem = agora; else if (agora - bola.sem > 4000) QUA.noSuporte(bola); }
       if (minhaBola()) {
-        let ax = 0; let ay = 0;
-        teclas.forEach((k) => { ax += DIRECAO[k][0]; ay += DIRECAO[k][1]; });
-        if (ax || ay) { const a = Math.atan2(ay, ax) - mira; const d = Math.atan2(Math.sin(a), Math.cos(a)); const g = 2.6 * dt; mira = Math.abs(d) <= g ? mira + d : mira + Math.sign(d) * g; mira = Math.atan2(Math.sin(mira), Math.cos(mira)); }
-        const c = Math.cos(mira);
-        eu.vista = Math.abs(c) > 0.6 ? (c > 0 ? 'direita' : 'esquerda') : (Math.sin(mira) > 0 ? 'frente' : 'costas');
-        if (!carga && agora - pegouEm > 20000) jogarBola(null);   // ficou muito tempo parado com ela: cai da mão
-      } else if (eSegura && agora - eSegura < 2500 && podePegar()) pegarBola();
+        if (!QUA.perto(eu.x, eu.y) || !livreParaBola() || (!carga && agora - pegouEm > 30000)) soltarBola();   // saiu da quadra com ela (ou ficou muito tempo sem sacar): cai da mão
+      } else if (golpe) {
+        if (agora > golpe) golpe = 0;
+        else if (podeBater()) rebater();
+      }
       if (!bolaEl) {
         sombraEl = document.createElement('div'); sombraEl.className = 'amb-bola-sombra';
+        caiEl = document.createElement('div'); caiEl.className = 'amb-bola-cai'; caiEl.hidden = true;
         bolaEl = document.createElement('div'); bolaEl.className = 'amb-bola';
         bolaEl.innerHTML = `<svg viewBox="0 0 44 44" aria-hidden="true">${QUA.SVG_BOLA}</svg>`;
         miraEl = document.createElement('div'); miraEl.className = 'amb-mira'; miraEl.hidden = true;
         miraEl.style.cssText = `left:${QUA.X0}px;top:${QUA.Y0}px`;
-        miraEl.innerHTML = `<svg viewBox="0 0 ${QUA.W} ${QUA.H}" width="${QUA.W}" height="${QUA.H}" aria-hidden="true"><path class="amb-mira-seta"/><path class="amb-mira-arco"/><ellipse class="amb-mira-alvo" rx="27" ry="12"/><g class="amb-mira-forca"><rect width="16" height="86" rx="6" fill="#2D3227"/><rect class="cheio" x="4" width="8" rx="3" fill="#9FE870"/></g></svg>`;
-        mundo.append(sombraEl, bolaEl, miraEl);
-        bolaVista = '';
+        miraEl.innerHTML = `<svg viewBox="0 0 ${QUA.W} ${QUA.H}" width="${QUA.W}" height="${QUA.H}" aria-hidden="true"><path class="amb-mira-arco"/><g class="amb-mira-alvo"><ellipse rx="27" ry="12"/><path d="M-9 0H9M0-5V5"/></g><g class="amb-mira-forca"><rect width="16" height="86" rx="6" fill="#2D3227"/><rect class="cheio" x="4" width="8" rx="3"/></g></svg>`;
+        toqueEl = document.createElement('div'); toqueEl.className = 'amb-toque'; toqueEl.hidden = true; toqueEl.innerHTML = '<b></b>';
+        mundo.append(caiEl, sombraEl, bolaEl, miraEl, toqueEl);
+        bolaVista = ''; queda.l = null;
+        if (toque.h) toqueEl.firstChild.textContent = toque.h;
       }
       const solta = bola.est !== 'mao';
       bolaEl.hidden = !solta; sombraEl.hidden = !solta || bola.est === 'cai' || bola.est === 'suporte';
@@ -875,29 +940,44 @@ const FlipSalao = (() => {
         if (bola.est === 'suporte' && bolaVista && bolaVista !== 'mao') { bolaEl.classList.remove('nasce'); void bolaEl.offsetWidth; bolaEl.classList.add('nasce'); }
         bolaVista = bola.est;
       }
-      const mirando = minhaBola();
-      if (miraEl.hidden === mirando) miraEl.hidden = !mirando;
-      if (mirando) pintarMira();
+      // onde ela vai cair (no ar, antes de tocar o chão)
+      if (queda.l !== bola.lanc) { queda.l = bola.lanc; if (bola.lanc) Object.assign(queda, QUA.prever(bola.lanc)); }
+      const vaiCair = bola.est === 'voa' && !bola.quica && !queda.fora;
+      if (caiEl.hidden === vaiCair) caiEl.hidden = !vaiCair;
+      if (vaiCair) caiEl.style.transform = `translate(${queda.x.toFixed(1)}px, ${queda.y.toFixed(1)}px)`;
+      // na quadra o mouse vira a mira (e some: fica só a mira, presa nas linhas)
+      const linhas = QUA.naQuadra(eu.x, eu.y) && livreParaBola();
+      if (linhas !== voleiVisto) { voleiVisto = linhas; raiz.querySelector('.sal-visao').classList.toggle('volei', linhas); }
+      pintarMira(!!ponteiro && (linhas || minhaBola()), agora);
+      // os toques
+      const tq = toque.h && agora < toque.ate ? (toque.sid === sid ? eu : gente.get(toque.sid)) : null;
+      if (toqueEl.hidden === !!tq) toqueEl.hidden = !tq;
+      if (tq) toqueEl.style.transform = `translate(${(tq.x + 50).toFixed(1)}px, ${(tq.y - 92).toFixed(1)}px)`;
     }
-    /** A mira de quem está com a bola: parado, uma seta no chão; segurando o E, o caminho da bola e onde ela cai. */
-    function pintarMira() {
+    /** A mira: onde a bola vai cair (no próprio lado, azul: sobe para mais um toque; no 3º, vermelha: cai). Segurando o botão
+        com a bola na mão, o caminho dela e a barrinha. */
+    function pintarMira(mostrar, agora) {
+      if (miraEl.hidden === mostrar) miraEl.hidden = !mostrar;
+      if (!mostrar) return;
       const X = QUA.X0; const Y = QUA.Y0;
       const s = miraEl.firstChild;
-      const ux = Math.cos(mira); const uy = Math.sin(mira);
-      const seta = s.querySelector('.amb-mira-seta'); const arco = s.querySelector('.amb-mira-arco'); const alvo = s.querySelector('.amb-mira-alvo'); const barra = s.querySelector('.amb-mira-forca');
-      const px = eu.x - X; const py = eu.y - Y;
-      const ponta = [px + ux * 120, py + uy * 120];
-      seta.setAttribute('d', `M${(px + ux * 40).toFixed(1)} ${(py + uy * 40).toFixed(1)}L${ponta[0].toFixed(1)} ${ponta[1].toFixed(1)}M${(ponta[0] - ux * 22 - uy * 16).toFixed(1)} ${(ponta[1] - uy * 22 + ux * 16).toFixed(1)}L${ponta[0].toFixed(1)} ${ponta[1].toFixed(1)}L${(ponta[0] - ux * 22 + uy * 16).toFixed(1)} ${(ponta[1] - uy * 22 - ux * 16).toFixed(1)}`);
-      const f = carga ? forca() : 0;
-      arco.style.display = alvo.style.display = barra.style.display = carga ? '' : 'none';
-      if (!carga) return;
-      const r = QUA.prever(QUA.lancamento(eu.x, eu.y, mira, f));
-      arco.setAttribute('d', r.pts.map(([x, y, z], i) => `${i ? 'L' : 'M'}${(x - X).toFixed(1)} ${(y - z - QUA.R - Y).toFixed(1)}`).join(''));
-      alvo.setAttribute('cx', (r.x - X).toFixed(1)); alvo.setAttribute('cy', (r.y - Y).toFixed(1));
-      alvo.classList.toggle('fora', r.fora);
-      barra.setAttribute('transform', `translate(${(px + 50).toFixed(1)} ${(py - 104).toFixed(1)})`);
-      const cheio = barra.querySelector('.cheio'); const h = Math.max(2, 78 * f);
-      cheio.setAttribute('y', (82 - h).toFixed(1)); cheio.setAttribute('height', h.toFixed(1));
+      const arco = s.querySelector('.amb-mira-arco'); const alvoEl = s.querySelector('.amb-mira-alvo'); const barra = s.querySelector('.amb-mira-forca');
+      const [tx, ty] = mira();
+      const meu = QUA.lado(eu.x); const mesmo = QUA.lado(tx) === meu;
+      const h = minhaBola() ? 1 : (bola.lado === meu ? bola.toques + 1 : 1);
+      alvoEl.setAttribute('transform', `translate(${(tx - X).toFixed(1)} ${(ty - Y).toFixed(1)})`);
+      alvoEl.classList.toggle('proprio', mesmo && h < 3); alvoEl.classList.toggle('fora', mesmo && h >= 3);
+      const segura = minhaBola() && carga && agora - carga > 120;
+      arco.style.display = barra.style.display = segura ? '' : 'none';
+      if (!segura) return;
+      const p = barrinha();
+      const [x, y, z] = QUA.mao(eu.x, eu.y, tx, ty);
+      const r = QUA.prever(QUA.golpe(x, y, z, tx, ty, mesmo ? QUA.LEVANTA : QUA.tempoSaque(p)));
+      arco.setAttribute('d', r.pts.map(([a, b, c], i) => `${i ? 'L' : 'M'}${(a - X).toFixed(1)} ${(b - c - QUA.R - Y).toFixed(1)}`).join(''));
+      barra.setAttribute('transform', `translate(${(eu.x - X + 50).toFixed(1)} ${(eu.y - Y - 104).toFixed(1)})`);
+      barra.classList.toggle('cheia', p >= 0.95);
+      const cheio = barra.querySelector('.cheio'); const alto = Math.max(2, 78 * p);
+      cheio.setAttribute('y', (82 - alto).toFixed(1)); cheio.setAttribute('height', alto.toFixed(1));
     }
     /** Para onde ele olha: a última direção apertada; parado, fica como estava. */
     function vistaDe(p, l) {
@@ -963,7 +1043,7 @@ const FlipSalao = (() => {
         const sobe = AND.ANDARES[i - 1]; const desce = AND.ANDARES[i + 1];
         return { tipo: 'cabine', id: cabine.id, x: e.x, y: e.base - 252, so: true, html: `${sobe ? `<kbd>${icone('seta-cima')}</kbd> ${esc(sobe.nome)}` : ''}${desce ? `<kbd>${icone('seta-baixo')}</kbd> ${esc(desce.nome)}` : ''}<kbd>E</kbd> Sair` };
       }
-      if (minhaBola()) return { tipo: 'bola', id: 'jogar', x: eu.x, y: eu.y - TAM - 78, rotulo: 'Jogar' };
+      if (minhaBola()) return null;   // com a bola na mão o mouse saca (o E deixa ela cair)
       if (eu.agua) {
         const E = PIS.escada;
         return Math.hypot(eu.x - E.x, eu.y - E.dentro) < 90 ? { tipo: 'subir', id: 'piscina', x: E.x, y: E.dentro - TAM - 56, rotulo: 'Subir' } : null;
@@ -1100,7 +1180,7 @@ const FlipSalao = (() => {
       if (p.tipo === 'subir') { subir(); return; }
       if (p.tipo === 'trampolim') { trampolim(); return; }
       if (p.tipo === 'pular') { pularBorda(p.alvo); return; }
-      if (p.tipo === 'bola') { if (p.id === 'pegar') pegarBola(); else jogarBola(0.45); return; }
+      if (p.tipo === 'bola') { pegarBola(); return; }
       if (p.tipo === 'gato') { afagar(eu); enviar({ t: 'gato' }); window.HelpyHumor?.mudar(4, 'gato'); return; }
       if (p.tipo === 'telefone') { ligar(); return; }
       if (p.tipo === 'puxar') { const o = gente.get(p.alvo); if (o && !o.fora && o.sentado === p.id) { enviar({ t: 'puxa', para: o.sid, lugar: p.id }); tirarDaCadeira(o, p.id); som.pulo(); } return; }
@@ -1251,7 +1331,6 @@ const FlipSalao = (() => {
     const DIRECAO = { KeyW: [0, -1], ArrowUp: [0, -1], KeyS: [0, 1], ArrowDown: [0, 1], KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0] };
     function rumo() {
       if (eu.rota || eu.salto || eu.saltos) return;
-      if (minhaBola()) { if (eu.dx || eu.dy) { eu.dx = 0; eu.dy = 0; avisar(); } return; }   // com a bola na mão, as setas mudam a mira
       let dx = 0; let dy = 0;
       teclas.forEach((k) => { dx += DIRECAO[k][0]; dy += DIRECAO[k][1]; });
       dx = Math.sign(dx); dy = Math.sign(dy);
@@ -1270,10 +1349,9 @@ const FlipSalao = (() => {
       if (sono > (eu.sono || 0)) { eu.sono = sono; abrirRoda(false); avisar(); }
     }
     const GESTOS = ['keydown', 'pointerdown', 'pointermove', 'wheel'];
-    function parar() { abrirRoda(false); teclas.clear(); carga = 0; eSegura = 0; rumo(); }
+    function parar() { abrirRoda(false); teclas.clear(); carga = 0; golpe = 0; rumo(); }
     /** Devolve true quando a tecla era do salão. */
     function tecla(e, solto) {
-      if (e.code === 'KeyE' && solto) eSegura = 0;
       if (ocupado() && (DIRECAO[e.code] || e.code === 'KeyE')) {   // no elevador ou andando sozinho
         if (!solto && !e.repeat && cabine?.fase === 'dentro') {
           if (['ArrowUp', 'KeyW'].includes(e.code)) viajar(-1);
@@ -1284,10 +1362,10 @@ const FlipSalao = (() => {
       }
       if (DIRECAO[e.code]) { if (solto) teclas.delete(e.code); else teclas.add(e.code); rumo(); return true; }
       if (e.code === 'KeyR') { if (solto || !e.repeat) abrirRoda(!solto); return true; }
-      // com a bola na mão o E vai carregando a força e, solto, joga
-      if (e.code === 'KeyE' && minhaBola()) { if (!solto && !e.repeat) carga = performance.now(); else if (solto && carga) jogarBola(forca()); return true; }
+      // com a bola na mão o E deixa ela cair (o saque é no mouse)
+      if (e.code === 'KeyE' && minhaBola()) { if (!solto && !e.repeat) soltarBola(); return true; }
       if (solto) return false;
-      if (e.code === 'KeyE') { if (!e.repeat) { eSegura = performance.now(); interagir(); } return true; }
+      if (e.code === 'KeyE') { if (!e.repeat) interagir(); return true; }
       if (e.key === 'Enter') { parar(); if (!chatAberto) abrirChat(true); raiz?.querySelector('.sal-campo')?.focus({ preventScroll: true }); return true; }
       return false;
     }
@@ -1317,14 +1395,19 @@ const FlipSalao = (() => {
       pintarGato(agora);
       pintarMotos(agora);
       pintarMicro(agora);
-      pintarBola(agora, dt);
+      pintarBola(agora);
       // a câmera acompanha (no andar do salão dá para ver o céu pelas paredes de vidro)
       const v = raiz.querySelector('.sal-visao');
       const w = v.clientWidth; const h = v.clientHeight;
       const l = LUGARES[eu.sentado] && !LUGARES[eu.sentado].anda ? LUGARES[eu.sentado] : eu;
-      const s = Math.max(0.62, Math.min(1.25, h / 700));
+      // na quadra de vôlei a câmera mostra a quadra toda (afasta um pouco se precisar)
+      const quadra = QUA.naQuadra(l.x, l.y);
+      const sBase = Math.max(0.62, Math.min(1.25, h / 700));
+      const [qx0, qy0, qx1, qy1] = QUA.CAMERA;
+      const sAlvo = quadra ? Math.min(sBase, w / (qx1 - qx0), h / (qy1 - qy0)) : sBase;
+      const s = !camera || Math.abs(sAlvo - escala) < 0.002 ? sAlvo : escala + (sAlvo - escala) * Math.min(1, dt * 6);
       escala = s;
-      const caixa = AND.camera(l.x, l.y) || [X_MIN - 300, 0, L, AND.CEU];
+      const caixa = (quadra && QUA.CAMERA) || AND.camera(l.x, l.y) || [X_MIN - 300, 0, L, AND.CEU];
       const [x0, y0, x1, y1] = caixa;
       const alvoX = (x1 - x0) * s < w ? (x0 + x1) / 2 * s - w / 2 : Math.max(x0 * s, Math.min(x1 * s - w, l.x * s - w / 2));
       const alvoY = (y1 - y0) * s < h ? (y0 + y1) / 2 * s - h / 2 : Math.max(y0 * s, Math.min(y1 * s - h, (l.y - 60) * s - h / 2));
@@ -1440,6 +1523,14 @@ const FlipSalao = (() => {
       });
       raiz.querySelector('.sal-roda').addEventListener('pointerdown', (e) => { const b = e.target.closest('[data-emote]'); if (b) { e.preventDefault(); emote(+b.dataset.emote); } });
       raiz.querySelector('.sal-dica').addEventListener('click', (e) => { e.currentTarget.blur(); interagir(); });
+      // o mouse: a mira e o clique do vôlei
+      const visao = raiz.querySelector('.sal-visao');
+      visao.addEventListener('pointermove', apontar);
+      visao.addEventListener('pointerleave', () => { ponteiro = null; });
+      visao.addEventListener('pointerdown', (e) => clicar(e, false));
+      visao.addEventListener('pointerup', (e) => clicar(e, true));
+      visao.addEventListener('pointercancel', () => { carga = 0; });
+      ponteiro = null; voleiVisto = null;
       pintarGente(); pintarConversa(); pintarCampo(); pintarPlacas();
       ultimo = performance.now();
       gesto();
@@ -1449,7 +1540,7 @@ const FlipSalao = (() => {
     }
     function desmontar() {
       if (!raiz) return;
-      if (minhaBola()) jogarBola(null);   // saiu do ambiente com a bola na mão: ela cai
+      if (minhaBola()) soltarBola();   // saiu do ambiente com a bola na mão: ela cai
       parar();
       GESTOS.forEach((g) => window.removeEventListener(g, gesto, { capture: true }));
       cancelAnimationFrame(quadro);
